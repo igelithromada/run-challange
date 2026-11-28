@@ -1,87 +1,59 @@
 import { activityAmount } from "./activity";
+import { addDays, localDateKey, weekStart } from "./calendarDates";
 import { parseActivityDate } from "./runData";
+
 export type ChartRun = {
-  id: string; type?:string; repetitions?:number;
+  id: string;
+  type?: string;
+  activityType?: string;
+  repetitions?: number;
   km: number | string;
   minuty: number | string;
   timestamp?: unknown;
 };
-export type ProgressPoint = {
-  id: string;
-  time: number;
-  km: number;
-  minutes: number;
-  totalKm: number;
-  totalMinutes: number;
-  count: number;
-  completeTime: boolean;
-};
-export function progressPoints(
-  runs: ChartRun[],
-  from: string,
-  to: string,
-  now = Date.now(),
-): ProgressPoint[] {
-  const start = Date.parse(from + "T00:00:00"),
-    end = Math.min(Date.parse(to + "T23:59:59.999"), now);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end)
-    return [];
-  const sorted = runs
-    .map((run) => ({
-      ...run,
-      time: parseActivityDate(run.timestamp)?.getTime(),
-      km: activityAmount(run),
-      minutes: Number(run.minuty),
-    }))
-    .filter(
-      (run): run is typeof run & { time: number } =>
-        typeof run.time === "number" &&
-        run.time >= start &&
-        run.time <= end &&
-        Number.isFinite(run.km) &&
-        run.km > 0,
-    )
-    .sort((a, b) => a.time - b.time || a.id.localeCompare(b.id));
-  let totalKm = 0,
-    totalMinutes = 0,
-    completeTime = true;
-  return sorted.map((run, index) => {
-    totalKm += run.km;
-    const minutes =
-      Number.isFinite(run.minutes) && run.minutes > 0 ? run.minutes : 0;
-    totalMinutes += minutes;
-    completeTime = completeTime && minutes > 0;
-    return {
-      id: run.id,
-      time: run.time,
-      km: run.km,
-      minutes,
-      totalKm,
-      totalMinutes,
-      count: index + 1,
-      completeTime,
-    };
-  });
-}
-export function nearestProgressPoint(
-  points: ProgressPoint[],
-  start: number,
-  end: number,
-  ratio: number,
-  heightRatio = 0.5,
-) {
-  let best = -1,
-    score = Infinity;
-  const max = points.at(-1)?.totalKm || 1,
-    target = start + Math.max(0, Math.min(1, ratio)) * (end - start);
-  for (let i = 0; i < points.length; i++) {
-    const next =
-      (Math.abs(points[i].time - target) / Math.max(1, end - start)) * 1000 +
-      Math.abs(1 - points[i].totalKm / max - heightRatio) * 0.01;
-    if (next < score) {
-      score = next;
-      best = i;
-    }
+
+export type ProgressTotals = { amount: number; minutes: number; count: number; completeTime: boolean };
+type ProgressWeek = ProgressTotals & { key: string; from: Date; to: Date };
+
+export function weeklyProgress(runs: ChartRun[], from: string, to: string, now = Date.now()) {
+  const weeks: ProgressWeek[] = [];
+  const empty: ProgressTotals = { amount: 0, minutes: 0, count: 0, completeTime: true };
+  const totals = { ...empty };
+  const start = new Date(from + "T00:00:00");
+  const end = new Date(Math.min(Date.parse(to + "T23:59:59.999"), now));
+  if (!(start <= end)) return { weeks, totals };
+
+  function addActivity(target: ProgressTotals, amount: number, minutes: number) {
+    target.amount += amount;
+    target.minutes += minutes;
+    target.count++;
+    target.completeTime &&= minutes > 0;
   }
-  return best;
+
+  const byWeek = new Map<string, ProgressTotals>();
+  for (const run of runs) {
+    const date = parseActivityDate(run.timestamp);
+    const amount = activityAmount(run);
+    if (!date || date < start || date > end || amount <= 0) continue;
+    const first = weekStart(date);
+    const key = localDateKey(first);
+    let week = byWeek.get(key);
+    if (!week) {
+      week = { ...empty };
+      byWeek.set(key, week);
+    }
+    const rawMinutes = Number(run.minuty);
+    const minutes = Number.isFinite(rawMinutes) && rawMinutes > 0 ? rawMinutes : 0;
+    addActivity(week, amount, minutes);
+    addActivity(totals, amount, minutes);
+  }
+
+  if (!totals.count) return { weeks, totals };
+  for (let monday = weekStart(start); monday <= end; monday = addDays(monday, 7)) {
+    const key = localDateKey(monday);
+    const amounts = byWeek.get(key) ?? empty;
+    const sunday = addDays(monday, 6);
+    weeks.push({ ...amounts, key, from: monday < start ? start : monday, to: sunday > end ? end : sunday });
+  }
+  return { weeks, totals };
 }

@@ -434,13 +434,18 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 
 .activity-month-nav strong { text-transform: capitalize; }
 .activity-month-calendar .trainer-calendar-day { min-width: 0; }
-.activity-month-calendar .trainer-calendar-day.has-activity {
-  background: color-mix(in srgb, var(--hierarchy-accent) 13%, transparent) !important;
+.activity-month-calendar .trainer-calendar-day.done small { color: var(--hierarchy-text); font-variant-numeric: tabular-nums; }
+.activity-month-calendar .trainer-calendar-day[aria-pressed="true"] {
+  outline: 2px solid var(--hierarchy-accent); outline-offset: -3px; opacity: 1;
 }
-.activity-month-calendar .trainer-calendar-day.has-activity small { color: var(--hierarchy-text); font-variant-numeric: tabular-nums; }
-.activity-month-calendar .trainer-calendar-day.selected { border-color: var(--hierarchy-accent) !important; }
+.container :is(.progress-records, .progress-week-readout, .progress-period-totals) .app-metric .app-metric-heading {
+  justify-content:center; text-align:start;
+}
+.container :is(.progress-records, .progress-week-readout, .progress-period-totals) .app-metric .app-metric-heading > span:last-child {
+  min-width:0; overflow-wrap:anywhere;
+}
 .activity-month-calendar .trainer-calendar-day[aria-current="date"] > span { text-decoration: underline; text-underline-offset: 3px; }
-.activity-month-calendar .trainer-calendar-day:disabled { opacity: .48; }
+.activity-month-calendar .trainer-calendar-day:disabled:not(.outside) { opacity: .48; }
 .activity-month-calendar + .activity-calendar-detail { margin-top: .7rem; }
 
 @media (max-width: 380px) {

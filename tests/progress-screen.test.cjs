@@ -7,17 +7,17 @@ test('personal history requires only the user equality index',()=>{
   const api=load('app/lib/services/runs.ts',{'../firebase':{db:{},auth:{}},'firebase/firestore':{collection:()=>({name:'runs'}),where:(field,operator,value)=>({field,operator,value}),query:(source,...constraints)=>({source,constraints}),orderBy:()=>{throw new Error('must not require a composite index');}}});
   const result=api.personalHistoryQuery('owner');assert.equal(result.constraints.length,1);assert.equal(result.constraints[0].field,'uid');assert.equal(result.constraints[0].value,'owner');
 });
-test('real Firestore timestamps and toDate-only objects become graph points',()=>{
-  const {Timestamp}=require('firebase/firestore'),{progressPoints}=load('app/lib/progressChart.ts');
+test('real Firestore timestamps and toDate-only objects are included in weekly totals',()=>{
+  const {Timestamp}=require('firebase/firestore'),{weeklyProgress}=load('app/lib/progressChart.ts');
   const date=new Date('2026-11-16T10:00:00');
-  const points=progressPoints([{id:'a',km:1,minuty:10,timestamp:Timestamp.fromDate(date)},{id:'b',km:5.2,minuty:30,timestamp:{toDate:()=>date}}],'2026-11-01','2026-11-17',Date.parse('2026-11-18T00:00:00'));
-  assert.equal(points.length,2);assert.equal(points[1].totalKm,6.2);
+  const {weeks,totals}=weeklyProgress([{id:'a',km:1,minuty:10,timestamp:Timestamp.fromDate(date)},{id:'b',km:5.2,minuty:30,timestamp:{toDate:()=>date}}],'2026-11-01','2026-11-17',Date.parse('2026-11-18T00:00:00'));
+  assert.equal(weeks.length,4);assert.equal(weeks[3].count,2);assert.equal(totals.amount,6.2);
 });
 test('available activity data remains visible in the chart during a connection error',()=>{
   let index=0;const hooks={...React,useState:()=>[['2026-11-01','2026-11-17',null][index++],()=>{}]};
   const Chart=load('app/components/ProgressChart.tsx',{react:hooks}).default;
   const html=renderToStaticMarkup(React.createElement(Chart,{runs:[{id:'a',km:6.2,minuty:40,timestamp:{toDate:()=>new Date('2026-11-16T10:00:00')}}],activityType:'běh',error:true,loading:true}));
-  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2 km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
+  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2 <small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
 });
 test('progress has weekday labels and no introductory text, goals editor or challenges link',()=>{
   const Page=load('app/progress/page.tsx',{'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged(){return()=>{};}},'../lib/firebase':{auth:{}},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:()=>({data:[],loading:false,error:null})},'../lib/services/runs':{personalHistoryQuery:()=>({})},'../lib/useRunningPointsRules':{useRunningPointsRules:()=>({rules:load('app/lib/runningPointsConfig.ts').RUN_POINTS,error:false})},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,'../components/ActivityTypeSelector':blank,'../components/ProgressChart':blank}).default;
@@ -48,7 +48,11 @@ test('calendar shows day details for every activity on that day and can navigate
   const now=new Date();
   const render=()=>{index=0;return Calendar({runs:[{id:'1',km:2,minuty:10,timestamp:now},{id:'2',km:3,minuty:20,timestamp:now}]});};
   let tree=render(),cell=find(tree,n=>n.type==='button'&&n.props['aria-label']?.endsWith(', 5 km'));
-  assert.ok(cell);cell.props.onClick();tree=render();assert.match(text(find(tree,n=>n.type==='output')),/5 km · 2 aktivit/);
+  assert.ok(cell);
+  assert.match(cell.props.className, /selected done/);
+  const outside = find(tree, n => n.type === 'button' && n.props.className?.includes('outside'));
+  if (outside) assert.equal(outside.props.disabled, true);
+  cell.props.onClick();tree=render();assert.match(text(find(tree,n=>n.type==='output')),/5 km · 2 aktivit/);
   find(tree,n=>n.props?.['aria-label']==='Předchozí měsíc').props.onClick();tree=render();
   assert.equal(find(tree,n=>n.props?.['aria-label']==='Další měsíc').props.disabled,false);
   assert.doesNotMatch(text(find(tree,n=>n.type==='output')),/5 km/);

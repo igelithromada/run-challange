@@ -2,7 +2,9 @@
 import ActivityPointSummary from "../components/ActivityPointSummary";
 import { useRunningPointsRules } from "../lib/useRunningPointsRules";
 import { activityPoints } from "../lib/activityPoints";
+import { localDateKey as dateKey } from "../lib/calendarDates";
 import Metric from "../components/Metric";
+import { RecordMetrics } from "../components/RecordCard";
 import RunningPointsRules from "../components/RunningPointsRules";
 import { useScoringDay } from "../lib/useScoringDay";
 import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
@@ -30,7 +32,6 @@ const asNumber = (value: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 export default function ProgressPage() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -70,7 +71,7 @@ export default function ProgressPage() {
     activeDays.add(day);
     monthlyTotals.set(month, (monthlyTotals.get(month) ?? 0) + amount);
   }
-  const [bestMonthKey, bestMonth] = [...monthlyTotals.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const bestMonth = Math.max(0, ...monthlyTotals.values());
   const streak = (() => {
     let count=0; const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     if (!activeDays.has(dateKey(cursor))) cursor.setDate(cursor.getDate()-1);
@@ -104,23 +105,16 @@ export default function ProgressPage() {
 
       <section className="tile progress-records">
         <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší výkony v kategorii {goalType}.</p></div></div>
-        <div data-metric-layout="summary" className="app-metric-grid">
+        <RecordMetrics layout="summary">
           <Metric icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
             label={strength ? "Nejvíce v jedné aktivitě" : "Nejdelší aktivita"}
-            value={longest ? formatMetricNumber(longest.amount) : "—"} unit={longest ? unit : undefined}
-            detail={longest ? longest.date.toLocaleDateString("cs-CZ") : "Zatím bez aktivity"}/>
+            value={longest ? formatMetricNumber(longest.amount) : "—"} unit={longest ? unit : undefined}/>
           {!strength && <Metric tone="pace" label="Nejrychlejší tempo"
-            value={fastest ? formatCompactActivityTime(asNumber(fastest.run.tempo)) : "—"} unit={fastest ? "/km" : undefined}
-            detail={fastest ? fastest.date.toLocaleDateString("cs-CZ") : "Zatím bez aktivity"}/>}
-          <Metric icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}
-            detail={bestMonthKey ? new Date(bestMonthKey + "-01T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" }) : "Zatím bez aktivity"}/>
-          <Metric icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}
-            detail="Aktivní dny za sebou"/>
-        </div>
+            value={fastest ? formatCompactActivityTime(asNumber(fastest.run.tempo)) : "—"} unit={fastest ? "/km" : undefined}/>}
+          <Metric icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
+          <Metric icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
+        </RecordMetrics>
       </section>
-
-
-
       </>}
       {personalState.loading && <LoadingSkeleton count={2} />}
     </main>

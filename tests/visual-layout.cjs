@@ -350,3 +350,49 @@ test('navigation follows the custom color and light cards stand out against the 
     assert.deepEqual(light.surfaces[5].background, light.cards[0].background);
   } finally { await browser.close(); }
 });
+
+test('weekly progress and calendar match shared mobile metrics and trainer colors', async () => {
+  const Chart = require('../app/components/ProgressChart').default;
+  const Calendar = require('../app/components/ActivityCalendar').default;
+  const today = new Date();
+  const runs = [{ id: 'a', km: 5, minuty: 30, timestamp: new Date(today.getFullYear(), today.getMonth(), 1) }];
+  const chart = render(Chart, { runs, activityType: 'běh' });
+  const calendar = render(Calendar, { runs, activityType: 'běh' });
+  const records = render(RecordMetrics, { layout: 'summary', children: [
+    React.createElement(Metric, { key: 'distance', tone: 'distance', label: 'Nejdelší aktivita', value: '5', unit: 'km' }),
+    React.createElement(Metric, { key: 'pace', tone: 'pace', label: 'Nejrychlejší tempo', value: '6′00″', unit: '/km' }),
+  ] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 780 } });
+    for (const theme of ['default', 'white', 'dark']) {
+      await page.setContent('<html data-theme="' + theme + '"><main class="container progress-page">' +
+        chart + calendar + '<section class="tile progress-records">' + records + '</section>' +
+        '<button class="trainer-calendar-day selected done" id="trainer-cell">Trénink</button></main></html>');
+      await page.addStyleTag({ content: css });
+
+      const slider = page.getByRole('slider', { name: 'Vybraný týden' });
+      assert.ok(await slider.isVisible());
+      assert.match(await slider.getAttribute('aria-valuetext'), /, 5 km$/);
+      const bar = slider.locator('rect').nth(1);
+      const icon = page.locator('.progress-week-readout [data-metric-tone=distance] .app-metric-icon');
+      const markColor = await icon.evaluate(el => getComputedStyle(el).getPropertyValue('--metric-mark').trim());
+      assert.equal(await bar.evaluate(el => getComputedStyle(el).getPropertyValue('--metric-mark').trim()), markColor);
+      assert.equal(await page.locator('.progress-week-readout .app-metric').count(), 4);
+      const active = page.locator('.activity-month-calendar .done');
+      assert.equal(await active.count(), 1);
+      assert.equal(await active.locator('svg').count(), 1);
+      const colors = el => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.borderColor];
+      };
+      assert.deepEqual(await active.evaluate(colors), await page.locator('#trainer-cell').evaluate(colors));
+      const pace = page.locator('.progress-records [data-metric-tone=pace] .app-metric-heading');
+      const mark = await pace.locator('svg').boundingBox();
+      const label = await pace.locator('span').last().boundingBox();
+      assert.ok(mark.x + mark.width <= label.x);
+      assert.ok(Math.abs(mark.y + mark.height / 2 - label.y - label.height / 2) < 2);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+  } finally { await browser.close(); }
+});

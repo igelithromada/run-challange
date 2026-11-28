@@ -1,17 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { activityAmount, activityUnit } from "../lib/activity";
 import { parseActivityDate } from "../lib/runData";
+import { calendarMonthWeeks, localDateKey as key, WEEKDAYS } from "../lib/calendarDates";
+import { formatMetricNumber as formatAmount } from "../lib/activityMetrics";
 import type { ChartRun } from "../lib/progressChart";
 
-const key = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const formatDay = (date: Date) => date.toLocaleDateString("cs-CZ", {
   weekday: "long", day: "numeric", month: "long", year: "numeric",
 });
-const formatAmount = (amount: number) => amount.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
 
 export default function ActivityCalendar({ runs, activityType = "běh" }: { runs: ChartRun[]; activityType?: string }) {
   const unit = activityUnit(activityType);
@@ -21,11 +20,7 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
   const todayKey = key(today);
   const month = new Date(today.getFullYear(), today.getMonth() + offset, 1, 12);
   const monthLabel = month.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
-  const firstWeekday = (month.getDay() + 6) % 7;
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const weeks = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) }, (_, week) =>
-    Array.from({ length: 7 }, (_, day) => week * 7 + day - firstWeekday + 1)
-  );
+  const weeks = calendarMonthWeeks(month);
   const totals = useMemo(() => {
     const result = new Map<string, { amount: number; count: number }>();
     for (const run of runs) {
@@ -51,9 +46,9 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
     setSelected(nextOffset === 0 ? todayKey : firstActive ?? key(next));
   }
 
-  return <section className="tile activity-calendar-card" aria-labelledby="activity-calendar-title">
+  return <section className="tile trainer-plan-card activity-calendar-card" aria-labelledby="activity-calendar-title">
     <div className="progress-section-title">
-      <CalendarDays/><div><h2 id="activity-calendar-title">Kalendář aktivit</h2></div>
+      <CalendarDays className="training-plan-icon" aria-hidden="true"/><div><h2 id="activity-calendar-title">Kalendář aktivit</h2></div>
     </div>
     <div className="trainer-month-nav activity-month-nav">
       <button type="button" className="ui-icon-button" aria-label="Předchozí měsíc" onClick={() => selectMonth(-1)}><ChevronLeft size={18}/></button>
@@ -61,22 +56,23 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
       <button type="button" className="ui-icon-button" aria-label="Další měsíc" disabled={offset === 0} onClick={() => selectMonth(1)}><ChevronRight size={18}/></button>
     </div>
     <div className="trainer-calendar-weekdays" aria-hidden="true">
-      {["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map(day => <span key={day}>{day}</span>)}
+      {WEEKDAYS.map(day => <span key={day}>{day}</span>)}
     </div>
     <div className="trainer-calendar activity-month-calendar" role="group" aria-label={`Aktivity za ${monthLabel}`}>
       {weeks.map((week, index) => <div className="trainer-calendar-week" key={index}>
-        {week.map(day => {
-          if (day < 1 || day > daysInMonth) return <span key={day} aria-hidden="true"/>;
-          const date = new Date(month.getFullYear(), month.getMonth(), day, 12);
+        {week.map(date => {
           const dateKey = key(date);
-          const activity = totals.get(dateKey);
-          return <button key={day} type="button" disabled={dateKey > todayKey}
-            className={`trainer-calendar-day${dateKey === selected ? " selected" : ""}${activity ? " has-activity" : ""}`}
+          const outside = date.getMonth() !== month.getMonth();
+          const activity = outside ? undefined : totals.get(dateKey);
+          const isSelected = !outside && dateKey === selected;
+          return <button key={dateKey} type="button" disabled={outside || dateKey > todayKey}
+            className={`trainer-calendar-day${outside ? " outside" : ""}${dateKey < todayKey ? " past" : ""}${activity ? " selected done" : isSelected ? " selected" : ""}`}
             aria-current={dateKey === todayKey ? "date" : undefined}
-            aria-pressed={dateKey === selected}
+            aria-pressed={outside ? undefined : isSelected}
             aria-label={`${formatDay(date)}, ${formatAmount(activity?.amount ?? 0)} ${unit}`}
             onClick={() => setSelected(dateKey)}>
-            <span>{day}</span>{activity && <small>{formatAmount(activity.amount)}</small>}
+            <span>{date.getDate()}</span>
+            {activity && <><small>{formatAmount(activity.amount)} {unit === "km" ? unit : "×"}</small><Check size={13} aria-hidden="true"/></>}
           </button>;
         })}
       </div>)}

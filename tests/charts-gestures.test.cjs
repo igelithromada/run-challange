@@ -30,15 +30,27 @@ test('long GPX display retains peaks but selection still uses the full-resolutio
   const points=Array.from({length:10000},(_,i)=>({coordinate:[18,49],distanceKm:i/1000,elevation:i===5050?1000:100}));
   const display=profileDisplay(points);assert.ok(display.length<600);assert.ok(display.some(s=>s.elevation===1000));assert.equal(display[0],points[0]);assert.equal(display.at(-1),points.at(-1));
 });
-test('progress points retain every activity, filter full date boundaries, sort and accumulate km and duration correctly',()=>{
-  const {progressPoints,nearestProgressPoint}=load('app/lib/progressChart.ts');
-  const runs=[{id:'b',km:'5',minuty:'30',timestamp:new Date('2026-11-12T10:00:00')},{id:'a',km:2,minuty:14,timestamp:new Date('2026-11-11T00:00:00')},{id:'c',km:1,minuty:7,timestamp:new Date('2026-11-12T23:59:59.999')},{id:'old',km:100,minuty:100,timestamp:new Date('2026-11-10T23:59:59.999')},{id:'future',km:10,minuty:30,timestamp:new Date('2026-11-13T01:00:00')},{id:'bad',km:NaN,minuty:10,timestamp:new Date('2026-11-11T01:00:00')}];
-  const points=progressPoints(runs,'2026-11-11','2026-11-12',Date.parse('2026-11-14T00:00:00'));
-  assert.deepEqual(Array.from(points,p=>p.id),['a','b','c']);assert.equal(points[2].totalKm,8);assert.equal(points[2].totalMinutes,51);assert.equal(points[2].count,3);
-  const start=Date.parse('2026-11-11T00:00:00'),end=Date.parse('2026-11-12T23:59:59.999');
-  assert.equal(nearestProgressPoint(points,start,end,(points[1].time-start)/(end-start)),1);
-  assert.equal(progressPoints(runs,'2026-11-12','2026-11-11').length,0);
-  assert.equal(progressPoints([{...runs[0],minuty:'bad'}],'2026-11-11','2026-11-12',end)[0].completeTime,false);
+test('progress groups local Monday through Sunday, includes empty weeks and clips partial weeks', () => {
+  const { weeklyProgress } = load('app/lib/progressChart.ts');
+  const run = (id, km, minuty, timestamp) => ({ id, km, minuty, timestamp: new Date(timestamp) });
+  const runs = [
+    run('before', 100, 100, '2026-11-13T23:59:59.999'),
+    run('sunday', 2, 14, '2026-11-15T23:59:59.999'),
+    run('monday', 5, 30, '2026-11-16T00:00:00'),
+    run('later', 1, 'bad', '2026-12-01T11:00:00'),
+    run('future', 50, 40, '2026-12-02T18:00:00'),
+  ];
+  const { weeks, totals } = weeklyProgress(runs, '2026-11-14', '2026-12-03', Date.parse('2026-12-02T16:00:00'));
+  assert.deepEqual(Array.from(weeks, week => [week.key, week.amount, week.count]), [
+    ['2026-11-09', 2, 1], ['2026-11-16', 5, 1], ['2026-11-23', 0, 0], ['2026-11-30', 1, 1],
+  ]);
+  assert.equal(weeks[0].from.getDate(), 14);
+  assert.equal(weeks[3].to.getDate(), 2);
+  assert.equal(totals.amount, 8);
+  assert.equal(totals.minutes, 44);
+  assert.equal(totals.completeTime, false);
+  assert.equal(weeks[1].completeTime, true);
+  assert.equal(weeklyProgress(runs, '2026-11-17', '2026-11-13').weeks.length, 0);
 });
 const find=(node,predicate)=>{if(!node)return;if(Array.isArray(node)){for(const n of node){const v=find(n,predicate);if(v)return v;}return;}if(predicate(node))return node;return find(node.props?.children,predicate);};
 function hooksHarness(initial=[]) {let cursor=0,state=0;const slots=[];return {reset(){cursor=0;state=0;},hooks:{useState:value=>{const i=cursor++,s=state++;if(!(i in slots))slots[i]=s<initial.length?initial[s]:typeof value==='function'?value():value;return[slots[i],next=>slots[i]=typeof next==='function'?next(slots[i]):next];},useRef:value=>{const i=cursor++;return slots[i]||(slots[i]={current:value});},useEffect(){},useMemo:fn=>fn()}};}
@@ -62,12 +74,18 @@ test('scrubbing the route profile sends an interpolated coordinate to the map',(
   const svg=find(tree,n=>n.type==='svg');svg.props.onPointerDown({pointerId:1,clientX:40,currentTarget:{setPointerCapture(){},getBoundingClientRect:()=>({left:0,width:100})}});
   assert.ok(Math.abs(selected.distanceKm-samples.at(-1).distanceKm*.4)<1e-9);assert.ok(Math.abs(selected.coordinate[0]-18.004)<1e-7);assert.equal(selected.coordinate[1],49);
 });
-test('scrubbing a progress point changes the readout to the matching activity',()=>{
-  const runs=[{id:'a',km:2,minuty:14,timestamp:new Date('2026-11-11T10:00:00')},{id:'b',km:5,minuty:30,timestamp:new Date('2026-11-12T10:00:00')}];
-  const h=hooksHarness(['2026-11-11','2026-11-12',null]);
-  const Chart=load('app/components/ProgressChart.tsx',{react:h.hooks}).default;
-  const render=()=>{h.reset();return Chart({runs,activityType:'běh'});};
-  const slider=find(render(),n=>n.type==='svg');const start=Date.parse('2026-11-11T00:00:00'),end=Date.parse('2026-11-12T23:59:59.999');
-  slider.props.onPointerDown({pointerId:1,clientX:2+(runs[0].timestamp.getTime()-start)/(end-start)*96,clientY:50,currentTarget:{setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})}});
-  assert.match(find(render(),n=>n.type==='svg').props['aria-valuetext'],/aktivita 2 km, celkem 2 km/);
+test('scrubbing the progress chart selects a weekly total and arrow keys move between weeks', () => {
+  const runs = [
+    { id: 'a', km: 2, minuty: 14, timestamp: new Date('2026-11-11T10:00:00') },
+    { id: 'b', km: 5, minuty: 30, timestamp: new Date('2026-11-12T10:00:00') },
+    { id: 'c', km: 3, minuty: 20, timestamp: new Date('2026-11-16T10:00:00') },
+  ];
+  const h = hooksHarness(['2026-11-11', '2026-11-18', null]);
+  const Chart = load('app/components/ProgressChart.tsx', { react: h.hooks }).default;
+  const slider = () => { h.reset(); return find(Chart({ runs, activityType: 'běh' }), n => n.type === 'svg'); };
+  assert.match(slider().props['aria-valuetext'], /, 3 km/);
+  slider().props.onPointerDown({ pointerId: 1, clientX: 20, currentTarget: { setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, width: 100 }) } });
+  assert.match(slider().props['aria-valuetext'], /, 7 km/);
+  slider().props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+  assert.match(slider().props['aria-valuetext'], /, 3 km/);
 });

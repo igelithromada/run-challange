@@ -18,6 +18,7 @@ import ActivityTypeSelector, { ActivityType } from "../components/ActivityTypeSe
 import { getUserProfile, invalidateUserProfileCache } from "../lib/services/users";
 import type { RunData, LegacyTrainerPlan } from "../types";
 import { personalHistoryQuery } from "../lib/services/runs";
+import { calendarMonthWeeks, localDateKey as dateKey, WEEKDAYS } from "../lib/calendarDates";
 import { parseActivityDate } from "../lib/runData";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 
@@ -26,10 +27,8 @@ type Plan = { monthKey:string; type:ActivityType; dates:string[]; dayKm:Record<s
 type OldPlan = LegacyTrainerPlan;
 
 const monthKeyOf=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
-const dateKey=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const num=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
 const monthTitle=(d:Date)=>d.toLocaleDateString("cs-CZ",{month:"long",year:"numeric"});
-const monday=(d:Date)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
 
 export default function TrainerPage(){
  const router=useRouter();
@@ -132,15 +131,7 @@ export default function TrainerPage(){
    actualByDate.set(key, (actualByDate.get(key) ?? 0) + activityAmount(run));
  }
  const actualFor = (key: string) => actualByDate.get(key) ?? 0;
- const daysInMonth=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
- const calendarStart=monday(new Date(month.getFullYear(),month.getMonth(),1));
- const calendarEnd=new Date(month.getFullYear(),month.getMonth(),daysInMonth);
- const calendar:Date[]=[];
- for(let d=new Date(calendarStart);d<=calendarEnd||d.getDay()!==1;d.setDate(d.getDate()+1)){
-   calendar.push(new Date(d));
-   if(calendar.length>42)break;
- }
- const weeks=Array.from({length:Math.ceil(calendar.length/7)},(_,i)=>calendar.slice(i*7,i*7+7));
+ const weeks = calendarMonthWeeks(month);
  const cellInfo=(d:Date)=>{
    const key=dateKey(d), selected=dates.includes(key), target=num(dayKm[key]), actual=actualFor(key), inMonth=d.getMonth()===month.getMonth();
    const todayKey=dateKey(new Date());
@@ -278,7 +269,7 @@ export default function TrainerPage(){
       <strong>{monthTitle(month)}</strong>
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label="Další měsíc"><ChevronRight size={19}/></button>
     </div>
-    <div className="trainer-calendar-weekdays">{["Po","Út","St","Čt","Pá","So","Ne"].map(d=><span key={d}>{d}</span>)}</div>
+    <div className="trainer-calendar-weekdays">{WEEKDAYS.map(d=><span key={d}>{d}</span>)}</div>
     <div className="trainer-calendar-toolbar">
       <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>
         {bulkMode?"Zrušit výběr":"Hromadný výběr"}
