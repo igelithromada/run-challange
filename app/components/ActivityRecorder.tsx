@@ -22,6 +22,9 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   onFinished?: (draft:{type:ActivityType; km:number; seconds:number}) => void;
 }) {
   const [running,setRunning]=useState(false);
+  const gapDetected = useRef(false);
+  const [hasGap, setHasGap] = useState(false);
+  const flagGap = () => { gapDetected.current = true; setHasGap(true); };
   const [recoveryWarning,setRecoveryWarning]=useState("");
   const [paused,setPaused]=useState(false);
   const [elapsed,setElapsed]=useState(0);
@@ -60,7 +63,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const persist=()=>{
     if(distanceRef.current<=0&&startedAtRef.current===null)return;
     const seconds=runningRef.current?activeSecondsAt(Date.now()):elapsed;
-    const saved=saveRecorderDraft(ownerUid,type,{elapsed:seconds,distance:distanceRef.current,running:runningRef.current,savedAt:Date.now()});
+    const saved=saveRecorderDraft(ownerUid,type,{elapsed:seconds,distance:distanceRef.current,hasGap:gapDetected.current,running:runningRef.current,savedAt:Date.now()});
     if(ownerUid)setRecoveryWarning(saved?"":"Měření se nepodařilo zálohovat do telefonu. Nezavírej aplikaci.");
   };
 
@@ -68,6 +71,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     clearRecovery("gps",ownerUid,type);setRecoveryWarning("");
     setRunning(false);
     setPaused(false);
+    gapDetected.current = false; setHasGap(false);
     setElapsed(0);
     setDistance(0);
     setAccuracy(null);
@@ -116,6 +120,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setGpsError(message);
       return;
     }
+    flagGap();
     gpsUnavailableRef.current=true;
     setGpsUnavailable(true);
     setGpsError(message);
@@ -165,7 +170,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         const delta=distanceBetween(previous,p);
         const timeDelta=(p.timestamp-previous.timestamp)/1000;
         if(timeDelta<=0)return;
-        if(timeDelta>30){lastPointRef.current=p;return;}
+        if(timeDelta>30){flagGap();lastPointRef.current=p;return;}
         if(delta>250 || (timeDelta>0 && delta/timeDelta>45)) return;
         if(delta<2 && timeDelta<8) return;
 
@@ -215,6 +220,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     acquiringFixRef.current=true;
     gpsWatchdogFailuresRef.current=0;
     lastGpsSuccessAtRef.current=null;
+    gapDetected.current = false; setHasGap(false);
     setElapsed(0);
     setDistance(0);
     setPaused(false);
@@ -300,7 +306,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     releaseWakeLock();
     const end=Date.now();
     const finalSeconds=Math.max(1,activeSecondsAt(end));
-    saveRecorderDraft(ownerUid,type,{elapsed:finalSeconds,distance:distanceRef.current,running:false,savedAt:end});
+    saveRecorderDraft(ownerUid,type,{elapsed:finalSeconds,distance:distanceRef.current,hasGap:gapDetected.current,running:false,savedAt:end});
     setElapsed(finalSeconds);
     setRunning(false);
     setPaused(false);
@@ -426,6 +432,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   useEffect(()=>{
     const saved=readRecorderDraft(ownerUid,type);
     if(saved){
+      if (saved.hasGap || saved.running) flagGap();
       distanceRef.current=saved.distance;setDistance(saved.distance);setElapsed(saved.elapsed);
       if(saved.running){
         startedAtRef.current=Date.now()-saved.elapsed*1000;pausedAtRef.current=Date.now();
@@ -492,6 +499,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     </div>
 
     {accuracy!==null && <div className="activity-recorder-gps">Přesnost GPS přibližně {accuracy} m{paused?" · měření pozastaveno":""}</div>}
+    {hasGap && <p className="activity-recorder-warning" role="status">Část trasy se kvůli výpadku GPS nezměřila. Před uložením zkontroluj vzdálenost.</p>}
     {recoveryWarning&&<div className="activity-recorder-warning" role="status">{recoveryWarning}</div>}
     {gpsError && <div className="activity-recorder-error">{gpsError}</div>}
     {backgrounded && <div className="activity-recorder-warning"><Smartphone size={18}/> Telefon je zamčený nebo aplikace běží na pozadí. Prohlížeč může GPS omezit; po návratu zkontroluj výsledek.</div>}

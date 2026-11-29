@@ -65,15 +65,15 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   const [socialError, setSocialError] = useState("");
   useEffect(() => { if (socialError) showAppToast(socialError, "error"); }, [socialError]);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [resolvedNickname, setResolvedNickname] = useState(nickname || run.nickname || run.email?.split("@")[0] || "Uživatel");
+  const [resolvedNickname, setResolvedNickname] = useState(nickname || run.nickname || "Uživatel");
   const [resolvedAvatarUrl, setResolvedAvatarUrl] = useState(avatarUrl || run.avatarUrl || "");
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
 
   useEffect(() => {
-    setResolvedNickname(nickname || run.nickname || run.email?.split("@")[0] || "Uživatel");
+    setResolvedNickname(nickname || run.nickname || "Uživatel");
     setResolvedAvatarUrl(avatarUrl || run.avatarUrl || "");
-  }, [nickname, avatarUrl, run.nickname, run.avatarUrl, run.email]);
+  }, [nickname, avatarUrl, run.nickname, run.avatarUrl]);
 
   useEffect(() => {
     const uid = run.uid;

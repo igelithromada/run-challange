@@ -297,3 +297,13 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
   .app-launch-screen .app-crest { width: clamp(128px, 42vw, 176px); height: clamp(128px, 42vw, 176px); }
   .app-launch-screen strong { font-size: clamp(1.25rem, 6vw, 1.9rem); line-height: 1.2; }
 }
+
+@media (max-width: 480px) {
+  .container .activity-type-selector {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .container .activity-type-selector > button { min-width: 0; width: 100%; }
+  body:has(.entry-form-panel, [role="dialog"], input:focus, textarea:focus, .activity-recorder) .floating-chat { display: none; }
+}

@@ -1,3 +1,4 @@
+import { parseActivityDate } from "../runData";
 import { activityAmount } from "../activity";
 import { normalizeActivityType } from "../validation";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -18,7 +19,8 @@ export async function syncRunTeamContributions(db: Firestore, runId: string) {
       const current = currentRun.data();
       const previous = contribution.data();
       const assigned = Array.isArray(current?.teamIds) && current.teamIds.includes(teamId);
-      const keep = !!current && !current.deleting && team.exists && !team.data()?.deleting && (assigned || contribution.exists);
+      const date = parseActivityDate(current?.timestamp);
+      const keep = (!date || date.getTime() <= Date.now()) && !!current && !current.deleting && team.exists && !team.data()?.deleting && (assigned || contribution.exists);
       if (!contribution.exists && !keep) return;
       const deltas: Record<string, number> = {};
       const adjust = (type: unknown, km: number, count: number) => {

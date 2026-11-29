@@ -1,56 +1,56 @@
-import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { getAdminServices } from "../../lib/firebaseAdmin";
-
+import { configuredRegistrationCode, matchesRegistrationCode, registrationCode } from "../../lib/registrationCode";
 import { consumeRateLimit } from "../../../lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function safeEqual(a: string, b: string) {
-  const aa = Buffer.from(a, "utf8");
-  const bb = Buffer.from(b, "utf8");
-  return aa.length === bb.length && timingSafeEqual(aa, bb);
-}
-
-async function getConfiguredCode(adminDb: ReturnType<typeof getAdminServices>["adminDb"]) {
-  const snapshot = await adminDb.collection("appConfig").doc("registration").get();
-  const stored = snapshot.exists ? snapshot.data()?.code : undefined;
-  if (typeof stored === "string" && stored.trim()) return stored.trim();
-  return process.env.REGISTRATION_CODE?.trim() || null;
-}
-
 export async function POST(request: Request) {
   try {
     const { adminAuth, adminDb } = getAdminServices();
-    const rate=await consumeRateLimit(adminDb,request,"register",30);
-    if(!rate.allowed)return NextResponse.json({error:"Příliš mnoho pokusů. Zkus to později."},{status:429,headers:{"Retry-After":String(rate.retryAfterSeconds)}});
-    const body = await request.json().catch(() => ({}));
+    const rate = await consumeRateLimit(adminDb, request, "register", 30);
+    if (!rate.allowed) {
+      return Response.json({ error: "Příliš mnoho pokusů. Zkus to později." }, {
+        status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      });
+    }
+
+    const body = await request.json().catch(() => null);
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
-    const code = typeof body?.code === "string" ? body.code.trim() : "";
-
-    if (!email || email.length > 254 || !email.includes("@") || password.length < 6 || password.length > 128 || code.length < 4 || code.length > 128) {
-      return NextResponse.json({ error: "Zkontroluj email, heslo a registrační kód." }, { status: 400 });
+    const code = registrationCode(body?.code);
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email) || password.length < 6 || password.length > 128 || !code) {
+      return Response.json({ error: "Zkontroluj e-mail, heslo a registrační kód." }, { status: 400 });
     }
 
-    const expectedCode = await getConfiguredCode(adminDb);
-    if (!expectedCode) {
-      return NextResponse.json({ error: "Registrace není na serveru nakonfigurována." }, { status: 503 });
+    const configuredCode = await configuredRegistrationCode(adminDb);
+    if (!configuredCode) {
+      return Response.json({ error: "Registrace není na serveru nakonfigurována." }, { status: 503 });
     }
-    if (!safeEqual(code, expectedCode)) {
-      return NextResponse.json({ error: "Neplatný registrační kód." }, { status: 403 });
+    if (!matchesRegistrationCode(code, configuredCode)) {
+      return Response.json({ error: "Registrační kód už není platný. Zadej aktuální kód." }, { status: 403 });
     }
 
     const user = await adminAuth.createUser({ email, password });
-    const customToken = await adminAuth.createCustomToken(user.uid);
-    return NextResponse.json({ ok: true, customToken });
-  } catch (error) {
-    console.error("POST /api/register:", error);
-    const code = error && typeof error === "object" && "code" in error ? String((error as {code?: unknown}).code || "") : "";
-    if (code.includes("email-already-exists")) {
-      return NextResponse.json({ error: "Registrace se nepodařila. Email už může být použitý." }, { status: 400 });
+    if (body.signIn === "password") return Response.json({ ok: true });
+
+    // Older tabs still expect a custom token after creating the account.
+    try {
+      const customToken = await adminAuth.createCustomToken(user.uid);
+      return Response.json({ ok: true, customToken });
+    } catch (error) {
+      console.error("Nepodařilo se vytvořit přihlašovací token po registraci:", error);
+      return Response.json({ ok: true });
     }
-    return NextResponse.json({ error: "Registrace se nepodařila. Zkus to prosím znovu." }, { status: 500 });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    if (code === "auth/email-already-exists") {
+      return Response.json({ error: "Pokud už máš účet, přihlas se nebo použij obnovení hesla." }, { status: 409 });
+    }
+    if (code === "auth/invalid-email" || code === "auth/invalid-password") {
+      return Response.json({ error: "Zkontroluj formát e-mailu a hesla." }, { status: 400 });
+    }
+    console.error("POST /api/register:", error);
+    return Response.json({ error: "Registrace se nepodařila. Zkus to prosím znovu." }, { status: 500 });
   }
 }

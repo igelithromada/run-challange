@@ -34,6 +34,7 @@ export default function Page() {
   const [showImages, setShowImages] = useState<string[] | null>(null);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const router = useRouter();
+  const [formOwner, setFormOwner] = useState<string | null>(null);
   const owner = useRef<string | null>(null);
   const viewerGeneration = useRef(0);
   const selectionVersion = useRef(0);
@@ -46,6 +47,7 @@ export default function Page() {
       const nextOwner = user?.uid ?? null;
       if (nextOwner !== owner.current) {
         owner.current = nextOwner;
+        setFormOwner(nextOwner);
         viewerGeneration.current++;
         selectionVersion.current++;
         olderRequest.current = false;
@@ -102,8 +104,9 @@ export default function Page() {
     return () => cancelAnimationFrame(frame);
   }, [notificationRunId]);
 
+  const [feedAttempt, setFeedAttempt] = useState(0);
   const runsQuery = useMemo(() => latestRunsQuery(RECENT_ACTIVITY_LIMIT), []);
-  const runsState = useSharedFirestoreQuery<RunData>(`runs:latest:${RECENT_ACTIVITY_LIMIT}`, runsQuery);
+  const runsState = useSharedFirestoreQuery<RunData>(`runs:latest:${RECENT_ACTIVITY_LIMIT}:${feedAttempt}`, runsQuery);
   const runs = runsState.data;
   const allRuns = useMemo(() => mergeActivityFeed(olderRuns, runs), [olderRuns, runs]);
   const canLoadMore = olderCursor ? hasMore : runs.length >= RECENT_ACTIVITY_LIMIT;
@@ -156,7 +159,6 @@ export default function Page() {
       <div className="container">
         <h1 className="sr-only">Dolní Lhota v pohybu</h1>
 
-        <RunWeatherRecommendation type={selectedType} />
 
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
@@ -167,9 +169,11 @@ export default function Page() {
           <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} />
 
           <div className="run-form-wrap">
-            <RunForm key={selectedType} type={selectedType} />
+            {formOwner && <RunForm key={formOwner + selectedType} type={selectedType} />}
           </div>
         </section>
+
+        <RunWeatherRecommendation type={selectedType} />
 
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
@@ -193,7 +197,8 @@ export default function Page() {
             <div className="activity-empty-state">
               <Footprints size={28} aria-hidden="true" />
               <strong>{runsState.error ? "Záznamy se nepodařilo načíst" : "Zatím tu není žádný záznam"}</strong>
-              <span>{runsState.error ? "Zkontroluj připojení a obnov stránku." : "Buď první, kdo přidá svou aktivitu."}</span>
+              <span>{runsState.error ? "Zkontroluj připojení k internetu." : "Buď první, kdo přidá svou aktivitu."}</span>
+              {runsState.error && <button className="run-secondary-button" onClick={() => setFeedAttempt(value => value + 1)}>Zkusit znovu</button>}
             </div>
           )}
         </div>

@@ -1,0 +1,161 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { createRequire } = require('node:module');
+const { resolve } = require('node:path');
+const { test } = require('node:test');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+function load(path, dependencies = {}, globals = {}) {
+  const filename = resolve(path);
+  const module = { exports: {} };
+  const realRequire = createRequire(filename);
+  const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText;
+  vm.runInNewContext(source, {
+    module, exports: module.exports, Response, Request, Buffer, console, process,
+    require: name => {
+      if (name in dependencies) return dependencies[name];
+      const candidate = resolve(filename, '..', name + '.ts');
+      return name.startsWith('.') && fs.existsSync(candidate) ? load(candidate, dependencies, globals) : realRequire(name);
+    },
+    ...globals,
+  }, { filename });
+  return module.exports;
+}
+
+test('registration shares the code rules and creates an account even if custom token signing is unavailable', async () => {
+  let code = 'first-code';
+  const calls = [];
+  const adminDb = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ code }) }) }) }) };
+  const adminAuth = {
+    createUser: async input => { calls.push(input); return { uid: 'fixture' }; },
+    createCustomToken: async () => { throw new Error('fixture signing is unavailable'); },
+  };
+  const deps = {
+    '../../lib/firebaseAdmin': { getAdminServices: () => ({ adminAuth, adminDb }) },
+    '../../../lib/rateLimit': { consumeRateLimit: async () => ({ allowed: true }) },
+  };
+  const codeRoute = load('app/api/registration-code/route.ts', deps);
+  const register = load('app/api/register/route.ts', deps, { console: { error() {} } });
+  const post = (route, body) => route.POST(new Request('http://localhost/api', { method: 'POST', body: JSON.stringify(body) }));
+  assert.equal((await post(codeRoute, { code: ' first-code ' })).status, 200);
+  code = 'second-code';
+  const account = { email: ' Test@Example.org ', password: 'fixture password', code: 'first-code' };
+  assert.equal((await post(register, account)).status, 403);
+  assert.equal(calls.length, 0);
+  const created = await post(register, { ...account, code, signIn: 'password' });
+  assert.deepEqual(await created.json(), { ok: true });
+  assert.equal(calls[0].email, 'test@example.org');
+  const legacy = await post(register, { ...account, code });
+  assert.deepEqual(await legacy.json(), { ok: true });
+});
+
+function find(node, predicate) {
+  if (Array.isArray(node)) return node.map(child => find(child, predicate)).find(Boolean);
+  if (node == null || typeof node !== 'object') return undefined;
+  return predicate(node) ? node : find(node.props?.children, predicate);
+}
+
+function text(node) {
+  if (Array.isArray(node)) return node.map(text).join('');
+  if (typeof node === 'string') return node;
+  return node?.props ? text(node.props.children) : '';
+}
+
+function loginFixture({ fetch, signIn, reset }) {
+  let index = 0;
+  const slots = [];
+  const destinations = [];
+  const hooks = {
+    useState: initial => {
+      const key = index++;
+      if (!(key in slots)) slots[key] = initial;
+      return [slots[key], value => { slots[key] = value; }];
+    },
+    useRef: initial => {
+      const key = index++;
+      return slots[key] ??= { current: initial };
+    },
+    useEffect() {},
+  };
+  const Login = load('app/login/page.tsx', {
+    react: hooks,
+    'next/navigation': { useRouter: () => ({ replace: path => destinations.push(path) }) },
+    'firebase/auth': { signInWithEmailAndPassword: signIn, sendPasswordResetEmail: reset },
+    '../lib/firebase': { auth: {} },
+  }, { fetch }).default;
+  const render = () => { index = 0; return Login(); };
+  const action = caption => find(render(), n => n.type === 'button' && text(n).includes(caption)).props.onClick();
+  const fill = (name, value) => find(render(), n => n.type === 'input' && n.props.name === name).props.onChange({ target: { value } });
+  const submit = () => find(render(), n => n.type === 'form').props.onSubmit({ preventDefault() {} });
+  const feedback = role => text(find(render(), n => n.props?.role === role));
+  async function fillRegistration() {
+    action('Registrovat');
+    fill('registrationCode', 'my-code');
+    await submit();
+    fill('email', 'user@example.org');
+    fill('password', 'password1');
+    fill('passwordConfirmation', 'password1');
+  }
+  return { action, fill, submit, destinations, feedback, fillRegistration };
+}
+
+test('an interrupted automatic sign-in leaves a created account ready for normal login', async () => {
+  let fail = true;
+  const fixture = loginFixture({
+    fetch: async url => Response.json(url === '/api/register' ? { ok: true } : { valid: true }),
+    signIn: async (_auth, email, password) => {
+      assert.equal(email, 'user@example.org');
+      assert.equal(password, 'password1');
+      if (fail) throw new Error('fixture connection error');
+    },
+  });
+  await fixture.fillRegistration();
+  await fixture.submit();
+  assert.match(fixture.feedback('status'), /Účet je vytvořený/);
+  assert.equal(fixture.destinations.length, 0);
+  fail = false;
+  fixture.fill('password', 'password1');
+  await fixture.submit();
+  assert.deepEqual(fixture.destinations, ['/']);
+});
+
+test('a changed code returns to the code step and taps cannot submit two requests', async () => {
+  let finish, requests = 0;
+  const fixture = loginFixture({
+    fetch: async url => {
+      if (url !== '/api/register') return Response.json({ valid: true });
+      requests++;
+      return new Promise(resolve => { finish = resolve; });
+    },
+  });
+  await fixture.fillRegistration();
+  const pending = fixture.submit();
+  await fixture.submit();
+  assert.equal(requests, 1);
+  finish(Response.json({}, { status: 403 }));
+  await pending;
+  assert.match(fixture.feedback('alert'), /kód už není platný/);
+  fixture.fill('registrationCode', 'updated-code');
+});
+
+test('password reset reports the same result for existing and unknown emails', async () => {
+  let unknown = false;
+  const fixture = loginFixture({
+    reset: async auth => {
+      assert.equal(auth.languageCode, 'cs');
+      if (unknown) throw { code: 'auth/user-not-found' };
+    },
+  });
+  fixture.action('Zapomněl jsem heslo');
+  fixture.fill('email', 'test@example.org');
+  await fixture.submit();
+  const message = fixture.feedback('status');
+  unknown = true;
+  await fixture.submit();
+  assert.match(message, /Pokud účet/);
+  assert.equal(fixture.feedback('status'), message);
+  assert.equal(fixture.feedback('alert'), '');
+});

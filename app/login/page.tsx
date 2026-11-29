@@ -1,12 +1,19 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, KeyRound, LogIn, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { sendPasswordResetEmail, signInWithCustomToken, signInWithEmailAndPassword } from "firebase/auth";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 
 type View = "login" | "reset" | "code" | "register";
+
+const RESET_SENT = "Pokud účet s tímto e-mailem existuje, pošleme odkaz pro obnovení hesla. Zkontroluj i složku Spam.";
+
+function authCode(error: unknown) {
+  return error && typeof error === "object" && "code" in error ? error.code : undefined;
+}
+
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -18,61 +25,108 @@ export default function LoginPage() {
   const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const inFlight = useRef(false);
 
-  const switchView = (next: View) => {
-    if (busy) return;
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("dolni-lhota-blocked") === "true") {
+        sessionStorage.removeItem("dolni-lhota-blocked");
+        setError("Tento účet je zablokovaný. Obrať se na správce aplikace.");
+      }
+    } catch {}
+  }, []);
+
+  function switchView(next: View) {
+    if (inFlight.current) return;
     setError("");
     setMessage("");
+    setHeslo("");
+    setPotvrzeniHesla("");
+    if (next === "login") setKod("");
     setView(next);
-  };
+  }
 
-  const handleLogin = async (event: FormEvent) => {
+  async function submit(event: FormEvent, action: () => Promise<void>) {
     event.preventDefault();
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), heslo);
-      router.push("/");
-    } catch (error) {
-      const code = error && typeof error === "object" && "code" in error ? error.code : null;
-      setError(code === "auth/network-request-failed"
-        ? "Přihlášení se nepodařilo. Zkontroluj připojení a zkus to znovu."
-        : code === "auth/too-many-requests"
-          ? "Příliš mnoho pokusů o přihlášení. Zkus to později."
-          : "Špatný e-mail nebo heslo.");
+      await action();
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
-  };
+  }
 
-  const handleForgotPassword = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    setError("");
-    setMessage("");
-    if (!email.trim()) { setError("Zadej email, na který chceš poslat odkaz."); return; }
-    setBusy(true);
+  const handleLogin = (event: FormEvent) => submit(event, async () => {
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), heslo);
+      router.replace("/");
+    } catch (error) {
+      switch (authCode(error)) {
+        case "auth/invalid-credential":
+        case "auth/invalid-login-credentials":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+          setError("Nesprávný e-mail nebo heslo.");
+          break;
+        case "auth/invalid-email":
+          setError("E-mail nemá platný formát.");
+          break;
+        case "auth/network-request-failed":
+          setError("Zkontroluj připojení a zkus se přihlásit znovu.");
+          break;
+        case "auth/too-many-requests":
+          setError("Příliš mnoho pokusů o přihlášení. Zkus to později.");
+          break;
+        case "auth/user-disabled":
+          setError("Tento účet je zablokovaný. Obrať se na správce aplikace.");
+          break;
+        default:
+          setError("Přihlášení se nepodařilo. Zkus to později.");
+      }
+    }
+  });
+
+  const handleForgotPassword = (event: FormEvent) => submit(event, async () => {
     try {
       auth.languageCode = "cs";
       await sendPasswordResetEmail(auth, email.trim());
-      setMessage("Pokud účet s tímto emailem existuje, Firebase poslal odkaz pro obnovení hesla. Zkontroluj i Spam.");
+      setMessage(RESET_SENT);
     } catch (error) {
-      const code = error && typeof error === "object" && "code" in error ? String((error as {code?: unknown}).code || "") : "";
-      setError(code.includes("invalid-email") ? "Email nemá platný formát." : "Odkaz pro obnovení se nepodařilo odeslat. Zkus to znovu.");
-    } finally { setBusy(false); }
-  };
+      switch (authCode(error)) {
+        case "auth/user-not-found":
+          setMessage(RESET_SENT);
+          break;
+        case "auth/invalid-email":
+          setError("E-mail nemá platný formát.");
+          break;
+        case "auth/too-many-requests":
+          setError("Příliš mnoho pokusů o obnovení hesla. Zkus to později.");
+          break;
+        case "auth/network-request-failed":
+          setError("Zkontroluj připojení a požádej o odkaz znovu.");
+          break;
+        default:
+          setError("Odkaz pro obnovení se nepodařilo odeslat. Zkus to znovu.");
+      }
+    }
+  });
 
-  const handleCheckCode = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
+  const handleCheckCode = (event: FormEvent) => submit(event, async () => {
+    const code = kod.trim();
+    if (code.length < 4 || code.length > 128) {
+      setError("Registrační kód musí mít 4 až 128 znaků.");
+      return;
+    }
     try {
       const response = await fetch("/api/registration-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: kod.trim() }),
+        body: JSON.stringify({ code }),
       });
       if (response.ok) {
         setView("register");
@@ -87,41 +141,54 @@ export default function LoginPage() {
       }
     } catch {
       setError("Kód se nepodařilo ověřit. Zkontroluj připojení k internetu.");
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
-  const handleRegister = async (event: FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    if (heslo.length < 6) {
-      setError("Heslo musí mít alespoň 6 znaků.");
+  const handleRegister = (event: FormEvent) => submit(event, async () => {
+    if (heslo.length < 6 || heslo.length > 128) {
+      setError("Heslo musí mít 6 až 128 znaků.");
       return;
     }
     if (heslo !== potvrzeniHesla) {
       setError("Hesla se neshodují.");
       return;
     }
-    setBusy(true);
-    setError("");
+    const address = email.trim();
     try {
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password: heslo, code: kod.trim() }),
+        body: JSON.stringify({ email: address, password: heslo, code: kod.trim(), signIn: "password" }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Registrace se nepodařila.");
-      if (!result.customToken) throw new Error("Registrace se nepodařila dokončit.");
-      await signInWithCustomToken(auth, result.customToken);
-      router.push("/");
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Registrace se nepodařila. Zkus to prosím znovu.");
-    } finally {
-      setBusy(false);
+      if (response.status === 403) {
+        setKod("");
+        setHeslo("");
+        setPotvrzeniHesla("");
+        setView("code");
+        setError("Registrační kód už není platný. Zadej aktuální kód.");
+        return;
+      }
+      if (!response.ok || result.ok !== true) {
+        setError(typeof result.error === "string" ? result.error : "Registrace se nepodařila. Zkus to prosím znovu.");
+        return;
+      }
+    } catch {
+      setError("Výsledek registrace se nepodařilo ověřit. Zkontroluj připojení. Pokud byl účet vytvořen, můžeš se rovnou přihlásit.");
+      return;
     }
-  };
+
+    setKod("");
+    setHeslo("");
+    setPotvrzeniHesla("");
+    try {
+      await signInWithEmailAndPassword(auth, address, heslo);
+      router.replace("/");
+    } catch {
+      setView("login");
+      setMessage("Účet je vytvořený. Přihlas se svým e-mailem a heslem.");
+    }
+  });
 
   return (
     <main className="auth-page">
@@ -142,7 +209,7 @@ export default function LoginPage() {
             {view === "login"
               ? "Přihlas se a pokračuj ve svém progresu."
               : view === "reset"
-                ? "Zadej email a pošleme ti odkaz pro nastavení nového hesla."
+                ? "Zadej e-mail a pošleme ti odkaz pro nastavení nového hesla."
               : view === "code"
                 ? "Pro registraci potřebuješ platný registrační kód."
                 : "Nastav si účet a začni zaznamenávat své aktivity."}
@@ -154,8 +221,8 @@ export default function LoginPage() {
 
         {view === "login" && (
           <form className="auth-form" onSubmit={handleLogin}>
-            <label><span>Email</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <label><span>Heslo</span><input type="password" autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
+            <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+            <label><span>Heslo</span><input name="password" type="password" autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
             <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Registrovat</strong></button>
@@ -164,7 +231,7 @@ export default function LoginPage() {
 
         {view === "reset" && (
           <form className="auth-form" onSubmit={handleForgotPassword}>
-            <label><span>Email</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+            <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
             <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Odesílám…" : "Poslat odkaz pro obnovení"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
@@ -172,7 +239,7 @@ export default function LoginPage() {
 
         {view === "code" && (
           <form className="auth-form" onSubmit={handleCheckCode}>
-            <label><span>Registrační kód</span><input type="text" autoComplete="one-time-code" value={kod} onChange={e => setKod(e.target.value)} required /></label>
+            <label><span>Registrační kód</span><input name="registrationCode" type="text" autoComplete="off" maxLength={128} value={kod} onChange={e => setKod(e.target.value)} required /></label>
             <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Ověřuji…" : "Ověřit kód"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
@@ -180,9 +247,10 @@ export default function LoginPage() {
 
         {view === "register" && (
           <form className="auth-form" onSubmit={handleRegister}>
-            <label><span>Email</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <label><span>Heslo</span><input type="password" autoComplete="new-password" minLength={6} value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
-            <label><span>Potvrzení hesla</span><input type="password" autoComplete="new-password" minLength={6} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /></label>
+            <p>Tvoje aktivity a přiložené fotky uvidí ostatní přihlášení členové komunity.</p>
+            <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+            <label><span>Heslo</span><input name="password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
+            <label><span>Potvrzení hesla</span><input name="passwordConfirmation" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /></label>
             <button type="submit" className="auth-primary" disabled={busy}><UserPlus size={18} /> {busy ? "Vytvářím účet…" : "Vytvořit účet"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>

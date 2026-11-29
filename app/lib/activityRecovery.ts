@@ -1,6 +1,6 @@
 import type { ActivityType } from "../types";
 export type FormDraft = { km:string; minutes:string; seconds:string; date:string; description:string; submissionId?:string; savedAt:number };
-export type RecorderDraft = { elapsed:number; distance:number; running:boolean; savedAt:number };
+export type RecorderDraft = { elapsed:number; distance:number; hasGap?:boolean; running:boolean; savedAt:number };
 const key=(kind:string,uid:string,type:ActivityType)=>`lhota-recovery-v1:${uid}:${type}:${kind}`;
 function read<T>(kind:string,uid:string|undefined,type:ActivityType):T|null {
   if(!uid)return null;

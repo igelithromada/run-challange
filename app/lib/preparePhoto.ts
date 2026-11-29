@@ -19,7 +19,7 @@ export async function preparePhoto(file: File, kind: "activity" | "cover" = "act
     const originalWidth = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
     const originalHeight = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
     let dimensions = fitPhotoDimensions(originalWidth, originalHeight, maxEdge);
-    if (file.size <= Math.min(maxBytes, 900000) && originalWidth <= maxEdge && originalHeight <= maxEdge && ["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+    // Export only pixels so photos never carry original EXIF location metadata.
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Telefon nemohl připravit fotografii. Zkus ji vybrat znovu.");

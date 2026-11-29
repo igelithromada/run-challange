@@ -55,6 +55,11 @@ test('only eligible members can subscribe to the chat revision', { skip: !proces
     await assertFails(getDoc(doc(reader, 'chatMeta/changes')));
     await assertFails(setDoc(doc(reader, 'chatMeta/community'), { revision: 'invalid' }));
     await assertFails(getDoc(doc(reader, 'communityChat/test')));
+    for (const uid of ['blocked','deleting']) {
+      const db = env.authenticatedContext(uid).firestore();
+      await assertFails(getDocs(collection(db,'runs')));
+      await assertSucceeds(getDoc(doc(db,'users',uid)));
+    }
     for (const uid of ['blocked', 'deleting', 'missing']) {
       await assertFails(getDoc(doc(env.authenticatedContext(uid).firestore(), 'chatMeta/community')));
     }

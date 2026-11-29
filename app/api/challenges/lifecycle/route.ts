@@ -1,3 +1,4 @@
+import { finishActivityJob, finishPhotoCleanup } from "../../../lib/activityMaintenance";
 import { notifyChallengeState } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
 import { getAdminServices } from "../../../lib/firebaseAdmin";
@@ -13,6 +14,10 @@ export async function GET(request:Request){
     if(!secret || auth!==`Bearer ${secret}`) return NextResponse.json({error:"Unauthorized"},{status:401});
 
     const {adminDb}=getAdminServices();
+    for (const [collection, finish] of [["activityJobs", finishActivityJob], ["photoCleanup", finishPhotoCleanup]] as const) {
+      const jobs = await adminDb.collection(collection).orderBy("queuedAt").limit(25).get();
+      for (const job of jobs.docs) await finish(adminDb, job.id);
+    }
     const snapshot=await adminDb.collection("challenges")
       .where("state","in",["planned","active"])
       .get();

@@ -10,7 +10,7 @@ import { auth } from "../lib/firebase";
 import { ImagePlus, MapPin, Play, Plus, Save } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { createRun } from "../lib/services/runs";
-import { getUserProfile } from "../lib/services/users";
+
 import ActivityRecorder from "./ActivityRecorder";
 
 
@@ -62,7 +62,7 @@ export default function RunForm({ type }: {
     }
   }, [ownerUid]);
   const activityLabel = strength ? labelFor(type).toLowerCase() : type === "chůze" ? "chůzi" : "běh";
-  const activityPast = "Aktivita byla";
+  const submitting = useRef(false);
 
   const previews = useMemo(() => files.map(file => ({ file, url: URL.createObjectURL(file) })), [files]);
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
@@ -106,10 +106,6 @@ export default function RunForm({ type }: {
       element.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
     }, 80);
   };
-
-  useEffect(() => {
-    if (error) showAppToast(error, "error");
-  }, [error]);
 
   useEffect(() => {
     if (!showForm) return;
@@ -165,15 +161,23 @@ export default function RunForm({ type }: {
   };
 
   const handleSubmit = async () => {
-    if (saving) return;
+    if (saving || submitting.current) return;
 
     const kmVal = Number(km.replace(",", "."));
     if (!km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || parsedDuration === null || (!strength && (parsedDuration <= 0 || kmVal > 1000)) || (strength && (!Number.isInteger(kmVal) || kmVal > 100000))) {
+      const invalidAmount = !km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || (strength ? !Number.isInteger(kmVal) || kmVal > 100000 : kmVal > 1000);
+      const target = invalidAmount ? 'input[type="number"]' : parsedDuration === null && Number(durationSeconds) > 59 ? 'input[aria-label="Sekundy"]' : 'input[aria-label="Minuty"]';
+      formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
       setError(strength ? "Zadej celý počet opakování od 1 do 100 000. Čas je volitelný." : "Zadej platnou vzdálenost a celkový čas. Sekundy musí být v rozsahu 0–59.");
       return;
     }
     if (!activityDate || Number.isNaN(new Date(activityDate).getTime())) {
       setError("Zkontroluj datum a čas aktivity.");
+      return;
+    }
+    if (new Date(activityDate).getTime() > Date.now()) {
+      setError("Vyber datum a čas, kdy už aktivita proběhla.");
+      formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
       return;
     }
     if (files.length > 6 || files.some(file => !file.type.startsWith("image/"))) {
@@ -187,10 +191,11 @@ export default function RunForm({ type }: {
       return;
     }
     if (!navigator.onLine) {
-      setError("Jsi bez internetu. Záznam zůstává rozepsaný v tomto telefonu; odešli ho po připojení.");
+      setError("Jsi bez internetu. Po připojení stiskni Uložit aktivitu.");
       return;
     }
 
+    submitting.current = true;
     setSaving(true);
     setError("");
 
@@ -209,19 +214,8 @@ export default function RunForm({ type }: {
 
       setUploadStatus("Ukládám aktivitu…");
 
-      let userData: Record<string, unknown> = {};
-      try {
-        const profile = await getUserProfile(user.uid);
-        if (profile) userData = profile as unknown as Record<string, unknown>;
-      } catch {
-        // Profil není pro vytvoření aktivity povinný.
-      }
-
       const runData = {
         uid: user.uid,
-        email: user.email || "",
-        nickname: typeof userData.nickname === "string" ? userData.nickname : "",
-        avatarUrl: typeof userData.avatarUrl === "string" ? userData.avatarUrl : "",
         km: strength ? 0 : kmVal,
         repetitions: strength ? kmVal : 0,
         minuty: parsedDuration / 60,
@@ -242,17 +236,13 @@ export default function RunForm({ type }: {
       await createRun(runData, submissionIdRef.current);
       reset();
       setShowForm(false);
-      showAppToast(
-        navigator.onLine
-          ? `${activityPast} úspěšně uložena.`
-          : `${activityPast} uložena offline a po připojení se synchronizuje.`,
-        "success"
-      );
+      showAppToast("Aktivita je uložená v komunitě.", "success");
     } catch (err) {
       console.error(err);
       const message=translateSaveError(err);
       setError(message);
     } finally {
+      submitting.current = false;
       setSaving(false);
       setUploadStatus("");
     }
@@ -314,7 +304,7 @@ export default function RunForm({ type }: {
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input onFocus={e => scrollFieldIntoView(e.currentTarget)} type="datetime-local" value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <input onFocus={e => scrollFieldIntoView(e.currentTarget)} type="datetime-local" max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
               </FormField>
 
               <label className="run-form-upload">
@@ -344,6 +334,7 @@ export default function RunForm({ type }: {
                 </div>
               )}
 
+              {error && <p className="run-form-status" role="alert">{error}</p>}
               {draftMessage&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
               {(km||description||durationMinutes)&&<button type="button" className="run-secondary-button" disabled={saving} onClick={()=>{if(window.confirm("Zahodit rozepsaný záznam?")){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}

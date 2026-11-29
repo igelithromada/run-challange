@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { parseActivityDate } from "../../../lib/runData";
-import { syncRunTeamContributions } from "../../../lib/teams/contributions";
+import { activityJob, finishActivityJob } from "../../../lib/activityMaintenance";
 
 import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
@@ -8,7 +8,7 @@ import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { validateActivityValues } from "../../../lib/activity";
 import { isActivityType, normalizeActivityType } from "../../../lib/validation";
 import { cloudinaryPublicIdFromUrl, isUserCloudinaryPublicId } from "../../../lib/cloudinaryAdmin";
-import { reconcileChallengesForUser } from "../../../lib/challenges/server";
+
 
 import { getActiveTeamMemberships } from "../../../lib/teams/server";
 
@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     // moment the activity is created.
     const activityDate = parseActivityDate(data.timestamp);
     if (!activityDate) return NextResponse.json({ error: "Datum aktivity není platné." }, { status: 400 });
+    if (activityDate && activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
     const submissionId = typeof body.submissionId === "string" ? body.submissionId : "";
     if (submissionId && !/^[a-zA-Z0-9_-]{8,128}$/.test(submissionId)) return NextResponse.json({ error: "Neplatné ID požadavku." }, { status: 400 });
     const memberTeamIds = await getActiveTeamMemberships(adminDb, decoded.uid);
@@ -48,7 +49,6 @@ export async function POST(request: Request) {
 
     const safeData = {
       uid: decoded.uid,
-      email: decoded.email || "",
       nickname: canonicalNickname,
       avatarUrl: canonicalAvatarUrl,
       ...values, type,
@@ -82,13 +82,12 @@ export async function POST(request: Request) {
     const result = await adminDb.runTransaction(async tx => {
       const existing = await tx.get(ref);
       if (existing.exists) return existing.data()?.deleting ? "deleting" : "existing";
+      tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       tx.create(ref, { ...safeData, createdAt: Timestamp.now() });
       return "created";
     });
     if (result === "deleting") return NextResponse.json({ error: "Aktivita se právě maže." }, { status: 409 });
-    await syncRunTeamContributions(adminDb, ref.id);
-    try { await reconcileChallengesForUser(adminDb, decoded.uid); }
-    catch(error) { console.error("Aktivita byla uložena, přepočet výzev selhal:",error); }
+    await finishActivityJob(adminDb, ref.id).catch(error => console.error("Přepočet čeká na opakování.", error));
     return NextResponse.json({ ok: true, id: ref.id });
   } catch (error) {
     const authError = authErrorResponse(error);

@@ -1,12 +1,12 @@
 import { recordActivityType, validateActivityValues } from "../../../lib/activity";
 import { parseActivityDate } from "../../../lib/runData";
-import { syncRunTeamContributions } from "../../../lib/teams/contributions";
+import { activityJob, finishActivityJob } from "../../../lib/activityMaintenance";
 import { cloudinaryPublicIdFromUrl, isUserCloudinaryPublicId } from "../../../lib/cloudinaryAdmin";
 import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { isActivityType, normalizeActivityType } from "../../../lib/validation";
-import { reconcileChallengesForUser } from "../../../lib/challenges/server";
+
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -28,6 +28,7 @@ export async function PATCH(request:Request){
     const nextType = normalizeActivityType(updates.type === undefined ? recordActivityType(current) : updates.type);
     const values = validateActivityValues(nextType, updates);
     const date=parseActivityDate(updates.timestamp);
+    if (date && date.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
     const timestamp=date ? Timestamp.fromDate(date) : null;
     if (!values || !timestamp || (updates.type !== undefined && !isActivityType(updates.type))) return NextResponse.json({error:"Aktivita obsahuje neplatné údaje."},{status:400});
     const safeUpdate:any={
@@ -50,11 +51,10 @@ export async function PATCH(request:Request){
         safeUpdate.imageUrl=images[images.length-1]||"";
         safeUpdate.imagePublicIds=images.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
       }
+      tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
       tx.update(runRef,safeUpdate);
     });
-    await syncRunTeamContributions(adminDb,id);
-    try { await reconcileChallengesForUser(adminDb,decoded.uid); }
-    catch(error) { console.error("Aktivita byla uložena, přepočet výzev selhal:",error); }
+    await finishActivityJob(adminDb, id).catch(error => console.error("Přepočet čeká na opakování.", error));
     return NextResponse.json({ok:true});
   }catch(error){
     const authError=authErrorResponse(error);

@@ -3,7 +3,7 @@ import { syncRunTeamContributions } from "../../../lib/teams/contributions";
 import type { DocumentReference } from "firebase-admin/firestore";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { collectCloudinaryPublicIds, deleteCloudinaryImages, isUserCloudinaryPublicId } from "../../../lib/cloudinaryAdmin";
-import { reconcileChallengesForUser } from "../../../lib/challenges/server";
+import { activityJob, finishActivityJob } from "../../../lib/activityMaintenance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,16 +80,19 @@ export async function DELETE(request: Request) {
     // because a remote image cleanup failed.
     await deleteRunComments(runRef);
     const runBatch=user.adminDb.batch();
+    if (cloudinaryResult.failed.length) {
+      runBatch.set(user.adminDb.collection("photoCleanup").doc(runId), { publicIds: cloudinaryResult.failed, queuedAt: new Date() });
+    }
+    runBatch.set(user.adminDb.collection("activityJobs").doc(runId), activityJob(data.uid));
     runBatch.delete(runRef);
     await runBatch.commit();
-    try { await reconcileChallengesForUser(user.adminDb, data.uid); }
-    catch(error) { console.error("Aktivita byla uložena, přepočet výzev selhal:",error); }
+    await finishActivityJob(user.adminDb, runId).catch(error => console.error("Přepočet čeká na opakování.", error));
 
     return NextResponse.json({
       ok: true,
       deletedImages: cloudinaryResult.deleted,
       cleanupWarnings: cloudinaryResult.failed.length
-        ? [`Nepodařilo se automaticky odstranit ${cloudinaryResult.failed.length} fotografii z Cloudinary.`]
+        ? ["Záznam je smazaný. Některé fotky čekají na odstranění z úložiště."]
         : [],
     });
   } catch (error) {

@@ -1,4 +1,5 @@
 "use client";
+import { localDateKey } from "../lib/calendarDates";
 import { isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -31,11 +32,12 @@ export default function StatisticsPage() {
     [view, setView] = useState<"já" | "jednotlivci">("jednotlivci"),
     [metric, setMetric] = useState<"km" | "tempo" | "repetitions">("km"),
     [sort, setSort] = useState<"rank" | "alpha">("rank"),
-    [startDate, setStartDate] = useState(""),
+    [startDate, setStartDate] = useState(() => localDateKey(new Date()).slice(0, 7) + "-01"),
     [endDate, setEndDate] = useState(""),
     [search, setSearch] = useState(""),
     [profiles, setProfiles] = useState<Record<string, PublicProfileData>>({}),
     [activeLetter, setActiveLetter] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const listRef = useRef<HTMLElement>(null),
     alphabetRef = useRef<HTMLElement>(null);
@@ -62,7 +64,7 @@ export default function StatisticsPage() {
     [startDate, endDate, invalidDates],
   );
   const state = useSharedFirestoreQuery<RunData>(
-    `runs:statistics:${invalidDates ? "invalid" : startDate || "all"}:${endDate || "all"}`,
+    `runs:statistics:${attempt}:${invalidDates ? "invalid" : startDate || "all"}:${endDate || "all"}`,
     query,
     !invalidDates,
   );
@@ -277,7 +279,8 @@ export default function StatisticsPage() {
             Výsledky se nepodařilo obnovit.
             {state.data.length
               ? " Zobrazuji poslední načtené údaje."
-              : " Zkus stránku obnovit."}
+              : ""}
+            <button className="run-secondary-button" onClick={() => setAttempt(value => value + 1)}>Zkusit znovu</button>
           </p>
         )}
         {!invalidDates && (state.loading && !state.data.length ? (

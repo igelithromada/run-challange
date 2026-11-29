@@ -153,8 +153,8 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
         const data = profile;
         if (data.blocked === true) {
-          await auth.signOut();
           try { sessionStorage.setItem("dolni-lhota-blocked", "true"); } catch {}
+          await auth.signOut();
           return;
         }
 
