@@ -1,6 +1,10 @@
 const { readFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
-const crestVersion = createHash("sha256").update(readFileSync(require.resolve("./public/lhota-icon.svg"))).digest("hex").slice(0, 12);
+const crestHash = createHash("sha256");
+for (const file of ["./public/lhota-icon.svg", "./scripts/launch-wordmark.svg", "./scripts/generate-crest.mjs"]) {
+  crestHash.update(readFileSync(require.resolve(file)));
+}
+const crestVersion = crestHash.digest("hex").slice(0, 12);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

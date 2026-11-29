@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Footprints } from "lucide-react";
 import { ACTIVITY_TYPES, activityLabel } from "../lib/activity";
 import type { ActivityType } from "../types";
@@ -36,14 +37,43 @@ export default function ActivityTypeSelector({
   onChange,
   ariaLabel = "Typ aktivity",
   disabled = false,
+  persistentScrollHint = false,
 }: {
   value: ActivityType;
   onChange: (value: ActivityType) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  persistentScrollHint?: boolean;
 }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    const track = trackRef.current;
+    if (!row || !track) return;
+    function sync() {
+      if (!row || !track) return;
+      const width = row.scrollWidth;
+      track.hidden = width <= row.clientWidth;
+      if (!track.hidden) {
+        track.style.setProperty("--thumb-width", (100 * row.clientWidth / width) + "%");
+        track.style.setProperty("--thumb-left", (100 * row.scrollLeft / width) + "%");
+      }
+    }
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(row);
+    for (const button of row.children) observer.observe(button);
+    row.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", sync);
+    };
+  }, [persistentScrollHint]);
+
   return (
-    <div className="activity-type-selector" role="group" aria-label={ariaLabel}>
+    <>
+    <div ref={rowRef} className="activity-type-selector" role="group" aria-label={ariaLabel}>
       {ACTIVITY_TYPES.map((type) => (
         <button
           key={type}
@@ -58,5 +88,7 @@ export default function ActivityTypeSelector({
         </button>
       ))}
     </div>
+    {persistentScrollHint && <div ref={trackRef} className="activity-scroll-track" hidden aria-hidden="true"><span /></div>}
+    </>
   );
 }

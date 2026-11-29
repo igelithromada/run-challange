@@ -153,7 +153,7 @@ export default function Page() {
 
   return (
     <>
-      <Navbar homeCrest onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <div className="container">
@@ -168,7 +168,7 @@ export default function Page() {
               <h2 id="home-add-heading">Nová aktivita</h2>
             </div>
           </div>
-          <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} />
+          <ActivityTypeSelector persistentScrollHint value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} />
 
           <div className="run-form-wrap">
             {formOwner && <RunForm key={formOwner + selectedType} type={selectedType} />}
