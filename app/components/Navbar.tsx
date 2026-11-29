@@ -14,6 +14,7 @@ type NavbarProps = {
   onMenuClick: () => void;
   onHomeClick?: () => void;
   showHome?: boolean;
+  homeCrest?: boolean;
   title?: string;
 };
 
@@ -21,6 +22,7 @@ export default function Navbar({
   onMenuClick,
   onHomeClick,
   showHome = true,
+  homeCrest = false,
   title = "Dolní Lhota v pohybu",
 }: NavbarProps) {
   const [visible, setVisible] = useState(true);
@@ -45,7 +47,7 @@ export default function Navbar({
       <div className="site-navbar-inner">
         {showHome ? (
           <button type="button" className="site-navbar-button" onClick={onHomeClick} aria-label="Domů">
-            <Home size={21} strokeWidth={2.2} aria-hidden="true" />
+            {homeCrest ? <span className="app-crest" aria-hidden="true" /> : <Home size={21} strokeWidth={2.2} aria-hidden="true" />}
           </button>
         ) : (
           <span className="site-navbar-spacer" aria-hidden="true" />

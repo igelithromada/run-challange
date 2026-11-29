@@ -278,12 +278,12 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
 }
 
 @media (max-width: 480px) {
-  .container .activity-type-selector {
+  .container .activity-type-selector:not(.home-quick-add > *) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     overflow: visible;
   }
-  .container .activity-type-selector > button { min-width: 0; width: 100%; }
+  .container .activity-type-selector:not(.home-quick-add > *) > button { min-width: 0; width: 100%; }
   body:has(.entry-form-panel, [role="dialog"], input:focus, textarea:focus, .activity-recorder) .floating-chat { display: none; }
 }
 
@@ -291,20 +291,4 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
 .user-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .admin-gallery-item span { color: white; }
 
-.app-launch-screen { display: none; }
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  .app-launch-screen {
-    position: fixed;
-    inset: 0;
-    z-index: 40000;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 1rem;
-    background: #194652;
-    color: #f5fbff;
-    text-align: center;
-  }
-  .app-launch-screen img { width: clamp(112px, 36vw, 168px); height: auto; }
-  .app-launch-screen strong { font-size: clamp(1.25rem, 6vw, 1.9rem); line-height: 1.2; }
-}
+.site-navbar-button .app-crest { width: 24px; height: 24px; }

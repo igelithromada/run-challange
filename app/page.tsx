@@ -153,12 +153,14 @@ export default function Page() {
 
   return (
     <>
-      <Navbar onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar homeCrest onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <div className="container">
         <h1 className="sr-only">Dolní Lhota v pohybu</h1>
 
+
+        <RunWeatherRecommendation type={selectedType} />
 
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
@@ -172,8 +174,6 @@ export default function Page() {
             {formOwner && <RunForm key={formOwner + selectedType} type={selectedType} />}
           </div>
         </section>
-
-        <RunWeatherRecommendation type={selectedType} />
 
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
