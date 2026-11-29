@@ -15,7 +15,22 @@ import { removeChatPush } from "./lib/pushNotifications";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const [chatUid, setChatUid] = useState("");
-  useEffect(() => onAuthStateChanged(auth, user => setChatUid(user?.uid || "")), []);
+  const [starting, setStarting] = useState(true);
+  useEffect(() => {
+    const startedAt = performance.now();
+    let dismiss: number | undefined;
+    const fallback = window.setTimeout(() => setStarting(false), 2500);
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      setChatUid(user?.uid || "");
+      window.clearTimeout(dismiss);
+      dismiss = window.setTimeout(() => setStarting(false), Math.max(0, 650 - (performance.now() - startedAt)));
+    });
+    return () => {
+      window.clearTimeout(fallback);
+      window.clearTimeout(dismiss);
+      unsubscribe();
+    };
+  }, []);
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
@@ -190,6 +205,10 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {starting && <div className="app-launch-screen" role="status">
+        <img src="/lhota-icon.svg" alt="" width="128" height="128" />
+        <strong>Dolní Lhota v pohybu</strong>
+      </div>}
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />
