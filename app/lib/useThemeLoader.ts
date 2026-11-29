@@ -5,7 +5,9 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import { getUserProfile } from "./services/users";
 import type { UserData } from "../types";
-import { DEFAULT_APPEARANCE, THEME_CACHE_KEY, normalizeAppearance, timePeriod, weatherPalette, type Appearance } from "./appearance";
+import { DEFAULT_APPEARANCE, THEME_CACHE_KEY, appearanceHour, isLightCustomColor, normalizeAppearance, timeAppearanceLabel, timePeriod, weatherPalette, type Appearance } from "./appearance";
+
+import type { WeatherResponse } from "./weather";
 
 type CachedAppearance = Appearance & { savedAt: number; uid?: string };
 let currentAppearance = DEFAULT_APPEARANCE;
@@ -85,12 +87,16 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   const { theme, customColor, gradientEnabled } = appearance;
   const root = document.documentElement;
   const switchedMode = root.dataset.theme !== theme;
-  const light = theme === "light" || theme === "kids" || (theme === "custom" && customColor.toLowerCase() === "#ffffff");
+  const light = theme === "light" || theme === "kids" || (theme === "custom" && isLightCustomColor(customColor));
   root.dataset.theme = light ? "white" : theme;
   root.dataset.appearance = theme;
   root.toggleAttribute("data-solid-theme", !gradientEnabled);
-  if (theme === "auto") root.dataset.autoPeriod = timePeriod(new Date().getHours());
+  const hour = appearanceHour(new Date());
+  if (theme === "auto" || theme === "weather") root.dataset.autoPeriod = timePeriod(hour);
   else delete root.dataset.autoPeriod;
+  if (theme === "auto") root.dataset.appearanceStatus = `${timeAppearanceLabel(hour)} · čas v Dolní Lhotě`;
+  else if (theme !== "weather") delete root.dataset.appearanceStatus;
+  else if (switchedMode || !root.dataset.appearanceStatus) root.dataset.appearanceStatus = "Načítám počasí pro Dolní Lhotu…";
   if (theme === "custom") root.style.setProperty("--custom-theme-color", customColor);
   else root.style.removeProperty("--custom-theme-color");
 
@@ -110,13 +116,21 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   void (async () => {
     try {
       const response = await fetch("/api/weather", { signal: controller.signal });
-      if (!response.ok) return;
-      const { current } = await response.json();
-      if (!current || controller.signal.aborted || currentAppearance.theme !== "weather") return;
-      const palette = weatherPalette(current, new Date().getHours());
-      if (palette) root.dataset.weather = palette;
+      if (!response.ok) throw new Error("Počasí není dostupné");
+      const { current, observedAt }: WeatherResponse = await response.json();
+      if (controller.signal.aborted || currentAppearance.theme !== "weather") return;
+      const age = observedAt ? Date.now() - Date.parse(observedAt) : 0;
+      const weatherHour = appearanceHour(new Date());
+      const palette = current && !(age > 45 * 60_000) && weatherPalette(current, weatherHour);
+      if (!palette) throw new Error("Počasí není aktuální");
+      root.dataset.weather = palette;
+      const description = current?.weatherCondition?.description?.text;
+      const night = current?.isDay !== undefined ? !current.isDay : weatherHour < 6 || weatherHour >= 20;
+      root.dataset.appearanceStatus = [description, night ? "noc" : "den", "Dolní Lhota"].filter(Boolean).join(" · ");
     } catch {
-      // Keep the current palette through temporary network failures.
+      if (weatherRequest !== controller || currentAppearance.theme !== "weather") return;
+      delete root.dataset.weather;
+      root.dataset.appearanceStatus = "Počasí není dostupné · vzhled podle času";
     } finally {
       window.clearTimeout(timeout);
       if (weatherRequest === controller) weatherRequest = undefined;

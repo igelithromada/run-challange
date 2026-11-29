@@ -3,7 +3,7 @@ import "./professional-ui.css";
 import "./visual-hierarchy.css";
 import "./chat.css";
 import "./appearance.css";
-import { DEFAULT_COLOR, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
+import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, LIGHT_SURFACE_LUMINANCE, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
 import ClientLayout from "./ClientLayout";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Běžecká a pohybová výzva Dolní Lhota.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: { url: "/lhota-icon.svg", type: "image/svg+xml" },
+    icon: { url: "/lhota-icon-192.png?v=5", sizes: "192x192", type: "image/png" },
     apple: { url: "/lhota-apple-touch.png?v=5", sizes: "180x180", type: "image/png" },
   },
 };
@@ -39,10 +39,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           if(!${JSON.stringify(THEMES)}.includes(t))t="default";
           var r=document.documentElement;
           var color=/^#[0-9a-f]{6}$/i.test(s.customColor)?s.customColor:${JSON.stringify(DEFAULT_COLOR)};
-          r.dataset.theme=t==="light"||t==="kids"||(t==="custom"&&color.toLowerCase()==="#ffffff")?"white":t;
+          var rgb=[1,3,5].map(function(i){
+            var c=parseInt(color.slice(i,i+2),16)/255;
+            return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+          });
+          var lightColor=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>=${LIGHT_SURFACE_LUMINANCE};
+          r.dataset.theme=t==="light"||t==="kids"||(t==="custom"&&lightColor)?"white":t;
           r.dataset.appearance=t;
           r.toggleAttribute("data-solid-theme",s.gradientEnabled===false);
-          if(t==="auto")r.dataset.autoPeriod=${JSON.stringify(TIME_PERIODS)}.find(function(p){return new Date().getHours()<p[0]})[1];
+          if(t==="auto"||t==="weather"){
+            var hour=Number(new Intl.DateTimeFormat("cs-CZ",{timeZone:${JSON.stringify(APPEARANCE_TIME_ZONE)},hour:"numeric",hourCycle:"h23"}).format(new Date()));
+            r.dataset.autoPeriod=${JSON.stringify(TIME_PERIODS)}.find(function(p){return hour<p[0]})[1];
+          }
           if(t==="custom")r.style.setProperty("--custom-theme-color",color);
         }catch(e){}})();` }} />
       </head>

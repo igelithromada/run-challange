@@ -15,28 +15,46 @@ export function normalizeAppearance(value?: { theme?: unknown; customColor?: unk
   };
 }
 
+export const APPEARANCE_TIME_ZONE = "Europe/Prague";
+export const LIGHT_SURFACE_LUMINANCE = 0.179;
+const appearanceClock = new Intl.DateTimeFormat("cs-CZ", { timeZone: APPEARANCE_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
+
+export function appearanceHour(date: Date) {
+  return Number(appearanceClock.format(date));
+}
+
+export function isLightCustomColor(color: string) {
+  const channels = [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels.map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b >= LIGHT_SURFACE_LUMINANCE;
+}
+
 export const TIME_PERIODS = [
-  [5, "noc"], [7, "svitani"], [10, "rano"], [13, "dopoledne"],
-  [16, "odpoledne"], [19, "zapad"], [22, "soumrak"], [24, "noc"],
+  [6, "noc"], [8, "svitani"], [12, "rano"], [17, "odpoledne"], [20, "soumrak"], [24, "noc"],
 ] as const;
+
+const timeLabels = { noc: "Noc", svitani: "Svítání", rano: "Dopoledne", odpoledne: "Odpoledne", soumrak: "Večer" };
 
 export function timePeriod(hour: number) {
   return TIME_PERIODS.find(([end]) => hour < end)?.[1] ?? "noc";
 }
 
+export function timeAppearanceLabel(hour: number) {
+  return timeLabels[timePeriod(hour)];
+}
+
 export function weatherPalette(current: {
   isDay?: boolean;
   weatherCondition?: { type?: string };
-  wind?: { speed?: { value?: number } };
 }, hour: number) {
   const type = current.weatherCondition?.type?.toUpperCase();
-  if (!type) return null;
+  if (!type || type === "UNKNOWN") return null;
   const night = current.isDay === false || (current.isDay === undefined && (hour < 6 || hour >= 20));
   if (type.includes("THUNDER")) return "storm";
   if (/SNOW|SLEET|HAIL/.test(type)) return night ? "snow-night" : "snow";
   if (/RAIN|DRIZZLE/.test(type)) return night ? "rain-night" : "rain";
   if (type.includes("FOG")) return "fog";
-  if ((current.wind?.speed?.value ?? 0) >= 29) return "wind";
+  if (type === "PARTLY_CLOUDY") return night ? "partly-night" : "partly";
   if (type.includes("CLOUD")) return night ? "cloudy-night" : "cloudy";
   return night ? "night" : "clear";
 }

@@ -250,10 +250,10 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       assert.equal(pageGradient.startsWith('linear-gradient'), !['light', 'dark'].includes(theme));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), mode);
       await page.evaluate(() => document.documentElement.toggleAttribute('data-solid-theme', true));
-      if (theme === 'custom') await page.evaluate(() => document.documentElement.style.setProperty('--custom-theme-color', '#ffffff'));
+      if (theme === 'custom') await page.evaluate(() => document.documentElement.style.setProperty('--custom-theme-color', '#392c56'));
 
       const palettes = theme === 'auto' ? [...new Set(TIME_PERIODS.map(([, period]) => period))]
-        : theme === 'weather' ? ['clear', 'cloudy', 'cloudy-night', 'night', 'fog', 'rain', 'rain-night', 'snow', 'snow-night', 'storm', 'wind']
+        : theme === 'weather' ? ['clear', 'cloudy', 'cloudy-night', 'partly', 'partly-night', 'night', 'fog', 'rain', 'rain-night', 'snow', 'snow-night', 'storm']
         : [''];
       const colors = new Set();
       for (const palette of palettes) {
@@ -418,7 +418,9 @@ test('dark navigation is neutral and custom white and kids use light backgrounds
       root.style.setProperty('--custom-theme-color', '#FFFFFF');
     });
     assert.equal(await background('body'), 'rgb(255, 255, 255)');
-    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(23, 33, 43)');
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)');
+    await page.evaluate(() => { document.documentElement.style.setProperty('--custom-theme-color', '#f8f8f8'); });
+    assert.equal(await background('body'), 'rgb(248, 248, 248)');
     await page.evaluate(() => { document.documentElement.dataset.appearance = 'kids'; });
     assert.equal(await background('body'), 'rgb(255, 240, 247)');
     assert.equal(await background('.tile'), 'rgb(249, 237, 250)');

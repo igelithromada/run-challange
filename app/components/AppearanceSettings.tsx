@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { Check, ChevronDown, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import type { Appearance, Theme } from "../lib/appearance";
@@ -23,6 +23,20 @@ const schemes = [
 export default function AppearanceSettings({ appearance, disabled, onSave }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
+  const [automaticStatus, setAutomaticStatus] = useState("");
+  const automatic = appearance.theme === "auto" || appearance.theme === "weather";
+
+  useEffect(() => {
+    if (!automatic) return;
+    const root = document.documentElement;
+    const sync = () => {
+      if (root.dataset.appearance === appearance.theme) setAutomaticStatus(root.dataset.appearanceStatus || "");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-appearance", "data-appearance-status"] });
+    return () => observer.disconnect();
+  }, [automatic, appearance.theme]);
   const validDraft = draft !== null && /^#[0-9a-f]{6}$/i.test(draft);
   const previewColor = validDraft ? draft : appearance.customColor;
   const canBlend = appearance.theme !== "light" && appearance.theme !== "dark";
@@ -53,6 +67,8 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
           </button>
         ))}
       </div>
+
+      {automatic && automaticStatus && <p className="appearance-automatic-status" role="status">{automaticStatus}</p>}
 
       <div className="appearance-custom" data-active={appearance.theme === "custom"}>
         <button type="button" className="appearance-custom-trigger" aria-expanded={draft !== null}

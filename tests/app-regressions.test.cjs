@@ -97,8 +97,29 @@ test('a slow weather theme cannot overwrite a subsequent manual selection', asyn
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(values['--custom-theme-color'], '#FF0000');
   assert.equal(values['data-solid-theme'], true);
-  assert.equal(document.documentElement.dataset.theme, 'custom');
+  assert.equal(document.documentElement.dataset.appearance, 'custom');
+  assert.equal(document.documentElement.dataset.theme, 'white');
   assert.equal(document.documentElement.dataset.weather, undefined);
+});
+
+test('appearance labels fresh weather and falls back to the local time when conditions are stale', async () => {
+  const { document } = appearanceDocument();
+  let observedAt = new Date().toISOString();
+  const theme = loadIsolated('app/lib/useThemeLoader.ts', { './firebase': {}, './services/users': {}, 'firebase/auth': {} }, {
+    fetch: async () => Response.json({ observedAt, current: { isDay: true, weatherCondition: { type: 'PARTLY_CLOUDY', description: { text: 'Polojasno' } } } }),
+    window: { setTimeout, clearTimeout }, document,
+  });
+  const appearance = { theme: 'weather', customColor: '#36D1DC', gradientEnabled: true };
+  theme.applyAppearance(appearance);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(document.documentElement.dataset.weather, 'partly');
+  assert.equal(document.documentElement.dataset.appearanceStatus, 'Polojasno · den · Dolní Lhota');
+  observedAt = new Date(Date.now() - 60 * 60_000).toISOString();
+  theme.applyAppearance(appearance);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(document.documentElement.dataset.weather, undefined);
+  assert.ok(document.documentElement.dataset.autoPeriod);
+  assert.match(document.documentElement.dataset.appearanceStatus, /vzhled podle času/);
 });
 
 test('non-admin users can view routes while admin pages retain their guard',async()=>{
