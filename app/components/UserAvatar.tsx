@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import PhotoViewer from "./PhotoViewer";
 import { UserRound } from "lucide-react";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 
-export default function UserAvatar({ name, url, className = "", onClick }: {
+export default function UserAvatar({ name, url, className = "", onClick, expandable = false }: {
   name: string;
   url?: string;
   className?: string;
   onClick?: () => void;
+  expandable?: boolean;
 }) {
   const [failedUrl, setFailedUrl] = useState("");
+  const [opened, setOpened] = useState("");
   const src = cloudinaryImageUrl(url, 128);
   const hasPhoto = Boolean(src && src !== failedUrl);
   const status = hasPhoto ? "Profilová fotografie" : "Bez profilové fotografie";
@@ -19,6 +22,10 @@ export default function UserAvatar({ name, url, className = "", onClick }: {
     : <UserRound size="55%" aria-hidden="true"/>;
   const classes = `activity-avatar user-avatar ${className}`.trim();
 
+  if (expandable && hasPhoto && url) return <>
+    <button type="button" className={classes} aria-label={`Zvětšit profilovou fotografii · ${name}`} onClick={() => setOpened(url)}>{content}</button>
+    {opened === url && <PhotoViewer url={url} alt={`Profilová fotografie · ${name}`} onClose={() => setOpened("")}/>}
+  </>;
   return onClick
     ? <button type="button" className={classes} onClick={onClick} aria-label={`Profil uživatele ${name}. ${status}`} title={status}>{content}</button>
     : <span className={classes} role="img" aria-label={status} title={status}>{content}</span>;

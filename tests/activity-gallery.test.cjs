@@ -37,3 +37,10 @@ test("gallery markup defers previews, uses small images, and omits arrows for on
  const single=renderToStaticMarkup(React.createElement(Gallery,{images:[urls[0]],onOpen:()=>{}}));
  assert.doesNotMatch(single,/Posunout fotografie/);
 });
+
+test('avatar thumbnail and enlargement apply the stored crop before resizing', () => {
+  const original = 'https://res.cloudinary.com/demo/image/upload/c_crop,x_40,y_25,w_300,h_300/v1/users/photo.jpg';
+  for (const width of [128, 1600]) {
+    assert.equal(helper.cloudinaryImageUrl(original, width), original.replace('/v1/', '/f_auto,q_auto,w_' + width + ',c_limit/v1/'));
+  }
+});

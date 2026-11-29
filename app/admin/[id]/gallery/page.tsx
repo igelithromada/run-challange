@@ -1,9 +1,12 @@
 "use client";
-import PhotoViewer from "../../../components/PhotoViewer";
+import MyGalleryViewer from "../../../components/MyGalleryViewer";
+import GalleryThumbnail from "../../../components/GalleryThumbnail";
+import type { GalleryPhoto } from "../../../lib/myGallery";
+import { normalizeActivityType } from "../../../lib/validation";
+import { parseActivityDate } from "../../../lib/runData";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { activityThumbnailUrl } from "../../../lib/imageUrl";
 import { auth } from "../../../lib/firebase";
 import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
@@ -12,14 +15,14 @@ import { Camera } from "lucide-react";
 import { fetchRuns, userRunsQuery } from "../../../lib/services/runs";
 import { showAppToast } from "../../../components/AppToast";
 
-type GalleryPhoto = { id:string; photoUrl:string; date:string; sortTime:number; runId:string; photoIndex:number };
+type AdminPhoto = GalleryPhoto & { photoIndex:number };
 
 export default function GalleryPage() {
   const { id } = useParams() as {id:string};
   const router = useRouter();
   const adminAccess = useAdminGuard();
   const [menuVisible,setMenuVisible] = useState(false);
-  const [photos,setPhotos] = useState<GalleryPhoto[]>([]);
+  const [photos,setPhotos] = useState<AdminPhoto[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [lightbox,setLightbox] = useState<number|null>(null);
@@ -34,15 +37,16 @@ export default function GalleryPage() {
       setLoading(true); setError("");
       try {
         const runs = await fetchRuns(userRunsQuery(id));
-        const result:GalleryPhoto[]=[];
+        const result:AdminPhoto[]=[];
         runs.forEach(d=>{
           const data=d;
           const urls:string[] = Array.isArray(data.imageUrls) ? data.imageUrls.filter((u:unknown):u is string=>typeof u==="string"&&u.length>0) : [];
           if (!urls.length && typeof data.imageUrl==="string" && data.imageUrl) urls.push(data.imageUrl);
-          const ts = data.timestamp; const dateValue = ts instanceof Date ? ts : ts && "toDate" in ts && typeof ts.toDate === "function" ? ts.toDate() : ts && "seconds" in ts && typeof ts.seconds === "number" ? new Date(ts.seconds*1000) : null; const date = dateValue ? dateValue.toLocaleString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "Neznámé datum";
-          urls.forEach((photoUrl,index)=>result.push({id:`${d.id}-${index}`,photoUrl,date,sortTime:dateValue?.getTime() || 0,runId:d.id,photoIndex:index}));
+          const date = parseActivityDate(d.timestamp);
+          urls.forEach((url, photoIndex) => result.push({ key: d.id + "-" + photoIndex, url, date, runId: d.id, photoIndex,
+            type: normalizeActivityType(d.type || d.activityType), km: Number(d.km) || 0, repetitions: Number(d.repetitions) || 0 }));
         });
-        result.sort((a,b)=>b.sortTime-a.sortTime);
+        result.sort((a,b)=>(b.date?.getTime() || 0) - (a.date?.getTime() || 0));
         if(active) setPhotos(result);
       } catch(e) { console.error(e); if(active) setError("Galerii se nepodařilo načíst."); }
       finally { if(active) setLoading(false); }
@@ -86,17 +90,9 @@ export default function GalleryPage() {
 
       {!loading && !error && photos.length===0 && <div className="tile empty-state"><Camera size={28}/><strong>Žádné fotografie</strong><span>Uživatel zatím nemá fotografie u svých aktivit.</span></div>}
       <div className="admin-gallery-grid">
-        {photos.map((photo, index) => {
-          const thumbnail = activityThumbnailUrl(photo.photoUrl);
-          return <button type="button" className="admin-gallery-item" key={photo.id} onClick={() => setLightbox(index)}
-            aria-label={`Otevřít fotografii z aktivity · ${photo.date}`}>
-            {thumbnail ? <img src={thumbnail} alt="" loading="lazy" decoding="async" fetchPriority="low" />
-              : <Camera size={24} aria-hidden="true" />}
-            <span>{photo.date}</span>
-          </button>;
-        })}
+        {photos.map((photo, index) => <GalleryThumbnail key={photo.key} url={photo.url} date={photo.date} onOpen={() => setLightbox(index)} />)}
       </div>
     </main>
-    {lightbox!==null && photos[lightbox] && <PhotoViewer url={photos[lightbox].photoUrl} onClose={()=>setLightbox(null)} onMove={direction=>setLightbox(index=>index===null?null:(index+direction+photos.length)%photos.length)} onDelete={()=>void deleteCurrentPhoto()} deleting={deleting} footer={<span>{photos[lightbox].date}</span>}/>}
+    {lightbox!==null && photos[lightbox] && <MyGalleryViewer photo={photos[lightbox]} onOpenRun={() => router.push("/#run-" + encodeURIComponent(photos[lightbox].runId))} onClose={()=>setLightbox(null)} onMove={direction=>setLightbox(index=>index===null?null:(index+direction+photos.length)%photos.length)} onDelete={()=>void deleteCurrentPhoto()} deleting={deleting}/>}
   </>;
 }

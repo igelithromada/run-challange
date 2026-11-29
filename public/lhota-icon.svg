@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <g transform="translate(256 256) scale(.8) translate(-448 -486)"
-    fill="none" stroke="#35424d" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    fill="none" stroke="#f5fbff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
     <path d="M197 205H698L686 531C682 672 574 767 448 767S216 670 210 531Z"/>
+    <path d="M209 484H372M572 484H688" stroke-width="15"/>
     <path d="M333 256Q357 260 380 275C423 249 462 248 501 251Q497 291 482 325Q545 325 602 347C587 505 521 620 361 694C380 574 382 467 348 323L357 327Q350 292 333 256Z"/>
     <path d="M380 275C409 404 410 558 361 694"/>
   </g>

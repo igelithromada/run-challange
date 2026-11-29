@@ -15,19 +15,7 @@ import { removeChatPush } from "./lib/pushNotifications";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const [chatUid, setChatUid] = useState("");
-  const [starting, setStarting] = useState(true);
-  useEffect(() => {
-    const fallback = window.setTimeout(() => setStarting(false), 3_000);
-    const unsubscribe = onAuthStateChanged(auth, user => {
-      setChatUid(user?.uid || "");
-      setStarting(false);
-      window.clearTimeout(fallback);
-    });
-    return () => {
-      window.clearTimeout(fallback);
-      unsubscribe();
-    };
-  }, []);
+  useEffect(() => onAuthStateChanged(auth, user => setChatUid(user?.uid || "")), []);
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
@@ -202,10 +190,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {starting && <div className="app-launch-screen" role="status">
-        <span className="app-crest" aria-hidden="true"/>
-        <strong>Dolní Lhota v pohybu</strong>
-      </div>}
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />

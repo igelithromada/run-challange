@@ -8,43 +8,9 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import MyGalleryViewer from "../components/MyGalleryViewer";
 import { fetchGalleryRunPage, type GalleryCursor } from "../lib/services/galleryRuns";
-import { myGalleryPhotos, type GalleryPhoto } from "../lib/myGallery";
-import { activityThumbnailUrl } from "../lib/imageUrl";
+import { myGalleryPhotos } from "../lib/myGallery";
 import type { RunData } from "../types";
-function Photo({ photo, onOpen }: { photo: GalleryPhoto; onOpen: () => void }) {
-  const [failed, setFailed] = useState(false);
-  const url = activityThumbnailUrl(photo.url);
-  return (
-    <button
-      type="button"
-      className="my-gallery-photo"
-      onClick={onOpen}
-      aria-label={`Otevřít fotografii z ${photo.date?.toLocaleDateString("cs-CZ") || "aktivity"}`}
-    >
-      {url && !failed ? (
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          fetchPriority="low"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <span className="my-gallery-placeholder">
-          <Camera size={24} />
-          Otevřít fotografii
-        </span>
-      )}
-      <span className="my-gallery-photo-date">
-        {photo.date?.toLocaleDateString("cs-CZ", {
-          day: "numeric",
-          month: "numeric",
-        }) || "Bez data"}
-      </span>
-    </button>
-  );
-}
+import GalleryThumbnail from "../components/GalleryThumbnail";
 export default function GalleryPage() {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -146,8 +112,8 @@ function GalleryContents({ uid }: { uid: string }) {
       <p className="chart-hint">
         {cursor ? "Načtené fotografie" : "Fotografie"}: {photos.length} · Záznamy s fotografiemi: {new Set(photos.map(item => item.runId)).size}
       </p>
-      <section className="my-gallery-grid" aria-label="Fotografie mých záznamů">
-        {photos.map(item => <Photo key={item.key} photo={item} onOpen={() => setActive(item.key)} />)}
+      <section className="admin-gallery-grid" aria-label="Fotografie mých záznamů">
+        {photos.map(item => <GalleryThumbnail key={item.key} url={item.url} date={item.date} onOpen={() => setActive(item.key)} />)}
       </section>
     </>}
     {error && <p role="alert">{error}</p>}

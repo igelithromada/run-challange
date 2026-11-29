@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   description: "Běžecká a pohybová výzva Dolní Lhota.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: { url: "/lhota-icon-192.png?v=5", sizes: "192x192", type: "image/png" },
-    apple: { url: "/lhota-apple-touch.png?v=5", sizes: "180x180", type: "image/png" },
+    icon: { url: `/lhota-icon-192.png?v=${process.env.NEXT_PUBLIC_CREST_VERSION}`, sizes: "192x192", type: "image/png" },
+    apple: { url: `/lhota-apple-touch.png?v=${process.env.NEXT_PUBLIC_CREST_VERSION}`, sizes: "180x180", type: "image/png" },
   },
 };
 

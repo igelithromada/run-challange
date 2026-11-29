@@ -233,7 +233,7 @@ export default function ProfilePage() {
 
         {avatarFile && <AvatarCropper file={avatarFile} busy={avatarBusy} onCancel={() => setAvatarFile(null)} onSave={handleAvatarChange} />}
         <section className="tile settings-avatar">
-          <UserAvatar name={nickname || email} url={avatarUrl} className="settings-avatar-preview"/>
+          <UserAvatar name={nickname || email} url={avatarUrl} className="settings-avatar-preview" expandable/>
           <div className="settings-avatar-copy">
             <h3>Profilová fotografie</h3>
             <p>Vyber obrázek, který se zobrazí u tvých aktivit.</p>

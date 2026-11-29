@@ -29,7 +29,7 @@ export default function SettingsPage() {
   const [defaultActivity, setDefaultActivity] = useState<import("../types").ActivityType>("běh");
   const [saving, setSaving] = useState(false);
   const [trainerDeliveryReady, setTrainerDeliveryReady] = useState<boolean | null>(null);
-  const [trainerNotifications, setTrainerNotifications] = useState({ enabled: false, today: true, tomorrow: true, todayTime: "07:00", tomorrowTime: "18:00" });
+  const [trainerNotifications, setTrainerNotifications] = useState({ enabled: false, today: false, tomorrow: false, todayTime: "07:00", tomorrowTime: "18:00" });
   const [socialNotifications, setSocialNotifications] = useState({ likes: true, comments: true, teams: true, challenges: true, chat: true });
   const chatEnabled = useChatAvailability();
   const [chatPush, setChatPush] = useState<{ enabled: boolean; ready: boolean } | null>(null);
@@ -258,10 +258,6 @@ export default function SettingsPage() {
   };
 
   const updateTrainerDay = async (mode: "today" | "tomorrow", patch: { enabled?: boolean; time?: string }) => {
-    if (patch.enabled === true && trainerDeliveryReady !== true) {
-      showAppToast("Časované připomínky zatím nejsou dostupné.", "error");
-      return;
-    }
     if (trainerBusyRef.current) return;
     trainerBusyRef.current = true;
     const previous = trainerNotifications;
@@ -274,7 +270,7 @@ export default function SettingsPage() {
     setTrainerNotifications({ ...next, enabled: shouldBeEnabled });
     setNotificationBusy(true);
     try {
-      if (shouldBeEnabled && (!previous.enabled || patch.enabled === true)) await registerTrainerPush();
+      if (patch.enabled === true) await registerTrainerPush();
       await persistTrainerNotifications({ ...next, enabled: shouldBeEnabled });
       if (auth.currentUser) invalidateUserProfileCache(auth.currentUser.uid);
       // Once server preferences are saved, a failed local unsubscribe must not restore stale settings.
@@ -343,20 +339,20 @@ export default function SettingsPage() {
           <ActivityTypeSelector disabled={saving} value={defaultActivity} onChange={(value) => void handleDefaultActivityChange(value)} ariaLabel="Výchozí aktivita" />
         </section>
 
-        {(trainerDeliveryReady === true || trainerNotifications.today || trainerNotifications.tomorrow) && <section className="tile settings-notification-section">
+        <section className="tile settings-notification-section">
           <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Zapni jen ty typy upozornění, které chceš dostávat, a nastav jejich čas.</p></div></div>
-          {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Časované připomínky zatím nejsou dostupné. Uložené nastavení zůstává zachované."}</p>}
+          {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Čas i výběr si můžeš uložit. Odesílání na pozadí zatím není potvrzené."}</p>}
           <div className="settings-notification-row settings-trainer-day-row">
             <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Ranní upozornění, pokud máš na dnešek naplánovaný trénink.</small></span>
-            <select aria-label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={e => void updateTrainerDay("today", { time: e.target.value })} disabled={notificationBusy || trainerDeliveryReady !== true}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
-            <input type="checkbox" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || (trainerDeliveryReady !== true && !trainerNotifications.today)} aria-label="Zapnout upozornění na dnešní plán" />
+            <select aria-label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={e => void updateTrainerDay("today", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
+            <input type="checkbox" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na dnešní plán" />
           </div>
           <div className="settings-notification-row settings-trainer-day-row">
             <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Večerní upozornění na trénink naplánovaný na další den.</small></span>
-            <select aria-label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={e => void updateTrainerDay("tomorrow", { time: e.target.value })} disabled={notificationBusy || trainerDeliveryReady !== true}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
-            <input type="checkbox" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || (trainerDeliveryReady !== true && !trainerNotifications.tomorrow)} aria-label="Zapnout upozornění na zítřejší plán" />
+            <select aria-label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={e => void updateTrainerDay("tomorrow", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
+            <input type="checkbox" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na zítřejší plán" />
           </div>
-        </section>}
+        </section>
 
         {socialNotificationSection}
 

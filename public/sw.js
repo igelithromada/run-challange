@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v6";
+const CACHE_NAME = "lhota-shell-v7";
 const SHELL_URLS = ["/offline.html", "/lhota-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -29,7 +29,14 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/lhota-icon.svg") {
+  if (url.pathname === "/lhota-icon.svg") {
+    event.respondWith(fetch(request).then(async response => {
+      if (response.ok) await (await caches.open(CACHE_NAME)).put(request, response.clone());
+      return response;
+    }).catch(() => caches.match(request)));
+    return;
+  }
+  if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(request).then(cached => cached || fetch(request).then(response => {
         if (response.ok) {
@@ -60,8 +67,8 @@ self.addEventListener("push", event => {
   try { data = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil(self.registration.showNotification(data.title || "Dolní Lhota v pohybu", {
     body: data.body || "",
-    icon: "/lhota-icon-192.png?v=5",
-    badge: "/icon.svg",
+    icon: "/lhota-icon-192.png",
+    badge: "/lhota-icon.svg",
     tag: data.tag || "trainer-plan",
     data: { url: data.url || "/trainer" }
   }));

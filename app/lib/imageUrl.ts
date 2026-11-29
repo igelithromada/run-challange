@@ -1,7 +1,11 @@
 /** Vrací lehčí Cloudinary variantu; ostatní URL ponechá beze změny. */
 export function cloudinaryImageUrl(url: string | undefined, width = 640): string {
   if (!url || !url.includes("/image/upload/")) return url || "";
-  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+  // Resize the finished crop, including legacy avatars with a stored transformation.
+  const [prefix, asset] = url.split("/image/upload/");
+  const version = asset.search(/(?:^|\/)v\d+\//);
+  const offset = version < 0 ? 0 : version + (asset[version] === "/" ? 1 : 0);
+  return prefix + "/image/upload/" + asset.slice(0, offset) + `f_auto,q_auto,w_${width},c_limit/` + asset.slice(offset);
 }
 
 
