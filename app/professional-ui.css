@@ -687,7 +687,8 @@
 .run-weather-heading strong { font-size: .88rem; line-height: 1.35; }
 .run-weather-heading > svg { flex: 0 0 17px; margin-top: .1rem; }
 .run-weather-copy p { margin: .2rem 0 .35rem !important; font-size: .8rem; line-height: 1.45; }
-.run-weather-meta { grid-column: 1 / -1; border-top: 1px solid var(--ui-border); padding-top: .45rem; display: flex; flex-wrap: wrap; gap: .15rem .65rem; color: var(--ui-muted); font-size: .72rem; line-height: 1.4; }
+.run-weather-readings { grid-column: 1 / -1; display: flex; align-items: center; gap: .8rem; border-top: 1px solid var(--ui-border); padding-top: .45rem; }
+.run-weather-meta { min-width: 0; display: flex; flex-wrap: wrap; gap: .15rem .65rem; color: var(--ui-muted); font-size: .72rem; line-height: 1.4; }
 .run-weather-compact .weather-visual-wrap { flex-shrink: 0; }
 
 

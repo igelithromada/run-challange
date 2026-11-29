@@ -14,13 +14,6 @@ import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
 import { removeChatPush } from "./lib/pushNotifications";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
-  const [launchVisible, setLaunchVisible] = useState(true);
-  useEffect(() => {
-    const installed = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
-    if (!installed) { setLaunchVisible(false); return; }
-    const timer = window.setTimeout(() => setLaunchVisible(false), 800);
-    return () => window.clearTimeout(timer);
-  }, []);
   const [chatUid, setChatUid] = useState("");
   useEffect(() => onAuthStateChanged(auth, user => setChatUid(user?.uid || "")), []);
   const chatEnabled = useChatLive(chatUid);
@@ -197,9 +190,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {launchVisible && <div className="installed-launch" role="status">
-        <img src={`/install/${process.env.NEXT_PUBLIC_CREST_VERSION}/launch.png`} alt="Dolní Lhota v pohybu" width="512" height="512" />
-      </div>}
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />

@@ -25,3 +25,8 @@ for (const size of [180, 192, 512]) {
     .toFile(new URL("crest-" + size + ".png", icons).pathname);
 }
 await copyFile(new URL("../public/lhota-launch-512.png", import.meta.url), new URL("launch.png", icons));
+// Keep lettering inside Android's circular mask safe area.
+const safeLaunch = await sharp(new URL("launch.png", icons).pathname).resize(352, 352).png().toBuffer();
+await sharp({ create: { width: 512, height: 512, channels: 4, background: "#194652" } })
+  .composite([{ input: safeLaunch, gravity: "centre" }]).png()
+  .toFile(new URL("launch-maskable.png", icons).pathname);

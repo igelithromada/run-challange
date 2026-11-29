@@ -303,12 +303,3 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
   background: color-mix(in srgb, currentColor 45%, transparent);
   border-radius: inherit;
 }
-
-.installed-launch { display: none; }
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  .installed-launch {
-    position: fixed; inset: 0; z-index: 40000;
-    display: grid; place-items: center; background: #194652;
-  }
-  .installed-launch img { display: block; width: min(88vw, 400px, 70vh); height: auto; }
-}
