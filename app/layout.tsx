@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: { url: "/lhota-icon.svg", type: "image/svg+xml" },
-    apple: { url: "/lhota-apple-touch.png", sizes: "180x180", type: "image/png" },
+    apple: { url: "/lhota-apple-touch.png?v=5", sizes: "180x180", type: "image/png" },
   },
 };
 
@@ -38,10 +38,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           var t=s.theme==="white"?"light":s.theme;
           if(!${JSON.stringify(THEMES)}.includes(t))t="default";
           var r=document.documentElement;
-          r.dataset.theme=t==="light"?"white":t;
+          var color=/^#[0-9a-f]{6}$/i.test(s.customColor)?s.customColor:${JSON.stringify(DEFAULT_COLOR)};
+          r.dataset.theme=t==="light"||t==="kids"||(t==="custom"&&color.toLowerCase()==="#ffffff")?"white":t;
+          r.dataset.appearance=t;
           r.toggleAttribute("data-solid-theme",s.gradientEnabled===false);
           if(t==="auto")r.dataset.autoPeriod=${JSON.stringify(TIME_PERIODS)}.find(function(p){return new Date().getHours()<p[0]})[1];
-          if(t==="custom")r.style.setProperty("--custom-theme-color",/^#[0-9a-f]{6}$/i.test(s.customColor)?s.customColor:${JSON.stringify(DEFAULT_COLOR)});
+          if(t==="custom")r.style.setProperty("--custom-theme-color",color);
         }catch(e){}})();` }} />
       </head>
       <body><ClientLayout>{children}</ClientLayout></body>

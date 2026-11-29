@@ -225,14 +225,14 @@ test('a running record shows the level as information and a single points button
 test('appearance settings fit every scheme and shared surfaces keep readable contrast', async () => {
   const AppearanceSettings = require('../app/components/AppearanceSettings').default;
   const { DEFAULT_APPEARANCE, TIME_PERIODS } = require('../app/lib/appearance');
-  const schemes = ['default', 'light', 'dark', 'auto', 'weather', 'custom'];
+  const schemes = ['default', 'light', 'dark', 'auto', 'weather', 'custom', 'kids'];
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
     for (const theme of schemes) {
       const settings = render(AppearanceSettings, { appearance: { ...DEFAULT_APPEARANCE, theme }, onSave() {} });
-      const mode = theme === 'light' ? 'white' : theme;
-      await page.setContent('<html data-theme="' + mode + '"><body><main class="container settings-page">' + settings +
+      const mode = ['light', 'kids'].includes(theme) ? 'white' : theme;
+      await page.setContent('<html data-theme="' + mode + '" data-appearance="' + theme + '"><body><main class="container settings-page">' + settings +
         '<section class="auth-card"><button class="auth-secondary">Přihlášení</button></section>' +
         '<section class="notification-panel">Upozornění</section>' +
         '<section class="app-fallback-card">Stránka nebyla nalezena</section>' +
@@ -241,11 +241,11 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
         '<dialog open class="chat-activity-picker">Výběr záznamu</dialog></main></body></html>');
       await page.addStyleTag({ content: css });
       const panel = page.getByRole('region', { name: 'Vzhled' });
-      assert.equal(await panel.locator('.appearance-preset').count(), 5);
+      assert.equal(await panel.locator('.appearance-preset').count(), 6);
       assert.equal(await panel.locator('[aria-pressed="true"]').count(), theme === 'custom' ? 0 : 1);
       assert.equal(await panel.getByRole('switch').isEnabled(), !['light', 'dark'].includes(theme));
       const previewInk = await panel.locator('.appearance-preview svg').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color));
-      assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)']);
+      assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)', 'rgb(110, 69, 151)']);
       const pageGradient = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundImage);
       assert.equal(pageGradient.startsWith('linear-gradient'), !['light', 'dark'].includes(theme));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), mode);
@@ -355,7 +355,7 @@ test('weekly progress and calendar match shared mobile metrics and trainer color
   const Chart = require('../app/components/ProgressChart').default;
   const Calendar = require('../app/components/ActivityCalendar').default;
   const today = new Date();
-  const runs = [{ id: 'a', km: 5, minuty: 30, timestamp: new Date(today.getFullYear(), today.getMonth(), 1) }];
+  const runs = [{ id: 'a', km: 5, minuty: 30, timestamp: new Date(today.getFullYear(), today.getMonth(), today.getDate()) }];
   const chart = render(Chart, { runs, activityType: 'běh' });
   const calendar = render(Calendar, { runs, activityType: 'běh' });
   const records = render(RecordMetrics, { layout: 'summary', children: [
@@ -371,10 +371,10 @@ test('weekly progress and calendar match shared mobile metrics and trainer color
         '<button class="trainer-calendar-day selected done" id="trainer-cell">Trénink</button></main></html>');
       await page.addStyleTag({ content: css });
 
-      const slider = page.getByRole('slider', { name: 'Vybraný týden' });
+      const slider = page.getByRole('slider', { name: 'Vybraný den' });
       assert.ok(await slider.isVisible());
       assert.match(await slider.getAttribute('aria-valuetext'), /, 5 km$/);
-      const bar = slider.locator('rect').nth(1);
+      const bar = slider.locator('polyline');
       const icon = page.locator('.progress-week-readout [data-metric-tone=distance] .app-metric-icon');
       const markColor = await icon.evaluate(el => getComputedStyle(el).getPropertyValue('--metric-mark').trim());
       assert.equal(await bar.evaluate(el => getComputedStyle(el).getPropertyValue('--metric-mark').trim()), markColor);
@@ -394,5 +394,33 @@ test('weekly progress and calendar match shared mobile metrics and trainer color
       assert.ok(Math.abs(mark.y + mark.height / 2 - label.y - label.height / 2) < 2);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
+  } finally { await browser.close(); }
+});
+
+test('dark navigation is neutral and custom white and kids use light backgrounds', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 720 }, reducedMotion: 'reduce' });
+    await page.setContent('<html data-theme="dark"><body>' +
+      '<nav class="site-sidebar-panel"><button class="site-sidebar-profile">Účet</button>' +
+      '<div class="site-sidebar-grid"><button class="site-sidebar-item">Týmy</button>' +
+      '<button class="site-sidebar-item is-active">Nastavení</button></div></nav><main class="container"><div class="tile">Vzhled</div></main></body></html>');
+    await page.addStyleTag({ content: css + '\nhtml .site-sidebar-panel .site-sidebar-item { transition: none !important; }' });
+    const background = async selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await background('.site-sidebar-profile'), 'rgb(40, 40, 40)');
+    assert.equal(await background('.site-sidebar-item.is-active'), 'rgb(62, 62, 62)');
+
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset.theme = 'white';
+      root.dataset.appearance = 'custom';
+      root.setAttribute('data-solid-theme', '');
+      root.style.setProperty('--custom-theme-color', '#FFFFFF');
+    });
+    assert.equal(await background('body'), 'rgb(255, 255, 255)');
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(23, 33, 43)');
+    await page.evaluate(() => { document.documentElement.dataset.appearance = 'kids'; });
+    assert.equal(await background('body'), 'rgb(255, 240, 247)');
+    assert.equal(await background('.tile'), 'rgb(249, 237, 250)');
   } finally { await browser.close(); }
 });

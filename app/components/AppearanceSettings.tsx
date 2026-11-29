@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Check, ChevronDown, Clock3, CloudSun, Moon, Palette, Sparkles, Sun } from "lucide-react";
+import { Check, ChevronDown, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import type { Appearance, Theme } from "../lib/appearance";
 
 type Props = {
@@ -17,6 +17,7 @@ const schemes = [
   { theme: "default", label: "Výchozí", Icon: Palette },
   { theme: "auto", label: "Podle času", Icon: Clock3 },
   { theme: "weather", label: "Podle počasí", Icon: CloudSun },
+  { theme: "kids", label: "Dětský", Icon: Rabbit },
 ] as const;
 
 export default function AppearanceSettings({ appearance, disabled, onSave }: Props) {

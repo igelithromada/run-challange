@@ -85,7 +85,9 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   const { theme, customColor, gradientEnabled } = appearance;
   const root = document.documentElement;
   const switchedMode = root.dataset.theme !== theme;
-  root.dataset.theme = theme === "light" ? "white" : theme;
+  const light = theme === "light" || theme === "kids" || (theme === "custom" && customColor.toLowerCase() === "#ffffff");
+  root.dataset.theme = light ? "white" : theme;
+  root.dataset.appearance = theme;
   root.toggleAttribute("data-solid-theme", !gradientEnabled);
   if (theme === "auto") root.dataset.autoPeriod = timePeriod(new Date().getHours());
   else delete root.dataset.autoPeriod;

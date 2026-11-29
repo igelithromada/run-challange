@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v4";
+const CACHE_NAME = "lhota-shell-v5";
 const SHELL_URLS = ["/offline.html", "/lhota-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -42,7 +42,7 @@ self.addEventListener("push", event => {
   try { data = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil(self.registration.showNotification(data.title || "Dolní Lhota v pohybu", {
     body: data.body || "",
-    icon: "/lhota-icon-192.png",
+    icon: "/lhota-icon-192.png?v=5",
     badge: "/icon.svg",
     tag: data.tag || "trainer-plan",
     data: { url: data.url || "/trainer" }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState, type PointerEvent } from "react";
-import { CalendarDays, ChartColumn } from "lucide-react";
+import { CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight } from "lucide-react";
 import { activityUnit, isStrengthActivity } from "../lib/activity";
 import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
-import { localDateKey } from "../lib/calendarDates";
+import { addDays, localDateKey, weekStart, WEEKDAYS } from "../lib/calendarDates";
 import { weeklyProgress, type ChartRun, type ProgressTotals } from "../lib/progressChart";
 import { ActivityTypeIcon, type ActivityType } from "./ActivityTypeSelector";
 import Metric from "./Metric";
@@ -39,63 +39,59 @@ export default function ProgressChart({
   error?: boolean;
 }) {
   const strength = isStrengthActivity(activityType);
-  const [from, setFrom] = useState(() => {
-    const today = new Date();
-    return localDateKey(new Date(today.getFullYear(), today.getMonth(), 1));
-  });
-  const [to, setTo] = useState(() => localDateKey(new Date()));
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const { weeks, totals } = useMemo(() => weeklyProgress(runs, from, to), [runs, from, to]);
-  const last = weeks.length - 1;
-  const selection = weeks.findIndex(week => week.key === selectedKey);
-  const activeIndex = selection < 0 ? weeks.reduce((latest, week, index) => week.count > 0 ? index : latest, -1) : selection;
-  const active = weeks[activeIndex];
-  const maxAmount = weeks.reduce((max, week) => Math.max(max, week.amount), 0);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [today] = useState(() => new Date());
+  const monday = weekStart(today);
+  const week = localDateKey(addDays(monday, weekOffset * 7));
+  const { days, totals } = useMemo(() => weeklyProgress(runs, new Date(week + "T00:00:00")), [runs, week]);
+  const todayKey = localDateKey(today);
+  const last = days.reduce((latest, day, index) => localDateKey(day.date) <= todayKey ? index : latest, 0);
+  const lastActive = days.reduce((latest, day, index) => day.count > 0 ? index : latest, -1);
+  const activeIndex = Math.min(last, selectedDay ?? (lastActive >= 0 ? lastActive : last));
+  const active = days[activeIndex];
+  const maxAmount = days.reduce((max, day) => Math.max(max, day.amount), 0);
   const tickSize = strength ? Math.ceil(maxAmount / 4) : Math.ceil(maxAmount * 2.5) / 10;
-  const max = Math.max(tickSize * 4, .4);
-  const y = (amount: number) => 94 - amount / max * 88;
-  const slot = 100 / Math.max(1, weeks.length);
-  const barWidth = Math.min(16, slot * .68);
-  const labelIndices = last < 4 ? weeks.map((_, index) => index) : [0, Math.floor(last / 2), last];
+  const max = Math.max(tickSize * 4, strength ? 4 : 1);
+  const x = (index: number) => 3 + index * 94 / 6;
+  const y = (amount: number) => 93 - amount / max * 86;
+
+  function changeWeek(delta: number) {
+    setWeekOffset(offset => Math.min(0, offset + delta));
+    setSelectedDay(null);
+  }
 
   function select(index: number) {
-    if (weeks[index]) setSelectedKey(weeks[index].key);
+    setSelectedDay(Math.max(0, Math.min(last, index)));
   }
 
   function selectPointer(event: PointerEvent<SVGSVGElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect();
-    const index = Math.floor((event.clientX - left) / width * weeks.length);
-    select(Math.max(0, Math.min(last, index)));
+    select(Math.round((((event.clientX - left) / width) * 100 - 3) * 6 / 94));
   }
 
   return <section className="tile progress-chart-section" aria-labelledby="progress-chart-title"
     data-metric-tone={strength ? "repetitions" : "distance"}>
     <div className="progress-section-title">
-      <ChartColumn className="progress-week-icon" aria-hidden="true"/>
+      <ChartNoAxesCombined className="progress-week-icon" aria-hidden="true"/>
       <h2 id="progress-chart-title">{strength ? "Opakování po týdnech" : "Vzdálenost po týdnech"}</h2>
     </div>
-    <div className="progress-chart-period">
-      <label>Od data
-        <input type="date" value={from} max={to || undefined} onChange={event => { setFrom(event.target.value); setSelectedKey(null); }}/>
-      </label>
-      <label>Do data
-        <input type="date" value={to} min={from || undefined} onChange={event => { setTo(event.target.value); setSelectedKey(null); }}/>
-      </label>
-    </div>
     {error && runs.length > 0 && <p role="status">Spojení se nepodařilo obnovit. Zobrazuji poslední načtené aktivity.</p>}
-    {!from || !to ? <p role="status">Vyber datum od a do.</p>
-      : from > to ? <p role="status">Datum od nesmí být později než datum do.</p>
-      : loading && runs.length === 0 ? <p role="status">Načítám aktivity…</p>
+    {loading && runs.length === 0 ? <p role="status">Načítám aktivity…</p>
       : error && runs.length === 0 ? <p role="status">Aktivity se nepodařilo načíst. Obnov stránku.</p>
-      : !active ? <p role="status">V tomto období zatím nemáš žádnou aktivitu.</p>
       : <>
+        <div className="trainer-month-nav progress-week-nav">
+          <button type="button" className="ui-icon-button" aria-label="Předchozí týden" onClick={() => changeWeek(-1)}><ChevronLeft size={18}/></button>
+          <strong aria-live="polite">{weekLabel(days[0].date, days[6].date)}</strong>
+          <button type="button" className="ui-icon-button" aria-label="Další týden" disabled={weekOffset === 0} onClick={() => changeWeek(1)}><ChevronRight size={18}/></button>
+        </div>
         <div className="progress-chart-layout">
           <div className="progress-chart-y" aria-hidden="true">
             {ticks.map(tick => <span key={tick}>{formatMetricNumber(max * tick)}</span>)}
           </div>
           <svg className="progress-distance-chart" viewBox="0 0 100 100" preserveAspectRatio="none"
-            role="slider" tabIndex={0} aria-label="Vybraný týden" aria-valuemin={1} aria-valuemax={weeks.length}
-            aria-valuenow={activeIndex + 1} aria-valuetext={`${weekLabel(active.from, active.to)}, ${formatMetricNumber(active.amount)} ${activityUnit(activityType)}`}
+            role="slider" tabIndex={0} aria-label="Vybraný den" aria-valuemin={1} aria-valuemax={last + 1}
+            aria-valuenow={activeIndex + 1} aria-valuetext={`${dated(active.date)}, ${formatMetricNumber(active.amount)} ${activityUnit(activityType)}`}
             onKeyDown={event => {
               const movement: Record<string, number> = { ArrowRight: activeIndex + 1, ArrowUp: activeIndex + 1, ArrowLeft: activeIndex - 1, ArrowDown: activeIndex - 1, Home: 0, End: last };
               const index = movement[event.key];
@@ -109,24 +105,25 @@ export default function ProgressChart({
             }}>
             {ticks.map(tick => <line key={tick} x1="0" x2="100" y1={y(max * tick)} y2={y(max * tick)}
               stroke="var(--hierarchy-line)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>)}
-            <rect x={activeIndex * slot} y="6" width={slot} height="88" fill="var(--metric-mark)" opacity=".12"/>
-            {weeks.map((week, index) => {
-              const height = week.amount > 0 ? Math.max(1.5, 94 - y(week.amount)) : 0;
-              return <rect key={week.key} x={index * slot + (slot - barWidth) / 2} y={94 - height}
-                width={barWidth} height={height || 1.2} rx={Math.min(1, barWidth / 2)}
-                fill={height ? "var(--metric-mark)" : "var(--hierarchy-line)"} opacity={index === activeIndex ? 1 : .64}/>;
-            })}
+            <line x1={x(activeIndex)} x2={x(activeIndex)} y1="5" y2="96"
+              stroke="var(--metric-mark)" strokeOpacity=".5" strokeDasharray="3 3" vectorEffect="non-scaling-stroke"/>
+            <polyline points={days.slice(0, last + 1).map((day, index) => `${x(index)},${y(day.amount)}`).join(" ")}
+              fill="none" stroke="var(--metric-mark)" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+            {days.slice(0, last + 1).map((day, index) => <line key={localDateKey(day.date)}
+              x1={x(index)} x2={x(index)} y1={y(day.amount)} y2={y(day.amount)}
+              stroke="var(--metric-mark)" strokeWidth={index === activeIndex ? 12 : 6}
+              strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}
           </svg>
           <div className="progress-chart-x" aria-hidden="true">
-            {labelIndices.map(index => <span key={weeks[index].key} style={{ left: `clamp(1rem, ${(index + .5) * slot}%, calc(100% - 1rem))` }}>{shortDate(weeks[index].from)}</span>)}
+            {WEEKDAYS.map((day, index) => <span key={day} style={{ left: `${x(index)}%` }}>{day}</span>)}
           </div>
         </div>
         <section className="progress-week-readout" aria-labelledby="progress-week-label">
-          <h3 id="progress-week-label">{weekLabel(active.from, active.to)}</h3>
+          <h3 id="progress-week-label">{dated(active.date)}</h3>
           <ProgressMetrics totals={active} activityType={activityType}/>
         </section>
         <details className="progress-period-totals">
-          <summary>Celé období</summary>
+          <summary>Celý týden</summary>
           <ProgressMetrics totals={totals} activityType={activityType}/>
         </details>
       </>}

@@ -77,7 +77,6 @@ html[data-weather="wind"] { --page-color: #315656; --page-color-end: #25374b; }
   text-align: center;
   cursor: pointer;
 }
-.appearance-preset:nth-child(n+4) { grid-column: span 3; }
 .appearance-preset[aria-pressed="true"],
 .appearance-custom[data-active="true"] {
   border-color: var(--hierarchy-accent);
@@ -193,6 +192,99 @@ html[data-theme="white"] .appearance-check { color: #fff; }
 .appearance-background input[role="switch"]:disabled { opacity: .55; cursor: default; }
 .appearance-settings :is(button, input):focus-visible { outline: 2px solid var(--hierarchy-accent); outline-offset: 3px; }
 @media (min-width: 600px) {
-  .appearance-presets { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .appearance-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .appearance-settings .appearance-preset { grid-column: auto; }
+}
+
+html[data-theme="dark"] {
+  --hierarchy-accent: #d8d8d8;
+  --hierarchy-selected: #303030;
+  --hierarchy-card: #181818;
+  --hierarchy-line: #414141;
+  --hierarchy-muted: #c8c8c8;
+}
+html[data-theme="dark"] .site-sidebar-panel :is(.site-sidebar-profile, .site-sidebar-profile-icon, .site-sidebar-icon-button, .site-sidebar-grid > .site-sidebar-item) {
+  background: #282828 !important;
+  border-color: #515151 !important;
+  color: var(--ui-text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .site-sidebar-panel :is(.site-sidebar-profile, .site-sidebar-icon-button, .site-sidebar-grid > .site-sidebar-item):is(:hover, .is-active) {
+  background: #3e3e3e !important;
+  border-color: #909090 !important;
+}
+html[data-theme="dark"] .site-sidebar-grid .site-sidebar-item:focus-visible {
+  outline-color: var(--hierarchy-accent);
+}
+.settings-page input[type="checkbox"] {
+  accent-color: var(--theme-accent);
+}
+
+html[data-theme="white"][data-appearance="custom"] {
+  --page-color-end: #f0f3fb;
+}
+html[data-theme="white"][data-appearance="kids"] {
+  --page-color: #fff0f7;
+  --page-color-end: #dff6ff;
+  --overlay-surface: #fff5fc;
+  --card-background: #f9edfa;
+  --card-outline: #d9c1e5;
+  --ui-bg-soft: #f0e5f9;
+  --ui-bg-hover: #e8dbf5;
+  --ui-border: #dbc7e7;
+  --ui-border-strong: #cbb1de;
+  --hierarchy-accent: #7849a3;
+  --hierarchy-line: #d9c2e6;
+  --hierarchy-selected: #ead9f8;
+}
+html[data-theme="white"][data-appearance="custom"]:not([data-solid-theme]),
+html[data-theme="white"][data-appearance="custom"]:not([data-solid-theme]) body,
+html[data-theme="white"][data-appearance="kids"],
+html[data-theme="white"][data-appearance="kids"] body {
+  background: var(--main-gradient) !important;
+}
+html[data-theme="white"][data-appearance="custom"]:not([data-solid-theme]),
+html[data-theme="white"][data-appearance="kids"]:not([data-solid-theme]) {
+  --main-gradient: linear-gradient(165deg, var(--page-color), var(--page-color-end));
+}
+html[data-theme="white"][data-appearance="kids"] .site-sidebar-panel,
+html[data-theme="white"][data-appearance="kids"] .site-navbar-inner {
+  background: var(--overlay-surface) !important;
+  border-color: var(--card-outline) !important;
+}
+html[data-theme="white"][data-appearance="kids"] .site-sidebar-grid > .site-sidebar-item.is-active,
+html[data-theme="white"][data-appearance="kids"] .site-sidebar-panel .site-sidebar-profile.is-active {
+  background: var(--hierarchy-selected) !important;
+  border-color: var(--hierarchy-accent) !important;
+}
+html[data-appearance="kids"] .appearance-preset,
+html[data-appearance="kids"] .container :is(.tile, .list-tile) {
+  border-radius: 22px;
+}
+.appearance-preset[data-preview="kids"] .appearance-preview {
+  background: radial-gradient(circle at 16% 28%, #fff8b7 0 5%, transparent 6%),
+    radial-gradient(circle at 83% 70%, #c7edff 0 7%, transparent 8%),
+    linear-gradient(135deg, #ffe0ee, #e5d7ff);
+  --preview-ink: #6e4597;
+}
+
+.app-launch-screen { display: none; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .app-launch-screen {
+    position: fixed;
+    z-index: 2000;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.05rem;
+    padding: 1.25rem;
+    text-align: center;
+    background: #194652;
+    color: #f5fbff;
+    pointer-events: none;
+  }
+  .app-launch-screen .app-crest { width: 112px; height: 112px; }
+  .app-launch-screen strong { font-size: clamp(1.25rem, 6vw, 1.9rem); line-height: 1.2; }
 }

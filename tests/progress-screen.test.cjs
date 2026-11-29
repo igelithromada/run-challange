@@ -10,11 +10,11 @@ test('personal history requires only the user equality index',()=>{
 test('real Firestore timestamps and toDate-only objects are included in weekly totals',()=>{
   const {Timestamp}=require('firebase/firestore'),{weeklyProgress}=load('app/lib/progressChart.ts');
   const date=new Date('2026-11-16T10:00:00');
-  const {weeks,totals}=weeklyProgress([{id:'a',km:1,minuty:10,timestamp:Timestamp.fromDate(date)},{id:'b',km:5.2,minuty:30,timestamp:{toDate:()=>date}}],'2026-11-01','2026-11-17',Date.parse('2026-11-18T00:00:00'));
-  assert.equal(weeks.length,4);assert.equal(weeks[3].count,2);assert.equal(totals.amount,6.2);
+  const {days,totals}=weeklyProgress([{id:'a',km:1,minuty:10,timestamp:Timestamp.fromDate(date)},{id:'b',km:5.2,minuty:30,timestamp:{toDate:()=>date}}],date,Date.parse('2026-11-18T00:00:00'));
+  assert.equal(days.length,7);assert.equal(days[0].count,2);assert.equal(totals.amount,6.2);
 });
 test('available activity data remains visible in the chart during a connection error',()=>{
-  let index=0;const hooks={...React,useState:()=>[['2026-11-01','2026-11-17',null][index++],()=>{}]};
+  let index=0;const hooks={...React,useState:()=>[[0,null,new Date('2026-11-17T12:00:00')][index++],()=>{}]};
   const Chart=load('app/components/ProgressChart.tsx',{react:hooks}).default;
   const html=renderToStaticMarkup(React.createElement(Chart,{runs:[{id:'a',km:6.2,minuty:40,timestamp:{toDate:()=>new Date('2026-11-16T10:00:00')}}],activityType:'běh',error:true,loading:true}));
   assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2 <small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);

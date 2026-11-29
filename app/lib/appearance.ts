@@ -1,6 +1,6 @@
 export const THEME_CACHE_KEY = "dolni-lhota-theme-v1";
 export const DEFAULT_COLOR = "#36D1DC";
-export const THEMES = ["default", "light", "dark", "auto", "weather", "custom"] as const;
+export const THEMES = ["default", "light", "dark", "auto", "weather", "kids", "custom"] as const;
 export type Theme = typeof THEMES[number];
 
 export type Appearance = { theme: Theme; customColor: string; gradientEnabled: boolean };
