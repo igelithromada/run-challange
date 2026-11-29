@@ -339,8 +339,6 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 .progress-experience > summary {cursor:pointer;font-weight:700;}
 .progress-experience .chart-hint {margin:.7rem 0;}
 
-.run-weather-home .run-weather-heading {min-block-size:1.4rem;}
-.run-weather-home .run-weather-copy p {min-block-size:2lh;}
 
 .progress-goal-bars > div {position:relative;padding:.2rem .55rem;}
 .progress-goal-bars > div + div::before {
@@ -449,8 +447,6 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 .activity-month-calendar + .activity-calendar-detail { margin-top: .7rem; }
 
 @media (max-width: 380px) {
-  .run-weather-home .run-weather-heading {min-block-size:2.4em;}
-  .run-weather-home .run-weather-copy p {min-block-size:3lh;}
 }
 
 .results-person > details, .results-overview > details { align-self:stretch; min-width:0; }

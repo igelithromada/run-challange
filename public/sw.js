@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v7";
+const CACHE_NAME = "lhota-shell-v8";
 const SHELL_URLS = ["/offline.html", "/lhota-icon.svg"];
 
 self.addEventListener("install", event => {
@@ -10,7 +10,7 @@ self.addEventListener("install", event => {
     const home = await fetch("/", { credentials: "omit", cache: "reload" });
     if (!home.ok || home.redirected || !home.headers.get("content-type")?.includes("text/html")) return;
     const html = await home.clone().text();
-    const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&"));
+    const assets = [...html.matchAll(/(?:src|href)="(\/(?:_next\/static|install)\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&"));
     await cache.addAll([...new Set(assets)]);
     await cache.put("/", home);
   })());
@@ -36,7 +36,7 @@ self.addEventListener("fetch", event => {
     }).catch(() => caches.match(request)));
     return;
   }
-  if (url.pathname.startsWith("/_next/static/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/install/")) {
     event.respondWith(
       caches.match(request).then(cached => cached || fetch(request).then(response => {
         if (response.ok) {

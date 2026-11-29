@@ -37,13 +37,11 @@ export default function ActivityTypeSelector({
   onChange,
   ariaLabel = "Typ aktivity",
   disabled = false,
-  persistentScrollHint = false,
 }: {
   value: ActivityType;
   onChange: (value: ActivityType) => void;
   ariaLabel?: string;
   disabled?: boolean;
-  persistentScrollHint?: boolean;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -69,10 +67,10 @@ export default function ActivityTypeSelector({
       observer.disconnect();
       row.removeEventListener("scroll", sync);
     };
-  }, [persistentScrollHint]);
+  }, []);
 
   return (
-    <>
+    <div className="activity-picker">
     <div ref={rowRef} className="activity-type-selector" role="group" aria-label={ariaLabel}>
       {ACTIVITY_TYPES.map((type) => (
         <button
@@ -88,7 +86,7 @@ export default function ActivityTypeSelector({
         </button>
       ))}
     </div>
-    {persistentScrollHint && <div ref={trackRef} className="activity-scroll-track" hidden aria-hidden="true"><span /></div>}
-    </>
+    <div ref={trackRef} className="activity-scroll-track" hidden aria-hidden="true"><span /></div>
+    </div>
   );
 }

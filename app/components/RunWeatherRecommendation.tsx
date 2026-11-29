@@ -83,12 +83,12 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type }:
     <div className="run-weather-copy">
       <div className="run-weather-heading"><strong>{title}</strong>{linkToWeather && <ChevronRight size={17} aria-hidden="true" />}</div>
       <p>{text}</p>
-      {validWeather && <div className="run-weather-meta">
+    </div>
+    {validWeather && <div className="run-weather-meta">
         <span>{current?.weatherCondition?.description?.text || weatherDescription(current?.weatherCondition?.type)}</span>
         <span>Vítr {Math.round(advice.wind)} km/h</span>
         {advice.rainChance > 0 && <span>Riziko srážek {Math.round(advice.rainChance)} %</span>}
-      </div>}
-    </div>
+    </div>}
   </section>;
   return linkToWeather ? <Link href="/weather" className="run-weather-link" title="Podrobné počasí pro Dolní Lhotu">{content}</Link> : content;
 }

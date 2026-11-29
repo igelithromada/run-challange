@@ -1,3 +1,5 @@
+import { mkdir, copyFile } from "node:fs/promises";
+import config from "../next.config.js";
 import sharp from "sharp";
 const source = new URL("../public/lhota-icon.svg", import.meta.url);
 for (const [name, size] of [["lhota-apple-touch.png", 180], ["lhota-icon-192.png", 192], ["lhota-icon-512.png", 512]]) {
@@ -12,3 +14,14 @@ await sharp({ create: { width: 512, height: 512, channels: 4, background: "#1946
     { input: new URL("./launch-wordmark.svg", import.meta.url).pathname, left: 0, top: 365 },
   ])
   .png().toFile(new URL("../public/lhota-launch-512.png", import.meta.url).pathname);
+
+const icons = new URL("../public/install/" + config.env.NEXT_PUBLIC_CREST_VERSION + "/", import.meta.url);
+await mkdir(icons, { recursive: true });
+for (const size of [180, 192, 512]) {
+  const side = Math.round(size * 0.70);
+  const crest = await sharp(source.pathname, { density: 192 }).resize(side, side).png().toBuffer();
+  await sharp({ create: { width: size, height: size, channels: 4, background: "#194652" } })
+    .composite([{ input: crest, gravity: "centre" }]).png()
+    .toFile(new URL("crest-" + size + ".png", icons).pathname);
+}
+await copyFile(new URL("../public/lhota-launch-512.png", import.meta.url), new URL("launch.png", icons));
