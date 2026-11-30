@@ -10,6 +10,7 @@ import useAdminGuard from "../lib/useAdminGuard";
 import Navbar from "../components/Navbar";
 import AdminChatSettings from "../components/AdminChatSettings";
 import AdminRunningPointsSettings from "../components/AdminRunningPointsSettings";
+import AdminFeedback from "../components/AdminFeedback";
 import AdminUsage from "../components/AdminUsage";
 import Sidebar from "../components/Sidebar";
 import { showAppToast } from "../components/AppToast";
@@ -210,6 +211,7 @@ export default function AdminPage() {
         <AdminChatSettings/>
         <AdminRunningPointsSettings/>
         <AdminUsage />
+        <AdminFeedback />
 
         <section className="tile admin-registration-code">
           <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
