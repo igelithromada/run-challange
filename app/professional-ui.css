@@ -676,10 +676,11 @@
   display: grid !important;
   grid-template-columns: max-content minmax(0, 1fr) !important;
   align-items: center;
-  gap: .65rem !important;
+  gap: .35rem 1rem !important;
   padding: .75rem !important;
 }
-.run-weather-symbol { display: grid; justify-items: center; align-self: start; gap: .15rem; min-width: 48px; }
+.run-weather-compact .run-weather-symbol,
+.run-weather-compact .run-weather-temperature { justify-self: center; }
 .run-weather-icon { display: grid; place-items: center; width: 48px; height: 48px; }
 .run-weather-temperature { color: var(--hierarchy-text); font-size: .92rem; white-space: nowrap; }
 .run-weather-copy { min-width: 0; }
@@ -687,7 +688,6 @@
 .run-weather-heading strong { font-size: .88rem; line-height: 1.35; }
 .run-weather-heading > svg { flex: 0 0 17px; margin-top: .1rem; }
 .run-weather-copy p { margin: .2rem 0 .35rem !important; font-size: .8rem; line-height: 1.45; }
-.run-weather-readings { grid-column: 1 / -1; display: flex; align-items: center; gap: .8rem; border-top: 1px solid var(--ui-border); padding-top: .45rem; }
 .run-weather-meta { min-width: 0; display: flex; flex-wrap: wrap; gap: .15rem .65rem; color: var(--ui-muted); font-size: .72rem; line-height: 1.4; }
 .run-weather-compact .weather-visual-wrap { flex-shrink: 0; }
 

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, CloudSun } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { isStrengthActivity } from "../lib/activity";
 import type { ActivityType } from "./ActivityTypeSelector";
-import type { WeatherResponse } from "../lib/weather";
+import { weatherIsNight, type WeatherResponse } from "../lib/weather";
 import { auth } from "../lib/firebase";
 import { getUserProfile } from "../lib/services/users";
 import { getActivityWeatherAdvice } from "../lib/weatherRecommendation";
@@ -72,25 +72,21 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type }:
   const text = loading && !current ? "Zjišťuji podmínky v Dolní Lhotě."
     : strength ? (current ? "Zobrazit podrobnou předpověď" : "Aktuální podmínky se nepodařilo načíst.") : advice.advice;
   const validWeather = Boolean(current && advice.temperature !== null && current.weatherCondition?.type);
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
   const content = <section className={`run-weather-recommendation run-weather-compact run-weather-${strength ? "neutral" : advice.tone}${type ? " run-weather-home" : ""}`} aria-live="polite">
-    <span className="run-weather-symbol">
-      <span aria-hidden="true">
-        {validWeather ? <WeatherVisual type={current?.weatherCondition?.type} size={48} night={hour < 6 || hour >= 20} /> : <CloudSun size={32} />}
-      </span>
-    </span>
+    <WeatherVisual type={current?.weatherCondition?.type} size={48} className="run-weather-symbol"
+      night={current ? weatherIsNight(current, Date.now(), weather?.timeZone?.id) : false} />
     <div className="run-weather-copy">
       <div className="run-weather-heading"><strong>{title}</strong>{linkToWeather && <ChevronRight size={17} aria-hidden="true" />}</div>
       <p>{text}</p>
     </div>
-    {validWeather && <div className="run-weather-readings">
+    {validWeather && <>
       <strong className="run-weather-temperature">{Math.round(advice.temperature!)} °C</strong>
       <div className="run-weather-meta">
         <span>{current?.weatherCondition?.description?.text || weatherDescription(current?.weatherCondition?.type)}</span>
         <span>Vítr {Math.round(advice.wind)} km/h</span>
         {advice.rainChance > 0 && <span>Riziko srážek {Math.round(advice.rainChance)} %</span>}
       </div>
-    </div>}
+    </>}
   </section>;
   return linkToWeather ? <Link href="/weather" className="run-weather-link" title="Podrobné počasí pro Dolní Lhotu">{content}</Link> : content;
 }
