@@ -1,11 +1,20 @@
-.chat-panel{display:flex;flex-direction:column;gap:.7rem;padding:1rem;background:var(--hierarchy-card)!important;border:1px solid var(--hierarchy-line)!important;color:var(--hierarchy-text);}
-.chat-heading{display:flex;gap:.65rem;align-items:flex-start;}.chat-heading>svg{flex-shrink:0;margin-top:.2rem;}.chat-heading h1{font-size:1.15rem;margin:0;}.chat-heading h1 small{font-size:.7rem;font-weight:500;color:var(--hierarchy-muted);}.chat-heading p{font-size:.8rem;color:var(--hierarchy-muted);margin:.3rem 0 0;}
-.chat-messages{height:clamp(240px,52dvh,640px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.7rem;padding:.5rem .25rem;scrollbar-width:thin;}
+.container.chat-page {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  padding-inline: max(.65rem, env(safe-area-inset-left)) max(.65rem, env(safe-area-inset-right));
+  padding-bottom: max(.65rem, env(safe-area-inset-bottom));
+  color: var(--hierarchy-text);
+}
+.chat-messages{flex:1 1 auto;min-height:6rem;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.7rem;padding:.5rem .25rem;scrollbar-width:thin;}
 .chat-message{max-width:90%;align-self:flex-start;padding:.65rem .8rem;border-radius:14px;background:var(--ui-bg-soft);border:1px solid var(--hierarchy-line);overflow-wrap:anywhere;}.chat-message.is-mine{align-self:flex-end;border-color:var(--hierarchy-accent);background:var(--hierarchy-selected);}.chat-message > header{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;}.chat-message > header strong{font-size:.8rem;}.chat-message > header > time{font-size:.68rem;color:var(--hierarchy-muted);}.chat-message p{white-space:pre-wrap;line-height:1.5;font-size:.95rem;margin:.3rem 0 0;}.chat-message p.chat-deleted{font-size:.8rem;font-style:italic;color:var(--hierarchy-muted);}.chat-delete{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;padding:.3rem;border:0;background:transparent;color:var(--hierarchy-muted);margin-left:auto;}
 .chat-compose{display:flex;gap:.5rem;align-items:stretch;border-top:1px solid var(--hierarchy-line);padding-top:.7rem;}.chat-compose textarea{flex:1;min-width:0;resize:vertical;max-height:180px;border:1px solid var(--hierarchy-line);border-radius:12px;padding:.7rem;background:var(--ui-bg-soft);color:var(--hierarchy-text);font:inherit;}.chat-compose .run-primary-button{width:auto!important;flex:0 0 auto;margin:0;padding:.65rem;display:flex;align-items:center;justify-content:center;gap:.4rem;}.chat-compose button:disabled{opacity:.5;}.chat-hint,.chat-empty{color:var(--hierarchy-muted);font-size:.75rem;}.chat-error{color:var(--hierarchy-danger);font-size:.85rem;}.chat-error button{color:inherit;background:transparent;border:0;text-decoration:underline;min-height:44px;}.chat-older{align-self:center;}
-@media(max-width:420px){.chat-compose button span{display:none;}.chat-message{max-width:96%;}.chat-panel{padding:.8rem;}}
+@media(max-width:420px){.chat-compose button span{display:none;}.chat-message{max-width:96%;}}
 .floating-chat{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:1100;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--hierarchy-card,#17364b);color:var(--hierarchy-text,#fff);border:1px solid var(--hierarchy-accent,#8be2ed);box-shadow:0 4px 18px #0004;cursor:pointer;backdrop-filter:blur(14px);}
-.floating-chat.is-active{background:var(--hierarchy-selected);}
 .floating-chat:focus-visible{outline:3px solid var(--hierarchy-accent);outline-offset:3px;}
 body:has(>.floating-chat) .app-content-layer{padding-bottom:calc(80px + env(safe-area-inset-bottom));}
 .chat-activity-picker{border:1px solid var(--hierarchy-accent);border-radius:12px;padding:.6rem;}.chat-activity-picker>header,.chat-selected-activity,.chat-selected-reply{display:flex;align-items:center;gap:.5rem;}.chat-activity-picker>header{justify-content:space-between;}

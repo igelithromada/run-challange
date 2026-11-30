@@ -16,7 +16,7 @@ export default function FloatingChat() {
   const newestIncoming = useRef<number | null>(null);
   const router = useRouter();
   const path = usePathname();
-  const inChat = path === '/chat';
+  const inChat = path === '/chat' || path?.startsWith('/chat/');
   const onLogin = path === '/login';
 
   useEffect(() => {
@@ -87,24 +87,15 @@ export default function FloatingChat() {
     };
   }, [uid, inChat, onLogin]);
 
-  if (!uid || onLogin) return null;
+  if (!uid || onLogin || inChat) return null;
   const badge = unread >= 100 ? '99+' : String(unread);
-  const label = inChat ? 'Napsat zprávu do chatu' :
-    unread ? `Otevřít společný chat, nepřečtené zprávy: ${badge}` : 'Otevřít společný chat';
+  const label = unread ? `Otevřít společný chat, nepřečtené zprávy: ${badge}` : 'Otevřít společný chat';
 
   return createPortal(
-    <button type="button" className={`floating-chat${inChat ? ' is-active' : ''}`}
-      aria-label={label} title={label} onClick={() => {
-        if (!inChat) {
-          router.push('/chat');
-          return;
-        }
-        const input = document.getElementById('chat-text');
-        input?.scrollIntoView({ block: 'center' });
-        input?.focus();
-      }}>
+    <button type="button" className="floating-chat"
+      aria-label={label} title={label} onClick={() => router.push('/chat')}>
       <MessageCircle size={26} />
-      {!inChat && unread > 0 && <span className="floating-chat-badge" aria-hidden="true">{badge}</span>}
+      {unread > 0 && <span className="floating-chat-badge" aria-hidden="true">{badge}</span>}
     </button>,
     document.body
   );

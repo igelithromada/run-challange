@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {onAuthStateChanged} from 'firebase/auth';
-import {MessageCircle,Reply,Trash2} from 'lucide-react';
+import {Reply,Trash2} from 'lucide-react';
 import {useRouter} from 'next/navigation';
 import {auth} from '../lib/firebase';
 import Navbar from '../components/Navbar';
@@ -207,8 +207,8 @@ function ChatContent(){
  }
  const remove=async(id:string)=>{const version=generation.current;try{await request({method:'DELETE',body:JSON.stringify({id})});if(version!==generation.current)return;setMessages(old=>old.map(m=>m.id===id?{...m,deleted:true,text:''}:m));}catch(e){setError(e instanceof Error?e.message:'Zprávu nelze odstranit.');}};
  return <><Navbar title="Společný chat" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push('/')}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
- <main className="container chat-page"><section className="tile chat-panel" aria-label="Společný chat">
-  <header className="chat-heading"><MessageCircle size={22}/><div><h1>Společný chat </h1></div></header>
+ <main className="container chat-page" aria-label="Společný chat">
+  <h1 className="sr-only">Společný chat</h1>
   <div ref={list} className="chat-messages" role="log" aria-label="Zprávy ve společném chatu" aria-live="polite" aria-relevant="additions text" tabIndex={0} onScroll={handleScroll}>
    {more&&<button className="tile-button chat-older" disabled={olderBusy} onClick={()=>void older()}>{olderBusy?'Načítám…':'Starší zprávy'}</button>}
    {loading&&!messages.length?<p role="status">Načítám chat…</p>:!messages.length&&!error?<p className="chat-empty">Zatím tu není žádná zpráva. Napiš první.</p>:null}
@@ -242,5 +242,5 @@ function ChatContent(){
   {newMessages&&<button className="tile-button" onClick={bottom}>Nové zprávy ↓</button>}
   {error&&<p className="chat-error" role="alert">{error} <button type="button" onClick={()=>void refresh()}>Zkusit načíst znovu</button></p>}
   <ChatComposer key={uid} uid={uid} reply={reply} onCancelReply={()=>setReply(null)} onSend={send}/>
- </section></main></>;
+ </main></>;
 }
