@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       ...([192, 512] as const).flatMap(size =>
         (["any", "maskable"] as const).map(purpose => ({
-          src: `/install/${process.env.NEXT_PUBLIC_CREST_VERSION}/${size === 192 ? "crest-192.png" : purpose === "maskable" ? "launch-maskable.png" : "launch.png"}`,
+          src: `/install/${process.env.NEXT_PUBLIC_CREST_VERSION}/${size === 192 ? (purpose === "maskable" ? "crest-192.png" : "launch-192.png") : purpose === "maskable" ? "launch-maskable.png" : "launch.png"}`,
           sizes: `${size}x${size}`, type: "image/png", purpose,
         }))
       ),
