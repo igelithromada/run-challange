@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -12 584 446">
+<defs><mask id="route"><rect x="-5" y="-12" width="600" height="446" fill="white"/><circle cx="185" cy="365" r="16"/><circle cx="330" cy="329" r="18"/></mask></defs>
+<g mask="url(#route)">
+ <path d="M185 365 L210 340 232 352 247 338 267 349 287 340 307 347 330 329 349 350 345 379 358 397 385 403 398 368 426 355 461 348 482 342 515 353 535 350 548 311 550 287 530 261 507 250 500 232 465 230 470 207 453 207 506 194 517 169 500 140 528 154 550 111 557 80 569 57 423 27 411 28 407 54 386 49 357 33 283 22 261 26 240 15 222 0 91 164 76 174 62 152 15 213 36 219 72 216 68 232 103 249 107 264 133 268 127 296 149 302 155 273 177 265 200 279 195 333 Z" fill="none" stroke="#fff" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+ <g transform="translate(323 188) scale(.30) translate(-448 -486)" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M197 205H698L686 531C682 672 574 767 448 767S216 670 210 531Z"/><path d="M209 484H372M572 484H688" stroke-width="15"/><path d="M333 256Q357 260 380 275C423 249 462 248 501 251Q497 291 482 325Q545 325 602 347C587 505 521 620 361 694C380 574 382 467 348 323L357 327Q350 292 333 256Z"/><path d="M380 275C409 404 410 558 361 694"/></g>
+</g>
+<circle cx="185" cy="365" r="16" fill="none" stroke="white" stroke-width="9"/><circle cx="330" cy="329" r="16" fill="white"/>
+<g fill="white" font-family="Arial,sans-serif" font-size="29" font-weight="700" text-anchor="middle"><text x="185" y="416">START</text><text x="305" y="394">CÍL</text></g>
+</svg>

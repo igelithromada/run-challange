@@ -1423,7 +1423,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height:36px;
   flex:none;
   background:currentColor;
-  mask:url("/lhota-icon.svg") center / contain no-repeat;
+  mask:url("/lhota-brand.svg") center / contain no-repeat;
 }
 .app-crest.auth-brand-mark { width:60px; height:60px; }
 .auth-brand strong { display:block; font-size:1.15rem; line-height:1.2; }
@@ -6192,3 +6192,6 @@ dialog.social-modal-backdrop {
   width:100%; height:var(--overlay-height,100dvh); top:var(--overlay-top,0px); bottom:auto; margin:0;
 }
 dialog.social-modal-backdrop .social-modal { max-height:calc(var(--overlay-height,100dvh) - 40px); }
+
+.app-crest.brand-preview { display:block; width:100%; aspect-ratio:1; height:auto; mask-size:91% auto; }
+.app-crest.project-brand { width:min(10rem, 65%); height:auto; aspect-ratio:584 / 446; }
