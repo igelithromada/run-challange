@@ -1,4 +1,5 @@
-import { activityPoints, levelThreshold } from "../lib/activityPoints";
+import { MapPin, CalendarDays, Clock } from "lucide-react";
+import { activityPoints, levelThreshold, runningDistancePoints, runningDayBonus } from "../lib/activityPoints";
 import { RUN_POINTS, type RunningPointsConfig } from "../lib/runningPointsConfig";
 
 function example(days: readonly number[], rules: RunningPointsConfig) {
@@ -13,17 +14,34 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
   const hasBonus = rules.weeklyBonuses.some(bonus => bonus > 0);
   return <details className="running-points-rules">
     <summary>{detailed ? "Přesný výpočet a příklady" : "Pravidla bodování"}</summary>
-    <ul>
-      <li><strong>Vzdálenost.</strong> Od {rules.minimumKm} km získáváš {rules.perKm} bodů za kilometr.
-        {rules.distanceBonusCapKm > 0 && ` Bonus za délku roste do ${rules.distanceBonusCapKm} km.`}</li>
-      <li><strong>Pravidelnost.</strong> {hasBonus
-        ? `První běžecký den týdne je bez bonusu. Za další dny nejvýš jeden bonus denně, v plné výši od ${rules.fullDayBonusKm} km za den.`
-        : "Bonus je vypnutý."}</li>
-      {rules.inactivityPercent > 0 && <li><strong>Pauza.</strong> Každých {rules.inactivityDays} dní bez bodovaného běhu ubude {rules.inactivityPercent} % zbývajících bodů.</li>}
-    </ul>
-    {first && second && <p>První den na 5 km dá <strong>{first.distancePoints} bodů</strong>.
-      {second.consistencyPoints > 0 && <> Druhý den na 5 km dá {second.distancePoints} + {second.consistencyPoints} = <strong>{second.distancePoints + second.consistencyPoints} bodů</strong>.</>}
-    </p>}
+    <div className="running-rules-tables">
+      <section>
+        <h4 data-point-tone="distance"><MapPin size={18} aria-hidden="true"/> Vzdálenost</h4>
+        <small>Bodovaný běh od {rules.minimumKm} km. Body za jeden běh:</small>
+        <table aria-label="Body za vzdálenost"><tbody>
+          {Array.from(new Set([rules.minimumKm, 2, 3, 5, 10, 15, 20].filter(km => km >= rules.minimumKm))).sort((a,b) => a-b).map(km => <tr key={km}><th scope="row">{km.toLocaleString("cs-CZ")} km</th><td>{runningDistancePoints(km, rules)} bodů</td></tr>)}
+        </tbody></table>
+        {rules.distanceBonusCapKm > 0 && <small>Bonus za délku roste do {rules.distanceBonusCapKm} km.</small>}
+      </section>
+      <section>
+        <h4 data-point-tone="consistency"><CalendarDays size={18} aria-hidden="true"/> Pravidelnost</h4>
+        {hasBonus ? <>
+          <small>Běžecké dny v jednom týdnu (po–ne).</small>
+          <table aria-label="Denní bonus za pravidelnost"><tbody>
+            {rules.weeklyBonuses.map((_, i) => <tr key={i}><th scope="row">{i+1}. běžecký den</th><td>+{runningDayBonus(Math.max(rules.minimumKm, rules.fullDayBonusKm), i+1, rules)} bodů</td></tr>)}
+          </tbody></table>
+          <small>Plný bonus od {Math.max(rules.minimumKm, rules.fullDayBonusKm)} km za den. Při kratší vzdálenosti je nižší. Nejvýše jeden denní bonus.</small>
+        </> : <small>Bonus je vypnutý.</small>}
+      </section>
+      {rules.inactivityPercent > 0 && <section>
+        <h4><Clock size={18} aria-hidden="true"/> Neaktivita</h4>
+        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodovaného běhu</th><td>−{rules.inactivityPercent} %</td></tr></tbody></table>
+      </section>}
+      {first && second && <section><h4>Příklad běhu na 5 km</h4><table aria-label="Příklad bodování"><tbody>
+        <tr><th scope="row">První den</th><td>{first.distancePoints + first.consistencyPoints} bodů</td></tr>
+        <tr><th scope="row">Druhý den</th><td>{second.distancePoints + second.consistencyPoints} bodů</td></tr>
+      </tbody></table></section>}
+    </div>
     {detailed && <>
       <dl>
         <dt>Body za jeden běh</dt>
