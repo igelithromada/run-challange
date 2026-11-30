@@ -5501,7 +5501,7 @@ textarea::placeholder {
 
 .site-sidebar-identity { display:flex; align-items:center; gap:.65rem; min-width:0; }
 .site-sidebar-identity .app-crest {
-  width: clamp(64px, 20vw, 88px);
+  width: clamp(72px, 23vw, 100px);
   height: auto;
   aspect-ratio: 584 / 446;
 }
@@ -6200,3 +6200,12 @@ dialog.social-modal-backdrop .social-modal { max-height:calc(var(--overlay-heigh
 
 .app-crest.brand-preview { display:block; width:100%; aspect-ratio:1; height:auto; mask-size:91% auto; }
 .app-crest.project-brand { width:min(10rem, 65%); height:auto; aspect-ratio:584 / 446; }
+
+/* Compact weather footer and distinct destructive account action */
+.weather-card .weather-footer {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;}
+.weather-card .weather-footer-copy {min-width:0;}
+.weather-card .weather-footer-copy .weather-source {text-align:left;margin:0;}
+.weather-card .weather-footer > [role="status"] {grid-column:1/-1;}
+.weather-card .weather-footer .weather-refresh-button {grid-column:2;grid-row:1;align-self:center;}
+.profile-account-actions .profile-logout-button {background:rgba(127,127,127,.12);border-color:rgba(127,127,127,.4);color:inherit;}
+.profile-danger-zone .profile-delete-account-button {color:#e05260;border-color:#e05260;background:rgba(224,82,96,.08);}
