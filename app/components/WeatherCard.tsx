@@ -216,7 +216,7 @@ export default function WeatherCard() {
             <span>{usingGps ? locationName : "Dolní Lhota u Ostravy"}</span>
           </div>
           <div className="weather-current-copy">
-            <small>Aktuálně{Number.isFinite(observedTime) ? ` · ${weatherTime(weather?.observedAt, timeZone)}` : ""}</small>
+            <small>Aktuálně</small>
             <strong className="weather-temperature">{temperatureLabel(current.temperature?.degrees)}{typeof current.temperature?.degrees === "number" ? "C" : ""}</strong>
             <span className="weather-description">{current.weatherCondition?.description?.text || weatherDescription(current.weatherCondition?.type)}</span>
             {precipitationExplanation&&<span className="weather-condition-origin">Stav podle modelu</span>}
@@ -246,9 +246,10 @@ export default function WeatherCard() {
         </div>
         <p className="weather-precipitation-note">mm = očekávané množství srážek za hodinu · % = pravděpodobnost srážek</p>
       </section> : <p className="weather-message">Aktuální hodinová předpověď není dostupná. Obnov počasí.</p>}
-      <p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p>
+
     </>}
-    <div className="weather-refresh-row">
+    <div className="weather-refresh-row weather-footer">
+      {current && <div className="weather-footer-copy"><p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p><p className="weather-source">Automatická aktualizace každých {REFRESH_MS / 60000} min při otevřené aplikaci</p></div>}
       {refreshStatus && <p className="weather-precipitation-note" role="status">{refreshStatus}</p>}
       {current && error && <p className="weather-refresh-error" role="status">{error} Zobrazuji poslední dostupná data.</p>}
       <button type="button" className="ui-icon-button weather-refresh-button" disabled={refreshing} onClick={() => void loadWeather(true)} aria-label="Obnovit počasí" title="Obnovit počasí"><RefreshCw size={18} />{refreshing && <span className="sr-only">Obnovuji počasí…</span>}</button>
