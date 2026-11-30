@@ -283,7 +283,6 @@
 
 .run-weather-temperature {
   display: inline-block !important;
-  margin-right: .55rem;
   font-size: 1.55rem !important;
   line-height: 1;
   white-space: nowrap;
