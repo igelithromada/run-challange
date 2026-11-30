@@ -8,23 +8,33 @@ import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import styles from "./preview.module.css";
 
-const concepts = [
-  { title: "Jedna trasa", description: "Trasa kopíruje oblouk štítu a stoupá vzhůru.", joined: false },
-  { title: "Společná cesta", description: "Dvě cesty z různých míst se u erbu spojí v jednu.", joined: true },
+type Concept = "pin" | "course";
+
+const concepts: { id: Concept; title: string; description: string }[] = [
+  { id: "pin", title: "Cíl v Lhotě", description: "Erb ve špendlíku označuje cíl klikaté trasy." },
+  { id: "course", title: "Napříč Lhotou", description: "Trasa protíná štít od startovního kruhu až k cílovému praporku." },
 ];
 
-function Mark({ joined }: { joined: boolean }) {
-  return <svg className={styles.mark} viewBox="0 0 126 120" aria-hidden="true" focusable="false">
-    <image href="/lhota-icon.svg" x="12" y="4" width="100" height="100" />
-    <g fill="none" stroke="#66e1d8" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
-      {joined ? <>
-        <path d="M7 87 C23 87 30 106 58 106 S97 96 118 75" />
-        <path d="M15 114 C31 114 40 106 58 106" />
-      </> : <>
-        <path d="M20 89 C38 108 60 113 82 103 S107 84 118 72" />
-        <circle cx="20" cy="89" r="4" fill="#66e1d8" stroke="none" />
-      </>}
-    </g>
+function Mark({ concept }: { concept: Concept }) {
+  const course = "M12 85 30 69 Q32 67 35 68 L55 76 Q59 78 62 74 L73 58 Q76 54 80 55 L91 58 Q94 59 97 55 L112 37";
+  return <svg className={styles.mark} viewBox="0 0 128 112" aria-hidden="true" focusable="false">
+    {concept === "pin" ? <>
+      <path d="M11 88 27 72 Q30 69 34 71 L47 78 Q51 81 47 85 L39 93 Q36 97 41 98 L60 102 Q64 103 67 99 L87 74"
+        fill="none" stroke="#66e1d8" strokeWidth="4.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="11" cy="88" r="5" fill="#142e43" stroke="#66e1d8" strokeWidth="4" />
+      <path d="M87 76 C80 65 59 49 59 33 A28 28 0 1 1 115 33 C115 49 94 66 87 76Z"
+        fill="#1c4856" stroke="#66e1d8" strokeWidth="4.5" strokeLinejoin="round" />
+      <image href="/lhota-icon.svg" x="69" y="14" width="36" height="41" />
+    </> : <>
+      <image href="/lhota-icon.svg" x="8" y="3" width="101" height="101" />
+      <g strokeLinecap="round" strokeLinejoin="round">
+        <path d={course} fill="none" stroke="#142e43" strokeWidth="10" />
+        <path d={course} fill="none" stroke="#66e1d8" strokeWidth="4.6" />
+        <circle cx="12" cy="85" r="5" fill="#142e43" stroke="#66e1d8" strokeWidth="3.6" />
+        <path d="M112 37V18" stroke="#66e1d8" strokeWidth="3.5" />
+        <path d="M112 17 126 21 112 27Z" fill="#66e1d8" />
+      </g>
+    </>}
   </svg>;
 }
 
@@ -37,15 +47,15 @@ export default function LogoProposals() {
     <main className="container">
       <h1 className="sr-only">Návrhy loga</h1>
       <Link className={styles.back} href="/settings"><ArrowLeft size={18} /> Zpět do nastavení</Link>
-      <div className={styles.grid}>{concepts.map(({ title, description, joined }) =>
-        <section key={title} className={styles.card}>
+      <div className={styles.grid}>{concepts.map(({ id, title, description }) =>
+        <section key={id} className={styles.card}>
           <h2>{title}</h2>
           <div className={styles.lockup} aria-label="Dolní Lhota v pohybu">
-            <Mark joined={joined} />
+            <Mark concept={id} />
             <div className={styles.wordmark}><strong>Dolní Lhota</strong><em>v pohybu</em></div>
           </div>
           <p>{description}</p>
-          <div className={styles.sample}><span className={styles.icon} aria-hidden="true"><Mark joined={joined} /><b>Dolní Lhota v pohybu</b></span>Ikona na ploše</div>
+          <div className={styles.sample}><span className={styles.icon} aria-hidden="true"><Mark concept={id} /><b>Dolní Lhota v pohybu</b></span>Ikona na ploše</div>
         </section>
       )}</div>
     </main>
