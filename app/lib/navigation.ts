@@ -1,4 +1,5 @@
 import {
+  Info,
   Camera,
   CloudSun,
   Dumbbell,
@@ -35,6 +36,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { id: "routes", label: "Doporučené trasy", route: "/routes", group: "tools", Icon: Map },
 
   { id: "settings", label: "Nastavení", route: "/settings", group: "system", Icon: SlidersHorizontal },
+  { id: "about", label: "O projektu", route: "/about", group: "system", Icon: Info },
   { id: "admin", label: "Administrace", route: "/admin", group: "system", adminOnly: true, Icon: ShieldCheck },
 ];
 
