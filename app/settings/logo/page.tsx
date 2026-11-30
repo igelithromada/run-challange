@@ -38,14 +38,14 @@ function Mark({ concept }: { concept: Concept }) {
   </svg>;
 }
 
-function BoundaryLogo({mono=false,icon=false}:{mono?:boolean;icon?:boolean}) {
+function BoundaryLogo({mono=false,icon=false,labels=false}:{mono?:boolean;icon?:boolean;labels?:boolean}) {
  const c=mono?"#f5fbff":"#66e1d8";
  return <svg viewBox={icon?"0 0 640 640":"0 0 390 145"} role="img" aria-label="Dolní Lhota v pohybu" style={{width:"100%",height:"auto",display:"block",background:"#142e43",borderRadius:12}}>
  <g transform={icon?"translate(28 118)":"translate(7 13) scale(.26)"}>
  <path d="M185 365 L210 340 232 352 247 338 267 349 287 340 307 347 330 329 349 350 345 379 358 397 385 403 398 368 426 355 461 348 482 342 515 353 535 350 548 311 550 287 530 261 507 250 500 232 465 230 470 207 453 207 506 194 517 169 500 140 528 154 550 111 557 80 569 57 423 27 411 28 407 54 386 49 357 33 283 22 261 26 240 15 222 0 91 164 76 174 62 152 15 213 36 219 72 216 68 232 103 249 107 264 133 268 127 296 149 302 155 273 177 265 200 279 195 333 Z" fill="none" stroke="#f5fbff" strokeWidth="11" strokeLinejoin="round" strokeLinecap="round"/>
  <g transform="translate(323 188) scale(.30) translate(-448 -486)" fill="none" stroke="#f5fbff" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round"><path d="M197 205H698L686 531C682 672 574 767 448 767S216 670 210 531Z"/><path d="M209 484H372M572 484H688" strokeWidth="15"/><path d="M333 256Q357 260 380 275C423 249 462 248 501 251Q497 291 482 325Q545 325 602 347C587 505 521 620 361 694C380 574 382 467 348 323L357 327Q350 292 333 256Z"/><path d="M380 275C409 404 410 558 361 694"/></g>
  <circle cx="185" cy="365" r="16" fill="#142e43" stroke={c} strokeWidth="9"/><circle cx="330" cy="329" r="16" fill={c} stroke="#142e43" strokeWidth="3"/>
- {!icon&&<g fill={c} fontFamily="Arial,sans-serif" fontSize="29" fontWeight="700" textAnchor="middle"><text x="185" y="416">START</text><text x="305" y="394">CÍL</text></g>}
+ {(!icon||labels)&&<g fill={c} fontFamily="Arial,sans-serif" fontSize="29" fontWeight="700" textAnchor="middle"><text x="185" y="416">START</text><text x="305" y="394">CÍL</text></g>}
  </g>{!icon&&<g fontFamily="Arial,sans-serif" fontSize="29" fontWeight="700"><text x="175" y="63" fill="#f5fbff">Dolní Lhota</text><text x="175" y="98" fill={c}>v pohybu</text></g>}</svg>;
 }
 
@@ -58,7 +58,7 @@ export default function LogoProposals() {
     <main className="container">
       <h1 className="sr-only">Návrhy loga</h1>
       <Link className={styles.back} href="/settings"><ArrowLeft size={18} /> Zpět do nastavení</Link>
-      <div className={styles.grid}><section className={styles.card}><h2>Hranice obce – dvoubarevné logo</h2><BoundaryLogo /></section><section className={styles.card}><h2>Hranice obce – bílé logo</h2><BoundaryLogo mono /></section><section className={styles.card}><h2>Samostatná ikona</h2><div style={{maxWidth:180,margin:"auto"}}><BoundaryLogo icon /></div></section>{concepts.map(({ id, title, description }) =>
+      <div className={styles.grid}><section className={styles.card}><h2>Hranice obce – dvoubarevné logo</h2><BoundaryLogo /></section><section className={styles.card}><h2>Hranice obce – bílé logo</h2><BoundaryLogo mono /></section><section className={styles.card}><h2>Samostatná ikona</h2><div style={{maxWidth:180,margin:"auto"}}><BoundaryLogo icon /></div></section><section className={styles.card}><h2>Bílá ikona bez textu</h2><div style={{maxWidth:220,margin:'auto'}}><BoundaryLogo mono icon /></div></section><section className={styles.card}><h2>Bílá ikona – START a CÍL</h2><div style={{maxWidth:220,margin:'auto'}}><BoundaryLogo mono icon labels /></div></section>{concepts.map(({ id, title, description }) =>
         <section key={id} className={styles.card}>
           <h2>{title}</h2>
           <div className={styles.lockup} aria-label="Dolní Lhota v pohybu">
