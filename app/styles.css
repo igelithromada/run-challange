@@ -6209,3 +6209,16 @@ dialog.social-modal-backdrop .social-modal { max-height:calc(var(--overlay-heigh
 .weather-card .weather-footer .weather-refresh-button {grid-column:2;grid-row:1;align-self:center;}
 .profile-account-actions .profile-logout-button {background:rgba(127,127,127,.12);border-color:rgba(127,127,127,.4);color:inherit;}
 .profile-danger-zone .profile-delete-account-button {color:#e05260;border-color:#e05260;background:rgba(224,82,96,.08);}
+
+/* Scoring rules: compact, unboxed rows with inset separators. */
+.running-rules-tables {display:grid;gap:14px;margin-top:12px;}
+.running-rules-tables section {min-width:0;}
+.running-rules-tables h4 {display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:1em;}
+.running-rules-tables h4[data-point-tone="distance"] svg {color:#d9b65e;}
+.running-rules-tables h4[data-point-tone="consistency"] svg {color:#b5a0e0;}
+.running-rules-tables small {display:block;line-height:1.35;opacity:.85;}
+.running-rules-tables table {width:calc(100% - 12px);margin:4px 6px;border-collapse:collapse;font-size:.92em;}
+.running-rules-tables th,.running-rules-tables td {padding:5px 0;background:none;border:0;vertical-align:middle;}
+.running-rules-tables tr+tr {border-top:1px solid rgba(127,127,127,.35);}
+.running-rules-tables th {text-align:left;font-weight:400;padding-right:8px;}
+.running-rules-tables td {text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
