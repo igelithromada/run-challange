@@ -16,6 +16,7 @@ await mkdir(icons, { recursive: true });
 await copyFile(new URL("../public/lhota-launch-512.png", import.meta.url), new URL("launch.png", icons));
 // Fit the crest within the Android maskable safe circle.
 await (await render(326, 244)).toFile(new URL("launch-maskable.png", icons).pathname);
+await sharp(new URL("launch.png", icons).pathname).resize(192, 192).png().toFile(new URL("launch-192.png", icons).pathname);
 const master = new URL("launch-maskable.png", icons);
 for (const [size, legacyName] of [[180, "lhota-apple-touch.png"], [192, "lhota-icon-192.png"], [512, "lhota-icon-512.png"]]) {
   const icon = new URL("crest-" + size + ".png", icons);
