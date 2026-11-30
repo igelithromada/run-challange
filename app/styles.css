@@ -5500,6 +5500,11 @@ textarea::placeholder {
 }
 
 .site-sidebar-identity { display:flex; align-items:center; gap:.65rem; min-width:0; }
+.site-sidebar-identity .app-crest {
+  width: clamp(64px, 20vw, 88px);
+  height: auto;
+  aspect-ratio: 584 / 446;
+}
 .site-sidebar-identity > div { min-width:0; }
 .site-sidebar-name { display:block; line-height:1.2; }
 .site-sidebar-subtitle {
