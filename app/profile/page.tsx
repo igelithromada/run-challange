@@ -29,6 +29,7 @@ export default function ProfilePage() {
   const [savingNickname, setSavingNickname] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
@@ -170,6 +171,7 @@ export default function ProfilePage() {
   };
 
   const handleDeleteAccount = async () => {
+    if (deleteConfirmation !== "SMAZAT" || deletingAccount) return;
     const user = auth.currentUser;
     if (!user) { flash("Nejsi přihlášen.", "error"); return; }
     setDeletingAccount(true);
@@ -280,7 +282,9 @@ export default function ProfilePage() {
             Odhlásit se
           </button>
 
-          <button type="button" className="profile-delete-account-button" onClick={() => setDeleteOpen(true)} disabled={deletingAccount}>
+        </section>
+        <section className="tile profile-account-actions profile-danger-zone">
+          <button type="button" className="profile-delete-account-button" onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }} disabled={deletingAccount}>
             <Trash2 size={19} />
             Smazat účet
           </button>
@@ -294,9 +298,10 @@ export default function ProfilePage() {
                   <p>Tato akce je nevratná. Smaže se přihlášení, profil, všechny tvoje aktivity, fotografie, komentáře, označení To se mi líbí, upozornění a členství v týmech. Pokud spravuješ tým, správa se předá dalšímu členovi; týmové historické statistiky zůstanou zachované.</p>
                 </div>
               </div>
+              <label className="settings-field-label">Pro potvrzení napiš SMAZAT<input value={deleteConfirmation} onChange={e => setDeleteConfirmation(e.target.value)} disabled={deletingAccount} autoComplete="off" /></label>
               <div className="profile-delete-confirm-actions">
                 <button type="button" className="tile-button profile-delete-cancel" onClick={() => setDeleteOpen(false)} disabled={deletingAccount}>Zrušit</button>
-                <button type="button" className="tile-button profile-delete-confirm-button" onClick={() => void handleDeleteAccount()} disabled={deletingAccount}>{deletingAccount ? "Mažu účet…" : "Ano, trvale smazat účet"}</button>
+                <button type="button" className="tile-button profile-delete-confirm-button" onClick={() => void handleDeleteAccount()} disabled={deletingAccount || deleteConfirmation !== "SMAZAT"}>{deletingAccount ? "Mažu účet…" : "Ano, trvale smazat účet"}</button>
               </div>
             </div>
           )}
