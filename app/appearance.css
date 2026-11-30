@@ -303,3 +303,13 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
   background: color-mix(in srgb, currentColor 45%, transparent);
   border-radius: inherit;
 }
+
+.appearance-logo-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .85rem 0 .15rem;
+  min-height: 44px;
+  color: var(--ui-text);
+  font-weight: 650;
+}

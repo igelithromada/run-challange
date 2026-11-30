@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
-import { Check, ChevronDown, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import type { Appearance, Theme } from "../lib/appearance";
 
 type Props = {
@@ -111,6 +112,9 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
         <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
       </label>
+      <Link href="/settings/logo" className="appearance-logo-link">
+        Návrhy loga <ChevronRight size={18} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

@@ -1,0 +1,15 @@
+.back { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin-bottom: .5rem; color: inherit; }
+.grid { display: grid; gap: 1rem; }
+.card { min-width: 0; padding: 1rem; border-radius: 18px; border: 1px solid var(--ui-border); background: var(--hierarchy-card); color: var(--ui-text); }
+.card h2 { font-size: 1.15rem; margin: 0 0 .85rem; }
+.lockup { display: flex; justify-content: center; align-items: center; gap: .65rem; min-height: 140px; padding: .8rem; border-radius: 12px; background: #142e43; color: #f5fbff; }
+.mark { display: block; width: min(33%, 96px); height: auto; }
+.wordmark { display: grid; line-height: 1.04; }
+.wordmark strong { color: #f5fbff; font-size: clamp(1.3rem, 5.2vw, 1.8rem); letter-spacing: -.035em; }
+.wordmark em { color: #66e1d8; font-weight: 650; font-size: 1rem; margin-top: .2rem; }
+.card p { margin: .8rem 0; line-height: 1.5; }
+.sample { display: flex; align-items: center; gap: .65rem; font-size: .85rem; }
+.icon { display: grid; justify-items: center; align-content: center; width: 52px; height: 52px; border-radius: 12px; background: #142e43; }
+.icon .mark { width: 31px; }
+.icon b { color: #f5fbff; font-size: 4px; line-height: 1.3; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
