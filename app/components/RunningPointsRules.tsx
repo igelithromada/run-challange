@@ -34,8 +34,8 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
         </> : <small>Bonus je vypnutý.</small>}
       </section>
       {rules.inactivityPercent > 0 && <section>
-        <h4><Clock size={18} aria-hidden="true"/> Neaktivita</h4>
-        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodovaného běhu</th><td>−{rules.inactivityPercent} %</td></tr></tbody></table>
+        <h4 data-point-tone="inactivity"><Clock size={18} aria-hidden="true"/> Neaktivita</h4>
+        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodovaného běhu</th><td className="running-rules-deduction">−{rules.inactivityPercent} %</td></tr></tbody></table>
       </section>}
       {first && second && <section><h4>Příklad běhu na 5 km</h4><table aria-label="Příklad bodování"><tbody>
         <tr><th scope="row">První den</th><td>{first.distancePoints + first.consistencyPoints} bodů</td></tr>
