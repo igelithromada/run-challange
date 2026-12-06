@@ -42,6 +42,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const lastPointRef=useRef<Point|null>(null);
   const watchIdRef=useRef<number|null>(null);
   const distanceRef=useRef(0);
+  const [screenAwake,setScreenAwake]=useState(false);
   const wakeLockRef=useRef<WakeLockSentinel|null>(null);
   const runningRef=useRef(false);
   const pausedRef=useRef(false);
@@ -96,14 +97,16 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     try {
       if ("wakeLock" in navigator && !wakeLockRef.current) {
         const lock=await navigator.wakeLock.request("screen");
-        if(!runningRef.current || pausedRef.current){await lock.release();return;}
+        if(!runningRef.current || pausedRef.current || wakeLockRef.current || lock.released){await lock.release();return;}
         wakeLockRef.current=lock;
-        lock.addEventListener("release",()=>{if(wakeLockRef.current===lock)wakeLockRef.current=null;});
+        setScreenAwake(true);
+        lock.addEventListener("release",()=>{if(wakeLockRef.current===lock){wakeLockRef.current=null;setScreenAwake(false);}});
       }
     } catch {}
   };
 
   const releaseWakeLock=()=>{
+    setScreenAwake(false);
     wakeLockRef.current?.release().catch(()=>{});
     wakeLockRef.current=null;
   };
@@ -486,11 +489,12 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       <span className={`activity-recorder-status ${paused?"is-paused":gpsUnavailable||initialGpsState==="off"?"is-error":backgrounded?"is-background":""}`}>{status}</span>
     </div>
 
-    {!running && elapsed===0 ? (
-      <p className="activity-recorder-help">
-        Nemáš hodinky? Nevadí. Telefon změří vzdálenost a čas pomocí GPS. Po skončení můžeš výsledek doplnit o popis a fotografie a teprve potom uložit jako záznam.
-      </p>
-    ) : null}
+    {(running || elapsed===0) && <p className="activity-recorder-help">
+      Při měření nech telefon odemčený a aplikaci na obrazovce. Po zamčení nebo přepnutí do jiné aplikace může část trasy chybět.
+    </p>}
+    {running && !paused && <small className="activity-recorder-gps" role="status">
+      {screenAwake ? "Displej zůstává při měření rozsvícený." : "Telefon může displej automaticky vypnout."}
+    </small>}
 
     <div data-metric-layout="row" className="activity-recorder-metrics">
       <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
