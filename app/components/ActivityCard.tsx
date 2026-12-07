@@ -256,7 +256,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   return (
     <>
       <RecordCard ref={cardRef} id={`run-${run.id}`}>
-        {activityType === "běh" && run.uid
+        {run.uid
           ? <ActivityRunHeading key={run.uid} {...heading} uid={run.uid} recordId={run.id} score={levelScore}/>
           : <ActivityCardHeading {...heading}/>}
         <ActivityCardStats run={run} activityType={activityType}/>
