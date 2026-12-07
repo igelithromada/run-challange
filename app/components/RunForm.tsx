@@ -180,8 +180,8 @@ export default function RunForm({ type }: {
       formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
       return;
     }
-    if (files.length > 6 || files.some(file => !file.type.startsWith("image/"))) {
-      setError("Vyber maximálně 6 fotografií.");
+    if (files.length > 3 || files.some(file => !file.type.startsWith("image/"))) {
+      setError("Vyber maximálně 3 fotografie.");
       return;
     }
 
@@ -309,14 +309,14 @@ export default function RunForm({ type }: {
 
               <label className="run-form-upload">
                 <ImagePlus size={19} aria-hidden="true" />
-                <span>{files.length ? `Vybráno fotografií: ${files.length}` : "Přidat fotografie (max. 6)"}</span>
+                <span>{files.length ? `Vybráno fotografií: ${files.length}` : "Přidat fotografie (max. 3)"}</span>
                 <input type="file" accept="image/*" multiple disabled={saving} onChange={event => {
                   const next = [...files];
                   for (const file of Array.from(event.target.files || [])) {
                     if (!next.some(photo => photo.name === file.name && photo.size === file.size && photo.lastModified === file.lastModified)) next.push(file);
                   }
-                  if (next.length > 6) showAppToast("K aktivitě můžeš přidat nejvýše šest fotografií.", "error");
-                  setFiles(next.slice(0, 6));
+                  if (next.length > 3) showAppToast("K aktivitě můžeš přidat nejvýše tři fotografie.", "error");
+                  setFiles(next.slice(0, 3));
                   event.target.value = "";
                 }} />
               </label>
