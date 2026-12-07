@@ -185,7 +185,7 @@ html body :is(.container,.activity-awards-dialog) [data-metric-layout="row"] {
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid)::before,
 .record-summary-card > .activity-description + [data-metric-layout="summary"]::before,
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid)::after {
-  content:"";position:absolute;inset-inline:.5rem;height:1px;background:var(--hierarchy-line);pointer-events:none;
+  content:"";position:absolute;inset-inline:var(--metric-rule-inset);height:1px;background:var(--hierarchy-line);pointer-events:none;
 }
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid)::before,
 .record-summary-card > .activity-description + [data-metric-layout="summary"]::before {top:.25rem;}
@@ -194,7 +194,7 @@ html body :is(.container,.activity-awards-dialog) [data-metric-layout] > .app-me
   position:relative;border:0 !important;margin:0 !important;min-width:0;box-sizing:border-box;
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout] > .app-metric::before {
-  content:none;position:absolute;inset-inline-start:0;top:.6rem;bottom:.6rem;width:1px;background:var(--hierarchy-line);pointer-events:none;
+  content:none;position:absolute;inset-inline-start:0;top:var(--metric-rule-gap);bottom:var(--metric-rule-gap);width:1px;background:var(--hierarchy-line);pointer-events:none;
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(even)::before {content:"";}
 html body :is(.container,.activity-awards-dialog) [data-metric-layout="row"] > .app-metric + .app-metric::before {content:"";}
@@ -210,20 +210,20 @@ html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activ
   position:relative;border:0 !important;margin:0 !important;padding:.6rem .5rem .15rem !important;
 }
 html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activity-description::before {
-  content:"";position:absolute;inset-inline:.5rem;top:0;height:1px;background:var(--hierarchy-line);
+  content:"";position:absolute;inset-inline:var(--metric-rule-inset);top:0;height:1px;background:var(--hierarchy-line);
 }
 html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activity-metrics {
   margin:0 !important;padding:.27rem .5rem !important;
 }
 html body .container .activity-metrics > .app-metric::before {
-  top:.3rem;bottom:.3rem;
+  top:var(--metric-rule-gap);bottom:var(--metric-rule-gap);
 }
 html body .container .activity-card-modern > .activity-social-actions {
   position:relative;padding-top:.35rem;border-top:0 !important;
 }
 html body .container .activity-gallery + .activity-social-actions {padding-top:.6rem;}
 html body .container .activity-gallery + .activity-social-actions::before {
-  content:"";position:absolute;inset-inline:.5rem;top:0;height:1px;background:var(--hierarchy-line);
+  content:"";position:absolute;inset-inline:var(--metric-rule-inset);top:0;height:1px;background:var(--hierarchy-line);
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(odd):last-child {grid-column:1 / -1;}
 
@@ -320,7 +320,7 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
   margin-top:.65rem;
 }
 .metric-group-ruled::before, .metric-group-ruled::after {
-  content:"";position:absolute;inset-inline:.5rem;height:1px;
+  content:"";position:absolute;inset-inline:var(--metric-rule-inset);height:1px;
   background:var(--hierarchy-line);pointer-events:none;
 }
 .metric-group-ruled::before {top:0;}
@@ -652,3 +652,11 @@ html[data-theme="white"] .activity-card-modern .activity-run-points strong {
   color: var(--hierarchy-caution);
 }
 .activity-run-points:hover { border-color: var(--hierarchy-caution); }
+
+:root { --metric-rule-inset:.5rem; --metric-rule-gap:.5rem; }
+html body .container .weather-current-grid { gap:.25rem !important; }
+html body .container .weather-card-improved .weather-current-main { min-height:0 !important; padding:.35rem 0 !important; }
+.weather-location-selector { flex-wrap:wrap; }
+.weather-location-selector .weather-refresh-button { margin-inline-start:auto; flex:none; }
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(odd)::after { inset-inline-start:var(--metric-rule-inset); }
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(even)::after { inset-inline-end:var(--metric-rule-inset); }
