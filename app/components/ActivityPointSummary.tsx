@@ -20,10 +20,10 @@ export default function ActivityPointSummary({ score, record }: {
   const { level, levelStart, nextLevelAt, rank, total } = score;
   const amounts = record ?? score;
   return <div className="activity-point-summary">
-    {record === null ? <p className="activity-point-empty">Body se počítají za běhy od {score.rules.minimumKm} km.</p> : <>
+    {record === null ? <p className="activity-point-empty">Body se počítají za běh a chůzi od {score.rules.minimumKm} km a za opakování kliků a dřepů.</p> : <>
       <ul className="activity-point-sources">
         <li className="activity-point-source-card" data-point-tone="distance">
-          <div className="activity-point-source-heading"><span className="activity-point-source-icon"><MapPin aria-hidden="true"/></span><strong>Vzdálenost</strong></div>
+          <div className="activity-point-source-heading"><span className="activity-point-source-icon"><MapPin aria-hidden="true"/></span><strong>Výkon</strong></div>
           <b>{gainedPoints(amounts.distancePoints)}</b>
         </li>
         <li className="activity-point-source-card" data-point-tone="consistency">
@@ -33,7 +33,7 @@ export default function ActivityPointSummary({ score, record }: {
       </ul>
       <div className="activity-point-connector" data-branches="2" aria-hidden="true"><ArrowDown /></div>
       {record && <>
-        <div className="activity-point-total"><span>Za tento běh</span><strong>{gainedPoints(record.distancePoints + record.consistencyPoints)}</strong></div>
+        <div className="activity-point-total"><span>Za tuto aktivitu</span><strong>{gainedPoints(record.distancePoints + record.consistencyPoints)}</strong></div>
         <ArrowDown className="activity-point-arrow" aria-hidden="true" />
       </>}
       <div className="activity-point-level-divider" aria-hidden="true" />
