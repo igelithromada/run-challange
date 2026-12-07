@@ -50,7 +50,7 @@ test('full 30-day gaps compound and a return adds new points without restoring l
   assert.equal(activityPoints([record('tiny', 1)], monday + 900 * day).total, 0);
 });
 
-test('weeks reset at Prague midnight and ignore duplicate, future, deleted and non-running records', () => {
+test('weeks reset at Prague midnight and ignore duplicate, future, deleted and short records', () => {
   const sunday = Date.parse('2026-11-22T22:50:00Z');
   const nextMonday = sunday + 20 * 60_000;
   const prior = [-3, -2, -1].map(i => record('earlier' + i, 5, sunday + i * day));
@@ -60,7 +60,8 @@ test('weeks reset at Prague midnight and ignore duplicate, future, deleted and n
     b, a, ...prior, a, record('walk', 5, sunday, 'chůze'), record('short', 0.9, sunday),
     { ...record('deleted', 12, sunday), deleting: true }, record('future', 1, nextMonday + day),
   ], nextMonday);
-  assert.equal(score.records.size, 5);
+  assert.equal(score.records.size, 6);
+  assert.equal(score.records.get('walk').distancePoints, 27);
   assert.equal(score.records.get('sunday').consistencyPoints, 10);
   assert.equal(score.records.get('monday').consistencyPoints, 0);
   assert.equal(score.level, 2);
@@ -126,4 +127,11 @@ test('the scoring settings API serves defaults, restricts changes to admins, and
   assert.equal(saved, null);
   assert.equal((await PATCH(request('admin', edited))).status, 200);
   assert.deepEqual((await (await GET(request('member'))).json()).rules, edited);
+});
+
+test('strength points are based on repetitions', () => {
+  for (const type of ['kliky','dřepy']) {
+    const score = activityPoints([{ ...record(type, 0, monday, type), repetitions: 30 }], monday);
+    assert.equal(score.total, 3);
+  }
 });
