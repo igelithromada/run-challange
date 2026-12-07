@@ -1,4 +1,4 @@
-import { recordActivityType } from "./activity";
+import { isStrengthActivity, recordActivityType } from "./activity";
 import { parseActivityDate } from "./runData";
 
 import { RUN_POINTS, type RunningPointsConfig } from "./runningPointsConfig";
@@ -25,7 +25,7 @@ export function scoringDay(date: Date) {
   return Date.UTC(part("year"), part("month") - 1, part("day")) / DAY_MS;
 }
 
-export type PointRun = { id: string; km?: number | string; timestamp?: unknown; type?: string; activityType?: string; deleting?: boolean };
+export type PointRun = { id: string; km?: number | string; repetitions?: number; timestamp?: unknown; type?: string; activityType?: string; deleting?: boolean };
 export type RecordPoints = { distancePoints: number; consistencyPoints: number };
 
 export function runningDistancePoints(km: number, rules = RUN_POINTS) {
@@ -46,11 +46,16 @@ export function levelThreshold(level: number, rules = RUN_POINTS) {
 export function activityPoints(runs: readonly PointRun[], now = Date.now(), rules: RunningPointsConfig = RUN_POINTS) {
   const seen = new Set<string>();
   const eligible = runs.flatMap(run => {
-    if (run.deleting || seen.has(run.id) || recordActivityType(run) !== "běh") return [];
-    const km = Number(run.km);
-    const distancePoints = runningDistancePoints(km, rules);
+    if (run.deleting || seen.has(run.id)) return [];
+    const type = recordActivityType(run);
+    const strength = isStrengthActivity(type);
+    const reps = Number(run.repetitions);
+    if (strength && (!Number.isInteger(reps) || reps < 1)) return [];
+    if (!strength && type !== "běh" && type !== "chůze") return [];
+    const km = strength ? 0 : Number(run.km);
+    const distancePoints = strength ? Math.ceil(reps / 10) : runningDistancePoints(km, rules);
     const date = parseActivityDate(run.timestamp);
-    if (!Number.isFinite(km) || km < rules.minimumKm || !date || date.getTime() > now) return [];
+    if (!Number.isFinite(km) || (!strength && km < rules.minimumKm) || !date || date.getTime() > now) return [];
     seen.add(run.id);
     return [{ id: run.id, time: date.getTime(), day: scoringDay(date), km, distancePoints }];
   }).sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
