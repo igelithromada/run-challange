@@ -128,7 +128,7 @@ export default function MyRunsPage() {
     if (file && (!file.type.startsWith("image/"))) {
       setActionError("Vyber fotografii."); return;
     }
-    if(file && (runs.find(run => run.id===id)?.imageUrls?.length || 0)>=6){setActionError("U aktivity může být nejvýše šest fotografií.");return;}
+    if(file && (runs.find(run => run.id===id)?.imageUrls?.length || 0)>=3){setActionError("U aktivity může být nejvýše tři fotografie.");return;}
     setBusy(true); setActionError("");
     try {
       const updates: Partial<RunData> = {
@@ -237,7 +237,7 @@ export default function MyRunsPage() {
           <div className="run-form-field"><span>Celkový čas <small>{strength ? "volitelné" : "minuty a sekundy"}</small></span><div className="run-form-time-fields"><label className="run-form-unit-field"><input aria-label="Minuty" type="number" min="0" value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/></label><label className="run-form-unit-field"><input aria-label="Sekundy" type="number" min="0" max="59" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value.replace(/[^0-9]/g,"").slice(0,2))}/></label></div></div>
           <FormField className="run-form-field" label="Popis" hint="volitelné"><textarea className="run-form-description" maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
           <FormField className="run-form-field" label="Datum a čas aktivity"><input type="datetime-local" value={activityDate} onChange={e => setActivityDate(e.target.value)} /></FormField>
-          <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (volitelné)"}</span><input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
+          {(run.imageUrls?.length || 0) < 3 && <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (max. 3)"}</span><input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           <div className="run-form-actions run-form-actions-single"><button type="button" className="run-primary-button" disabled={busy} onClick={() => handleUpdate(run.id)}>{busy ? "Ukládám…" : "Uložit změny"}</button></div>
         </section> : <ActivityCard key={run.id} run={run} activityType={selectedType} onEdit={() => handleEdit(run)} onDelete={() => handleDelete(run.id)} onPhotosClick={(images, _fallback, startIndex = 0) => { setCurrentImageIndex(startIndex); setShowImageUrls(images); setShowImageRunId(run.id); }} />)}
       </div>
