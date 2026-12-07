@@ -17,7 +17,7 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
     <div className="running-rules-tables">
       <section>
         <h4 data-point-tone="distance"><MapPin size={18} aria-hidden="true"/> Vzdálenost</h4>
-        <small>Bodovaný běh od {rules.minimumKm} km. Body za jeden běh:</small>
+        <small>Běh a chůze od {rules.minimumKm} km. Kliky a dřepy získají 1 bod za každých započatých 10 opakování.</small>
         <table aria-label="Body za vzdálenost"><tbody>
           {Array.from(new Set([rules.minimumKm, 2, 3, 5, 10, 15, 20].filter(km => km >= rules.minimumKm))).sort((a,b) => a-b).map(km => <tr key={km}><th scope="row">{km.toLocaleString("cs-CZ")} km</th><td>{runningDistancePoints(km, rules)} bodů</td></tr>)}
         </tbody></table>
@@ -26,16 +26,16 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
       <section>
         <h4 data-point-tone="consistency"><CalendarDays size={18} aria-hidden="true"/> Pravidelnost</h4>
         {hasBonus ? <>
-          <small>Běžecké dny v jednom týdnu (po–ne).</small>
+          <small>Aktivní dny v jednom týdnu (po–ne).</small>
           <table aria-label="Denní bonus za pravidelnost"><tbody>
-            {rules.weeklyBonuses.map((_, i) => <tr key={i}><th scope="row">{i+1}. běžecký den</th><td>+{runningDayBonus(Math.max(rules.minimumKm, rules.fullDayBonusKm), i+1, rules)} bodů</td></tr>)}
+            {rules.weeklyBonuses.map((_, i) => <tr key={i}><th scope="row">{i+1}. aktivní den</th><td>+{runningDayBonus(Math.max(rules.minimumKm, rules.fullDayBonusKm), i+1, rules)} bodů</td></tr>)}
           </tbody></table>
-          <small>Plný bonus od {Math.max(rules.minimumKm, rules.fullDayBonusKm)} km za den. Při kratší vzdálenosti je nižší. Nejvýše jeden denní bonus.</small>
+          <small>Výši denního bonusu určuje vzdálenost. Plný bonus od {Math.max(rules.minimumKm, rules.fullDayBonusKm)} km za den. Při kratší vzdálenosti je nižší. Nejvýše jeden denní bonus.</small>
         </> : <small>Bonus je vypnutý.</small>}
       </section>
       {rules.inactivityPercent > 0 && <section>
         <h4 data-point-tone="inactivity"><Clock size={18} aria-hidden="true"/> Neaktivita</h4>
-        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodovaného běhu</th><td className="running-rules-deduction">−{rules.inactivityPercent} %</td></tr></tbody></table>
+        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodované aktivity</th><td className="running-rules-deduction">−{rules.inactivityPercent} %</td></tr></tbody></table>
       </section>}
       {first && second && <section><h4>Příklad běhu na 5 km</h4><table aria-label="Příklad bodování"><tbody>
         <tr><th scope="row">První den</th><td>{first.distancePoints + first.consistencyPoints} bodů</td></tr>
@@ -47,7 +47,7 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
         <dt>Body za jeden běh</dt>
         <dd>Zaokrouhli({rules.perKm} × km × (1 + min(km, {rules.distanceBonusCapKm}) / {rules.distanceDivisor})).</dd>
         <dt>Denní bonus</dt>
-        <dd>Základ za první až sedmý běžecký den je {rules.weeklyBonuses.join(", ")} bodů. Denní bonus = zaokrouhli(základ × min(1, (denní km / {rules.fullDayBonusKm})²)), nejméně 1 bod při kladné sazbě. Denní kilometry jsou součet bodovaných běhů. Druhý běh téhož dne dostane pouze rozdíl proti už započtenému bonusu.</dd>
+        <dd>Základ za první až sedmý aktivní den je {rules.weeklyBonuses.join(", ")} bodů. Denní bonus = zaokrouhli(základ × min(1, (denní km / {rules.fullDayBonusKm})²)), nejméně 1 bod při kladné sazbě. Denní kilometry jsou součet bodovaných běhů. Druhý běh téhož dne dostane pouze rozdíl proti už započtenému bonusu.</dd>
         <dt>Odečet a čas</dt>
         <dd>Za každé ukončené období bez běhu se stav násobí {((100 - rules.inactivityPercent) / 100).toLocaleString("cs-CZ")}. Běhy a odečty se počítají časově od nejstaršího záznamu. Zůstatek se zaokrouhlí až pro zobrazení a úroveň. Dny i týdny se počítají v pásmu Europe/Prague.</dd>
         <dt>Úrovně</dt>
