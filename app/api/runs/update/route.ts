@@ -43,7 +43,7 @@ export async function PATCH(request:Request){
       if(latest.uid!==decoded.uid)throw new Error("RUN_FORBIDDEN");
       if(latest.deleting)throw new Error("RUN_DELETING");
       if(updates.imageUrls!==undefined){
-        if(!Array.isArray(updates.imageUrls) || updates.imageUrls.length>6)throw new Error("INVALID_IMAGES");
+        if(!Array.isArray(updates.imageUrls) || updates.imageUrls.length>3)throw new Error("INVALID_IMAGES");
         const existingImages=Array.isArray(latest.imageUrls)?latest.imageUrls:latest.imageUrl?[latest.imageUrl]:[];
         const images=updates.imageUrls;
         if(images.some((url:unknown)=> typeof url!=="string" || (!existingImages.includes(url) && !isUserCloudinaryPublicId(cloudinaryPublicIdFromUrl(url)||"",decoded.uid))))throw new Error("INVALID_IMAGES");
@@ -60,7 +60,7 @@ export async function PATCH(request:Request){
     const authError=authErrorResponse(error);
     if(authError)return NextResponse.json({error:authError.message},{status:authError.status});
     const code=error instanceof Error?error.message:"";
-    const known:Record<string,[string,number]>={RUN_NOT_FOUND:["Záznam neexistuje.",404],RUN_FORBIDDEN:["Tento záznam nemůžeš upravit.",403],RUN_DELETING:["Záznam se právě maže.",409],INVALID_IMAGES:["Fotografie mají neplatné údaje nebo je jich více než šest.",400]};
+    const known:Record<string,[string,number]>={RUN_NOT_FOUND:["Záznam neexistuje.",404],RUN_FORBIDDEN:["Tento záznam nemůžeš upravit.",403],RUN_DELETING:["Záznam se právě maže.",409],INVALID_IMAGES:["Fotografie mají neplatné údaje nebo je jich více než tři.",400]};
     if(known[code])return NextResponse.json({error:known[code][0]},{status:known[code][1]});
     console.error("PATCH /api/runs/update:",error);
     return NextResponse.json({error:"Záznam se nepodařilo upravit."},{status:500});
