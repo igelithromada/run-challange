@@ -1,5 +1,6 @@
 "use client";
 import EntryFormPanel from "./EntryFormPanel";
+import { activityPaceLabel } from "../lib/activity";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos } from "../lib/activityRecovery";
 import FormField from "./FormField";
@@ -18,7 +19,6 @@ const localDateTime = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const translateSaveError = (error: unknown) => {
   const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code || "") : "";
   if (code.includes("permission-denied")) return "Aktivitu se nepodařilo uložit kvůli oprávnění. Zkontroluj přihlášení a zkus to znovu.";
@@ -68,8 +68,7 @@ export default function RunForm({ type }: {
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
 
   const parsedDuration = parseActivityDuration(durationMinutes, durationSeconds);
-  const distanceValue = Number(km.replace(",", "."));
-  const pace = distanceValue > 0 && parsedDuration !== null ? parsedDuration / distanceValue : null;
+  const pace = activityPaceLabel(km, parsedDuration);
 
   const handleGpsFinished = (draft: { type: import("../types").ActivityType; km: number; seconds: number }) => {
     setKm(draft.km.toFixed(2));
@@ -292,10 +291,10 @@ export default function RunForm({ type }: {
                 </div>
               </FormField>
 
-              {!strength && pace !== null && pace > 0 && (
+              {!strength && pace !== null && (
                 <div className="run-form-pace" role="status">
                   <span>Vypočítané tempo</span>
-                  <strong>{formatDuration(Math.round(pace))} /km</strong>
+                  <strong>{pace}</strong>
                 </div>
               )}
 
