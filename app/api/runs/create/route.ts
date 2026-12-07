@@ -62,13 +62,13 @@ export async function POST(request: Request) {
               const publicId = cloudinaryPublicIdFromUrl(url);
               return !!publicId && isUserCloudinaryPublicId(publicId, decoded.uid);
             })
-            .slice(0, 6)
+            .slice(0, 3)
         : [],
       imagePublicIds: Array.isArray(data.imagePublicIds)
         ? data.imagePublicIds
             .filter((x): x is string => typeof x === "string")
             .filter(publicId => isUserCloudinaryPublicId(publicId, decoded.uid))
-            .slice(0, 6)
+            .slice(0, 3)
         : [],
       // Legacy field kept only so old UI/data remains readable. It is not used
       // for team membership logic anymore.
@@ -82,10 +82,12 @@ export async function POST(request: Request) {
     const result = await adminDb.runTransaction(async tx => {
       const existing = await tx.get(ref);
       if (existing.exists) return existing.data()?.deleting ? "deleting" : "existing";
+      if ((Array.isArray(data.imageUrls) && data.imageUrls.length > 3) || (Array.isArray(data.imagePublicIds) && data.imagePublicIds.length > 3)) return "tooManyPhotos";
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       tx.create(ref, { ...safeData, createdAt: Timestamp.now() });
       return "created";
     });
+    if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });
     if (result === "deleting") return NextResponse.json({ error: "Aktivita se právě maže." }, { status: 409 });
     await finishActivityJob(adminDb, ref.id).catch(error => console.error("Přepočet čeká na opakování.", error));
     return NextResponse.json({ ok: true, id: ref.id });
