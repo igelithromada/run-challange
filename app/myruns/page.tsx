@@ -1,7 +1,7 @@
 "use client";
 import Metric from "../components/Metric";
 import PhotoViewer from "../components/PhotoViewer";
-import { isStrengthActivity, activityAmount, parseActivityDuration, recordActivityType, validateActivityValues } from "../lib/activity";
+import { activityPaceLabel, isStrengthActivity, activityAmount, parseActivityDuration, recordActivityType, validateActivityValues } from "../lib/activity";
 import { parseActivityDate } from "../lib/runData";
 import FormField from "../components/FormField";
 import { uploadPhoto } from "../lib/uploadPhoto";
@@ -105,6 +105,7 @@ export default function MyRunsPage() {
   const summaryUnavailable = invalidDates ? "—" : loading && runs.length === 0 ? "…" : runsState.error && runs.length === 0 ? "—" : null;
   const totalKm = metrics.km;
   const totalMin = metrics.minutes;
+  const pace = activityPaceLabel(km, parseActivityDuration(durationMinutes, durationSeconds));
   const avgTempo = metrics.pace;
 
 
@@ -235,6 +236,7 @@ export default function MyRunsPage() {
           <div className="run-form-heading"><div><span className="run-form-eyebrow">ÚPRAVA AKTIVITY</span><h3>Upravit aktivitu</h3></div><button type="button" className="run-form-close" onClick={() => { setEditingId(null); setFile(null); setActionError(""); }} disabled={busy} aria-label="Zavřít formulář">×</button></div>
           <FormField className="run-form-field" label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}><input type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} value={km} onChange={e => setKm(e.target.value)} /></FormField>
           <div className="run-form-field"><span>Celkový čas <small>{strength ? "volitelné" : "minuty a sekundy"}</small></span><div className="run-form-time-fields"><label className="run-form-unit-field"><input aria-label="Minuty" type="number" min="0" value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/></label><label className="run-form-unit-field"><input aria-label="Sekundy" type="number" min="0" max="59" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value.replace(/[^0-9]/g,"").slice(0,2))}/></label></div></div>
+          {!strength && pace && <div className="run-form-pace" role="status"><span>Vypočítané tempo</span><strong>{pace}</strong></div>}
           <FormField className="run-form-field" label="Popis" hint="volitelné"><textarea className="run-form-description" maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
           <FormField className="run-form-field" label="Datum a čas aktivity"><input type="datetime-local" value={activityDate} onChange={e => setActivityDate(e.target.value)} /></FormField>
           {(run.imageUrls?.length || 0) < 3 && <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (max. 3)"}</span><input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
