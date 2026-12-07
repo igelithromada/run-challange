@@ -206,6 +206,7 @@ export default function WeatherCard() {
     <div className="weather-location-selector" role="group" aria-label="Místo předpovědi">
       <button type="button" aria-pressed={!followLocation} onClick={() => chooseLocation(false)}>Dolní Lhota</button>
       <button type="button" aria-pressed={followLocation} disabled={!!locating} onClick={() => chooseLocation(true)}><MapPin size={16} />{locating ? "Zjišťuji polohu…" : "Moje poloha (GPS)"}</button>
+      <button type="button" className="ui-icon-button weather-refresh-button" disabled={refreshing} onClick={() => void loadWeather(true)} aria-label="Obnovit počasí" title="Obnovit počasí"><RefreshCw size={18} />{refreshing && <span className="sr-only">Obnovuji počasí…</span>}</button>
     </div>
     {(locationError || locationStatus) && <p className="weather-precipitation-note" role="status">{locationError || locationStatus}{locationError && usingGps ? " Zobrazuji počasí pro poslední zjištěnou polohu." : ""}</p>}
     {!current ? <p className="weather-loading" role="status">{error || "Načítám předpověď…"}</p> : <>
@@ -244,15 +245,13 @@ export default function WeatherCard() {
             </div>;
           })}
         </div>
-        <p className="weather-precipitation-note">mm = očekávané množství srážek za hodinu · % = pravděpodobnost srážek</p>
       </section> : <p className="weather-message">Aktuální hodinová předpověď není dostupná. Obnov počasí.</p>}
 
     </>}
     <div className="weather-refresh-row weather-footer">
-      {current && <div className="weather-footer-copy"><p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p><p className="weather-source">Automatická aktualizace každých {REFRESH_MS / 60000} min při otevřené aplikaci</p></div>}
+      {current && <div className="weather-footer-copy"><p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p><p className="weather-source">Automatická aktualizace každých {REFRESH_MS / 60000} min</p></div>}
       {refreshStatus && <p className="weather-precipitation-note" role="status">{refreshStatus}</p>}
       {current && error && <p className="weather-refresh-error" role="status">{error} Zobrazuji poslední dostupná data.</p>}
-      <button type="button" className="ui-icon-button weather-refresh-button" disabled={refreshing} onClick={() => void loadWeather(true)} aria-label="Obnovit počasí" title="Obnovit počasí"><RefreshCw size={18} />{refreshing && <span className="sr-only">Obnovuji počasí…</span>}</button>
     </div>
   </section>;
 }
