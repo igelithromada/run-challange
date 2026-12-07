@@ -27,3 +27,10 @@ export function validateActivityValues(type: unknown, data: {km?:unknown;minuty?
  if (!Number.isFinite(minuty) || minuty < 0 || minuty > 1440 || (!strength && minuty === 0)) return null;
  return {km,repetitions,minuty,tempo:strength ? "0" : (minuty / km).toFixed(2)};
 }
+
+export function activityPaceLabel(distance: string, seconds: number | null) {
+  const km = Number(distance.replace(",", "."));
+  if (!Number.isFinite(km) || km <= 0 || !seconds || seconds <= 0) return null;
+  const pace = Math.round(seconds / km);
+  return `${Math.floor(pace / 60)}:${String(pace % 60).padStart(2, "0")} /km`;
+}
