@@ -30,7 +30,9 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { adminDb } = await requireAdmin(request);
-    const rules = parseRunningPointsConfig(await request.json().catch(() => null));
+    const input = await request.json().catch(() => null);
+    if (!Array.isArray(input?.activeTypes)) return reply({ error: "Obnov stránku nastavení aktivit." }, 400);
+    const rules = parseRunningPointsConfig(input);
     if (!rules) return reply({ error: "Zkontroluj hodnoty v nastavení bodování." }, 400);
     await adminDb.doc("appSettings/runningPoints").set(rules);
     return reply({ rules });

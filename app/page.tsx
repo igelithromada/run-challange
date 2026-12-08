@@ -1,4 +1,5 @@
 "use client";
+import { useRunningPointsRules } from "./lib/useRunningPointsRules";
 import PhotoViewer from "./components/PhotoViewer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -30,7 +31,9 @@ export default function Page() {
   const [olderCursor, setOlderCursor] = useState<import("firebase/firestore").QueryDocumentSnapshot | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [selectedType, setSelectedType] = useState<import("./types").ActivityType>("běh");
+  const { rules, error: settingsError } = useRunningPointsRules();
+  const [preferredType, setSelectedType] = useState<import("./types").ActivityType>("běh");
+  const selectedType = rules?.activeTypes.includes(preferredType) ? preferredType : rules?.activeTypes[0];
   const [showImages, setShowImages] = useState<string[] | null>(null);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const router = useRouter();
@@ -160,7 +163,7 @@ export default function Page() {
         <h1 className="sr-only">Dolní Lhota v pohybu</h1>
 
 
-        <RunWeatherRecommendation type={selectedType} />
+        {selectedType && <RunWeatherRecommendation type={selectedType} />}
 
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
@@ -168,10 +171,10 @@ export default function Page() {
               <h2 id="home-add-heading">Nová aktivita</h2>
             </div>
           </div>
-          <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} />
+          {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
 
           <div className="run-form-wrap">
-            {formOwner && <RunForm key={formOwner + selectedType} type={selectedType} />}
+            {formOwner && selectedType && <RunForm key={formOwner + selectedType} type={selectedType} />}
           </div>
         </section>
 

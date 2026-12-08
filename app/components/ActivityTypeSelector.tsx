@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { Footprints } from "lucide-react";
-import { ACTIVITY_TYPES, activityLabel } from "../lib/activity";
+import { ACTIVITY_TYPES, activityLabel, recordActivityType } from "../lib/activity";
 import type { ActivityType } from "../types";
+
+import { useRunningPointsRules } from "../lib/useRunningPointsRules";
 
 export type { ActivityType } from "../types";
 
@@ -37,12 +39,21 @@ export default function ActivityTypeSelector({
   onChange,
   ariaLabel = "Typ aktivity",
   disabled = false,
+  history,
 }: {
   value: ActivityType;
   onChange: (value: ActivityType) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  history?: readonly { type?: string; activityType?: string }[];
 }) {
+  const { rules } = useRunningPointsRules();
+  const available = ACTIVITY_TYPES.filter(type => rules?.activeTypes.includes(type) || history?.some(run => recordActivityType(run) === type));
+  const first = available[0];
+  const valid = available.includes(value);
+  useEffect(() => {
+    if (rules && first && !valid && !disabled) onChange(first);
+  }, [rules, first, valid, disabled, onChange]);
   const rowRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -67,12 +78,12 @@ export default function ActivityTypeSelector({
       observer.disconnect();
       row.removeEventListener("scroll", sync);
     };
-  }, []);
+  }, [available.join('|')]);
 
   return (
     <div className="activity-picker">
     <div ref={rowRef} className="activity-type-selector" role="group" aria-label={ariaLabel}>
-      {ACTIVITY_TYPES.map((type) => (
+      {available.map((type) => (
         <button
           key={type}
           type="button"

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { auth } from "../lib/firebase";
 import { MAX_DAILY_BONUS, parseRunningPointsConfig, RUN_POINT_FIELDS, type RunningPointsConfig } from "../lib/runningPointsConfig";
 import { applyRunningPointsRules, refreshRunningPointsRules, useRunningPointsRules } from "../lib/useRunningPointsRules";
+import { ACTIVITY_TYPES, activityLabel } from "../lib/activity";
 import RunningPointsRules from "./RunningPointsRules";
 
 function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
@@ -18,7 +19,7 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
     const form = new FormData(event.currentTarget);
     const values = Object.fromEntries(RUN_POINT_FIELDS.map(({ key }) => [key, Number(form.get(key))]));
     const weeklyBonuses = rules.weeklyBonuses.map((_, index) => index === 0 ? 0 : Number(form.get(`day-${index}`)));
-    const edited = parseRunningPointsConfig({ ...values, weeklyBonuses });
+    const edited = parseRunningPointsConfig({ ...values, weeklyBonuses, activeTypes: form.getAll('activeTypes') });
     if (!edited) {
       setFailed(true);
       setMessage("Zkontroluj hodnoty v nastavení.");
@@ -49,7 +50,12 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
   }
 
   return <form className="running-points-admin-form" onSubmit={save}>
-    <p>Změny přepočítají body i úrovně ze všech dosavadních běhů.</p>
+    <p>Změny přepočítají body i úrovně ze všech dosavadních aktivit.</p>
+    <fieldset disabled={saving}>
+      <legend>Aktivity dostupné pro nové záznamy</legend>
+      <p>Vypnutou aktivitu lze kdykoli obnovit. Zadané záznamy i jejich body zůstávají v historii.</p>
+      {ACTIVITY_TYPES.map(type => <label key={type} className="settings-field"><span><input type="checkbox" name="activeTypes" value={type} defaultChecked={rules.activeTypes.includes(type)}/> {activityLabel(type)}</span></label>)}
+    </fieldset>
     <fieldset disabled={saving}>
       <legend>Výpočet bodů a úrovní</legend>
       <div className="running-points-admin-grid">
@@ -60,7 +66,7 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
       </div>
     </fieldset>
     <fieldset disabled={saving}>
-      <legend>Plný bonus podle pořadí běžeckého dne</legend>
+      <legend>Bonus podle pořadí aktivního dne</legend>
       <p>První den je vždy bez bonusu. Nulou můžeš vypnout bonus i pro další den.</p>
       <div className="running-points-admin-grid">
         {rules.weeklyBonuses.slice(1).map((bonus, index) =>
@@ -69,7 +75,7 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
           </label>)}
       </div>
     </fieldset>
-    <button type="submit" className="run-primary-button" disabled={saving}>{saving ? "Ukládám…" : "Uložit bodování"}</button>
+    <button type="submit" className="run-primary-button" disabled={saving}>{saving ? "Ukládám…" : "Uložit nastavení"}</button>
     {message && <p role={failed ? "alert" : "status"}>{message}</p>}
   </form>;
 }
@@ -77,7 +83,7 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
 export default function AdminRunningPointsSettings() {
   const { rules, error } = useRunningPointsRules();
   return <details className="tile running-points-rules running-points-rules-admin">
-    <summary>Bodování běhu</summary>
+    <summary>Aktivity a bodování</summary>
     {rules ? <>
       <SettingsForm rules={rules}/>
       <RunningPointsRules rules={rules} detailed/>

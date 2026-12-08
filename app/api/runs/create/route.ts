@@ -1,3 +1,4 @@
+import { RUN_POINTS, parseRunningPointsConfig } from "../../../lib/runningPointsConfig";
 import { createHash } from "node:crypto";
 import { parseActivityDate } from "../../../lib/runData";
 import { activityJob, finishActivityJob } from "../../../lib/activityMaintenance";
@@ -83,11 +84,16 @@ export async function POST(request: Request) {
       const existing = await tx.get(ref);
       if (existing.exists) return existing.data()?.deleting ? "deleting" : "existing";
       if ((Array.isArray(data.imageUrls) && data.imageUrls.length > 3) || (Array.isArray(data.imagePublicIds) && data.imagePublicIds.length > 3)) return "tooManyPhotos";
+      const settings = await tx.get(adminDb.doc("appSettings/runningPoints"));
+      const rules = settings.exists ? parseRunningPointsConfig(settings.data()) : RUN_POINTS;
+      if (!rules) throw new Error("Neplatné nastavení aktivit.");
+      if (!type || !rules.activeTypes.includes(type)) return "disabled";
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       tx.create(ref, { ...safeData, createdAt: Timestamp.now() });
       return "created";
     });
     if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });
+    if (result === "disabled") return NextResponse.json({ error: "Tato aktivita je nyní vypnutá." }, { status: 409 });
     if (result === "deleting") return NextResponse.json({ error: "Aktivita se právě maže." }, { status: 409 });
     await finishActivityJob(adminDb, ref.id).catch(error => console.error("Přepočet čeká na opakování.", error));
     return NextResponse.json({ ok: true, id: ref.id });

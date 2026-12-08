@@ -1,9 +1,10 @@
+import { ACTIVITY_TYPES } from "./activity";
+import type { ActivityType } from "../types";
 export const RUN_POINT_FIELDS = [
-  { key: "minimumKm", label: "Bodovaný běh od (km)", min: 0.1, max: 100, step: 0.1 },
+  { key: "minimumKm", label: "Bodovaná vzdálenost od (km)", min: 0.1, max: 100, step: 0.1 },
   { key: "perKm", label: "Základní body za kilometr", min: 1, max: 100, step: 1 },
   { key: "distanceBonusCapKm", label: "Bonus za délku roste do (km)", min: 0, max: 1000, step: 1 },
   { key: "distanceDivisor", label: "Dělitel bonusu za délku", min: 1, max: 1000, step: 1 },
-  { key: "fullDayBonusKm", label: "Plný denní bonus od (km)", min: 0.1, max: 1000, step: 0.1 },
   { key: "inactivityDays", label: "Interval odečtu (dny)", min: 1, max: 365, step: 1 },
   { key: "inactivityPercent", label: "Odečet za interval (%)", min: 0, max: 100, step: 1 },
   { key: "levelFactor", label: "Koeficient úrovní", min: 1, max: 10_000, step: 1 },
@@ -12,14 +13,14 @@ export const RUN_POINT_FIELDS = [
 export const MAX_DAILY_BONUS = 1000;
 
 type RuleNumbers = Record<(typeof RUN_POINT_FIELDS)[number]["key"], number>;
-export type RunningPointsConfig = RuleNumbers & { weeklyBonuses: readonly number[] };
+export type RunningPointsConfig = RuleNumbers & { activeTypes: readonly ActivityType[]; weeklyBonuses: readonly number[] };
 
 export const RUN_POINTS: RunningPointsConfig = {
   minimumKm: 1,
   perKm: 5,
   distanceBonusCapKm: 20,
   distanceDivisor: 60,
-  fullDayBonusKm: 5,
+  activeTypes: ACTIVITY_TYPES,
   weeklyBonuses: [0, 5, 5, 10, 15, 20, 25],
   inactivityDays: 30,
   inactivityPercent: 10,
@@ -35,6 +36,11 @@ export function parseRunningPointsConfig(input: unknown): RunningPointsConfig | 
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max ||
         (step === 1 && !Number.isInteger(value))) return null;
     rules[key] = value;
+  }
+  if (values.activeTypes !== undefined) {
+    const active = values.activeTypes;
+    if (!Array.isArray(active) || active.some(type => !ACTIVITY_TYPES.includes(type))) return null;
+    rules.activeTypes = ACTIVITY_TYPES.filter(type => active.includes(type));
   }
   const bonuses = values.weeklyBonuses;
   if (!Array.isArray(bonuses) || bonuses.length !== 7 || bonuses[0] !== 0 ||

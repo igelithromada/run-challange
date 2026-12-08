@@ -210,7 +210,7 @@ export default function MyRunsPage() {
     <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
     <div className="container myruns-page">
       <div className="control-caption">Typ aktivity</div>
-      <ActivityTypeSelector value={selectedType as import("../types").ActivityType} onChange={setSelectedType} />
+      <ActivityTypeSelector history={runs} value={selectedType as import("../types").ActivityType} onChange={setSelectedType} />
 
       <details className="activity-date-range">
         <summary>Období{(dateFrom || dateTo) && <span>{dateFrom ? dateFrom.split("-").reverse().join(". ") : "začátek"} – {dateTo ? dateTo.split("-").reverse().join(". ") : "dnes"}</span>}</summary>

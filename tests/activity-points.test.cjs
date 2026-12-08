@@ -20,7 +20,7 @@ const week = distances => distances.map((km, i) => record(String(i), km, monday 
 test('distance and weekly regularity match the agreed examples', () => {
   assert.deepEqual([1, 2, 5, 10, 20, 30].map(km => runningDistancePoints(km)), [5, 10, 27, 58, 133, 200]);
   for (const [distances, expected] of [
-    [[1], 5], [[5], 27], [[5, 5], 59], [[10], 58], [[2, 2, 2, 2, 2], 56],
+    [[1], 5], [[5], 27], [[5, 5], 59], [[10], 58], [[2, 2, 2, 2, 2], 85],
     [[20], 133], [[5, 5, 5, 5], 128], [[20, 20], 271], [[5, 5, 5, 5, 5, 5, 5], 269],
   ]) assert.equal(activityPoints(week(distances), monday + 6 * day).total, expected);
 });
@@ -31,8 +31,8 @@ test('splitting one day never grants five daily bonuses and contribution sums st
   assert.equal(score.total, 60);
   assert.equal(score.records.get('first').consistencyPoints, 0);
   assert.equal(score.consistencyPoints, 5);
-  assert.equal(score.records.get('0').consistencyPoints, 1);
-  assert.equal(score.records.get('1').consistencyPoints, 2);
+  assert.equal(score.records.get('0').consistencyPoints, 5);
+  assert.equal(score.records.get('1').consistencyPoints, 0);
   assert.equal([...score.records.values()].reduce((sum, run) => sum + run.distancePoints + run.consistencyPoints, 0), 60);
 });
 
@@ -61,7 +61,7 @@ test('weeks reset at Prague midnight and ignore duplicate, future, deleted and s
     { ...record('deleted', 12, sunday), deleting: true }, record('future', 1, nextMonday + day),
   ], nextMonday);
   assert.equal(score.records.size, 6);
-  assert.equal(score.records.get('walk').distancePoints, 27);
+  assert.equal(score.records.get('walk').distancePoints, 20);
   assert.equal(score.records.get('sunday').consistencyPoints, 10);
   assert.equal(score.records.get('monday').consistencyPoints, 0);
   assert.equal(score.level, 2);
@@ -132,6 +132,20 @@ test('the scoring settings API serves defaults, restricts changes to admins, and
 test('strength points are based on repetitions', () => {
   for (const type of ['kliky','dřepy']) {
     const score = activityPoints([{ ...record(type, 0, monday, type), repetitions: 30 }], monday);
-    assert.equal(score.total, 3);
+    assert.equal(score.total, type === 'kliky' ? 6 : 3);
   }
+});
+
+test('split strength sets earn points and one weekly bonus independently of distance', () => {
+  const set = (id, repetitions) => ({...record(id, 0, monday + day, 'kliky'), repetitions});
+  const score = activityPoints([record('first', 1), set('a', 4), set('b', 6), set('c', 10)], monday + day);
+  assert.equal(score.distancePoints, 9);
+  assert.equal(score.consistencyPoints, 5);
+  assert.equal(score.records.get('b').consistencyPoints, 5);
+  assert.equal(score.records.get('c').consistencyPoints, 0);
+});
+test('disabled activities retain their historical scores', () => {
+  const rules = parseRunningPointsConfig({...RUN_POINTS, activeTypes: []});
+  assert.equal(activityPoints([record('walk', 10, monday, 'chůze')], monday, rules).total, 44);
+  assert.equal(parseRunningPointsConfig({...RUN_POINTS, activeTypes: ['invalid']}), null);
 });

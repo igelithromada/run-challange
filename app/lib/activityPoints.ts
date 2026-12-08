@@ -28,8 +28,12 @@ export function scoringDay(date: Date) {
 export type PointRun = { id: string; km?: number | string; repetitions?: number; timestamp?: unknown; type?: string; activityType?: string; deleting?: boolean };
 export type RecordPoints = { distancePoints: number; consistencyPoints: number };
 
-export function repetitionPoints(count: number) {
-  return Math.ceil(count / 10);
+export function repsPerPoint(type: string) { return type === "kliky" ? 5 : 10; }
+
+export function performancePoints(type: string, amount: number, rules = RUN_POINTS) {
+  if (isStrengthActivity(type)) return Math.floor(amount / repsPerPoint(type));
+  const points = runningDistancePoints(amount, rules);
+  return type === "chůze" ? Math.round(points * 0.75) : points;
 }
 
 export function runningDistancePoints(km: number, rules = RUN_POINTS) {
@@ -37,11 +41,6 @@ export function runningDistancePoints(km: number, rules = RUN_POINTS) {
   return Math.round(rules.perKm * km * (1 + Math.min(km, rules.distanceBonusCapKm) / rules.distanceDivisor));
 }
 
-export function runningDayBonus(km: number, dayNumber: number, rules = RUN_POINTS) {
-  const base = rules.weeklyBonuses[dayNumber - 1] ?? 0;
-  if (!base || km < rules.minimumKm) return 0;
-  return Math.max(1, Math.round(base * Math.min(1, (km / rules.fullDayBonusKm) ** 2)));
-}
 
 export function levelThreshold(level: number, rules = RUN_POINTS) {
   return rules.levelFactor * level * (level - 1);
@@ -57,17 +56,18 @@ export function activityPoints(runs: readonly PointRun[], now = Date.now(), rule
     if (strength && (!Number.isInteger(reps) || reps < 1)) return [];
     if (!strength && type !== "běh" && type !== "chůze") return [];
     const km = strength ? 0 : Number(run.km);
-    const distancePoints = strength ? repetitionPoints(reps) : runningDistancePoints(km, rules);
     const date = parseActivityDate(run.timestamp);
-    if (!Number.isFinite(km) || (!strength && km < rules.minimumKm) || !date || date.getTime() > now) return [];
+    if (!Number.isFinite(km) || (!strength && km <= 0) || !date || date.getTime() > now) return [];
     seen.add(run.id);
-    return [{ id: run.id, time: date.getTime(), day: scoringDay(date), km, distancePoints }];
+    return [{ id: run.id, time: date.getTime(), day: scoringDay(date), km, reps, type }];
   }).sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
   const records = new Map<string, RecordPoints>();
   let lastDay: number | undefined;
   let week: number | undefined;
-  let weeklyDays = 0, dayKm = 0, dayBonus = 0;
+  let weeklyDays = 0, dayKm = 0, pushups = 0, squats = 0;
+  let currentDay: number | undefined;
+  let counted = false;
   let distancePoints = 0, consistencyPoints = 0, balance = 0;
 
   function applyInactivity(untilDay: number) {
@@ -77,24 +77,35 @@ export function activityPoints(runs: readonly PointRun[], now = Date.now(), rule
   }
 
   for (const run of eligible) {
-    if (run.day !== lastDay) {
-      applyInactivity(run.day);
-      // Day zero was a Thursday. Each scoring week starts on Monday.
+    if (run.day !== currentDay) {
+      currentDay = run.day;
       const runWeek = Math.floor((run.day + 3) / 7);
-      weeklyDays = runWeek === week ? weeklyDays + 1 : 1;
+      if (week !== runWeek) weeklyDays = 0;
       week = runWeek;
-      lastDay = run.day;
-      dayKm = 0;
-      dayBonus = 0;
+      dayKm = pushups = squats = 0;
+      counted = false;
     }
+    const before = run.type === "kliky" ? pushups : squats;
     dayKm += run.km;
-    const bonus = runningDayBonus(dayKm, weeklyDays, rules);
-    const addedBonus = bonus - dayBonus;
-    dayBonus = bonus;
-    distancePoints += run.distancePoints;
-    consistencyPoints += addedBonus;
-    balance += run.distancePoints + addedBonus;
-    records.set(run.id, { distancePoints: run.distancePoints, consistencyPoints: addedBonus });
+    if (run.type === "kliky") pushups += run.reps;
+    if (run.type === "dřepy") squats += run.reps;
+    const earned = isStrengthActivity(run.type)
+      ? performancePoints(run.type, before + run.reps, rules) - performancePoints(run.type, before, rules)
+      : performancePoints(run.type, run.km, rules);
+    let bonus = 0;
+    if (!counted && (dayKm >= rules.minimumKm || pushups >= 10 || squats >= 20)) {
+      counted = true;
+      bonus = rules.weeklyBonuses[weeklyDays++] ?? 0;
+    }
+    if (earned || bonus || counted) {
+      if (lastDay !== run.day) applyInactivity(run.day);
+      lastDay = run.day;
+    }
+    if (!earned && !bonus) continue;
+    distancePoints += earned;
+    consistencyPoints += bonus;
+    balance += earned + bonus;
+    records.set(run.id, { distancePoints: earned, consistencyPoints: bonus });
   }
 
   applyInactivity(scoringDay(new Date(now)));

@@ -94,7 +94,7 @@ export default function UserPage() {
           <div><span className="user-page-eyebrow">AKTIVITY UŽIVATELE</span><h1>{profileName}{id && score && !runsState.loading && (!runsState.error || runsState.data.length > 0) && <ActivityLevelButton key={id} nickname={profileName} score={score}/>}</h1><p>{filteredRuns.length} {filteredRuns.length === 1 ? "aktivita" : filteredRuns.length < 5 ? "aktivity" : "aktivit"} · {filteredRuns.reduce((sum, run) => sum + activityAmount(run), 0).toLocaleString("cs-CZ",{maximumFractionDigits:isStrengthActivity(selectedType)?0:1})} {activityUnit(selectedType)}</p></div>
         </header>
 
-        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} ariaLabel="Typ aktivity" />
+        <ActivityTypeSelector history={runs} value={selectedType} onChange={setSelectedType} ariaLabel="Typ aktivity" />
 
         <div className="list-container user-activity-list">
           {filteredRuns.map(run => {
