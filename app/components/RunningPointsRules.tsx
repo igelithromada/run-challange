@@ -1,3 +1,4 @@
+import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { formatPoints } from "./ActivityPointSummary";
 import { isStrengthActivity } from "../lib/activity";
 import { MapPin, CalendarDays, Clock } from "lucide-react";
@@ -29,7 +30,10 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
         {rules.distanceBonusCapKm > 0 && <small>Bonus za délku roste do {rules.distanceBonusCapKm} km.</small>}
       </section>}
       {(strength || !activityType) && <section>
-        <h4 data-point-tone="distance">{activityType ? exercise : "Kliky a dřepy"} · opakování</h4>
+        <h4 data-point-tone="distance">
+          {(!activityType || activityType === "kliky") && <ActivityTypeIcon type="kliky"/>}
+          {(!activityType || activityType === "dřepy") && <ActivityTypeIcon type="dřepy"/>}
+          {activityType ? exercise : "Kliky a dřepy"} · opakování</h4>
         <small>Jeden bod za každých započatých 10 opakování v záznamu.</small>
         <table aria-label="Body za opakování"><tbody>
           {[1, 11, 21, 31, 41].map(start => <tr key={start}><th scope="row">{start}–{start + 9} opakování</th><td>{formatPoints(repetitionPoints(start))}</td></tr>)}
