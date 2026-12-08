@@ -28,6 +28,10 @@ export function scoringDay(date: Date) {
 export type PointRun = { id: string; km?: number | string; repetitions?: number; timestamp?: unknown; type?: string; activityType?: string; deleting?: boolean };
 export type RecordPoints = { distancePoints: number; consistencyPoints: number };
 
+export function repetitionPoints(count: number) {
+  return Math.ceil(count / 10);
+}
+
 export function runningDistancePoints(km: number, rules = RUN_POINTS) {
   if (!Number.isFinite(km) || km < rules.minimumKm) return 0;
   return Math.round(rules.perKm * km * (1 + Math.min(km, rules.distanceBonusCapKm) / rules.distanceDivisor));
@@ -53,7 +57,7 @@ export function activityPoints(runs: readonly PointRun[], now = Date.now(), rule
     if (strength && (!Number.isInteger(reps) || reps < 1)) return [];
     if (!strength && type !== "běh" && type !== "chůze") return [];
     const km = strength ? 0 : Number(run.km);
-    const distancePoints = strength ? Math.ceil(reps / 10) : runningDistancePoints(km, rules);
+    const distancePoints = strength ? repetitionPoints(reps) : runningDistancePoints(km, rules);
     const date = parseActivityDate(run.timestamp);
     if (!Number.isFinite(km) || (!strength && km < rules.minimumKm) || !date || date.getTime() > now) return [];
     seen.add(run.id);
