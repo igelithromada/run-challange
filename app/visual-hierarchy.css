@@ -170,7 +170,7 @@ html body :is(.container,.activity-awards-dialog) .app-metric .app-metric-headin
   justify-content:center !important;text-align:center !important;width:100%;
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout] {
-  position:relative;gap:0 !important;padding:.85rem .5rem !important;box-sizing:border-box;
+  position:relative;gap:0 !important;padding:0 !important;box-sizing:border-box;
   border:0 !important;
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] {
@@ -185,11 +185,11 @@ html body :is(.container,.activity-awards-dialog) [data-metric-layout="row"] {
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid)::before,
 .record-summary-card > .activity-description + [data-metric-layout="summary"]::before,
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid)::after {
-  content:"";position:absolute;inset-inline:var(--metric-rule-inset);height:1px;background:var(--hierarchy-line);pointer-events:none;
+  content:"";position:absolute;inset-inline:0;height:1px;background:var(--hierarchy-line);pointer-events:none;
 }
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid)::before,
-.record-summary-card > .activity-description + [data-metric-layout="summary"]::before {top:.25rem;}
-html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid)::after {bottom:.25rem;}
+.record-summary-card > .activity-description + [data-metric-layout="summary"]::before {top:0;}
+html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid)::after {bottom:0;}
 html body :is(.container,.activity-awards-dialog) [data-metric-layout] > .app-metric:nth-child(n) {
   position:relative;border:0 !important;margin:0 !important;min-width:0;box-sizing:border-box;
 }
@@ -210,20 +210,18 @@ html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activ
   position:relative;border:0 !important;margin:0 !important;padding:.6rem .5rem .15rem !important;
 }
 html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activity-description::before {
-  content:"";position:absolute;inset-inline:var(--metric-rule-inset);top:0;height:1px;background:var(--hierarchy-line);
+  content:"";position:absolute;inset-inline:0;top:0;height:1px;background:var(--hierarchy-line);
 }
 html body :is(.container,.activity-awards-dialog) .activity-card-modern > .activity-metrics {
-  margin:0 !important;padding:.27rem .5rem !important;
+  margin:0 !important;padding:0 !important;
 }
-html body .container .activity-metrics > .app-metric::before {
-  top:var(--metric-rule-gap);bottom:var(--metric-rule-gap);
-}
+
 html body .container .activity-card-modern > .activity-social-actions {
   position:relative;padding-top:.35rem;border-top:0 !important;
 }
 html body .container .activity-gallery + .activity-social-actions {padding-top:.6rem;}
 html body .container .activity-gallery + .activity-social-actions::before {
-  content:"";position:absolute;inset-inline:var(--metric-rule-inset);top:0;height:1px;background:var(--hierarchy-line);
+  content:"";position:absolute;inset-inline:0;top:0;height:1px;background:var(--hierarchy-line);
 }
 html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(odd):last-child {grid-column:1 / -1;}
 
@@ -320,19 +318,19 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
   margin-top:.65rem;
 }
 .metric-group-ruled::before, .metric-group-ruled::after {
-  content:"";position:absolute;inset-inline:var(--metric-rule-inset);height:1px;
+  content:"";position:absolute;inset-inline:0;height:1px;
   background:var(--hierarchy-line);pointer-events:none;
 }
 .metric-group-ruled::before {top:0;}
 .metric-group-ruled::after {bottom:0;}
 .award-metrics {margin:0;}
 .award-metrics-scroll {
-  display:flex;overflow-x:auto;padding-block:.45rem;scroll-snap-type:x proximity;
+  display:flex;overflow-x:auto;padding-block:0;scroll-snap-type:x proximity;
 }
 .award-metrics-scroll > .app-metric {flex:0 0 min(72%, 200px);scroll-snap-align:start;}
 .award-metrics-scroll > .app-metric + .app-metric {position:relative;}
 .award-metrics-scroll > .app-metric + .app-metric::before {
-  content:"";position:absolute;inset-block:.6rem;inset-inline-start:0;
+  content:"";position:absolute;inset-block:var(--metric-rule-gap);inset-inline-start:0;
   width:1px;background:var(--hierarchy-line);
 }
 .award-metrics .is-locked .app-metric-value {opacity:.75;}
@@ -342,7 +340,7 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 
 .progress-goal-bars > div {position:relative;padding:.2rem .55rem;}
 .progress-goal-bars > div + div::before {
-  content:"";position:absolute;inset-block:.4rem;inset-inline-start:0;
+  content:"";position:absolute;inset-block:var(--metric-rule-gap);inset-inline-start:0;
   width:1px;background:var(--hierarchy-line);
 }
 .progress-goal-bars .app-metric {padding-inline:0 !important;}
@@ -653,10 +651,29 @@ html[data-theme="white"] .activity-card-modern .activity-run-points strong {
 }
 .activity-run-points:hover { border-color: var(--hierarchy-caution); }
 
-:root { --metric-rule-inset:.5rem; --metric-rule-gap:.5rem; }
+:root { --metric-rule-inset:1rem; --metric-rule-gap:.5rem; }
 html body .container .weather-current-grid { gap:.25rem !important; }
 html body .container .weather-card-improved .weather-current-main { min-height:0 !important; padding:.35rem 0 !important; }
 .weather-location-selector { flex-wrap:wrap; }
 .weather-location-selector .weather-refresh-button { margin-inline-start:auto; flex:none; }
-html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(odd)::after { inset-inline-start:var(--metric-rule-inset); }
-html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(even)::after { inset-inline-end:var(--metric-rule-inset); }
+
+/* The card owns the inline gutter. Full-width sections and their separators
+   share its content edges; nested metric rows must not add another gutter. */
+html body :is(.container,.activity-awards-dialog) :is(.tile,.list-tile,.record-summary-card):has([data-metric-layout], .metric-group-ruled, .activity-calendar-detail, .progress-week-readout, .trainer-plan-summary, .results-person, .unified-person-row, .admin-usage-body, .running-rules-tables, .route-detail-description, .appearance-editor, .appearance-background, .notification-item, .progress-period-totals, .progress-comparison, .chat-compose, .route-map-preview-button, .results-position-row),
+html body :is(.container,.activity-awards-dialog) :is(.tile,.activity-summary-grid)[data-metric-layout] {
+  padding-inline:var(--metric-rule-inset) !important;
+  box-sizing:border-box;
+}
+html body :is(.container,.activity-awards-dialog) :is(.tile,.activity-summary-grid)[data-metric-layout] { padding-block:0 !important; }
+html body :is(.container,.activity-awards-dialog) [data-metric-layout] > .app-metric:nth-child(n) {
+  padding-block:var(--metric-rule-gap) !important;
+}
+/* Measure clearance from the facing edge of each one-pixel rule. */
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] > .app-metric:nth-child(n+3)::before,
+html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid,.metric-group-ruled) > .app-metric::before {
+  top:calc(var(--metric-rule-gap) + 1px);
+}
+html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid,.metric-group-ruled) > .app-metric::before {
+  bottom:calc(var(--metric-rule-gap) + 1px);
+}
+.running-rules-tables table { width:100%; margin-inline:0; }
