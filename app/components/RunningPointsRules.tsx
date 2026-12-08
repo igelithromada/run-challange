@@ -19,7 +19,7 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
         return <section key={type}>
           <h4 data-point-tone="distance"><ActivityTypeIcon type={type}/> {activityLabel(type)} · {strength ? "opakování" : "vzdálenost"}</h4>
           <small>{strength ? `1 bod za každých ${repsPerPoint(type)} dokončených opakování. Série se během dne sčítají.` :
-            `Body se počítají od ${rules.minimumKm.toLocaleString("cs-CZ")} km v jednom záznamu.${type === "chůze" ? " Za chůzi přísluší 75 % bodů za stejně dlouhý běh, zaokrouhleno na celé body." : ""}`}</small>
+            `Body se počítají od ${rules.minimumKm.toLocaleString("cs-CZ")} km v jednom záznamu.`}</small>
           <table aria-label={activityLabel(type)}><tbody>{amounts.map(n => <tr key={n}><th scope="row">{n.toLocaleString("cs-CZ")} {strength ? "opakování" : "km"}</th><td>{formatPoints(performancePoints(type, n, rules))}</td></tr>)}</tbody></table>
           {!strength && <small>{rules.distanceBonusCapKm > 0
             ? `Čím delší trasa, tím více bodů připadá na kilometr. Bonus za délku roste do ${rules.distanceBonusCapKm.toLocaleString("cs-CZ")} km. Každý další kilometr se počítá stejnou zvýšenou sazbou.`

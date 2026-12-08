@@ -990,3 +990,8 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 @media(max-width: 360px) {
   .entry-form-fields .challenge-dates { grid-template-columns: minmax(0, 1fr); }
 }
+
+.record-summary-card .activity-avatar {
+  display: grid;
+  place-items: center;
+}

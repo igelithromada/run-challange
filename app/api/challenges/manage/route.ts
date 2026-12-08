@@ -1,3 +1,4 @@
+import { challengeToday, latestChallengeStart } from "../../../lib/challengeDates";
 import { challengeKindFor } from "../../../lib/challengeMeasurement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
@@ -24,12 +25,6 @@ function challengeImage(body:any, uid:string) {
   return { avatarUrl, avatarPublicId };
 }
 
-function localDateString() {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
-  const get=(type:string)=>parts.find(p=>p.type===type)?.value||"";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
 
 export async function POST(request:Request){
   try{
@@ -51,11 +46,9 @@ export async function POST(request:Request){
       if(!name)return NextResponse.json({error:"Zadej název výzvy."},{status:400});
       if(!isActivityType(body?.activityType)||!isChallengeKind(kind)||challengeKindFor(activityType,kind)!==kind||!isValidChallengeGoal(kind,goal))return NextResponse.json({error:"Výzva má neplatný typ nebo cíl."},{status:400});
       if(!isValidDateOnly(startDate)||!isValidDateOnly(endDate)||endDate<startDate)return NextResponse.json({error:"Zadej platné datumy výzvy."},{status:400});
-      const today=localDateString();
+      const today=challengeToday();
       if(startDate<today)return NextResponse.json({error:"Výzvu nelze naplánovat do minulosti."},{status:400});
-      const maxStartDate = new Date(`${localDateString()}T12:00:00`);
-      maxStartDate.setDate(maxStartDate.getDate()+90);
-      const maxStart = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(maxStartDate);
+      const maxStart = latestChallengeStart(today);
       if(startDate>maxStart)return NextResponse.json({error:"Výzvu lze vytvořit nejvýše 90 dní dopředu."},{status:400});
 
       const userRef=adminDb.collection("users").doc(uid);
@@ -99,7 +92,7 @@ export async function POST(request:Request){
         const snap=await tx.get(ref);
         if(!snap.exists)throw new Error("CHALLENGE_NOT_FOUND");
         const data=snap.data()||{};
-        const today=localDateString();
+        const today=challengeToday();
         if(data.deleting || data.state==="completed" || String(data.endDate||"") < today)throw new Error("CHALLENGE_LOCKED");
         if(action==="join"){
           const existing=await tx.get(member);
@@ -138,7 +131,7 @@ export async function POST(request:Request){
         if(!snap.exists)throw new Error("CHALLENGE_NOT_FOUND");
         const data=snap.data()||{};
         if(data.createdBy!==uid)throw new Error("NOT_OWNER");
-        if(data.state!=="planned" || String(data.startDate||"")<=localDateString())throw new Error("CHALLENGE_LOCKED");
+        if(data.state!=="planned" || String(data.startDate||"")<=challengeToday())throw new Error("CHALLENGE_LOCKED");
         const nameKey=String(data.nameKey||"");
         const nameRef=nameKey ? adminDb.collection("challengeNames").doc(nameKey) : null;
         const nameSnap=nameRef ? await tx.get(nameRef) : null;
@@ -158,18 +151,16 @@ export async function POST(request:Request){
       const nextGoal=Number(body?.goal), nextStart=String(body?.startDate||""), nextEnd=String(body?.endDate||"");
       const image=challengeImage(body,uid);
       if(!nextName||!isActivityType(body?.activityType)||!isChallengeKind(nextKind)||challengeKindFor(nextType,nextKind)!==nextKind||!isValidChallengeGoal(nextKind,nextGoal)||!isValidDateOnly(nextStart)||!isValidDateOnly(nextEnd)||nextEnd<nextStart)return NextResponse.json({error:"Výzva má neplatné údaje."},{status:400});
-      const today=localDateString();
+      const today=challengeToday();
       if(nextStart<today)return NextResponse.json({error:"Výzvu nelze naplánovat do minulosti."},{status:400});
-      const maxStartDate = new Date(`${localDateString()}T12:00:00`);
-      maxStartDate.setDate(maxStartDate.getDate()+90);
-      const maxStart = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(maxStartDate);
+      const maxStart = latestChallengeStart(today);
       if(nextStart>maxStart)return NextResponse.json({error:"Výzvu lze vytvořit nejvýše 90 dní dopředu."},{status:400});
       await adminDb.runTransaction(async tx=>{
         const snap=await tx.get(ref);
         if(!snap.exists)throw new Error("CHALLENGE_NOT_FOUND");
         const data=snap.data()||{};
         if(data.createdBy!==uid)throw new Error("NOT_OWNER");
-        if(data.deleting || data.state!=="planned" || String(data.startDate||"")<=localDateString())throw new Error("CHALLENGE_LOCKED");
+        if(data.deleting || data.state!=="planned" || String(data.startDate||"")<=challengeToday())throw new Error("CHALLENGE_LOCKED");
         const newKey=key(nextName), oldKey=data.nameKey;
         if(newKey!==oldKey){
           const nameSnap=await tx.get(adminDb.collection("challengeNames").doc(newKey));

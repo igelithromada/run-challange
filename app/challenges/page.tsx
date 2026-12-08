@@ -1,4 +1,5 @@
 "use client";
+import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { challengeKindFor } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
@@ -45,6 +46,14 @@ export default function ChallengesPage() {
   const [goal,setGoal]=useState("");
   const [startDate,setStartDate]=useState("");
   const [endDate,setEndDate]=useState("");
+  const today = challengeToday();
+  const lastStart = latestChallengeStart(today);
+  const earliestEnd = startDate > today ? startDate : today;
+  const validDates = startDate >= today && startDate <= lastStart && endDate >= startDate;
+  function changeStart(value: string) {
+    setStartDate(value);
+    if (value && endDate && endDate < value) setEndDate("");
+  }
   const cover = useCoverDraft(user?.uid || "");
   const [selectedState, setSelectedState] = useState<ChallengeState>("active");
   const [lists, setLists] = useState<Record<string, ChallengeList>>({});
@@ -61,7 +70,7 @@ export default function ChallengesPage() {
   };
 
   const create=async()=>{
-    if(!user||creating||!name.trim()||!goal||!startDate||!endDate)return;
+    if(!user||creating||!name.trim()||!goal||!validDates)return;
     setCreating(true);
     try{
       const data=await request("create",{name,description,kind:challengeKindFor(activityType,kind),activityType,goal:Number(goal),startDate,endDate,...await cover.resolve()});
@@ -139,12 +148,12 @@ export default function ChallengesPage() {
               <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (kind==="distance"||kind==="sharedDistance")?"0.1":"1"} placeholder={kind==="distance"||kind==="sharedDistance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>
             <div className="challenge-dates">
-              <FormField label="Od"><input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)}/></FormField>
-              <FormField label="Do"><input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
+              <FormField label="Od"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
+              <FormField label="Do"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
             </div>
             <CoverField draft={cover} busy={creating}/>
               <div className="professional-form-actions">
-              <button className="run-primary-button" onClick={()=>void create()} disabled={creating||!name.trim()||!goal||!startDate||!endDate}><Plus size={18}/>{creating?"Vytvářím…":"Vytvořit výzvu"}</button>
+              <button className="run-primary-button" onClick={()=>void create()} disabled={creating||!name.trim()||!goal||!validDates}><Plus size={18}/>{creating?"Vytvářím…":"Vytvořit výzvu"}</button>
             </div>
           </EntryFormPanel>
       )}
