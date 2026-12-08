@@ -51,7 +51,7 @@ export default function ActivityRunHeading({ uid, recordId, score, ...heading }:
     <LevelShield level={current.level} tone={current.rank.tone}/>
   </span>;
   const points = current?.records.has(recordId) &&
-    <ActivityLevelButton score={current} nickname={heading.nickname} recordId={recordId}/>;
+    <ActivityLevelButton score={current} nickname={heading.nickname} recordId={recordId} activityType={heading.activityType}/>;
 
   return <ActivityCardHeading {...heading} headingRef={headingRef} badge={level} points={points}/>;
 }
