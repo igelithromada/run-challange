@@ -1,6 +1,7 @@
 "use client";
 import { useRunningPointsRules } from "./lib/useRunningPointsRules";
 import PhotoViewer from "./components/PhotoViewer";
+import CommunityPulse from "./components/CommunityPulse";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -178,6 +179,7 @@ export default function Page() {
           </div>
         </section>
 
+        <CommunityPulse enabled={!!formOwner}/>
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
             <div>
