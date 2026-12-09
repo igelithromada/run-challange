@@ -740,3 +740,27 @@ html body .admin-page .admin-user-row:last-child {border-bottom:0;}
 .admin-page .admin-feedback-message {white-space:pre-wrap;}
 .admin-page .admin-feedback-item > p {margin:.4rem 0;}
 .admin-page .admin-feedback-item > small {display:block;margin-bottom:.65rem;}
+
+/* Compact social controls with accessible hit areas and stable panel geometry. */
+html body .container .activity-card-modern .activity-social-button {width:auto;min-width:48px;min-height:44px;height:44px;padding:.3rem .55rem;gap:.35rem;border-radius:12px;font-variant-numeric:tabular-nums;}
+html body .container .activity-card-modern .activity-social-button span {font-size:.82rem;}
+html body .social-modal .social-modal-header {padding:.75rem 1rem;gap:.65rem;}
+.social-modal .social-modal-header h2 {margin:0;font-size:1.1rem;}
+.social-modal .social-user-list,.social-modal .social-comment-list {min-height:0;overscroll-behavior:contain;padding:.25rem .75rem;}
+.social-modal .social-user-row,.social-modal .social-comment {padding:.65rem .25rem;gap:.65rem;border-radius:0;}
+.social-modal .social-user-row + .social-user-row,.social-modal .social-comment + .social-comment {border-top:1px solid var(--hierarchy-line);}
+.social-modal .social-comment-meta {flex-wrap:wrap;gap:.2rem .5rem;}
+.social-modal .social-comment-meta strong {overflow-wrap:anywhere;}
+.social-modal .social-comment-tools {margin:0;gap:.15rem;}
+.social-modal .social-comment-icon-button {min-width:40px;min-height:40px;}
+.social-modal .social-comment-form {gap:.5rem;padding:.65rem .75rem;}
+.social-modal .social-comment-form textarea {min-width:0;font-size:1rem;padding:.65rem;}
+html body .notification-panel {max-height:calc(100dvh - 90px);display:flex;flex-direction:column;}
+html body .notification-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+.notification-panel .notification-item {gap:.65rem;padding:.7rem .75rem;}
+.notification-panel .notification-avatar {width:36px;height:36px;flex:0 0 36px;}
+.notification-panel .notification-avatar img {width:100%;height:100%;object-fit:cover;border-radius:inherit;}
+.notification-avatar[data-notification-type="social_like"] {color:#ef7185;}
+.notification-avatar[data-notification-type="social_comment"] {color:var(--icon-community);}
+.notification-panel .notification-copy time {font-variant-numeric:tabular-nums;}
+.notification-panel :is(.notification-settings,.notification-mark-all) {min-height:44px;flex-shrink:0;}
