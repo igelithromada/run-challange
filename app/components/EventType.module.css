@@ -1,25 +1,11 @@
-.card[data-event-type="competition"] {--event-color:#d4a84e;}
-.card[data-event-type="goal"] {--event-color:#65bc89;}
-.card[data-event-type="event"] {--event-color:#65b5e5;}
 :global(html body .container) .card[data-event-type] .label.label {
   color:var(--event-color) !important;
 }
 .card :global(.activity-avatar) > svg {color:var(--event-color);}
 
-/* Sport labels share the same restrained icon-and-text treatment as events. */
-.sportLabel[data-sport="běh"] {--sport-color:#e5ac70;}
-.sportLabel[data-sport="chůze"] {--sport-color:#79c99b;}
-.sportLabel[data-sport="dřepy"] {--sport-color:#73b9e8;}
-.sportLabel[data-sport="kliky"] {--sport-color:#b6a0db;}
+/* Sport text stays neutral; icon colors come from the central palette. */
 :global(html body) .sportLabel.sportLabel[data-sport] {
   color:var(--hierarchy-muted) !important;
   display:inline-flex;align-items:center;gap:.3rem;
 }
 .sportLabel :global(.activity-type-icon) {flex-shrink:0;color:var(--sport-color,var(--hierarchy-muted)) !important;}
-:global(html[data-theme="white"]) .sportLabel[data-sport="běh"] {--sport-color:#925018;}
-:global(html[data-theme="white"]) .sportLabel[data-sport="chůze"] {--sport-color:#23734c;}
-:global(html[data-theme="white"]) .sportLabel[data-sport="dřepy"] {--sport-color:#24689a;}
-:global(html[data-theme="white"]) .sportLabel[data-sport="kliky"] {--sport-color:#725099;}
-:global(html[data-theme="white"]) .card[data-event-type="competition"] {--event-color:#946512;}
-:global(html[data-theme="white"]) .card[data-event-type="goal"] {--event-color:#23734c;}
-:global(html[data-theme="white"]) .card[data-event-type="event"] {--event-color:#24689a;}
