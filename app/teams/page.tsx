@@ -1,4 +1,5 @@
 "use client";
+import TeamCompetitions from "../components/TeamCompetitions";
 import TeamRules from "../components/TeamRules";
 import TeamPerformance from "../components/TeamPerformance";
 import EntryFormPanel from "../components/EntryFormPanel";
@@ -154,7 +155,7 @@ export default function TeamsPage() {
 
         <TeamRules/>
         <button type="button" className="run-secondary-button" aria-expanded={showRanking} onClick={()=>setShowRanking(v=>!v)}>{showRanking?"Skrýt porovnání týmů":"Porovnat týmy"}</button>
-        {showRanking&&uid&&<TeamPerformance uid={uid}/>}
+        {showRanking&&uid&&<><TeamPerformance uid={uid}/><TeamCompetitions uid={uid} teams={teams}/></>}
         {!showCreate ? (
           <button type="button" className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým

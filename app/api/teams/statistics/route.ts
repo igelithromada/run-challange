@@ -8,7 +8,7 @@ async function summarize(db:Firestore,id:string,period:Period,now:Date){
  const [team,members,rows]=await Promise.all([ref.get(),ref.collection("members").where("active","==",true).select("userId","active").get(),ref.collection("activityContributions").select("userId","type","km","repetitions","minutes","timestamp","createdAt").get()]);
  if(!team.exists||team.data()?.deleting)return null;
  const summary=teamSummary(rows.docs.map(d=>d.data() as TeamActivity),members.docs.map(d=>({...d.data(),userId:d.id}) as TeamPeriodMember),period,now);
- return {id,name:String(team.data()?.name||"Tým"),...summary};
+ return {id,name:String(team.data()?.name||"Tým"),monthlyGoals:team.data()?.monthlyGoals||{},...summary};
 }
 export async function GET(request:Request){
  try{

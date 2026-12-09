@@ -40,6 +40,8 @@ export default function TeamDetailPage() {
   const [selectedManager, setSelectedManager] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [goalType,setGoalType]=useState("běh"),[goal,setGoal]=useState("");
+  const [goalRevision,setGoalRevision]=useState(0);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -207,7 +209,7 @@ export default function TeamDetailPage() {
           </RecordMetrics>
         </RecordCard>
 
-        {user&&<TeamPerformance id={id} uid={user.uid} names={Object.fromEntries(members.map(m=>[m.id,m.nickname||"Člen týmu"]))}/>}
+        {user&&<TeamPerformance key={goalRevision} id={id} uid={user.uid} names={Object.fromEntries(members.map(m=>[m.id,m.nickname||"Člen týmu"]))}/>}
         <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
@@ -220,6 +222,7 @@ export default function TeamDetailPage() {
                   <textarea value={description} maxLength={200} onChange={e => setDescription(e.target.value)} />
                 </FormField>
                 <CoverField draft={cover} existing={team.avatarUrl} busy={saving}/>
+                <FormField label="Sport měsíčního cíle"><select value={goalType} onChange={e=>setGoalType(e.target.value)}>{["běh","chůze","dřepy","kliky"].map(t=><option key={t}>{t}</option>)}</select></FormField><FormField label="Měsíční cíl (km nebo opakování; 0 vypne)"><input type="number" min="0" value={goal} onChange={e=>setGoal(e.target.value)}/></FormField><button type="button" className="run-secondary-button" disabled={saving||goal===""} onClick={async()=>{setSaving(true);try{await request("monthlyGoal",{type:goalType,goal:Number(goal)});setGoalRevision(v=>v+1);showAppToast("Měsíční cíl uložen.");}catch(e){showAppToast(e instanceof Error?e.message:"Cíl se nepodařilo uložit.","error");}finally{setSaving(false);}}}>Uložit měsíční cíl</button>
                 <button type="button" className="run-primary-button" onClick={() => void save()} disabled={saving || deleting || !name.trim()}>
                   <Save size={18} aria-hidden="true" />{saving ? "Ukládám…" : "Uložit změny"}
                 </button>
