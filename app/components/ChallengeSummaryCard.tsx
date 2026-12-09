@@ -5,6 +5,7 @@ import { activityLabel } from "../lib/activity";
 import RecordCard, { RecordMetrics } from "./RecordCard";
 import Metric from "./Metric";
 import ChallengeCountdown from "./ChallengeCountdown";
+import timingStyles from "./ChallengeCountdown.module.css";
 import { RecordCardHeading } from "./ActivityCardContent";
 import { formatMetricNumber } from "../lib/activityMetrics";
 import Link from "next/link";
@@ -25,7 +26,6 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
   const goal = Number(challenge.goal);
   const total = Number(challenge.sharedProgress || 0);
   const state = challenge.state === "active" ? "Probíhá" : challenge.state === "planned" ? "Plánovaná" : "Dokončená";
-  const period = `${dateLabel(challenge.startDate, true)} – ${dateLabel(challenge.endDate, true)}`;
   return <RecordCard className="record-summary-card">
     <RecordCardHeading title={<Heading>{challenge.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
@@ -40,8 +40,14 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
       <Metric icon={<Target size={19}/>} label="Cíl" tone="target" value={formatMetricNumber(goal, distance ? 1 : 0)} unit={unit}/>
       <Metric icon={<Users size={19}/>} label="Účastníci" tone="count" href={participantsHref} value={Number(challenge.participantCount || 0)}/>
     </RecordMetrics>}
-    <p className="challenge-period-line"><CalendarDays size={17} aria-hidden="true"/><span>{period}</span></p>
-    <ChallengeCountdown startDate={challenge.startDate} endDate={challenge.endDate} completed={challenge.state === "completed"}/>
+    <div className={timingStyles.timing}>
+      <div className={timingStyles.period}>
+        <span className={timingStyles.periodLabel}><CalendarDays size={15} aria-hidden="true"/> Termín výzvy</span>
+        <span className={timingStyles.date}><small>Od</small> {dateLabel(challenge.startDate, true)}</span>
+        <span className={timingStyles.date}><small>Do</small> {dateLabel(challenge.endDate, true)}</span>
+      </div>
+      <ChallengeCountdown startDate={challenge.startDate} endDate={challenge.endDate} completed={challenge.state === "completed"}/>
+    </div>
     {detail && sharedChallenge(challenge.kind) && <div className="challenge-shared-progress">
       <span>Společně {total.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} z {goal.toLocaleString("cs-CZ")} {unit}</span>
       <progress max={goal > 0 ? goal : 1} value={Math.min(Math.max(0, total), goal > 0 ? goal : 1)} aria-label="Plnění společného cíle" />
