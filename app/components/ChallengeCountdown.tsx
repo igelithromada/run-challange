@@ -18,10 +18,10 @@ function midnight(date: string, nextDay = false) {
   return instant;
 }
 
-export default function ChallengeCountdown({ startDate, endDate, completed, meetingAt }: { startDate?: string; endDate?: string; completed: boolean; meetingAt?: number }) {
+export default function ChallengeCountdown({ startDate, endDate, completed, meetingAt, meetingEnd }: { startDate?: string; endDate?: string; completed: boolean; meetingAt?: number; meetingEnd?: number }) {
   const [now, setNow] = useState<number | null>(null);
-  const start = meetingAt !== undefined ? 0 : midnight(startDate || "");
-  const end = meetingAt ?? midnight(endDate || "", true);
+  const start = meetingAt !== undefined ? (meetingEnd===undefined?0:meetingAt) : midnight(startDate || "");
+  const end = meetingEnd ?? meetingAt ?? midnight(endDate || "", true);
   useEffect(() => {
     if (completed || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -39,7 +39,7 @@ export default function ChallengeCountdown({ startDate, endDate, completed, meet
   const seconds = Math.ceil(((planned ? start : end) - now) / 1000);
   const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
   const labels = ["Dny", "Hod", "Min", "Sek"];
-  return <div className={`app-metric ${styles.countdown}`} data-metric-tone={planned ? "time" : "success"} aria-label={meetingAt !== undefined ? "Do srazu" : planned ? "Do startu výzvy" : "Do konce výzvy"}>
+  return <div className={`app-metric ${styles.countdown}`} data-metric-tone={planned ? "time" : "success"} aria-label={meetingAt !== undefined ? (meetingEnd===undefined||planned?"Do srazu":"Do konce") : planned ? "Do startu výzvy" : "Do konce výzvy"}>
     <div className="app-metric-heading"><span className="app-metric-icon" aria-hidden="true"><Clock3/></span><span>{meetingAt !== undefined ? "Do srazu" : planned ? "Do startu" : "Do konce"}</span></div>
     <div className={styles.digits} role="timer" aria-live="off">
       {values.map((value, i) => <div key={i} className={styles.unit}>
