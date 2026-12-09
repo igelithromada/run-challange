@@ -7,10 +7,13 @@ import { parseActivityDate } from "./runData";
 // Server-only cache. The source activities remain authoritative.
 const refFor = (db: Firestore, uid: string) => db.collection("pointLedgers").doc(uid);
 export function invalidatePointLedger(db: Firestore, writer: Transaction | WriteBatch, uid: string) {
-  writer.set(refFor(db, uid), { revision: randomUUID(), valid: false }, { merge: true });
+  const ref = refFor(db, uid);
+  const data = { revision: randomUUID(), valid: false };
+  if ("get" in writer) (writer as Transaction).set(ref, data, { merge: true });
+  else (writer as WriteBatch).set(ref, data, { merge: true });
 }
 const bucket = (id: string) => createHash("sha256").update(id).digest("hex").slice(0, 2);
-const ruleKey = (rules: typeof RUN_POINTS) => createHash("sha256").update(JSON.stringify(rules)).digest("hex");
+const ruleKey = (rules: typeof RUN_POINTS) => createHash("sha256").update("v1:" + JSON.stringify(rules)).digest("hex");
 export async function readPointScore(db: Firestore, uid: string, ids: string[]) {
   const ref = refFor(db, uid);
   return db.runTransaction(async tx => {
