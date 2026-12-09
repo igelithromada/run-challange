@@ -1,13 +1,15 @@
 "use client";
 
-import {CalendarDays,MapPin,Users,Clock3} from "lucide-react";
+import {CalendarDays,MapPin,Users} from "lucide-react";
 
 
 import RecordCard,{RecordMetrics} from "./RecordCard";
 import Metric from "./Metric";
 
 import FormField from "./FormField";
-import ActivityTypeSelector,{ActivityType} from "./ActivityTypeSelector";
+import {RecordCardHeading} from "./ActivityCardContent";
+import timingStyles from "./ChallengeCountdown.module.css";
+import ActivityTypeSelector,{ActivityType,ActivityTypeIcon} from "./ActivityTypeSelector";
 import {activityLabel,isStrengthActivity} from "../lib/activity";
 import {localDateKey} from "../lib/calendarDates";
 export type EventItem={id:string;name:string;place:string;description:string;type:ActivityType;startsAt:number;distance:string;pace:string;owner:string;author:string;members:Record<string,string>};
@@ -27,10 +29,15 @@ export function EventFields({draft,field}:{draft:typeof emptyEvent;field:(k:keyo
  {(!draft.name.trim()||!draft.place.trim()) && <p role="status" style={{margin:0,fontSize:".85rem"}}>Pro uložení vyplň název a místo srazu.</p>}
  </>;
 }
-export function EventCard({e,uid,history,busy,onEdit,onAction}:{e:EventItem;uid:string;history:boolean;busy:boolean;onEdit:(e:EventItem)=>void;onAction:(body:object)=>void}){return <RecordCard>
- <div className="activity-description"><strong>{e.name}</strong><p>Společná aktivita · {activityLabel(e.type)} · {e.author}</p>{e.description&&<p>{e.description}</p>}<p><CalendarDays size={16}/> {new Date(e.startsAt).toLocaleString("cs-CZ",{dateStyle:"medium",timeStyle:"short"})}</p><p><MapPin size={16}/> {e.place}</p></div>
- <RecordMetrics><Metric icon={<Users/>} tone="count" label="Účastníci" value={Object.keys(e.members).length}/>{e.distance&&<Metric tone="distance" label="Vzdálenost" value={e.distance} unit="km"/>}{e.pace&&<Metric icon={<Clock3/>} tone="time" label="Tempo" value={e.pace} unit="min/km"/>}</RecordMetrics>
- <div className="activity-description">{Object.values(e.members).join(", ")}</div>
+export function EventCard({e,uid,history,busy,onEdit,onAction}:{e:EventItem;uid:string;history:boolean;busy:boolean;onEdit:(e:EventItem)=>void;onAction:(body:object)=>void}){return <RecordCard className="record-summary-card">
+ <RecordCardHeading title={<h3>{e.name}</h3>} avatar={<span className="activity-avatar" aria-hidden="true"><Users size={22}/></span>} meta={<span className="challenge-state-label">{history?"Dokončená":"Plánovaná"}</span>}>
+ <small className="challenge-activity-label activity-kind-label"><ActivityTypeIcon type={e.type} size={16}/>Společná aktivita · {activityLabel(e.type)}</small>
+ </RecordCardHeading>
+ {e.description&&<div className="activity-description challenge-summary-description">{e.description}</div>}
+ <RecordMetrics><Metric icon={<CalendarDays/>} tone="time" label="Termín" value={<span className={timingStyles.dates}><span>{new Date(e.startsAt).toLocaleDateString("cs-CZ")}</span><span>{new Date(e.startsAt).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"})}</span></span>}/><Metric icon={<MapPin/>} tone="distance" label="Místo srazu" value={e.place}/></RecordMetrics>
+ <RecordMetrics><Metric icon={<Users/>} tone="count" label="Účastníci" value={Object.keys(e.members).length}/>{e.distance&&<Metric tone="distance" label="Vzdálenost" value={e.distance} unit="km"/>}{e.pace&&<Metric tone="pace" label="Tempo" value={e.pace} unit="min/km"/>}</RecordMetrics>
+ <footer className="activity-card-actions record-summary-footer"><span>Autor: {e.author}</span><span>{e.members[uid]?"Účastníš se":""}</span></footer>
+ <details className="activity-description"><summary>Účastníci ({Object.keys(e.members).length})</summary><div>{Object.values(e.members).join(", ")}</div></details>
  {!history&&(e.owner===uid?<div className="activity-card-actions"><button className="run-secondary-button" disabled={busy} onClick={()=>onEdit(e)}>Upravit</button><button className="run-secondary-button" disabled={busy} onClick={()=>{if(window.confirm("Zrušit společnou aktivitu?"))onAction({id:e.id,action:"cancel"});}}>Zrušit akci</button></div>:<button className="run-secondary-button" disabled={busy} onClick={()=>onAction({id:e.id,action:e.members[uid]?"leave":"join"})}>{e.members[uid]?"Odhlásit se":"Přidat se"}</button>)}
  </RecordCard>;
 }
