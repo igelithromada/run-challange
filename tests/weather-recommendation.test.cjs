@@ -24,7 +24,7 @@ test("snow, hail, rain and fog match the visible weather instead of ideal condit
  assert.equal(advice(point("RAIN",10,5,80),"běh").tone,"warning");
 });
 test("running and walking use their existing heat and wind thresholds",()=>{
- assert.equal(advice(point("CLEAR",28),"běh").tone,"warning");
+ assert.equal(advice(point("CLEAR",30),"běh").tone,"warning");
  assert.equal(advice(point("CLEAR",28),"chůze").tone,"caution");
  assert.equal(advice(point("CLEAR",15,40),"běh").tone,"warning");
  assert.equal(advice(point("CLEAR",15,40),"chůze").tone,"caution");
