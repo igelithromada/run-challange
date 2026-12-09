@@ -1,0 +1,9 @@
+.panel { align-self:stretch; min-width:0; margin-block:.75rem; }
+.panel h2 { margin:0; }
+.panel [data-metric-layout] { width:100%; }
+.note { text-align:center; font-size:.8rem; color:var(--hierarchy-muted,var(--ui-muted)); margin:.65rem 0 0; padding-top:.6rem; border-top:1px solid var(--hierarchy-line); }
+.comparison { display:grid; gap:.4rem; margin-top:.75rem; }
+.line { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; font-size:.85rem; color:var(--hierarchy-muted); }
+.line strong { color:var(--hierarchy-text); font-variant-numeric:tabular-nums; }
+.comparison progress { width:100%; height:.45rem; accent-color:var(--hierarchy-accent); margin:0 0 .35rem; }
+.comparison progress.previous { accent-color:var(--hierarchy-muted); }
