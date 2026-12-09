@@ -785,11 +785,11 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 /* Jediný SVG symbol počasí, bez samostatně pozicovaných vrstev. */
 .weather-symbol { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; line-height: 0; color: var(--ui-muted-strong, #eef3f7); }
 .weather-symbol > svg { display: block; position: static; width: 100%; height: 100%; overflow: visible; }
-.weather-symbol .wx-cloud { stroke: var(--ui-muted-strong, #eef3f7); }
-.weather-symbol .wx-sun { stroke: #f4be35; }
+.weather-symbol .wx-cloud { stroke: var(--icon-weather-cloud); }
+.weather-symbol .wx-sun { stroke: var(--icon-weather-sun); }
 .weather-symbol .wx-moon { stroke: var(--ui-muted-strong, #eef3f7); }
 .weather-symbol .wx-rain { stroke: #4da3ff; }
-.weather-symbol .wx-lightning { stroke: #f4be35; }
+.weather-symbol .wx-lightning { stroke: var(--icon-weather-sun); }
 .weather-symbol .wx-snow { stroke: #8dcfff; }
 .weather-symbol-partly .wx-cloud { fill: var(--ui-bg, #17364b); }
 .weather-page .weather-hour-card .weather-symbol { margin: 0; }
