@@ -46,7 +46,7 @@ export function levelThreshold(level: number, rules = RUN_POINTS) {
   return rules.levelFactor * level * (level - 1);
 }
 
-export function activityPoints(runs: readonly PointRun[], now = Date.now(), rules: RunningPointsConfig = RUN_POINTS) {
+export function calculatePointLedger(runs: readonly PointRun[], now = Date.now(), rules: RunningPointsConfig = RUN_POINTS) {
   const seen = new Set<string>();
   const eligible = runs.flatMap(run => {
     if (run.deleting || seen.has(run.id)) return [];
@@ -108,13 +108,22 @@ export function activityPoints(runs: readonly PointRun[], now = Date.now(), rule
     records.set(run.id, { distancePoints: earned, consistencyPoints: bonus });
   }
 
-  applyInactivity(scoringDay(new Date(now)));
-  const total = Math.round(balance);
+  return { distancePoints, consistencyPoints, balance, lastDay: lastDay ?? null, records };
+}
+
+export function scorePointLedger(ledger: ReturnType<typeof calculatePointLedger>, now = Date.now(), rules: RunningPointsConfig = RUN_POINTS) {
+  const { distancePoints, consistencyPoints, records, lastDay } = ledger;
+  const periods = lastDay === null ? 0 : Math.max(0, Math.floor((scoringDay(new Date(now)) - lastDay) / rules.inactivityDays));
+  const total = Math.round(ledger.balance * (1 - rules.inactivityPercent / 100) ** periods);
   const deducted = distancePoints + consistencyPoints - total;
   const level = Math.floor((1 + Math.sqrt(1 + 4 * total / rules.levelFactor)) / 2);
   const rank = ranks.find(item => level >= item.min) ?? ranks[ranks.length - 1];
   return { rules, distancePoints, consistencyPoints, deducted, total, level, levelStart: levelThreshold(level, rules),
     nextLevelAt: levelThreshold(level + 1, rules), rank, records };
+}
+
+export function activityPoints(runs: readonly PointRun[], now = Date.now(), rules: RunningPointsConfig = RUN_POINTS) {
+  return scorePointLedger(calculatePointLedger(runs, now, rules), now, rules);
 }
 
 export type ActivityPoints = ReturnType<typeof activityPoints>;

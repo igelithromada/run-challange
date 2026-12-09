@@ -1,3 +1,4 @@
+import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { recordActivityType, validateActivityValues } from "../../../lib/activity";
 import { parseActivityDate } from "../../../lib/runData";
 import { activityJob, finishActivityJob } from "../../../lib/activityMaintenance";
@@ -52,6 +53,7 @@ export async function PATCH(request:Request){
         safeUpdate.imagePublicIds=images.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
       }
       tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
+      invalidatePointLedger(adminDb, tx, decoded.uid);
       tx.update(runRef,safeUpdate);
     });
     await finishActivityJob(adminDb, id).catch(error => console.error("Přepočet čeká na opakování.", error));

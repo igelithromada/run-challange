@@ -1,3 +1,4 @@
+import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { syncRunTeamContributions } from "../../../lib/teams/contributions";
 import { NextResponse } from "next/server";
 import { type DocumentReference } from "firebase-admin/firestore";
@@ -73,6 +74,9 @@ export async function POST(request: Request) {
       refs.slice(i, i + 450).forEach((ref) => batch.delete(ref));
       await batch.commit();
     }
+    const ledgerBatch = adminDb.batch();
+    invalidatePointLedger(adminDb, ledgerBatch, uid);
+    await ledgerBatch.commit();
     await reconcileChallengesForUser(adminDb, uid);
 
     await adminDb.collection("users").doc(uid).set(

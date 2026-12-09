@@ -1,3 +1,4 @@
+import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { RUN_POINTS, parseRunningPointsConfig } from "../../../lib/runningPointsConfig";
 import { createHash } from "node:crypto";
 import { parseActivityDate } from "../../../lib/runData";
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
       if (!rules) throw new Error("Neplatné nastavení aktivit.");
       if (!type || !rules.activeTypes.includes(type)) return "disabled";
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
+      invalidatePointLedger(adminDb, tx, decoded.uid);
       tx.create(ref, { ...safeData, createdAt: Timestamp.now() });
       return "created";
     });

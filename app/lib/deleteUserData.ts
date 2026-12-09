@@ -290,6 +290,9 @@ export async function deleteUserData(adminDb: Firestore, uid: string) {
     removeUserFromCommunityEvents(adminDb, uid),
   ]);
 
+  const ledgerRef = adminDb.collection("pointLedgers").doc(uid);
+  await deleteSubcollections(ledgerRef);
+  await ledgerRef.delete();
   await deleteSubcollections(adminDb.collection("users").doc(uid));
   await Promise.all([
     adminDb.collection("users").doc(uid).delete(),
