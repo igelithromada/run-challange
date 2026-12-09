@@ -15,6 +15,9 @@
   --icon-neutral:var(--hierarchy-text);
   --icon-repetitions:var(--icon-neutral);
   --icon-progress:var(--icon-neutral);
+  --icon-records:var(--icon-calendar);
+  --icon-weather-sun:#f4be35;
+  --icon-weather-cloud:var(--ui-muted-strong,#eef3f7);
   --icon-training:var(--icon-neutral);
 }
 html[data-theme="white"] {
@@ -29,6 +32,7 @@ html[data-theme="white"] {
   --icon-calendar:#515e87;
   --icon-time:#52616e;
   --icon-pace:#805d38;
+  --icon-weather-sun:#a66b00;
 }
 [data-sport="běh"] {--sport-color:var(--icon-run);}
 [data-sport="chůze"] {--sport-color:var(--icon-walk);}
@@ -59,3 +63,5 @@ html body .container :is(.lucide-calendar-days,.lucide-calendar) {color:var(--ic
 html body .container :is(.lucide-trophy,.lucide-crown) {color:var(--icon-award);}
 html body .container .lucide-target {color:var(--icon-target);}
 html body .container .lucide-users {color:var(--icon-community);}
+
+html body .container .lucide-list-checks {color:var(--icon-records);}
