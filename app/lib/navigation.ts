@@ -2,8 +2,8 @@ import {
   Info,
   Camera,
   CloudSun,
-  Dumbbell,
-  Footprints,
+  CalendarDays,
+  ListChecks,
   Map,
   ShieldCheck,
   SlidersHorizontal,
@@ -19,14 +19,14 @@ export type NavigationItem = {
   route: string;
   group: "activity" | "community" | "tools" | "system";
   adminOnly?: boolean;
-  Icon: typeof Footprints;
+  Icon: typeof ListChecks;
 };
 
 export const NAVIGATION_ITEMS: NavigationItem[] = [
-  { id: "myrun", label: "Moje aktivity", route: "/myruns", group: "activity", Icon: Footprints },
+  { id: "myrun", label: "Moje aktivity", route: "/myruns", group: "activity", Icon: ListChecks },
   { id: "gallery", label: "Moje galerie", route: "/gallery", group: "tools", Icon: Camera },
   { id: "progress", label: "Můj pokrok", route: "/progress", group: "activity", Icon: TrendingUp },
-  { id: "trainer", label: "Tréninkový plán", route: "/trainer", group: "activity", Icon: Dumbbell },
+  { id: "trainer", label: "Tréninkový plán", route: "/trainer", group: "activity", Icon: CalendarDays },
 
   { id: "teams", label: "Týmy", route: "/teams", group: "community", Icon: Users },
   { id: "challenges", label: "Výzvy a akce", route: "/challenges", group: "community", Icon: Target },
