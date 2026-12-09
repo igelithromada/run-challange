@@ -130,12 +130,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ok:true});
     }
 
-    if(action==="monthlyGoal"){
-      const type=String(body.type||""),goal=Number(body.goal);
-      if(!["běh","chůze","dřepy","kliky"].includes(type)||!Number.isFinite(goal)||goal<0||goal>1000000||(["dřepy","kliky"].includes(type)&&!Number.isInteger(goal)))return NextResponse.json({error:"Neplatný cíl."},{status:400});
-      await adminDb.runTransaction(async tx=>{const current=await tx.get(ref);if(!current.exists||current.data()?.deleting||current.data()?.managerId!==uid)throw new Error("NOT_MANAGER");tx.set(ref,{monthlyGoals:{[type]:goal}},{merge:true});});
-      return NextResponse.json({ok:true});
-    }
     if (action === "rename" || action === "edit") {
       const nextName = action === "rename" || body.name !== undefined ? normalizeTeamName(body?.name) : "";
       if ((action === "rename" || body.name !== undefined) && !nextName) {

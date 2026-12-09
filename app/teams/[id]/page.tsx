@@ -3,8 +3,7 @@ import TeamRules from "../../components/TeamRules";
 import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
-import Metric from "../../components/Metric";
-import RecordCard, { RecordMetrics } from "../../components/RecordCard";
+import RecordCard from "../../components/RecordCard";
 import TeamCardContent from "../../components/TeamCardContent";
 import CoverField, { useCoverDraft } from "../../components/CoverField";
 
@@ -13,7 +12,6 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Save, Trash2 } from "lucide-react";
 import { auth } from "../../lib/firebase";
-import { ActivityTypeIcon } from "../../components/ActivityTypeSelector";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import PeopleList from "../../components/PeopleList";
@@ -22,10 +20,6 @@ import { getPublicProfiles } from "../../lib/services/publicProfiles";
 import { getTeam, getTeamMemberIds } from "../../lib/services/teams";
 import { showAppToast } from "../../components/AppToast";
 
-function activityCount(value = 0) {
-  const unit = value === 1 ? "aktivita" : value >= 2 && value <= 4 ? "aktivity" : "aktivit";
-  return `${value} ${unit}`;
-}
 
 export default function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,8 +34,6 @@ export default function TeamDetailPage() {
   const [selectedManager, setSelectedManager] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [goalType,setGoalType]=useState("běh"),[goal,setGoal]=useState("");
-  const [goalRevision,setGoalRevision]=useState(0);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -188,7 +180,6 @@ export default function TeamDetailPage() {
 
   if (!team) return null;
 
-  const stats = team.stats || { runningKm: 0, runningActivities: 0, walkingKm: 0, walkingActivities: 0 };
   const otherMembers = members.filter(member => member.id !== user?.uid);
 
   return (
@@ -201,15 +192,9 @@ export default function TeamDetailPage() {
 
         <RecordCard className="record-summary-card">
           <TeamCardContent team={team} detail/>
-          <RecordMetrics layout="summary">
-            <Metric icon={<ActivityTypeIcon type="běh" size={20}/>} label="Běh" tone="distance" value={Number(stats.runningKm || 0).toLocaleString("cs-CZ")} unit="km" detail={activityCount(stats.runningActivities)}/>
-            <Metric icon={<ActivityTypeIcon type="chůze" size={20}/>} label="Chůze" tone="distance" value={Number(stats.walkingKm || 0).toLocaleString("cs-CZ")} unit="km" detail={activityCount(stats.walkingActivities)}/>
-            <Metric icon={<ActivityTypeIcon type="dřepy" size={20}/>} label="Dřepy" tone="repetitions" value={Number(stats.squatRepetitions || 0).toLocaleString("cs-CZ")} unit="opakování" detail={activityCount(stats.squatActivities)}/>
-            <Metric icon={<ActivityTypeIcon type="kliky" size={20}/>} label="Kliky" tone="repetitions" value={Number(stats.pushupRepetitions || 0).toLocaleString("cs-CZ")} unit="opakování" detail={activityCount(stats.pushupActivities)}/>
-          </RecordMetrics>
         </RecordCard>
 
-        {user&&<TeamPerformance key={goalRevision} id={id} uid={user.uid} names={Object.fromEntries(members.map(m=>[m.id,m.nickname||"Člen týmu"]))}/>}
+        {user&&<TeamPerformance id={id} uid={user.uid}/>}
         <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
@@ -222,7 +207,6 @@ export default function TeamDetailPage() {
                   <textarea value={description} maxLength={200} onChange={e => setDescription(e.target.value)} />
                 </FormField>
                 <CoverField draft={cover} existing={team.avatarUrl} busy={saving}/>
-                <FormField label="Sport měsíčního cíle"><select value={goalType} onChange={e=>setGoalType(e.target.value)}>{["běh","chůze","dřepy","kliky"].map(t=><option key={t}>{t}</option>)}</select></FormField><FormField label="Měsíční cíl (km nebo opakování; 0 vypne)"><input type="number" min="0" value={goal} onChange={e=>setGoal(e.target.value)}/></FormField><button type="button" className="run-secondary-button" disabled={saving||goal===""} onClick={async()=>{setSaving(true);try{await request("monthlyGoal",{type:goalType,goal:Number(goal)});setGoalRevision(v=>v+1);showAppToast("Měsíční cíl uložen.");}catch(e){showAppToast(e instanceof Error?e.message:"Cíl se nepodařilo uložit.","error");}finally{setSaving(false);}}}>Uložit měsíční cíl</button>
                 <button type="button" className="run-primary-button" onClick={() => void save()} disabled={saving || deleting || !name.trim()}>
                   <Save size={18} aria-hidden="true" />{saving ? "Ukládám…" : "Uložit změny"}
                 </button>
