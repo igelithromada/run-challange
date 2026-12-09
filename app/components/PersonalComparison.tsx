@@ -1,4 +1,5 @@
 "use client";
+import type { returnMotivation } from "../lib/returnMotivation";
 import { useState } from "react";
 import { weekStart, addDays, localDateKey } from "../lib/calendarDates";
 import { parseActivityDate } from "../lib/runData";
@@ -11,7 +12,7 @@ import RecordCard, { RecordMetrics } from "./RecordCard";
 import type { ActivityType, RunData } from "../types";
 import styles from "./Motivation.module.css";
 
-export default function PersonalComparison({ runs, type, now }: { runs: RunData[]; type: ActivityType; now: Date }) {
+export default function PersonalComparison({ runs, type, now, motivation }: { runs: RunData[]; type: ActivityType; now: Date; motivation?: ReturnType<typeof returnMotivation> }) {
   const [period, setPeriod] = useState<"week" | "month">("month");
   const start = period === "week" ? weekStart(now) : new Date(now.getFullYear(), now.getMonth(), 1);
   const prior = period === "week" ? addDays(start, -7) : new Date(now.getFullYear(), now.getMonth()-1, 1);
@@ -42,5 +43,6 @@ export default function PersonalComparison({ runs, type, now }: { runs: RunData[
     </div>
     <RecordMetrics><Metric icon={<Activity/>} tone="count" label="Aktivity" value={count}/><Metric icon={<Clock3/>} tone="time" label="Čas" value={Math.floor(minutes/60) + " h " + Math.round(minutes%60) + " min"}/><Metric icon={<CalendarDays/>} tone="target" label="Aktivní dny" value={days.size}/></RecordMetrics>
     <p className={styles.pulseNote}>{previous === 0 ? (current === 0 ? "Začni první aktivitou a vytvoř si vlastní cíl." : "Skvělý začátek! Buduješ si základ pro další měsíc.") : current > previous ? "Překonal jsi minulé období. Skvělá práce!" : remaining === 0 ? "Vyrovnal jsi minulé období. Další aktivitou ho překonáš!" : `Do vyrovnání minulého období zbývá ${format(remaining)} ${unit}.`}</p>
+    {motivation&&<p className={styles.note}><strong>{motivation.title}</strong><br/>{motivation.detail} {motivation.advice}</p>}
   </RecordCard>;
 }
