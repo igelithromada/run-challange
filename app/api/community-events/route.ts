@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { activityAmount, recordActivityType } from "../../lib/activity";
+import { activityAmount, recordActivityType, ACTIVITY_TYPES, isStrengthActivity } from "../../lib/activity";
 import { parseActivityDate } from "../../lib/runData";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../lib/apiAuth";
@@ -49,16 +49,17 @@ export async function GET(request:Request) {
 export async function POST(request:Request) {
  try {
   const {adminDb,decoded,profile}=await requireUser(request);
-  const b=await request.json(); const uid=decoded.uid;
+  const b=await request.json().catch(()=>null); const uid=decoded.uid;
+  if(!b||typeof b!=="object"||Array.isArray(b))return fail("Neplatná data akce.");
   const nickname=clean(profile?.data()?.nickname,80)||"Sportovec";
   const col=adminDb.collection("communityEvents");
   if(b.action==="create"||b.action==="edit"){
    const name=clean(b.name,60),place=clean(b.place,120),description=clean(b.description,300),type=clean(b.type,20);
    const startsAt=Number(b.startsAt),endsAt=Number(b.endsAt),distance=clean(b.distance,20),pace=clean(b.pace,20),repetitions=clean(b.repetitions,20);
-   if(!name||!place||!["běh","chůze","dřepy","kliky"].includes(type)||!Number.isFinite(startsAt)||startsAt<=Date.now()||startsAt>Date.now()+90*86400000)return fail("Vyplň platný název, místo a budoucí termín (nejvýše 90 dní).");
+   if(!name||!place||!ACTIVITY_TYPES.some(activity=>activity===type)||!Number.isFinite(startsAt)||startsAt<=Date.now()||startsAt>Date.now()+90*86400000)return fail("Vyplň platný název, místo a budoucí termín (nejvýše 90 dní).");
    if(!Number.isFinite(endsAt)||endsAt<=startsAt||endsAt-startsAt>24*3600000)return fail("Konec musí být po začátku, nejvýše za 24 hodin.");
    if(repetitions&&(!/^\d+$/.test(repetitions)||Number(repetitions)<1||Number(repetitions)>100000))return fail("Neplatný počet opakování.");
-   const strength=type==="dřepy"||type==="kliky";
+   const strength=isStrengthActivity(type);
    const fields={name,place,description,type,startsAt,endsAt,distance:strength?"":distance,pace:strength?"":pace,repetitions:strength?repetitions:""};
    if(b.action==="create"){await col.add({...fields,owner:uid,author:nickname,members:{[uid]:nickname}});return NextResponse.json({ok:true});}
    if(typeof b.id!=="string"||! /^[A-Za-z0-9_-]{1,128}$/.test(b.id))return fail("Neplatná akce.");

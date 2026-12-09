@@ -36,11 +36,12 @@ export default function ChallengeCountdown({ startDate, endDate, completed, meet
   }, [start, end, completed]);
   if (completed || now === null || !Number.isFinite(start) || !Number.isFinite(end) || end <= start || now >= end) return null;
   const planned = now < start;
+  const label = meetingAt !== undefined ? (meetingEnd === undefined || planned ? "Do srazu" : "Do konce") : planned ? "Do startu" : "Do konce";
   const seconds = Math.ceil(((planned ? start : end) - now) / 1000);
   const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
   const labels = ["Dny", "Hod", "Min", "Sek"];
-  return <div className={`app-metric ${styles.countdown}`} data-metric-tone={planned ? "time" : "success"} aria-label={meetingAt !== undefined ? (meetingEnd===undefined||planned?"Do srazu":"Do konce") : planned ? "Do startu výzvy" : "Do konce výzvy"}>
-    <div className="app-metric-heading"><span className="app-metric-icon" aria-hidden="true"><Clock3/></span><span>{meetingAt !== undefined ? "Do srazu" : planned ? "Do startu" : "Do konce"}</span></div>
+  return <div className={`app-metric ${styles.countdown}`} data-metric-tone={planned ? "time" : "success"} aria-label={label}>
+    <div className="app-metric-heading"><span className="app-metric-icon" aria-hidden="true"><Clock3/></span><span>{label}</span></div>
     <div className={styles.digits} role="timer" aria-live="off">
       {values.map((value, i) => <div key={i} className={styles.unit}>
         <strong>{String(value).padStart(2, "0")}</strong><small>{labels[i]}</small>

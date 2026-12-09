@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 import {onAuthStateChanged} from "firebase/auth";
-import {ArrowLeft,Save,LogOut} from "lucide-react";
+import {ArrowLeft,Save,LogOut,Users,UserCheck,Activity} from "lucide-react";
 import {auth} from "../../../lib/firebase";
 import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
@@ -11,7 +11,6 @@ import EntryFormPanel from "../../../components/EntryFormPanel";
 import Metric from "../../../components/Metric";
 import {RecordMetrics} from "../../../components/RecordCard";
 import {formatMetricNumber,formatCompactActivityTime} from "../../../lib/activityMetrics";
-import {Users,UserCheck,Activity} from "lucide-react";
 import PeopleList from "../../../components/PeopleList";
 import {EventCard,EventFields,emptyEvent,localTime,eventEnd,validEventWindow,type EventItem} from "../../../components/CommunityEvents";
 import {getPublicProfiles} from "../../../lib/services/publicProfiles";
@@ -39,11 +38,12 @@ export default function EventDetailPage(){
   return()=>{controller.abort();clearInterval(timer);};
  },[uid,id,reload]);
  const memberIds=Object.keys(item?.members||{});
+ const rosterKey=JSON.stringify(memberIds.slice(0,rosterLimit));
  useEffect(()=>{
-  let active=true;const ids=Object.keys(item?.members||{}).slice(0,rosterLimit);
+  let active=true;const ids=JSON.parse(rosterKey) as string[];
   if(ids.length)void getPublicProfiles(ids).then(p=>{if(active)setProfiles(p);}).catch(()=>{});
   return()=>{active=false;};
- },[item,rosterLimit]);
+ },[rosterKey]);
  const started=!!item&&item.startsAt<=now,finished=!!item&&eventEnd(item)<=now,owner=item?.owner===uid,joined=!!item?.members[uid];
  const valid=validEventWindow(draft)&&draft.name.trim()&&draft.place.trim()&&Date.parse(draft.when)>now&&Date.parse(draft.when)<=now+90*86400000;
  const action=async(body:object,remove=false)=>{

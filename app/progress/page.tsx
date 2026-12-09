@@ -28,7 +28,6 @@ import ActivityTypeSelector, { ActivityType, ActivityTypeIcon } from "../compone
 import type { RunData } from "../types";
 import { personalHistoryQuery } from "../lib/services/runs";
 
-type ProgressActivity = RunData;
 const asNumber = (value: unknown) => {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
@@ -53,11 +52,11 @@ export default function ProgressPage() {
   }), [router]);
 
   const personalQuery = useMemo(() => personalHistoryQuery(uid || "__no_user__"), [uid]);
-  const personalState = useSharedFirestoreQuery<ProgressActivity>("personal-history:v2:" + (uid || "none"), personalQuery);
+  const personalState = useSharedFirestoreQuery<RunData>("personal-history:v2:" + (uid || "none"), personalQuery, !!uid);
   const now = new Date();
   const strength = isStrengthActivity(goalType), unit = activityUnit(goalType);
   const eligible = personalState.data.flatMap(run => {
-    if (recordActivityType(run) !== goalType) return [];
+    if (run.deleting || recordActivityType(run) !== goalType) return [];
     const date = parseActivityDate(run.timestamp);
     const amount = activityAmount(run);
     return date && date <= now && amount > 0 ? [{ run, date, amount }] : [];
@@ -99,7 +98,6 @@ export default function ProgressPage() {
           </> : <p role="status">{rulesError ? "Pravidla bodování se nepodařilo načíst." : "Načítám pravidla bodování…"}</p>}
         </section>}
       <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />
-
 
       
 

@@ -5,7 +5,6 @@ import typeStyles from "./EventType.module.css";
 import ChallengeCountdown from "./ChallengeCountdown";
 import {CalendarDays,MapPin,Users,ChevronRight} from "lucide-react";
 
-
 import RecordCard,{RecordMetrics} from "./RecordCard";
 import Metric from "./Metric";
 
@@ -25,7 +24,7 @@ export function EventFields({draft,field,commonFields=true}:{draft:typeof emptyE
  return <>
  {commonFields&&<><FormField label="Název"><input maxLength={60} value={draft.name} onChange={e=>field("name",e.target.value)}/></FormField>
  <FormField label="Typ aktivity" group><ActivityTypeSelector value={draft.type} onChange={v=>field("type",v)}/></FormField></>}
- <FormField label="Datum a čas od"><input type="datetime-local" min={localTime(Math.ceil((Date.now()+1000)/60000)*60000)} max={localTime(Date.now()+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);if(Date.parse(draft.until)<=Date.parse(e.target.value)||!draft.until)field("until",localTime(Date.parse(e.target.value)+7200000));}}/></FormField>
+ <FormField label="Datum a čas od"><input type="datetime-local" min={localTime(Math.ceil((Date.now()+1000)/60000)*60000)} max={localTime(Date.now()+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);const start=Date.parse(e.target.value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
  <FormField label="Datum a čas do"><input type="datetime-local" min={draft.when} value={draft.until} onChange={e=>field("until",e.target.value)}/></FormField>
  {!validEventWindow(draft)&&<p role="status">Konec musí být po začátku (nejvýše 24 hodin).</p>}
  <p>Výkony přihlášených účastníků v tomto termínu se započítají automaticky.</p>

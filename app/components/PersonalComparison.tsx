@@ -2,10 +2,9 @@
 import type { returnMotivation } from "../lib/returnMotivation";
 import { localDateKey } from "../lib/calendarDates";
 import { parseActivityDate } from "../lib/runData";
-import { activityAmount } from "../lib/activity";
+import { activityAmount, activityUnit, isStrengthActivity } from "../lib/activity";
 import { TrendingUp, Activity, Clock3, CalendarDays } from "lucide-react";
 import { formatMetricNumber } from "../lib/activityMetrics";
-import { activityUnit, isStrengthActivity } from "../lib/activity";
 import Metric from "./Metric";
 import RecordCard, { RecordMetrics } from "./RecordCard";
 import type { ActivityType, RunData } from "../types";
@@ -30,6 +29,7 @@ export default function PersonalComparison({ runs, type, now, motivation }: { ru
   const unit = activityUnit(type);
   const format = (n: number) => formatMetricNumber(n, isStrengthActivity(type) ? 0 : 2);
   const remaining = Math.max(0, Math.round((previous-current)*100)/100);
+  const roundedMinutes = Math.round(minutes);
   return <RecordCard className={styles.pulse}>
     <div className="progress-section-title"><TrendingUp/><div><h2>Překonej sám sebe</h2><p>Porovnání s minulým měsícem.</p></div></div>
     <div className={styles.comparison}>
@@ -38,7 +38,7 @@ export default function PersonalComparison({ runs, type, now, motivation }: { ru
       <div className={styles.line}><span>{newLabel}</span><strong>{format(current)} {unit}</strong></div>
       <progress max={max} value={current} aria-label={newLabel}/>
     </div>
-    <RecordMetrics><Metric icon={<Activity/>} tone="count" label="Aktivity" value={count}/><Metric icon={<Clock3/>} tone="time" label="Čas" value={Math.floor(minutes/60) + " h " + Math.round(minutes%60) + " min"}/><Metric icon={<CalendarDays/>} tone="target" label="Aktivní dny" value={days.size}/></RecordMetrics>
+    <RecordMetrics><Metric icon={<Activity/>} tone="count" label="Aktivity" value={count}/><Metric icon={<Clock3/>} tone="time" label="Čas" value={Math.floor(roundedMinutes/60) + " h " + roundedMinutes%60 + " min"}/><Metric icon={<CalendarDays/>} tone="target" label="Aktivní dny" value={days.size}/></RecordMetrics>
     <p className={styles.pulseNote}>{previous === 0 ? (current === 0 ? "Začni první aktivitou a vytvoř si vlastní cíl." : "Skvělý začátek! Buduješ si základ pro další měsíc.") : current > previous ? "Překonal jsi minulý měsíc. Skvělá práce!" : remaining === 0 ? "Vyrovnal jsi minulý měsíc. Další aktivitou ho překonáš!" : `Do vyrovnání minulého měsíce zbývá ${format(remaining)} ${unit}.`}</p>
     {motivation&&<p className={styles.note}><strong>{motivation.title}</strong><br/>{motivation.detail} {motivation.advice}</p>}
   </RecordCard>;
