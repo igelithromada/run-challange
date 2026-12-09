@@ -223,9 +223,9 @@ body {
 .teams-empty-icon { font-size: 2rem; margin-bottom: .5rem; }
 .teams-empty p { margin-bottom: 0; opacity: .75; }
 @media (max-width: 520px) {
-  .teams-create-form { grid-template-columns: 1fr; }
-  .teams-primary-button { width: 100%; max-width: none; }
-  .teams-grid { grid-template-columns: 1fr; }
+  
+  
+  
   .team-card { padding: .9rem; }
 }
 
@@ -752,7 +752,7 @@ body > * { position: relative; z-index: 1; }
 @media(max-width:520px) {
  .run-form-panel { padding:.9rem; border-radius:20px; }
  .run-form-heading h3 { font-size:1.45rem; }
- .run-form-previews { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ 
  .activity-quick-filters { gap:.35rem; }
  .activity-quick-filters button { flex:1; padding:.55rem .4rem; font-size:.76rem; }
  .activity-card-actions { gap:.3rem; }
@@ -1927,7 +1927,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .team-detail-field{display:grid;gap:.4rem;margin:1rem 0;font-weight:750;font-size:.8rem}
 .team-detail-field input{min-height:46px;padding:.65rem .8rem;border:1px solid var(--ui-border);border-radius:13px;background:rgba(255,255,255,.96);color:#12222c}
 .team-avatar-upload{display:flex;align-items:center;gap:.55rem;min-height:46px;padding:.65rem .8rem;border:1px dashed var(--ui-border);border-radius:13px;cursor:pointer;font-weight:750}
-.team-avatar-upload input{display:none}
+
 .team-management-actions { margin-top: 1rem; display: grid; gap: .75rem; }
 .team-transfer-actions { display: grid; gap: .55rem; }
 .team-management-actions p { margin: 0; }
@@ -1989,7 +1989,7 @@ html[data-theme="white"] .team-detail-delete { color: var(--hierarchy-danger); }
 .teams-grid{display:grid!important;grid-template-columns:1fr!important;gap:.55rem!important}
 .team-card{min-height:0!important;padding:.8rem .9rem!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:.65rem 1rem!important;align-items:center!important}
 .team-card-main{min-width:0;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:.75rem;align-items:center}
-.team-card-info{min-width:0}
+
 .team-card-title-row{display:flex;align-items:center;gap:.5rem;min-width:0}
 .team-card-title-row h3{margin:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.05rem}
 .team-card-sub{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:.35rem;color:var(--ui-muted);font-size:.78rem}
@@ -2198,7 +2198,7 @@ html[data-theme="white"] .team-detail-delete { color: var(--hierarchy-danger); }
 .progress-calendar-legend i:nth-of-type(1) { background:rgba(140,220,155,.35) !important; }
 .progress-calendar-legend i:nth-of-type(2) { background:rgba(140,220,155,.55) !important; }
 .progress-calendar-legend i:nth-of-type(3) { background:rgba(140,220,155,.75) !important; }
-.progress-calendar-legend i:nth-of-type(4) { background:#8cdb9b !important; }
+
 
 /* Modern record icons */
 .progress-record-grid > div > span {
@@ -2437,7 +2437,7 @@ button { touch-action:manipulation; }
 .progress-calendar-legend i:nth-of-type(4) { background:#3e9860 !important; }
 
 /* Settings: cleaner theme selector */
-.settings-page { gap:1rem !important; }
+
 .settings-page .tile { padding:1.05rem !important; border-radius:20px !important; }
 .settings-section-heading { padding-bottom:.1rem; }
 .settings-section-heading > svg { width:22px; height:22px; }
@@ -2687,7 +2687,7 @@ button { touch-action:manipulation; }
 .participant-sort { display:inline-flex; padding:4px; border:1px solid rgba(255,255,255,.10); border-radius:14px; background:rgba(255,255,255,.04); }
 .participant-sort button { border:0; background:transparent; color:inherit; padding:8px 12px; border-radius:10px; cursor:pointer; font:inherit; }
 .participant-sort button.active { background:rgba(255,255,255,.10); font-weight:800; }
-.participants-scroll-area { position:relative; }
+
 .participants-alpha { position:fixed; right:10px; top:50%; transform:translateY(-50%); z-index:20; display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 3px; border-radius:14px; background:rgba(10,25,34,.72); backdrop-filter:blur(8px); }
 .participants-alpha button { border:0; background:transparent; color:inherit; opacity:.78; width:22px; min-height:17px; padding:0; font-size:11px; line-height:1; cursor:pointer; }
 .participants-alpha button.disabled { opacity:.18; cursor:default; }
@@ -3912,7 +3912,7 @@ body::before {
   .admin-route-form .admin-action-button { width:max-content !important; min-width:150px !important; }
 }
 /* Déšť: modrá pouze ikona kapek/mraku, procento zůstává bílé */
-.weather-card .weather-stat-icon { color:#4da3ff !important; stroke:#4da3ff !important; }
+
 .weather-card .weather-stat-icon + strong { color:var(--ui-text,#fff) !important; }
 
 .route-map-route-overlay {
@@ -4312,8 +4312,8 @@ html[data-theme="white"] .route-map-minimal .maplibregl-canvas {
   margin-top: .2rem;
 }
 @media(max-width:520px) {
-  .route-elevation-header { align-items: flex-start; flex-direction: column; gap: .15rem; }
-  .route-elevation-header span { text-align: left; }
+  
+  
   .route-elevation-profile svg { height: 64px; }
   .route-elevation-axis { font-size: .55rem; }
 }
