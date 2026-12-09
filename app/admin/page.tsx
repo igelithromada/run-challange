@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Search, Users, ChevronRight, RefreshCw } from "lucide-react";
+import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
@@ -224,11 +224,10 @@ export default function AdminPage() {
               <div className="admin-user-list">
                 {!filteredUsers.length && <p className="admin-muted">Žádný odpovídající účet.</p>}
                 {filteredUsers.map(u => (
-                  <button type="button" className="admin-user-row" key={u.id} onClick={() => setSelectedUser(u)}>
+                  <button type="button" className="admin-user-row" key={u.id} onClick={() => {setSelectedUser(u);window.scrollTo({top:0,behavior:"instant"});}}>
                     <UserAvatar name={u.nickname || u.email} url={u.avatarUrl} className="admin-user-avatar"/>
                     <span className="admin-user-copy"><strong>{u.nickname || "Beze jména"}</strong><small>{u.email}</small></span>
-                    {u.blocked && <span className="admin-status-badge blocked">BLOKOVÁN</span>}
-                    {u.role === "admin" && <span className="admin-role">ADMIN</span>}
+                    <span className="admin-user-status">{u.blocked && <span className="admin-status-badge blocked">BLOKOVÁN</span>}{u.role === "admin" && <span className="admin-role">ADMIN</span>}</span>
                     <ChevronRight size={17} aria-hidden="true"/>
                   </button>
                 ))}
@@ -237,7 +236,7 @@ export default function AdminPage() {
           </section>
         ) : (
           <section className="tile admin-detail">
-            <button type="button" className="ui-icon-button admin-back-button" onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
+            <button type="button" className="ui-icon-button admin-back-button" disabled={busy} onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
             <div className="admin-detail-heading">
               <UserAvatar name={selectedUser.nickname || selectedUser.email} url={selectedUser.avatarUrl} className="admin-user-avatar large" expandable/>
               <div><h2>{selectedUser.nickname || "Beze jména"}</h2><p>{selectedUser.email}</p><div className="admin-detail-status">{selectedUser.blocked ? <span className="admin-status-badge blocked">BLOKOVÁN</span> : <span className="admin-status-badge">AKTIVNÍ</span>}</div></div>
@@ -266,7 +265,7 @@ export default function AdminPage() {
         <section className="tile admin-registration-code">
           <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
           <div className="professional-form admin-registration-form">
-            <input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" />
+            <FormField label="Registrační kód"><input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" /></FormField>
             <button type="button" className="admin-action-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
           </div>
           {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
