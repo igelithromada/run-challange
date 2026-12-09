@@ -7,3 +7,8 @@
 .line strong { color:var(--hierarchy-text); font-variant-numeric:tabular-nums; }
 .comparison progress { width:100%; height:.45rem; accent-color:var(--hierarchy-accent); margin:0 0 .35rem; }
 .comparison progress.previous { accent-color:var(--hierarchy-muted); }
+
+/* RecordCard and RecordMetrics own all metric separators and their spacing. */
+.pulse { width:100%; box-sizing:border-box; }
+.pulse > :first-child { align-self:stretch; }
+.pulseNote { align-self:stretch; text-align:center; font-size:.8rem; color:var(--hierarchy-muted,var(--ui-muted)); margin:0; padding:.45rem 0 0; }
