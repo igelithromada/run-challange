@@ -3,8 +3,8 @@
 .dates { display:flex; flex-direction:column; gap:.15rem; font-size:clamp(.65rem,3vw,.82rem); white-space:nowrap; }
 .dates small { font-size:.75em; font-weight:400; }
 .countdown { min-width:0; }
-.digits { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; max-width:15rem; }
+.digits { display:grid; grid-template-columns:repeat(4,max-content); justify-content:center; column-gap:.65rem; width:auto; max-width:100%; }
 .unit { position:relative; display:flex; flex-direction:column; align-items:center; gap:.12rem; }
-.unit:not(:last-child)::after { content:":"; position:absolute; right:0; top:0; transform:translateX(50%); font-size:clamp(.85rem,3.8vw,1.3rem); line-height:1.2; font-weight:700; color:var(--ui-muted); }
+.unit:not(:last-child)::after { content:":"; position:absolute; right:-.325rem; top:0; transform:translateX(50%); font-size:clamp(.85rem,3.8vw,1.3rem); line-height:1.2; font-weight:700; color:var(--ui-muted); }
 .unit strong { font-size:clamp(.85rem,3.8vw,1.3rem); line-height:1.2; font-variant-numeric:tabular-nums; }
 .unit small { color:var(--ui-muted); font-size:clamp(.46rem,1.8vw,.62rem); text-transform:uppercase; }
