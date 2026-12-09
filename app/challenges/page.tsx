@@ -117,7 +117,7 @@ export default function ChallengesPage() {
   const eventRequest=async(body?:object,signal?:AbortSignal)=>{
     const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
     const token=await u.getIdToken();
-    const response=await fetch("/api/community-events",{cache:"no-store",signal,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+    const response=await fetch("/api/community-events"+(!body&&filter!=="current"?"?month="+encodeURIComponent(key):""),{cache:"no-store",signal,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"Operaci se nepodařilo dokončit.");return result;
   };
   const refreshEvents=async(signal?:AbortSignal)=>{
@@ -131,7 +131,7 @@ export default function ChallengesPage() {
     setEventsLoading(true);void refreshEvents(controller.signal);
     const tick=setInterval(()=>{setNow(Date.now());if(document.visibilityState==="visible")void refreshEvents(controller.signal);},60000);
     return()=>{controller.abort();clearInterval(tick);};
-  },[uid]);
+  },[uid,filter,key]);
   const eventAction=async(body:object,closeForm=false)=>{
     if(eventBusy)return;setEventBusy(true);
     try{await eventRequest(body);if(closeForm){setShowCreate(false);setEventId(null);setFilter("current");}await refreshEvents();showAppToast("Uloženo.","success");}
@@ -139,7 +139,6 @@ export default function ChallengesPage() {
     finally{setEventBusy(false);}
   };
   const resetEvent=()=>{setEventId(null);setEventDraft({...emptyEvent,type:activityType,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
-  const editEvent=(e:EventItem)=>{setEventId(e.id);setEventDraft({name:e.name,place:e.place,description:e.description,type:e.type,when:localTime(e.startsAt),distance:e.distance,pace:e.pace});setFormType("event");setShowCreate(true);window.scrollTo({top:0});};
   const validEvent=eventDraft.name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key:e.startsAt>now&&(filter==="current"||localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
@@ -193,7 +192,7 @@ export default function ChallengesPage() {
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
         {eventsError&&<button className="run-secondary-button" onClick={()=>void refreshEvents()}>Akce se nepodařilo načíst. Zkusit znovu</button>}
         {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
-        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)}/>:uid&&<EventCard key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"} busy={eventBusy} onEdit={editEvent} onAction={body=>void eventAction(body)}/>)}</div>
+        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)}/>:uid&&<EventCard key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
         {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
     </main>
