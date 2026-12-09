@@ -4,6 +4,7 @@ import { activityLabel } from "../lib/activity";
 
 import RecordCard, { RecordMetrics } from "./RecordCard";
 import Metric from "./Metric";
+import ChallengeCountdown from "./ChallengeCountdown";
 import { RecordCardHeading } from "./ActivityCardContent";
 import { formatMetricNumber } from "../lib/activityMetrics";
 import Link from "next/link";
@@ -40,6 +41,7 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
       <Metric icon={<Users size={19}/>} label="Účastníci" tone="count" href={participantsHref} value={Number(challenge.participantCount || 0)}/>
     </RecordMetrics>}
     <p className="challenge-period-line"><CalendarDays size={17} aria-hidden="true"/><span>{period}</span></p>
+    <ChallengeCountdown startDate={challenge.startDate} endDate={challenge.endDate} completed={challenge.state === "completed"}/>
     {detail && sharedChallenge(challenge.kind) && <div className="challenge-shared-progress">
       <span>Společně {total.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} z {goal.toLocaleString("cs-CZ")} {unit}</span>
       <progress max={goal > 0 ? goal : 1} value={Math.min(Math.max(0, total), goal > 0 ? goal : 1)} aria-label="Plnění společného cíle" />
