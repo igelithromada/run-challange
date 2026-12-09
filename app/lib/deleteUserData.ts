@@ -208,6 +208,34 @@ async function removeUserChatData(db: Firestore, uid: string) {
   await db.collection("chatRateLimits").doc(uid).delete();
 }
 
+/** Remove personal data from shared meetings, including meetings created before indexing. */
+async function removeUserFromCommunityEvents(db: Firestore, uid: string) {
+  const snapshot = await db.collection("communityEvents").get();
+  for (const event of snapshot.docs) {
+    const data = event.data();
+    if (data.owner !== uid && !Object.prototype.hasOwnProperty.call(data.members || {}, uid)) continue;
+    await db.runTransaction(async tx => {
+      const current = (await tx.get(event.ref)).data();
+      if (!current) return;
+      const members = { ...(current.members || {}) };
+      if (current.owner !== uid && !Object.prototype.hasOwnProperty.call(members, uid)) return;
+      delete members[uid];
+      if (current.owner === uid) {
+        const replacement = Object.keys(members)[0];
+        if (current.startsAt > Date.now() && replacement) {
+          tx.update(event.ref, { members, owner: replacement, author: members[replacement] });
+        } else if (current.startsAt > Date.now()) {
+          tx.delete(event.ref);
+        } else {
+          tx.update(event.ref, { members, owner: "", author: "Smazaný účet" });
+        }
+      } else {
+        tx.update(event.ref, { members });
+      }
+    });
+  }
+}
+
 export async function deleteUserData(adminDb: Firestore, uid: string) {
   await adminDb.collection("users").doc(uid).set({deleting:true},{merge:true});
   const [runsSnapshot, userSnapshot] = await Promise.all([
@@ -259,6 +287,7 @@ export async function deleteUserData(adminDb: Firestore, uid: string) {
     removeUserFromTeams(adminDb, uid),
     removeUserFromChallenges(adminDb, uid),
     removeUserChatData(adminDb, uid),
+    removeUserFromCommunityEvents(adminDb, uid),
   ]);
 
   await deleteSubcollections(adminDb.collection("users").doc(uid));
