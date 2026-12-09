@@ -24,11 +24,11 @@ test('the amount opens the existing breakdown for that run and the profile keeps
   const record = { distancePoints: 29, consistencyPoints: 0 };
   const score = { level: 2, rank: { name: 'Začátečník', tone: 'beginner' }, records: new Map([['run', record]]) };
   const button = props => exports.default({ score, nickname: 'Veronika', ...props });
-  let [trigger, dialog] = button({ recordId: 'run' }).props.children;
+  let [trigger, dialog] = button({ recordId: 'run', activityType: 'běh' }).props.children;
   assert.equal(trigger.props['aria-label'], 'Body za běh, +29 bodů');
   assert.equal(dialog, false);
   trigger.props.onClick();
-  [, dialog] = button({ recordId: 'run' }).props.children;
+  [, dialog] = button({ recordId: 'run', activityType: 'běh' }).props.children;
   assert.equal(dialog.props.label, 'Body za běh · Veronika');
   assert.equal(dialog.props.children.props.children[1].props.record, record);
   dialog.props.onDismiss();
