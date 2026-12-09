@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { activityAmount, recordActivityType, ACTIVITY_TYPES, isStrengthActivity } from "../../lib/activity";
-import { parseActivityDate } from "../../lib/runData";
+import { ACTIVITY_TYPES, isStrengthActivity } from "../../lib/activity";
+import {communityEventResults,type EventRun,type EventWindow} from "../../lib/communityEventResults";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../lib/apiAuth";
 export const runtime = "nodejs";
@@ -18,20 +18,13 @@ export async function GET(request:Request) {
     const doc=await col.doc(id).get();
     if(!doc.exists)return NextResponse.json({item:null});
     const item=doc.data()!;
-    const results:Record<string,{amount:number;minutes:number;count:number}>=Object.create(null);
-    if(typeof item.endsAt==="number"&&item.endsAt>item.startsAt&&Date.now()>=item.startsAt){
-      const deadline=item.endsAt+48*3600000;
-      const runs=await adminDb.collection("runs").where("timestamp",">=",Timestamp.fromMillis(item.startsAt)).where("timestamp","<=",Timestamp.fromMillis(item.endsAt)).get();
-      for(const row of runs.docs){
-        const run=row.data();
-        if(run.deleting||!Object.prototype.hasOwnProperty.call(item.members||{},run.uid)||recordActivityType(run)!==item.type)continue;
-        const created=parseActivityDate(run.createdAt);
-        if(!created||+created>deadline)continue;
-        const amount=activityAmount(run);if(!amount)continue;
-        const result=results[run.uid]??={amount:0,minutes:0,count:0};
-        result.amount+=amount;result.minutes+=Math.max(0,Number(run.minuty)||0);result.count++;
-      }
+    let runs:EventRun[]=[];
+    const now=Date.now();
+    if(typeof item.endsAt==="number"&&item.endsAt>item.startsAt&&now>=item.startsAt){
+      const snapshot=await adminDb.collection("runs").where("timestamp",">=",Timestamp.fromMillis(item.startsAt)).where("timestamp","<=",Timestamp.fromMillis(item.endsAt)).select("uid","timestamp","createdAt","deleting","type","activityType","km","repetitions","minuty").get();
+      runs=snapshot.docs.map(row=>row.data() as EventRun);
     }
+    const results=communityEventResults(item as EventWindow,runs,now);
     return NextResponse.json({item:{...item,id:doc.id,results}});
   }
   const month=params.get("month");
