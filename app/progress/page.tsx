@@ -1,5 +1,6 @@
 "use client";
 import ActivityPointSummary from "../components/ActivityPointSummary";
+import { returnMotivation } from "../lib/returnMotivation";
 import PersonalComparison from "../components/PersonalComparison";
 import { useRunningPointsRules } from "../lib/useRunningPointsRules";
 import { activityPoints } from "../lib/activityPoints";
@@ -36,6 +37,7 @@ const asNumber = (value: unknown) => {
 export default function ProgressPage() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
+  const [registeredAt,setRegisteredAt]=useState<string|undefined>();
   const [uid, setUid] = useState("");
   const [goalType, setGoalType] = useState<ActivityType>("běh");
  useEffect(() => {
@@ -47,6 +49,7 @@ export default function ProgressPage() {
   useEffect(() => onAuthStateChanged(auth, user => {
     if (!user) { router.push("/login"); return; }
     setUid(user.uid);
+    setRegisteredAt(user.metadata.creationTime);
   }), [router]);
 
   const personalQuery = useMemo(() => personalHistoryQuery(uid || "__no_user__"), [uid]);
@@ -102,7 +105,7 @@ export default function ProgressPage() {
       <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
 
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) && <>
-      <PersonalComparison runs={selected} type={goalType} now={now}/>
+      <PersonalComparison runs={selected} type={goalType} now={now} motivation={rules&&!personalState.loading&&!personalState.error&&!personalState.fromCache?returnMotivation(personalState.data,registeredAt,now,rules.activeTypes):null}/>
       <ActivityCalendar key={goalType} runs={selected} activityType={goalType} />
 
       <section className="tile progress-records">
