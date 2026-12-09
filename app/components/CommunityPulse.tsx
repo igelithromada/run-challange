@@ -33,7 +33,7 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   };
   const current = totals(today), previous = totals(yesterday);
   const active = current.people > 0 || current.km > 0 || current.reps > 0;
-  const heading = state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dnes je Lhota v pohybu" : "Dnes není Lhota v pohybu";
+  const heading = state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
   return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
     <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">{heading}</h2></div></div>
     {state.loading ? <p role="status">Načítám dnešní aktivity…</p> : state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
