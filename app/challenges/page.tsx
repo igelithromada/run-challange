@@ -1,5 +1,7 @@
 "use client";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
+import CommunityGoal from "../components/CommunityGoal";
+import CommunityEvents from "../components/CommunityEvents";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { challengeKindFor } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
@@ -35,6 +37,7 @@ function monthKey(date: Date) { return `${date.getFullYear()}-${String(date.getM
 export default function ChallengesPage() {
   const router=useRouter();
   const [menuVisible,setMenuVisible]=useState(false);
+  const [view,setView]=useState<"challenges"|"events">("challenges");
   const [user,setUser]=useState<User|null>(null);
   const [activityType,setActivityType]=useState<ActivityType>("běh");
   const [month,setMonth]=useState(()=>new Date());
@@ -103,7 +106,7 @@ export default function ChallengesPage() {
   const selectedTab = CHALLENGE_STATES.find(tab => tab.value === selectedState) ?? CHALLENGE_STATES[0];
 
   useEffect(() => {
-    if (!uid || list || failedKey === listKey) return;
+    if (view !== "challenges" || !uid || list || failedKey === listKey) return;
     const controller = new AbortController();
     const { signal } = controller;
     void fetchChallengeList(activityType, selectedState, monthStart, monthEnd, signal)
@@ -114,13 +117,16 @@ export default function ChallengesPage() {
         if (!signal.aborted) setFailedKey(listKey);
       });
     return () => controller.abort();
-  }, [activityType, failedKey, list, listKey, loadAttempt, monthStart, monthEnd, selectedState, uid]);
+  }, [activityType, failedKey, list, listKey, loadAttempt, monthStart, monthEnd, selectedState, uid, view]);
 
   return <>
-    <Navbar title="Výzvy" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
+    <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container challenges-page">
-      <header className="teams-header"><span className="teams-eyebrow">SOUTĚŽ A MOTIVACE</span><h1>Výzvy</h1><p>Zapoj se do výzvy nebo vytvoř vlastní.</p></header>
+      <header className="teams-header"><span className="teams-eyebrow">SOUTĚŽ A MOTIVACE</span><h1>Výzvy a akce</h1><p>Sportuj společně nebo se zapoj do výzvy.</p></header>
+      <div className="teams-tabs" role="group" aria-label="Výzvy a akce"><button aria-pressed={view==="challenges"} onClick={()=>setView("challenges")}>Výzvy</button><button aria-pressed={view==="events"} onClick={()=>setView("events")}>Společné aktivity</button></div>
+      {view==="events" ? (uid && <CommunityEvents key={uid} uid={uid}/>) : <>
+      {uid && <CommunityGoal uid={uid}/>}
       {!showCreate ? (
         <button type="button" className="run-primary-button challenges-create-launch" onClick={() => setShowCreate(true)}>
           <Plus size={18}/> Vytvořit výzvu
@@ -199,6 +205,7 @@ export default function ChallengesPage() {
           </div>
         )}
       </section>
+      </>}
     </main>
   </>;
 }
