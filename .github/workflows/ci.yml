@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix-from-working-23e5eed
+      - challenge-countdown-20261209
   pull_request:
     branches:
       - main
@@ -48,6 +49,12 @@ jobs:
 
       - name: Test oprávnění a souběžných transakcí ve Firestore
         run: npm run test:emulator
+
+      - name: Instalace Chromium pro vizuální testy
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Kontrola mobilního rozložení
+        run: npm run test:visual
 
       - name: Produkční sestavení
         run: npm run build
