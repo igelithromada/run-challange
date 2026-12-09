@@ -32,15 +32,17 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
     return { people: people.size, km, reps };
   };
   const current = totals(today), previous = totals(yesterday);
+  const active = current.people > 0 || current.km > 0 || current.reps > 0;
+  const heading = state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dnes je Lhota v pohybu" : "Dnes není Lhota v pohybu";
   return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
-    <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">Dnes je Lhota v pohybu</h2></div></div>
+    <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">{heading}</h2></div></div>
     {state.loading ? <p role="status">Načítám dnešní aktivity…</p> : state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
       <RecordMetrics>
         <Metric icon={<Users/>} tone="count" label="Sportovci" value={current.people}/>
         <Metric icon={<MapPin/>} tone="distance" label="Vzdálenost" value={formatMetricNumber(current.km,1)} unit="km"/>
         <Metric icon={<Dumbbell/>} tone="repetitions" label="Opakování" value={formatMetricNumber(current.reps,0)}/>
       </RecordMetrics>
-      <p className={styles.pulseNote}>{state.fromCache ? "Údaje z posledního načtení." : current.people === 0 ? "Buď dnes první, kdo přidá svou aktivitu." : current.people > previous.people ? "Dnes už je aktivních více lidí než včera. Přidáš se?" : "Každý pohyb se počítá. Přidáš se?"}</p>
+      <p className={styles.pulseNote}>{state.fromCache ? "Údaje z posledního načtení." : !active ? "Buď dnes první, kdo přidá svou aktivitu." : current.people > previous.people ? "Dnes už je aktivních více lidí než včera. Přidáš se?" : "Komunita už je dnes v pohybu. Přidáš se?"}</p>
     </>}
   </RecordCard>;
 }
