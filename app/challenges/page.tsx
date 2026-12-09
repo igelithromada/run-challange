@@ -1,7 +1,6 @@
 "use client";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
-import CommunityGoal from "../components/CommunityGoal";
-import CommunityEvents from "../components/CommunityEvents";
+import { EventCard, EventFields, emptyEvent, localTime, type EventItem } from "../components/CommunityEvents";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { challengeKindFor } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
@@ -16,28 +15,31 @@ import ChallengeSummaryCard from "../components/ChallengeSummaryCard";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
-import { fetchChallengeList } from "../lib/services/challenges";
+import { readCommunity } from "../lib/services/community";
 import { showAppToast } from "../components/AppToast";
 import ActivityTypeSelector from "../components/ActivityTypeSelector";
 import FormField from "../components/FormField";
-import type { ActivityType, ChallengeData, ChallengeKind, ChallengeList, ChallengeState } from "../types";
+import type { ActivityType, ChallengeData, ChallengeKind, ChallengeList } from "../types";
 import styles from "./page.module.css";
 
 
 const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
 
-const CHALLENGE_STATES = [
-  { value: "active", label: "Aktivní", empty: "V tomto měsíci nejsou žádné aktivní výzvy." },
-  { value: "planned", label: "Plánované", empty: "V tomto měsíci nejsou žádné plánované výzvy." },
-  { value: "completed", label: "Dokončené", empty: "V tomto měsíci nejsou žádné dokončené výzvy." },
-] as const;
 
 function monthKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`; }
 
 export default function ChallengesPage() {
   const router=useRouter();
   const [menuVisible,setMenuVisible]=useState(false);
-  const [view,setView]=useState<"challenges"|"events">("challenges");
+  const [formType,setFormType]=useState<"challenge"|"event">("challenge");
+  const [eventDraft,setEventDraft]=useState(emptyEvent);
+  const [eventId,setEventId]=useState<string|null>(null);
+  const [events,setEvents]=useState<EventItem[]>([]);
+  const [eventsLoading,setEventsLoading]=useState(true);
+  const [eventsError,setEventsError]=useState(false);
+  const [eventBusy,setEventBusy]=useState(false);
+  const [now,setNow]=useState(Date.now);
+  const [filter,setFilter]=useState<"current"|"completed">("current");
   const [user,setUser]=useState<User|null>(null);
   const [activityType,setActivityType]=useState<ActivityType>("běh");
   const [month,setMonth]=useState(()=>new Date());
@@ -58,7 +60,7 @@ export default function ChallengesPage() {
     if (value && endDate && endDate < value) setEndDate("");
   }
   const cover = useCoverDraft(user?.uid || "");
-  const [selectedState, setSelectedState] = useState<ChallengeState>("active");
+
   const [lists, setLists] = useState<Record<string, ChallengeList>>({});
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -83,7 +85,7 @@ export default function ChallengesPage() {
       setFailedKey(null);
       setLoadAttempt(current => current + 1);
       if (createdChallenge) {
-        setSelectedState(createdChallenge.state);
+        setFilter("current");
         setActivityType(createdChallenge.activityType);
       }
       showAppToast("Výzva byla vytvořena.","success");
@@ -101,38 +103,59 @@ export default function ChallengesPage() {
   const shift=(delta:number)=>{setMonth(current=>new Date(current.getFullYear(),current.getMonth()+delta,1));};
 
   const uid = user?.uid;
-  const listKey = JSON.stringify([uid, activityType, key, selectedState]);
+  const listKey = JSON.stringify([uid, filter, filter==="current"?"all":key]);
   const list = lists[listKey];
-  const selectedTab = CHALLENGE_STATES.find(tab => tab.value === selectedState) ?? CHALLENGE_STATES[0];
-
   useEffect(() => {
-    if (view !== "challenges" || !uid || list || failedKey === listKey) return;
+    if (!uid || list || failedKey === listKey) return;
     const controller = new AbortController();
     const { signal } = controller;
-    void fetchChallengeList(activityType, selectedState, monthStart, monthEnd, signal)
-      .then(result => {
-        if (!signal.aborted) setLists(current => ({ ...current, [listKey]: result }));
-      })
-      .catch(() => {
-        if (!signal.aborted) setFailedKey(listKey);
-      });
+    void readCommunity<ChallengeList>("challengeList",undefined,{filters:{activityType:"all",state:filter,monthStart,monthEnd},signal})
+      .then(result => {if (!signal.aborted) setLists(current => ({...current,[listKey]:result}));})
+      .catch(() => {if (!signal.aborted) setFailedKey(listKey);});
     return () => controller.abort();
-  }, [activityType, failedKey, list, listKey, loadAttempt, monthStart, monthEnd, selectedState, uid, view]);
-
+  }, [failedKey,list,listKey,loadAttempt,monthStart,monthEnd,filter,uid]);
+  const eventRequest=async(body?:object,signal?:AbortSignal)=>{
+    const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
+    const token=await u.getIdToken();
+    const response=await fetch("/api/community-events",{cache:"no-store",signal,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+    const result=await response.json();if(!response.ok)throw new Error(result.error||"Operaci se nepodařilo dokončit.");return result;
+  };
+  const refreshEvents=async(signal?:AbortSignal)=>{
+    try{const result=await eventRequest(undefined,signal);if(!signal?.aborted){setEvents(result.items);setEventsError(false);}}
+    catch{if(!signal?.aborted)setEventsError(true);}
+    finally{if(!signal?.aborted)setEventsLoading(false);}
+  };
+  useEffect(()=>{
+    if(!uid)return;
+    const controller=new AbortController();
+    setEventsLoading(true);void refreshEvents(controller.signal);
+    const tick=setInterval(()=>{setNow(Date.now());if(document.visibilityState==="visible")void refreshEvents(controller.signal);},60000);
+    return()=>{controller.abort();clearInterval(tick);};
+  },[uid]);
+  const eventAction=async(body:object,closeForm=false)=>{
+    if(eventBusy)return;setEventBusy(true);
+    try{await eventRequest(body);if(closeForm){setShowCreate(false);setEventId(null);setFilter("current");}await refreshEvents();showAppToast("Uloženo.","success");}
+    catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}
+    finally{setEventBusy(false);}
+  };
+  const resetEvent=()=>{setEventId(null);setEventDraft({...emptyEvent,type:activityType,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
+  const editEvent=(e:EventItem)=>{setEventId(e.id);setEventDraft({name:e.name,place:e.place,description:e.description,type:e.type,when:localTime(e.startsAt),distance:e.distance,pace:e.pace});setFormType("event");setShowCreate(true);window.scrollTo({top:0});};
+  const validEvent=eventDraft.name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
+  const visibleEvents=events.filter(e=>filter==="current"?e.startsAt>now:e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key);
+  const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
   return <>
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container challenges-page">
       <header className="teams-header"><span className="teams-eyebrow">SOUTĚŽ A MOTIVACE</span><h1>Výzvy a akce</h1><p>Sportuj společně nebo se zapoj do výzvy.</p></header>
-      <div className="teams-tabs" role="group" aria-label="Výzvy a akce"><button aria-pressed={view==="challenges"} onClick={()=>setView("challenges")}>Výzvy</button><button aria-pressed={view==="events"} onClick={()=>setView("events")}>Společné aktivity</button></div>
-      {view==="events" ? (uid && <CommunityEvents key={uid} uid={uid}/>) : <>
-      {uid && <CommunityGoal uid={uid}/>}
       {!showCreate ? (
-        <button type="button" className="run-primary-button challenges-create-launch" onClick={() => setShowCreate(true)}>
-          <Plus size={18}/> Vytvořit výzvu
+        <button type="button" className="run-primary-button challenges-create-launch" onClick={() => {resetEvent();setFormType("challenge");setShowCreate(true);}}>
+          <Plus size={18}/> Vytvořit výzvu nebo aktivitu
         </button>
       ) : (
-        <EntryFormPanel title="Vytvořit výzvu" description="Výzvy jsou veřejné a po vytvoření se automaticky účastníš." busy={creating} onClose={() => setShowCreate(false)}>
+        <EntryFormPanel title={eventId?"Upravit společnou aktivitu":"Vytvořit výzvu nebo aktivitu"} busy={creating||eventBusy} onClose={() => {setShowCreate(false);setEventId(null);}}>
+            {!eventId&&<div className={`teams-tabs ${styles.formTabs}`} role="group" aria-label="Co chceš vytvořit"><button type="button" disabled={creating||eventBusy} aria-pressed={formType==="challenge"} onClick={()=>setFormType("challenge")}>Výzva</button><button type="button" disabled={creating||eventBusy} aria-pressed={formType==="event"} onClick={()=>setFormType("event")}>Společná aktivita</button></div>}
+            {formType==="event"?<><EventFields draft={eventDraft} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))}/><button type="button" className="run-primary-button" disabled={eventBusy||!validEvent} onClick={()=>void eventAction({...eventDraft,distance:isStrengthActivity(eventDraft.type)?"":eventDraft.distance,pace:isStrengthActivity(eventDraft.type)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),id:eventId,action:eventId?"edit":"create"},true)}>Uložit aktivitu</button></>:<>
               <FormField label="Název výzvy">
               <input className="professional-input" maxLength={40} placeholder={isStrengthActivity(activityType) ? "Např. 500 opakování za měsíc" : "Např. 50 km za listopad"} value={name} onChange={e=>setName(e.target.value)}/>
             </FormField>
@@ -161,51 +184,18 @@ export default function ChallengesPage() {
               <div className="professional-form-actions">
               <button className="run-primary-button" onClick={()=>void create()} disabled={creating||!name.trim()||!goal||!validDates}><Plus size={18}/>{creating?"Vytvářím…":"Vytvořit výzvu"}</button>
             </div>
+            </>}
           </EntryFormPanel>
       )}
-      <div className="challenge-type-switch"><ActivityTypeSelector value={activityType} onChange={value=>setActivityType(value)} ariaLabel="Filtr typu aktivity" /></div>
-      <div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>
-      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy">
-        {CHALLENGE_STATES.map(tab => (
-          <button
-            key={tab.value}
-            type="button"
-            aria-pressed={selectedState === tab.value}
-            onClick={() => { setFailedKey(null); setSelectedState(tab.value); }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-      <section aria-label={`${selectedTab.label} výzvy`} aria-busy={!list && failedKey !== listKey}>
-        {failedKey === listKey ? (
-          <div className="tile teams-empty" role="alert">
-            <strong>Výzvy se nepodařilo načíst.</strong>
-            <button type="button" className="run-secondary-button" onClick={() => setFailedKey(null)}>
-              Zkusit znovu
-            </button>
-          </div>
-        ) : !list ? (
-          <LoadingSkeleton count={4} />
-        ) : list.items.length ? (
-          <div className="teams-grid">
-            {list.items.map(challenge => (
-              <ChallengeSummaryCard
-                key={challenge.id}
-                challenge={challenge}
-                joined={list.joinedIds.includes(challenge.id)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="tile teams-empty">
-            <Target size={30} />
-            <strong>{selectedTab.empty}</strong>
-            <p>Zkus jiný měsíc nebo typ aktivity.</p>
-          </div>
-        )}
+      <div className={`teams-tabs ${styles.formTabs}`} role="group" aria-label="Období"><button aria-pressed={filter==="current"} onClick={()=>setFilter("current")}>Aktuální</button><button aria-pressed={filter==="completed"} onClick={()=>setFilter("completed")}>Historie</button></div>
+      {filter==="completed"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
+      <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
+        {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
+        {eventsError&&<button className="run-secondary-button" onClick={()=>void refreshEvents()}>Akce se nepodařilo načíst. Zkusit znovu</button>}
+        {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
+        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)}/>:uid&&<EventCard key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"} busy={eventBusy} onEdit={editEvent} onAction={body=>void eventAction(body)}/>)}</div>
+        {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
-      </>}
     </main>
   </>;
 }
