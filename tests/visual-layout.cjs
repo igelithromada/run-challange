@@ -14,6 +14,7 @@ function loadTs(module, filename) {
   module._compile(outputText, filename);
 }
 require.extensions['.tsx'] = require.extensions['.ts'] = loadTs;
+require.extensions['.css'] = (module, filename) => { module.exports=Object.fromEntries([...fs.readFileSync(filename,'utf8').matchAll(/\.([a-zA-Z][\w-]*)/g)].map(m=>[m[1],m[1]])); };
 const { ActivityCardHeading, ActivityCardStats } = require('../app/components/ActivityCardContent');
 const Team = require('../app/components/TeamCardContent').default;
 const Challenge = require('../app/components/ChallengeSummaryCard').default;
@@ -21,7 +22,7 @@ const Row = require('../app/components/ResultsPersonRow').default;
 const { default: Card, RecordMetrics } = require('../app/components/RecordCard');
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
-const css = ['styles','professional-ui','visual-hierarchy','chat','appearance'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n');
+const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n');
 
 test('mobile record and summary layouts across themes', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });

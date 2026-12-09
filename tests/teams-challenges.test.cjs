@@ -77,15 +77,17 @@ class Ref {
   async delete() { this.db.store.delete(this.path); }
 }
 class Query {
-  constructor(db, p, filters = []) { this.db = db; this.path = p; this.filters = filters; }
+  constructor(db, p, filters = [], fields = null) { this.db = db; this.path = p; this.filters = filters; this.fields = fields; }
   doc(id = 'generated-' + (++this.db.sequence)) { assert.ok(id && !id.includes('/'), 'document ID must be a single path segment'); return new Ref(this.db, this.path + '/' + id); }
-  where(key, op, value) { return new Query(this.db, this.path, [...this.filters, [key, op, value]]); }
+  where(key, op, value) { return new Query(this.db, this.path, [...this.filters, [key, op, value]], this.fields); }
+  select(...fields) { return new Query(this.db,this.path,this.filters,fields); }
   async get() {
     const docs = [];
     for (const [p, d] of this.db.store) {
       if (!p.startsWith(this.path + '/') || p.split('/').length !== this.path.split('/').length + 1) continue;
       if (!this.filters.every(([k, op, v]) => op === '==' ? d[k] === v : op === 'in' ? v.includes(d[k]) : (d[k] || []).includes(v))) continue;
-      docs.push(await new Ref(this.db, p).get());
+      const snap=await new Ref(this.db,p).get();
+      docs.push(this.fields?{...snap,data:()=>Object.fromEntries(this.fields.filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]))}:snap);
     }
     return { docs, size: docs.length, empty: !docs.length };
   }

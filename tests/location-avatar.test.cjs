@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 function load(file, dependencies = {}, globals = {}) {
   const filename = path.resolve(file), module = { exports: {} }, req = Module.createRequire(filename);
   const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
-  vm.runInNewContext(code, { module, exports: module.exports, require: name => { if(dependencies[name])return dependencies[name]; if(name.startsWith(".")){for(const ext of [".ts",".tsx"]){const f=path.resolve(path.dirname(filename),name+ext);if(fs.existsSync(f))return load(f,dependencies,globals);}}return req(name); }, URL, URLSearchParams, AbortController, Date, Response, setTimeout, clearTimeout, console, process, ...globals }, { filename });
+  vm.runInNewContext(code, { module, exports: module.exports, require: name => { if(dependencies[name])return dependencies[name];if(name.endsWith('.module.css'))return Object.fromEntries([...fs.readFileSync(path.resolve(path.dirname(filename),name),'utf8').matchAll(/\.([a-zA-Z][\w-]*)/g)].map(m=>[m[1],m[1]]));if(name.endsWith('/useRunningPointsRules'))return {useRunningPointsRules:()=>({rules:load('app/lib/runningPointsConfig.ts').RUN_POINTS,error:false})}; if(name.startsWith(".")){for(const ext of [".ts",".tsx"]){const f=path.resolve(path.dirname(filename),name+ext);if(fs.existsSync(f))return load(f,dependencies,globals);}}return req(name); }, URL, URLSearchParams, AbortController, Date, Response, setTimeout, clearTimeout, console, process, ...globals }, { filename });
   return module.exports;
 }
 test('avatar crop stays inside portrait and landscape photos at every position and zoom', () => {
@@ -76,7 +76,7 @@ test('activity keeps its gallery without a photo action, and comment actions sta
   let state=0;
   const initial=[false,0,1,'comments',[{id:'c',uid:'me',nickname:'Radek',text:'Text komentáře',mine:true}],[],false,false,'',false,false,'',false,'Radek','',null,''];
   const hooks={...React,useState:value=>[state<initial.length?initial[state++]:value,()=>{}],useEffect(){}};
-  const Card=load('app/components/ActivityCard.tsx',{react:hooks,'./ActivityGallery':{__esModule:true,default:()=>React.createElement('div',{'aria-label':'Galerie aktivity'})},'../lib/firebase':{auth:{currentUser:null}},'../lib/imageUrl':{cloudinaryImageUrl:v=>v},'../lib/services/publicProfiles':{getPublicProfiles:async()=>({})},'./AppToast':{showAppToast(){}}}).default;
+  const Card=load('app/components/ActivityCard.tsx',{react:hooks,'./ActivityGallery':{__esModule:true,default:()=>React.createElement('div',{'aria-label':'Galerie aktivity'})},'../lib/firebase':{auth:{currentUser:null}},'../lib/imageUrl':{cloudinaryImageUrl:v=>v},'../lib/services/publicProfiles':{getPublicProfiles:async()=>({})},'./AppToast':{showAppToast(){}},'next/navigation':{useRouter:()=>({push(){}})}}).default;
   const html=renderToStaticMarkup(React.createElement(Card,{run:{id:'r',km:1,minuty:10,tempo:10,imageUrls:['photo.jpg']},activityType:'běh',onPhotosClick(){}}));
   assert.match(html,/Galerie aktivity/);assert.doesNotMatch(html,/aria-label="Fotografie ·/);
   const heading=html.slice(html.indexOf('social-comment-heading'),html.indexOf('<p>Text komentáře'));

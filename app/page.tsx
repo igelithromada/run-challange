@@ -187,7 +187,7 @@ export default function Page() {
           {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p className="home-activity-selector-status" role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
 
           <div className="run-form-wrap">
-            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} openRequest={quickStart} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
+            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} openRequest={quickStart} onOpened={()=>setQuickStart(0)} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
           </div>
         </section>
 

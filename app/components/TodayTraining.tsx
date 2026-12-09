@@ -21,7 +21,8 @@ export default function TodayTraining({uid,available,onStart}:{uid:string;availa
   refresh();window.addEventListener("focus",refresh);
   return()=>{active=false;window.removeEventListener("focus",refresh);};
  },[uid,day]);
- const source=useMemo(()=>filteredRunsQuery(date,date),[date]);
+ const yesterday=localDateKey(new Date(new Date(date+"T12:00:00").getTime()-86400000));
+ const source=useMemo(()=>filteredRunsQuery(yesterday,date),[yesterday,date]);
  const plans=ACTIVITY_TYPES.flatMap(type=>{
   const monthly=profile?.personalTrainerPlans?.[type]?.[date.slice(0,7)];
   const old=profile?.personalTrainerPlan as TrainerPlan|undefined;
@@ -29,12 +30,12 @@ export default function TodayTraining({uid,available,onStart}:{uid:string;availa
   const target=Number(plan?.dayKm?.[date]);
   return plan?.dates?.includes(date)&&target>0?[{type,target}]:[];
  });
- const runs=useSharedFirestoreQuery<RunData>("today-training:"+uid+":"+date,source,!!uid&&!!plans.length);
+ const runs=useSharedFirestoreQuery<RunData>("community-pulse:"+date,source,!!uid&&!!plans.length);
  if(!plans.length)return null;
  return <RecordCard className="today-training">
   <div className="progress-section-title"><CalendarDays/><div><h2>Dnešní trénink</h2></div></div>
   {plans.map(({type,target})=>{
-   const actual=runs.data.filter(r=>r.uid===uid&&recordActivityType(r)===type&&parseActivityDate(r.timestamp)?.getTime()!==undefined).reduce((sum,r)=>sum+activityAmount(r),0);
+   const actual=runs.data.filter(r=>r.uid===uid&&recordActivityType(r)===type&&localDateKey(parseActivityDate(r.timestamp)??new Date(0))===date).reduce((sum,r)=>sum+activityAmount(r),0);
    const done=!runs.loading&&!runs.error&&actual>=target;
    return <div key={type} className="today-training-row"><div><strong>{activityLabel(type)}</strong><small>{runs.loading||runs.error?"Cíl "+target:actual.toLocaleString("cs-CZ",{maximumFractionDigits:2})+" / "+target} {activityUnit(type)}</small></div>{done?<span className="today-training-complete"><CheckCircle2 size={18}/> Splněno</span>:available.includes(type)?<button type="button" className="run-secondary-button" onClick={()=>onStart(type)}>Přidat aktivitu <ChevronRight size={16}/></button>:<Link href="/trainer">Plán</Link>}</div>;
   })}

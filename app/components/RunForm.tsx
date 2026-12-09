@@ -131,7 +131,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     if(opening.current || showForm || saving)return;
     opening.current=true;
     try {
-    if(recoverable==="gps"){setShowForm(true);setShowGpsRecorder(true);return;}
+    if(readRecorderDraft(ownerUid,type) && (!readFormDraft(ownerUid,type) || readRecorderDraft(ownerUid,type)!.savedAt > readFormDraft(ownerUid,type)!.savedAt)){setShowForm(true);setShowGpsRecorder(true);return;}
     const stored=readFormDraft(ownerUid,type);
     if(stored){
       setKm(stored.km);setDurationMinutes(stored.minutes);setDurationSeconds(stored.seconds);setActivityDate(stored.date);setDescription(stored.description);
