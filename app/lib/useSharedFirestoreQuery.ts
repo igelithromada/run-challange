@@ -20,6 +20,7 @@ type CacheEntry = {
   unsubscribe?: () => void;
   refs: number;
   touched: number;
+  initialized?: boolean;
 };
 
 const cache = new Map<string, CacheEntry>();
@@ -95,8 +96,16 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
         source,
         { includeMetadataChanges: true },
         snapshot => {
+          // Preserve row identities on metadata-only snapshots. On reconnect the
+          // first snapshot must still replace the cached data.
+          const changed = !current.initialized || snapshot.docChanges().length > 0;
+          const data = changed ? snapshot.docs.flatMap(item => {
+            const value = item.data();
+            return value?.deleting === true ? [] : [{ ...value, id: item.id } as T];
+          }) : current.state.data as T[];
+          current.initialized = true;
           const next: SharedQueryState<T> = {
-            data: snapshot.docs.filter(item => item.data()?.deleting !== true).map(item => ({ ...item.data(), id: item.id } as T)),
+            data,
             loading: false,
             error: null,
             fromCache: snapshot.metadata.fromCache,
@@ -106,6 +115,7 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
               : null,
           };
 
+          if (!changed && !current.state.loading && !current.state.error && current.state.fromCache === next.fromCache && current.state.hasPendingWrites === next.hasPendingWrites) return;
           current.state = next as SharedQueryState<unknown>;
           current.touched = Date.now();
           current.listeners.forEach(listener => listener(current.state));
@@ -125,6 +135,7 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
       if (current.refs === 0) {
         current.unsubscribe?.();
         current.unsubscribe = undefined;
+        current.initialized = false;
       }
 
       trimCache();
