@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import styles from "./ChallengeCountdown.module.css";
+import { Clock3 } from "lucide-react";
 
 // Convert a Prague calendar date to its midnight instant, including DST.
 const formatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -38,12 +39,12 @@ export default function ChallengeCountdown({ startDate, endDate, completed }: { 
   const seconds = Math.ceil(((planned ? start : end) - now) / 1000);
   const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
   const labels = ["Dny", "Hod", "Min", "Sek"];
-  return <section className={styles.countdown} data-phase={planned ? "planned" : "active"} aria-label={planned ? "Do startu výzvy" : "Do konce výzvy"}>
-    <span className={styles.label}>{planned ? "Do startu výzvy" : "Do konce výzvy"}</span>
+  return <div className={`app-metric ${styles.countdown}`} data-metric-tone={planned ? "time" : "success"} aria-label={planned ? "Do startu výzvy" : "Do konce výzvy"}>
+    <div className="app-metric-heading"><span className="app-metric-icon" aria-hidden="true"><Clock3/></span><span>{planned ? "Do startu" : "Do konce"}</span></div>
     <div className={styles.digits} role="timer" aria-live="off">
       {values.map((value, i) => <div key={i} className={styles.unit}>
         <strong>{String(value).padStart(2, "0")}</strong><small>{labels[i]}</small>
       </div>)}
     </div>
-  </section>;
+  </div>;
 }
