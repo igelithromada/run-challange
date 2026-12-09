@@ -324,7 +324,7 @@ html body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="pa
 }
 html body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"] > svg,
 html body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="page"] .site-sidebar-profile-icon > svg {
-  color:var(--nav-icon-color,var(--hierarchy-accent)) !important;
+  color:var(--nav-icon-color,var(--icon-neutral)) !important;
 }
 html[data-theme="white"] body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"],
 html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="page"] {
@@ -335,9 +335,9 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 /* Match active navigation icons to the semantic palette used in content. */
 .site-sidebar-item:has(> .lucide-trophy) {--nav-icon-color:var(--icon-award);}
 .site-sidebar-item:has(> .lucide-target) {--nav-icon-color:var(--icon-target);}
-.site-sidebar-item:has(> :is(.lucide-users,.lucide-footprints)) {--nav-icon-color:var(--icon-community);}
+.site-sidebar-item:has(> .lucide-users) {--nav-icon-color:var(--icon-community);}
 .site-sidebar-item:has(> .lucide-trending-up) {--nav-icon-color:var(--icon-progress);}
 .site-sidebar-item:has(> .lucide-dumbbell) {--nav-icon-color:var(--icon-training);}
-.site-sidebar-item:has(> :is(.lucide-camera,.lucide-info)) {--nav-icon-color:var(--icon-time);}
+
 .site-sidebar-item:has(> .lucide-map) {--nav-icon-color:var(--icon-distance);}
-.site-sidebar-item:has(> .lucide-cloud-sun) {--nav-icon-color:var(--icon-award);}
+.site-sidebar-item:has(> .lucide-cloud-sun) {--nav-icon-color:var(--icon-neutral);}
