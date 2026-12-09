@@ -147,7 +147,7 @@ export async function POST(request: Request) {
       const commentSnapshot = await commentRef.get();
       if (!commentSnapshot.exists) return NextResponse.json({ error: "Komentář neexistuje." }, { status: 404 });
       const commentData = commentSnapshot.data() || {};
-      const isAdmin = await isAdminUser(adminDb, decoded.uid, decoded.admin === true);
+      const isAdmin = (decoded.admin === true || profile?.data()?.role === "admin");
       if (commentData.uid !== decoded.uid && !isAdmin) {
         return NextResponse.json({ error: "K tomuto komentáři nemáš oprávnění." }, { status: 403 });
       }
