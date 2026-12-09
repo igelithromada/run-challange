@@ -39,7 +39,7 @@ export default function ChallengesPage() {
   const [eventsError,setEventsError]=useState(false);
   const [eventBusy,setEventBusy]=useState(false);
   const [now,setNow]=useState(Date.now);
-  const [filter,setFilter]=useState<"current"|"completed">("current");
+  const [filter,setFilter]=useState<"current"|"planned"|"completed">("current");
   const [user,setUser]=useState<User|null>(null);
   const [activityType,setActivityType]=useState<ActivityType>("běh");
   const [month,setMonth]=useState(()=>new Date());
@@ -141,7 +141,7 @@ export default function ChallengesPage() {
   const resetEvent=()=>{setEventId(null);setEventDraft({...emptyEvent,type:activityType,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
   const editEvent=(e:EventItem)=>{setEventId(e.id);setEventDraft({name:e.name,place:e.place,description:e.description,type:e.type,when:localTime(e.startsAt),distance:e.distance,pace:e.pace});setFormType("event");setShowCreate(true);window.scrollTo({top:0});};
   const validEvent=eventDraft.name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
-  const visibleEvents=events.filter(e=>filter==="current"?e.startsAt>now:e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key);
+  const visibleEvents=events.filter(e=>filter==="completed"?e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key:e.startsAt>now&&(filter==="current"||localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
   return <>
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
@@ -187,14 +187,14 @@ export default function ChallengesPage() {
             </>}
           </EntryFormPanel>
       )}
-      <div className={`teams-tabs ${styles.formTabs}`} role="group" aria-label="Období"><button aria-pressed={filter==="current"} onClick={()=>setFilter("current")}>Aktuální</button><button aria-pressed={filter==="completed"} onClick={()=>setFilter("completed")}>Historie</button></div>
-      {filter==="completed"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
+      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>setFilter("current")}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>setFilter("planned")}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>setFilter("completed")}>Dokončené</button></div>
+      {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
         {eventsError&&<button className="run-secondary-button" onClick={()=>void refreshEvents()}>Akce se nepodařilo načíst. Zkusit znovu</button>}
         {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
         <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)}/>:uid&&<EventCard key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"} busy={eventBusy} onEdit={editEvent} onAction={body=>void eventAction(body)}/>)}</div>
-        {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
+        {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
     </main>
   </>;
