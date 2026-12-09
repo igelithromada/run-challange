@@ -20,18 +20,23 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   const source = useMemo(() => filteredRunsQuery(yesterday, today), [yesterday, today]);
   const state = useSharedFirestoreQuery<RunData>("community-pulse:" + today, source, enabled && !!day);
   
-  const totals = (date: string) => {
-    const people = new Set<string>();
-    let km = 0, reps = 0;
+  const { current, previous } = useMemo(() => {
+    const totals = () => ({ people: new Set<string>(), km: 0, reps: 0 });
+    const current = totals(), previous = totals();
+    const now = Date.now();
     for (const run of state.data) {
       const time = parseActivityDate(run.timestamp), amount = activityAmount(run);
-      if (!time || time.getTime() > Date.now() || localDateKey(time) !== date || !amount) continue;
-      if (run.uid) people.add(run.uid);
-      if (isStrengthActivity(recordActivityType(run))) reps += amount; else km += amount;
+      if (!time || time.getTime() > now || !amount) continue;
+      const date = localDateKey(time);
+      const target = date === today ? current : date === yesterday ? previous : null;
+      if (!target) continue;
+      if (run.uid) target.people.add(run.uid);
+      if (isStrengthActivity(recordActivityType(run))) target.reps += amount;
+      else target.km += amount;
     }
-    return { people: people.size, km, reps };
-  };
-  const current = totals(today), previous = totals(yesterday);
+    const finish = (value: ReturnType<typeof totals>) => ({ ...value, people: value.people.size });
+    return { current: finish(current), previous: finish(previous) };
+  }, [state.data, today, yesterday]);
   const active = current.people > 0 || current.km > 0 || current.reps > 0;
   const heading = !enabled || state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
   return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
