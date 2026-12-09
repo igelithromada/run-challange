@@ -22,9 +22,7 @@ import FormField from "../components/FormField";
 import type { ActivityType, ChallengeData, ChallengeKind, ChallengeList } from "../types";
 import styles from "./page.module.css";
 
-
 const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
-
 
 function monthKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`; }
 
@@ -133,11 +131,11 @@ export default function ChallengesPage() {
   },[uid,filter,key]);
   const eventAction=async(body:object,closeForm=false)=>{
     if(eventBusy)return;setEventBusy(true);
-    try{await eventRequest(body);if(closeForm){setShowCreate(false);setName("");setDescription("");cover.reset();setFilter("current");}await refreshEvents();showAppToast("Uloženo.","success");}
+    try{await eventRequest(body);if(closeForm){setShowCreate(false);setName("");setDescription("");cover.reset();setFilter("current");}if(!closeForm||filter==="current")await refreshEvents();showAppToast("Uloženo.","success");}
     catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}
     finally{setEventBusy(false);}
   };
-  const resetEvent=()=>{setEventDraft({...emptyEvent,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000),until:localTime(Math.ceil((Date.now()+3600000)/900000)*900000+7200000)});};
+  const resetEvent=()=>{const start=Math.ceil((Date.now()+3600000)/900000)*900000;setEventDraft({...emptyEvent,when:localTime(start),until:localTime(start+7200000)});};
   const validEvent=validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?eventEnd(e)<=now&&localTime(e.startsAt).slice(0,7)===key:eventEnd(e)>now&&(filter==="current"||e.startsAt>now&&localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
