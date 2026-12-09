@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Activity, Users, MapPin, Dumbbell } from "lucide-react";
 import { filteredRunsQuery } from "../lib/services/runs";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
@@ -15,15 +15,16 @@ import styles from "./Motivation.module.css";
 
 export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   const day = useScoringDay();
-  const today = localDateKey(new Date());
-  const yesterday = localDateKey(addDays(new Date(), -1));
+  const [now,setNow] = useState(Date.now);
+  useEffect(() => { const tick = () => setNow(Date.now()); const timer = setInterval(tick,60000); document.addEventListener("visibilitychange",tick); return () => {clearInterval(timer);document.removeEventListener("visibilitychange",tick);}; }, []);
+  const today = localDateKey(new Date(now));
+  const yesterday = localDateKey(addDays(new Date(now), -1));
   const source = useMemo(() => filteredRunsQuery(yesterday, today), [yesterday, today]);
   const state = useSharedFirestoreQuery<RunData>("community-pulse:" + today, source, enabled && !!day);
   
   const { current, previous } = useMemo(() => {
     const totals = () => ({ people: new Set<string>(), km: 0, reps: 0 });
     const current = totals(), previous = totals();
-    const now = Date.now();
     for (const run of state.data) {
       const time = parseActivityDate(run.timestamp), amount = activityAmount(run);
       if (!time || time.getTime() > now || !amount) continue;
@@ -36,7 +37,7 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
     }
     const finish = (value: ReturnType<typeof totals>) => ({ ...value, people: value.people.size });
     return { current: finish(current), previous: finish(previous) };
-  }, [state.data, today, yesterday]);
+  }, [state.data, today, yesterday, now]);
   const active = current.people > 0 || current.km > 0 || current.reps > 0;
   const heading = !enabled || state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
   return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
