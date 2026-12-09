@@ -51,7 +51,7 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type, o
         const data: WeatherResponse = await response.json();
         if (active) setWeather(data);
       } catch {
-        if (active) setWeather({ configured: false, error: "Počasí se nepodařilo načíst." });
+        if (active) setWeather(previous => previous?.current ? previous : { configured: false, error: "Počasí se nepodařilo načíst." });
       } finally {
         controller = null;
         window.clearTimeout(timeout);
@@ -81,11 +81,11 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type, o
       <div className="run-weather-heading"><strong>{title}</strong>{linkToWeather && <ChevronRight size={17} aria-hidden="true" />}</div>
       <p>{text}</p>
     </div>
-    {validWeather && <>
-      <strong className="run-weather-temperature">{Math.round(advice.temperature!)} °C</strong>
+    {(validWeather || loading) && <>
+      <strong className="run-weather-temperature">{validWeather ? `${Math.round(advice.temperature!)} °C` : "— °C"}</strong>
       <div className="run-weather-meta">
         <span>{current?.weatherCondition?.description?.text || weatherDescription(current?.weatherCondition?.type)}</span>
-        <span>Vítr {Math.round(advice.wind)} km/h</span>
+        <span>{validWeather ? `Vítr ${Math.round(advice.wind)} km/h` : "Načítám předpověď…"}</span>
         {advice.rainChance > 0 && <span>Riziko srážek {Math.round(advice.rainChance)} %</span>}
       </div>
     </>}
