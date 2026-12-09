@@ -52,3 +52,10 @@ html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading
 html body .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
 /* Event label carries event meaning; its sports pictogram retains sport meaning. */
 html body .activity-kind-label .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
+
+/* Semantic standalone symbols outside metric cards, without touching action buttons. */
+html body .container :is(.lucide-map-pin,.lucide-map-pinned) {color:var(--icon-distance);}
+html body .container :is(.lucide-calendar-days,.lucide-calendar) {color:var(--icon-calendar);}
+html body .container :is(.lucide-trophy,.lucide-crown) {color:var(--icon-award);}
+html body .container .lucide-target {color:var(--icon-target);}
+html body .container .lucide-users {color:var(--icon-community);}
