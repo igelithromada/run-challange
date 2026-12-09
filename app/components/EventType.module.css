@@ -1,0 +1,6 @@
+.card[data-event-type="competition"] {--event-color:#d4a84e;}
+.card[data-event-type="goal"] {--event-color:#65bc89;}
+.card[data-event-type="event"] {--event-color:#65b5e5;}
+.card.card {border-inline-start:3px solid var(--event-color);}
+.card .label.label {color:var(--event-color);}
+.card :global(.activity-avatar) > svg {color:var(--event-color);}
