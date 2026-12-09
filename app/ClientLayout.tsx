@@ -84,21 +84,20 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       if (Math.abs(delta) < 4) return;
 
       if (scrollParent) {
-        scrollParent.scrollBy({ top: delta, behavior: "smooth" });
+        scrollParent.scrollBy({ top: delta, behavior: "instant" });
       } else {
         window.scrollBy({ top: delta, behavior: "smooth" });
       }
     };
 
-    const handleFocus = () => {
-      window.setTimeout(scrollActiveFieldIntoView, 80);
-      window.setTimeout(scrollActiveFieldIntoView, 260);
+    let pendingScroll: number | undefined;
+    const scheduleScroll = (delay: number) => {
+      window.clearTimeout(pendingScroll);
+      pendingScroll = window.setTimeout(scrollActiveFieldIntoView, delay);
     };
-
+    const handleFocus = () => scheduleScroll(120);
     const handleViewportChange = () => {
-      if (document.activeElement?.matches("input, textarea, select")) {
-        window.setTimeout(scrollActiveFieldIntoView, 30);
-      }
+      if (document.activeElement?.matches("input, textarea, select")) scheduleScroll(80);
     };
 
     document.addEventListener("focusin", handleFocus);
@@ -107,6 +106,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     viewport?.addEventListener("scroll", handleViewportChange);
 
     return () => {
+      window.clearTimeout(pendingScroll);
       document.removeEventListener("focusin", handleFocus);
       viewport?.removeEventListener("resize", handleViewportChange);
       viewport?.removeEventListener("scroll", handleViewportChange);
