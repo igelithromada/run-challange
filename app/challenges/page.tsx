@@ -1,6 +1,6 @@
 "use client";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
-import { EventCard, EventFields, emptyEvent, localTime, type EventItem } from "../components/CommunityEvents";
+import { EventCard, EventFields, emptyEvent, localTime, eventEnd, validEventWindow, type EventItem } from "../components/CommunityEvents";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { challengeKindFor } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
@@ -137,9 +137,9 @@ export default function ChallengesPage() {
     catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}
     finally{setEventBusy(false);}
   };
-  const resetEvent=()=>{setEventDraft({...emptyEvent,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
-  const validEvent=name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
-  const visibleEvents=events.filter(e=>filter==="completed"?e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key:e.startsAt>now&&(filter==="current"||localTime(e.startsAt).slice(0,7)===key));
+  const resetEvent=()=>{setEventDraft({...emptyEvent,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000),until:localTime(Math.ceil((Date.now()+3600000)/900000)*900000+7200000)});};
+  const validEvent=validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
+  const visibleEvents=events.filter(e=>filter==="completed"?eventEnd(e)<=now&&localTime(e.startsAt).slice(0,7)===key:eventEnd(e)>now&&(filter==="current"||e.startsAt>now&&localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
   return <>
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
@@ -177,7 +177,7 @@ export default function ChallengesPage() {
             </>}
             {formType!=="event"&&<CoverField draft={cover} busy={creating}/>}
             <div className="professional-form-actions">
-            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!goal||Number(goal)<=0||!validDates)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":"Vytvořit událost"}</button>
+            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!goal||Number(goal)<=0||!validDates)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":"Vytvořit událost"}</button>
             </div>
           </EntryFormPanel>
       )}
