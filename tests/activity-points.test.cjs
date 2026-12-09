@@ -149,3 +149,14 @@ test('disabled activities retain their historical scores', () => {
   assert.equal(activityPoints([record('walk', 10, monday, 'chůze')], monday, rules).total, 44);
   assert.equal(parseRunningPointsConfig({...RUN_POINTS, activeTypes: ['invalid']}), null);
 });
+
+test('stored ledger preserves exact compounding across days and rule configurations', () => {
+  const {calculatePointLedger,scorePointLedger}=require('../app/lib/activityPoints');
+  const runs=[record('old',20),record('return',5,monday+60*day),{...record('strength',0,monday+61*day,'kliky'),repetitions:35}];
+  for(const rules of [RUN_POINTS,{...RUN_POINTS,inactivityDays:7,inactivityPercent:13}]) {
+    const ledger=calculatePointLedger(runs,monday+61*day,rules);
+    for(const elapsed of [61,90,120,300]) {
+      assert.deepEqual(scorePointLedger(ledger,monday+elapsed*day,rules),activityPoints(runs,monday+elapsed*day,rules));
+    }
+  }
+});

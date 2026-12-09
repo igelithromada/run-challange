@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { activityPoints, type ActivityPoints } from "../lib/activityPoints";
-import { personalHistoryQuery } from "../lib/services/runs";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { type ActivityPoints } from "../lib/activityPoints";
+import { usePointScore } from "../lib/usePointScore";
 import { useRunningPointsRules } from "../lib/useRunningPointsRules";
 import { useScoringDay } from "../lib/useScoringDay";
-import { auth } from "../lib/firebase";
-import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
-import type { RunData } from "../types";
 import ActivityLevelButton from "./ActivityLevelButton";
 import { ActivityCardHeading } from "./ActivityCardContent";
 import { LevelShield } from "./ActivityPointSummary";
-
-const summaryCache = new WeakMap<RunData[], { day: number; score: ActivityPoints }>();
 
 type Props = Omit<ComponentProps<typeof ActivityCardHeading>, "badge" | "points" | "headingRef"> & {
   uid: string;
@@ -33,27 +28,10 @@ export default function ActivityRunHeading({ uid, recordId, score, ...heading }:
     return () => observer.disconnect();
   }, [score]);
 
-  const query = useMemo(() => personalHistoryQuery(uid), [uid]);
-  const shouldListen = !score && (nearViewport || typeof IntersectionObserver === "undefined");
-  const { data, loading, error } = useSharedFirestoreQuery<RunData>("personal-history:v2:" + uid, query, shouldListen);
-  const [lastScore, setLastScore] = useState<{ uid: string; viewer: string; score: ActivityPoints } | null>(null);
   const day = useScoringDay();
   const { rules } = useRunningPointsRules();
-  let current = score;
-  if (!current && rules && !loading && (!error || data.length)) {
-    let cached = summaryCache.get(data);
-    if (cached?.day !== day || cached.score.rules !== rules) {
-      cached = { day, score: activityPoints(data, undefined, rules) };
-      summaryCache.set(data, cached);
-    }
-    current = cached.score;
-  }
-  const viewer = auth.currentUser?.uid;
-  const freshScore = current;
-  useEffect(() => {
-    if (freshScore && viewer) setLastScore(previous => previous?.score === freshScore && previous.viewer === viewer && previous.uid === uid ? previous : { uid, viewer, score: freshScore });
-  }, [freshScore, viewer, uid]);
-  if (!current && viewer && lastScore?.viewer === viewer && lastScore.uid === uid && lastScore.score.rules === rules) current = lastScore.score;
+  const remote = usePointScore(uid,recordId,!score && (nearViewport || typeof IntersectionObserver === "undefined"),day,rules);
+  const current = score ?? remote;
 
   const level = current && <span className="activity-level-indicator" role="img" aria-label={`Úroveň ${current.level}`}>
     <LevelShield level={current.level} tone={current.rank.tone}/>
