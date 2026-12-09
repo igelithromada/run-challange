@@ -1,9 +1,10 @@
 "use client";
 import { useRunningPointsRules } from "./lib/useRunningPointsRules";
-import PhotoViewer from "./components/PhotoViewer";
+import dynamic from "next/dynamic";
+const PhotoViewer = dynamic(() => import("./components/PhotoViewer"), { ssr: false });
 import ReturnMotivation from "./components/ReturnMotivation";
 import CommunityPulse from "./components/CommunityPulse";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { auth } from "./lib/firebase";
@@ -144,7 +145,7 @@ export default function Page() {
     }
   };
 
-  const handleShowImages = (images: string[], fallback: string, startIndex = 0) => {
+  const handleShowImages = useCallback((images: string[], fallback: string, startIndex = 0) => {
     let urls: string[] = [];
 
     if (Array.isArray(images) && images.length > 0) {
@@ -157,7 +158,7 @@ export default function Page() {
       setShowImages(urls);
       setCurrentImgIndex(Math.max(0, Math.min(startIndex, urls.length - 1)));
     }
-  };
+  }, []);
 
   return (
     <>
@@ -168,7 +169,7 @@ export default function Page() {
         <h1 className="sr-only">Dolní Lhota v pohybu</h1>
 
 
-        {selectedType && <RunWeatherRecommendation type={selectedType} onOutdoorWarning={setBadWeather} />}
+        <RunWeatherRecommendation type={selectedType ?? preferredType} onOutdoorWarning={setBadWeather} />
 
         {formOwner && rules && <ReturnMotivation key={formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
         <section className="home-quick-add" aria-labelledby="home-add-heading">
@@ -177,10 +178,10 @@ export default function Page() {
               <h2 id="home-add-heading">Nová aktivita</h2>
             </div>
           </div>
-          {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
+          {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p className="home-activity-selector-status" role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
 
           <div className="run-form-wrap">
-            {formOwner && selectedType && <RunForm key={formOwner + selectedType} type={selectedType} />}
+            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
           </div>
         </section>
 
@@ -193,7 +194,7 @@ export default function Page() {
           </div>
         {targetFailed && <div role="alert"><p>Záznam se nepodařilo načíst.</p><button className="run-secondary-button" onClick={() => setTargetAttempt(value => value + 1)}>Zkusit znovu</button></div>}
         <div className="list-container">
-          {runsState.loading ? <LoadingSkeleton count={3} /> : allRuns.map(run => {
+          {runsState.loading && !allRuns.length ? <LoadingSkeleton count={3} variant="activity"/> : allRuns.map(run => {
             return (
               <ActivityCard
                 key={run.id}
@@ -225,11 +226,3 @@ export default function Page() {
     </>
   );
 }
-
-
-
-
-
-
-
-
