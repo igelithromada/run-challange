@@ -102,7 +102,7 @@ export default function ProgressPage() {
       <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
 
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) && <>
-      <PersonalComparison totals={monthlyTotals} type={goalType} now={now}/>
+      <PersonalComparison runs={selected} type={goalType} now={now}/>
       <ActivityCalendar key={goalType} runs={selected} activityType={goalType} />
 
       <section className="tile progress-records">
