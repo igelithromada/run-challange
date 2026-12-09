@@ -35,9 +35,8 @@ export async function requireAdmin(request: Request): Promise<{
   decoded: DecodedIdToken;
   adminDb: Firestore;
 }> {
-  const { decoded, adminDb } = await requireUser(request);
-  const profile = await adminDb.collection("users").doc(decoded.uid).get();
-  if (profile.data()?.role !== "admin" && decoded.admin !== true) {
+  const { decoded, adminDb, profile } = await requireUser(request);
+  if (profile?.data()?.role !== "admin" && decoded.admin !== true) {
     throw new ApiAuthError("FORBIDDEN");
   }
   return { decoded, adminDb };
