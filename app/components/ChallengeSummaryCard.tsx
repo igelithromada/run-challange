@@ -40,12 +40,8 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
       <Metric icon={<Target size={19}/>} label="Cíl" tone="target" value={formatMetricNumber(goal, distance ? 1 : 0)} unit={unit}/>
       <Metric icon={<Users size={19}/>} label="Účastníci" tone="count" href={participantsHref} value={Number(challenge.participantCount || 0)}/>
     </RecordMetrics>}
-    <div className={timingStyles.timing}>
-      <div className={timingStyles.period}>
-        <span className={timingStyles.periodLabel}><CalendarDays size={15} aria-hidden="true"/> Termín výzvy</span>
-        <span className={timingStyles.date}><small>Od</small> {dateLabel(challenge.startDate, true)}</span>
-        <span className={timingStyles.date}><small>Do</small> {dateLabel(challenge.endDate, true)}</span>
-      </div>
+    <div className={`activity-metrics ${timingStyles.timing}`} data-metric-layout="row">
+      <Metric icon={<CalendarDays/>} label="Termín" tone="time" className={timingStyles.period} value={<span className={timingStyles.dates}><span><small>Od</small> {dateLabel(challenge.startDate, true)}</span><span><small>Do</small> {dateLabel(challenge.endDate, true)}</span></span>}/>
       <ChallengeCountdown startDate={challenge.startDate} endDate={challenge.endDate} completed={challenge.state === "completed"}/>
     </div>
     {detail && sharedChallenge(challenge.kind) && <div className="challenge-shared-progress">
