@@ -20,22 +20,25 @@ export default function CommunityEvents({uid}:{uid:string}){
  useEffect(()=>{void refresh();const tick=setInterval(()=>{setNow(Date.now());void refresh();},60000);return()=>clearInterval(tick);},[uid]);
  const save=async(body:object)=>{if(busy)return;setBusy(true);try{await request(body);setEdit(null);await refresh();showAppToast("Hotovo.","success");}catch(e){showAppToast(e instanceof Error?e.message:"Operace se nezdařila.","error");}finally{setBusy(false);}};
  const field=(k:keyof typeof empty,v:string)=>setDraft(d=>({...d,[k]:v}));
+ const invalidTime = !draft.when || !(Date.parse(draft.when)>Date.now()) || Date.parse(draft.when)>Date.now()+90*86400000;
  const list=items.filter(e=>history?e.startsAt<=now:e.startsAt>now).sort((a,b)=>history?b.startsAt-a.startsAt:a.startsAt-b.startsAt);
  return <>
- {edit===null?<button className="run-primary-button challenges-create-launch" onClick={()=>{setDraft(empty);setEdit("");}}><Plus size={18}/> Naplánovat aktivitu</button>:<EntryFormPanel title={edit?"Upravit aktivitu":"Naplánovat aktivitu"} busy={busy} onClose={()=>setEdit(null)}>
+ {edit===null?<button className="run-primary-button challenges-create-launch" onClick={()=>{setDraft({...empty,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});setNow(Date.now());setEdit("");}}><Plus size={18}/> Naplánovat aktivitu</button>:<EntryFormPanel title={edit?"Upravit aktivitu":"Naplánovat aktivitu"} busy={busy} onClose={()=>setEdit(null)}>
  <FormField label="Název"><input maxLength={60} value={draft.name} onChange={e=>field("name",e.target.value)}/></FormField>
  <ActivityTypeSelector value={draft.type} onChange={v=>field("type",v)}/>
- <FormField label="Datum a čas srazu"><input type="datetime-local" min={localTime(Date.now())} value={draft.when} onChange={e=>field("when",e.target.value)}/></FormField>
+ <FormField label="Datum a čas srazu"><input type="datetime-local" min={localTime(Math.ceil((Date.now()+1000)/60000)*60000)} max={localTime(Date.now()+90*86400000)} value={draft.when} onChange={e=>field("when",e.target.value)}/></FormField>
+ {invalidTime && <p role="status" style={{margin:0,fontSize:".85rem"}}>Vyber budoucí datum a čas srazu (nejvýše 90 dní dopředu).</p>}
  <FormField label="Místo srazu"><input maxLength={120} value={draft.place} onChange={e=>field("place",e.target.value)}/></FormField>
  <FormField label="Vzdálenost (km, nepovinné)"><input maxLength={20} value={draft.distance} onChange={e=>field("distance",e.target.value)}/></FormField>
- <FormField label="Tempo (nepovinné)"><input maxLength={20} value={draft.pace} onChange={e=>field("pace",e.target.value)}/></FormField>
+ <FormField label="Tempo (min/km, nepovinné)"><input placeholder="Např. 6:30" maxLength={20} value={draft.pace} onChange={e=>field("pace",e.target.value)}/></FormField>
  <FormField label="Popis (nepovinné)"><textarea maxLength={300} value={draft.description} onChange={e=>field("description",e.target.value)}/></FormField>
- <button className="run-primary-button" disabled={busy||!draft.name.trim()||!draft.place.trim()||!(Date.parse(draft.when)>Date.now())} onClick={()=>void save({...draft,startsAt:Date.parse(draft.when),id:edit,action:edit?"edit":"create"})}>Uložit aktivitu</button>
+ {(!draft.name.trim()||!draft.place.trim()) && <p role="status" style={{margin:0,fontSize:".85rem"}}>Pro uložení vyplň název a místo srazu.</p>}
+ <button className="run-primary-button" disabled={busy||!draft.name.trim()||!draft.place.trim()||invalidTime} onClick={()=>void save({...draft,startsAt:Date.parse(draft.when),id:edit,action:edit?"edit":"create"})}>Uložit aktivitu</button>
  </EntryFormPanel>}
  <div className="teams-tabs" role="group" aria-label="Termín akcí"><button aria-pressed={!history} onClick={()=>setHistory(false)}>Nadcházející</button><button aria-pressed={history} onClick={()=>setHistory(true)}>Historie</button></div>
  {loading?<p>Načítám akce…</p>:error?<button className="run-secondary-button" onClick={()=>void refresh()}>Načtení se nezdařilo. Zkusit znovu</button>:!list.length?<div className="tile teams-empty">Zatím žádné {history?"proběhlé":"naplánované"} aktivity.</div>:<div className="teams-grid">{list.map(e=><RecordCard key={e.id}>
  <div className="activity-description"><strong>{e.name}</strong><p>{activityLabel(e.type)} · {e.author}</p>{e.description&&<p>{e.description}</p>}<p><CalendarDays size={16}/> {new Date(e.startsAt).toLocaleString("cs-CZ",{dateStyle:"medium",timeStyle:"short"})}</p><p><MapPin size={16}/> {e.place}</p></div>
- <RecordMetrics><Metric icon={<Users/>} tone="count" label="Účastníci" value={Object.keys(e.members).length}/>{e.distance&&<Metric tone="distance" label="Vzdálenost" value={e.distance} unit="km"/>}{e.pace&&<Metric icon={<Clock3/>} tone="time" label="Tempo" value={e.pace}/>}</RecordMetrics>
+ <RecordMetrics><Metric icon={<Users/>} tone="count" label="Účastníci" value={Object.keys(e.members).length}/>{e.distance&&<Metric tone="distance" label="Vzdálenost" value={e.distance} unit="km"/>}{e.pace&&<Metric icon={<Clock3/>} tone="time" label="Tempo" value={e.pace} unit="min/km"/>}</RecordMetrics>
  <div className="activity-description">{Object.values(e.members).join(", ")}</div>
  {!history&&(e.owner===uid?<div className="activity-card-actions"><button className="run-secondary-button" disabled={busy} onClick={()=>{setDraft({name:e.name,place:e.place,description:e.description,type:e.type,when:localTime(e.startsAt),distance:e.distance,pace:e.pace});setEdit(e.id);window.scrollTo({top:0});}}>Upravit</button><button className="run-secondary-button" disabled={busy} onClick={()=>{if(window.confirm("Zrušit společnou aktivitu?"))void save({id:e.id,action:"cancel"});}}>Zrušit akci</button></div>:<button className="run-secondary-button" disabled={busy} onClick={()=>void save({id:e.id,action:e.members[uid]?"leave":"join"})}>{e.members[uid]?"Odhlásit se":"Přidat se"}</button>)}
  </RecordCard>)}</div>}
