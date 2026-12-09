@@ -151,13 +151,13 @@ export default function ChallengesPage() {
           <Plus size={18}/> Vytvořit událost
         </button>
       ) : (
-        <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);setEventId(null);}}>
+        <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
             <div className={styles.eventTypePicker} role="group" aria-label="Typ události">
               {([{value:"competition",label:"Soutěž",Icon:Trophy},{value:"goal",label:"Společný cíl",Icon:Target},{value:"event",label:"Společná aktivita",Icon:Users}] as const).map(({value,label,Icon})=><button key={value} type="button" className="run-secondary-button" data-event-type={value} aria-pressed={formType===value} disabled={creating||eventBusy} onClick={()=>setFormType(value)}><Icon size={22}/><span>{label}</span></button>)}
             </div>
             <p className={styles.typeHint}>{formType==="competition"?"Každý soutěží sám za sebe.":formType==="goal"?"Výkony všech účastníků se sčítají.":"Domluvte se na společném sportování."}</p>
-            <FormField label="Název"><input className="professional-input" maxLength={formType==="event"?60:40} placeholder={formType==="event"?"Např. Nedělní běh":formType==="goal"?"Např. Společně 500 km":"Např. 50 km za měsíc"} value={name} onChange={e=>setName(e.target.value)}/></FormField>
-            <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={formType==="event"?300:200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
+            <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={formType==="event"?"Např. Nedělní běh":formType==="goal"?"Např. Společně 500 km":"Např. 50 km za měsíc"} value={name} onChange={e=>setName(e.target.value)}/></FormField>
+            <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType}/></FormField>
             {formType==="event"?<EventFields draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
             {formType==="competition"&&<FormField label="Typ cíle">
