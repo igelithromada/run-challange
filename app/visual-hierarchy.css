@@ -361,7 +361,18 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 }
 .record-detail-link {display:inline-flex;align-items:center;gap:.25rem;margin-inline-start:auto;}
 .record-summary-card > .team-action-button {margin-block-start:.45rem;}
-.record-summary-card .challenge-period-line {margin:.15rem .5rem .3rem;}
+.record-summary-card .challenge-period-line {
+  align-self:stretch;
+  justify-content:center;
+  text-align:center;
+  margin:0;
+  padding:.55rem .5rem;
+  min-width:0;
+  box-sizing:border-box;
+}
+.record-summary-card > .activity-description + .challenge-period-line {
+  border-top:1px solid var(--hierarchy-line);
+}
 .record-summary-card .activity-record-byline .team-member-label {white-space:nowrap;}
 @media(max-width:380px) {
   .record-card-title-row .activity-person-name {font-size:.92rem;overflow-wrap:anywhere;}
