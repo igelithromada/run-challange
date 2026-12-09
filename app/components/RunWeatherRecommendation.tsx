@@ -11,7 +11,7 @@ import { getUserProfile } from "../lib/services/users";
 import { getActivityWeatherAdvice } from "../lib/weatherRecommendation";
 import WeatherVisual, { weatherDescription } from "./WeatherVisual";
 
-export default function RunWeatherRecommendation({ linkToWeather = true, type }: { linkToWeather?: boolean; type?: ActivityType }) {
+export default function RunWeatherRecommendation({ linkToWeather = true, type, onOutdoorWarning }: { linkToWeather?: boolean; type?: ActivityType; onOutdoorWarning?: (warning:boolean)=>void }) {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [resolvedType, setResolvedType] = useState<ActivityType>(type || "běh");
   const [loading, setLoading] = useState(true);
@@ -68,6 +68,8 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type }:
   const selectedType = type ?? resolvedType;
   const strength = isStrengthActivity(selectedType);
   const advice = getActivityWeatherAdvice(current, selectedType);
+  const outdoorWarning = getActivityWeatherAdvice(current, "běh").tone === "warning";
+  useEffect(()=>{onOutdoorWarning?.(outdoorWarning);},[outdoorWarning,onOutdoorWarning]);
   const title = loading && !current ? "Načítám počasí" : strength && current ? "Počasí v Dolní Lhotě" : advice.title;
   const text = loading && !current ? "Zjišťuji podmínky v Dolní Lhotě."
     : strength ? (current ? "Zobrazit podrobnou předpověď" : "Aktuální podmínky se nepodařilo načíst.") : advice.advice;
