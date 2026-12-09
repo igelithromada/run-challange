@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 const PhotoViewer = dynamic(() => import("./components/PhotoViewer"), { ssr: false });
 import ReturnMotivation from "./components/ReturnMotivation";
 import CommunityPulse from "./components/CommunityPulse";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { auth } from "./lib/firebase";
@@ -24,6 +24,10 @@ import { mergeActivityFeed, RECENT_ACTIVITY_LIMIT } from "./lib/runData";
 import { recordActivityType } from "./lib/activity";
 import { normalizeActivityType } from "./lib/validation";
 import { getUserProfile } from "./lib/services/users";
+
+const FeedCard = memo(function FeedCard({run,onUser,onPhotosClick}:{run:RunData;onUser:(uid:string)=>void;onPhotosClick:React.ComponentProps<typeof ActivityCard>["onPhotosClick"]}) {
+  return <ActivityCard run={run} activityType={recordActivityType(run)} onUserClick={()=>onUser(run.uid)} onPhotosClick={onPhotosClick}/>;
+});
 
 export default function Page() {
   const [menuVisible, setMenuVisible] = useState(false);
@@ -145,6 +149,7 @@ export default function Page() {
     }
   };
 
+  const openUser = useCallback((uid: string) => router.push(`/user/${uid}`), [router]);
   const handleShowImages = useCallback((images: string[], fallback: string, startIndex = 0) => {
     let urls: string[] = [];
 
@@ -196,11 +201,10 @@ export default function Page() {
         <div className="list-container">
           {runsState.loading && !allRuns.length ? <LoadingSkeleton count={3} variant="activity"/> : allRuns.map(run => {
             return (
-              <ActivityCard
+              <FeedCard
                 key={run.id}
                 run={run}
-                activityType={recordActivityType(run)}
-                onUserClick={() => router.push(`/user/${run.uid}`)}
+                onUser={openUser}
                 onPhotosClick={handleShowImages}
               />
             );          })}
