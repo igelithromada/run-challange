@@ -16,7 +16,7 @@ html[data-theme="white"] {
 html[data-theme="white"] {
   color-scheme: light;
   --page-color: #fff;
-  --overlay-surface: #fff;
+  --overlay-surface: var(--card-background);
   --card-background: #edf2f6;
   --card-outline: #c5d0d9;
   --card-border: 1px solid var(--card-outline);
@@ -235,7 +235,7 @@ html[data-theme="white"][data-appearance="custom"] :is(body, .app-content-layer)
 html[data-theme="white"][data-appearance="kids"] {
   --page-color: #fff0f7;
   --page-color-end: #dff6ff;
-  --overlay-surface: #fff5fc;
+  --overlay-surface: var(--card-background);
   --card-background: #f9edfa;
   --card-outline: #d9c1e5;
   --ui-bg-soft: #f0e5f9;
@@ -268,7 +268,7 @@ html[data-theme="white"][data-appearance="kids"] .site-sidebar-panel .site-sideb
 }
 html[data-appearance="kids"] .appearance-preset,
 html[data-appearance="kids"] .container :is(.tile, .list-tile) {
-  border-radius: 22px;
+  border-radius: var(--card-radius);
 }
 .appearance-preset[data-preview="kids"] .appearance-preview {
   background: radial-gradient(circle at 16% 28%, #fff8b7 0 5%, transparent 6%),
