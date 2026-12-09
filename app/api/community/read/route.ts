@@ -26,20 +26,19 @@ export async function POST(request: Request) {
     if (resource === "challengeList") {
       const { state, activityType, monthStart, monthEnd } = body.filters ?? {};
       if (
-        (state !== "active" && state !== "planned" && state !== "completed") ||
-        !isActivityType(activityType) || !isValidDateOnly(monthStart) || !isValidDateOnly(monthEnd) ||
-        monthStart > monthEnd
+        (state !== "active" && state !== "planned" && state !== "completed" && state !== "current") ||
+        (activityType !== "all" && !isActivityType(activityType)) || (state !== "current" && (!isValidDateOnly(monthStart) || !isValidDateOnly(monthEnd) || monthStart > monthEnd))
       ) {
         return NextResponse.json({ error: "Neplatný filtr výzev." }, { status: 400 });
       }
 
-      const snapshot = await adminDb.collection("challenges").where("state", "==", state).get();
+      const snapshot = await adminDb.collection("challenges").where("state", state === "current" ? "in" : "==", state === "current" ? ["active", "planned"] : state).get();
       const visible = snapshot.docs.filter(doc => {
         const challenge = doc.data();
-        return !challenge.deleting && challenge.activityType === activityType &&
+        return !challenge.deleting && (activityType === "all" || challenge.activityType === activityType) &&
           typeof challenge.startDate === "string" && typeof challenge.endDate === "string" &&
           typeof challenge.name === "string" &&
-          challenge.startDate <= monthEnd && challenge.endDate >= monthStart;
+          (state === "current" || (challenge.startDate <= monthEnd && challenge.endDate >= monthStart));
       });
       const items = visible.map(doc => ({ ...doc.data(), id: doc.id }) as ChallengeData)
         .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, "cs") || a.id.localeCompare(b.id));
