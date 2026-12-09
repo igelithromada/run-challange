@@ -250,7 +250,7 @@ export default function AdminPage() {
             </div>
             <div className="admin-danger-zone"><h3>Nevratné akce</h3>
               <button type="button" className="admin-action-button danger" onClick={() => void handleDeleteData(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat data aktivit</button>
-              <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy}><Trash2 size={18}/> Smazat účet a všechna data</button>
+              <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat účet a všechna data</button>
             </div>
 
             <p className="admin-muted admin-note">Úplné smazání používá Firebase Admin a Cloudinary API. Odstraní přihlášení, profil, aktivity i fotografie uživatele. Pokud Cloudinary odmítne mazání, účet se z bezpečnostních důvodů nesmaže.</p>
