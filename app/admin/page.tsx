@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, Footprints, Ban, UserCheck, Trash2, KeyRound } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Search, Users, ChevronRight, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
@@ -13,6 +13,9 @@ import AdminRunningPointsSettings from "../components/AdminRunningPointsSettings
 import AdminFeedback from "../components/AdminFeedback";
 import AdminUsage from "../components/AdminUsage";
 import Sidebar from "../components/Sidebar";
+import FormField from "../components/FormField";
+import { RecordMetrics } from "../components/RecordCard";
+import Metric from "../components/Metric";
 import { showAppToast } from "../components/AppToast";
 
 type AdminUser = { id: string; nickname: string; email: string; role?: string; blocked?: boolean; avatarUrl?: string };
@@ -20,6 +23,8 @@ type AdminUser = { id: string; nickname: string; email: string; role?: string; b
 export default function AdminPage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [search,setSearch] = useState("");
+  const [userFilter,setUserFilter] = useState("all");
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -28,6 +33,7 @@ export default function AdminPage() {
   const [registrationCodeBusy, setRegistrationCodeBusy] = useState(false);
   const [registrationCodeMessage, setRegistrationCodeMessage] = useState("");
   const router = useRouter();
+  const filteredUsers = useMemo(() => { const q = search.trim().toLocaleLowerCase("cs"); return users.filter(u => (userFilter === "all" || (userFilter === "blocked" ? u.blocked : userFilter === "admin" ? u.role === "admin" : !u.blocked)) && (!q || `${u.nickname} ${u.email}`.toLocaleLowerCase("cs").includes(q))); }, [users, search, userFilter]);
 
   useEffect(() => {
     if (error) showAppToast(error, "error");
@@ -116,12 +122,13 @@ export default function AdminPage() {
       setUsers(prev => prev.map(u => u.id === id ? { ...u, ...patch } : u));
       setSelectedUser(prev => prev?.id === id ? { ...prev, ...patch } : prev);
     } catch (e) {
-      console.error(e); setError("Změnu se nepodařilo uložit. Zkontroluj Firebase Security Rules.");
+      console.error(e); setError("Změnu se nepodařilo uložit. Zkus akci znovu.");
     } finally { setBusy(false); }
   };
 
   const handleToggleAdmin = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorskou roli zde neměň."); return; }
+    if (!window.confirm(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`)) return;
     await updateUser(u.id, { role: u.role === "admin" ? "" : "admin" });
   };
 
@@ -184,7 +191,7 @@ export default function AdminPage() {
       if (!response.ok) throw new Error(result.error || "Data se nepodařilo kompletně smazat.");
 
       setUsers(prev => prev.map(x => x.id === u.id ? { ...x, blocked: true } : x));
-      setSelectedUser(prev => prev ? { ...prev, blocked: true } : prev);
+      setSelectedUser(prev => prev?.id === u.id ? { ...prev, blocked: true } : prev);
     } catch (e) {
       console.error(e);
       setError(e instanceof Error ? e.message : "Data se nepodařilo kompletně smazat.");
@@ -208,31 +215,21 @@ export default function AdminPage() {
 
 
 
-        <AdminChatSettings/>
-        <AdminRunningPointsSettings/>
-        <AdminUsage />
-        <AdminFeedback />
-
-        <section className="tile admin-registration-code">
-          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
-          <div className="admin-registration-form">
-            <input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" />
-            <button type="button" className="admin-action-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
-          </div>
-          {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
-        </section>
-
         {!selectedUser ? (
-          <section className="tile admin-users">
-            <div className="admin-section-heading"><ShieldCheck size={21}/><div><h2>Uživatelé</h2><span>{users.length} účtů</span></div></div>
-            {loading ? <p className="admin-muted">Načítám uživatele…</p> : (
+          <section className="tile admin-users" aria-busy={loading}>
+            <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
+            <RecordMetrics><Metric icon={<Users/>} tone="count" label="Celkem" value={loading&&!users.length?"—":users.length}/><Metric icon={<UserCheck/>} tone="count" label="Aktivní" value={loading&&!users.length?"—":users.filter(u=>!u.blocked).length}/><Metric icon={<Ban/>} tone="count" label="Blokovaní" value={loading&&!users.length?"—":users.filter(u=>u.blocked).length}/></RecordMetrics>
+            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu"><select value={userFilter} onChange={e=>setUserFilter(e.target.value)}><option value="all">Všechny</option><option value="active">Aktivní</option><option value="blocked">Blokované</option><option value="admin">Administrátoři</option></select></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>void loadUsers()}><RefreshCw size={16}/> Obnovit</button></div>
+            {loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
               <div className="admin-user-list">
-                {users.map(u => (
+                {!filteredUsers.length && <p className="admin-muted">Žádný odpovídající účet.</p>}
+                {filteredUsers.map(u => (
                   <button type="button" className="admin-user-row" key={u.id} onClick={() => setSelectedUser(u)}>
                     <UserAvatar name={u.nickname || u.email} url={u.avatarUrl} className="admin-user-avatar"/>
                     <span className="admin-user-copy"><strong>{u.nickname || "Beze jména"}</strong><small>{u.email}</small></span>
                     {u.blocked && <span className="admin-status-badge blocked">BLOKOVÁN</span>}
                     {u.role === "admin" && <span className="admin-role">ADMIN</span>}
+                    <ChevronRight size={17} aria-hidden="true"/>
                   </button>
                 ))}
               </div>
@@ -247,17 +244,35 @@ export default function AdminPage() {
             </div>
 
             <div className="admin-actions">
-              <button type="button" className="admin-action-button" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
-              <button type="button" className={`admin-action-button ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
-              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><Footprints size={18}/> Zobrazit záznamy</button>
+              <button type="button" className="admin-action-button" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
+              <button type="button" className={`admin-action-button ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
+              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><ListChecks size={18}/> Zobrazit záznamy</button>
               <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/gallery`)}><Camera size={18}/> Zobrazit galerii</button>
-              <button type="button" className="admin-action-button danger" onClick={() => void handleDeleteData(selectedUser)} disabled={busy}><Trash2 size={18}/> Smazat data aktivit</button>
+            </div>
+            <div className="admin-danger-zone"><h3>Nevratné akce</h3>
+              <button type="button" className="admin-action-button danger" onClick={() => void handleDeleteData(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat data aktivit</button>
               <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy}><Trash2 size={18}/> Smazat účet a všechna data</button>
             </div>
 
             <p className="admin-muted admin-note">Úplné smazání používá Firebase Admin a Cloudinary API. Odstraní přihlášení, profil, aktivity i fotografie uživatele. Pokud Cloudinary odmítne mazání, účet se z bezpečnostních důvodů nesmaže.</p>
           </section>
         )}
+        {!selectedUser && <><h2 className="admin-group-heading">Nastavení aplikace</h2>
+        <AdminChatSettings/>
+        <AdminRunningPointsSettings/>
+        <AdminUsage />
+        <AdminFeedback />
+
+        <section className="tile admin-registration-code">
+          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
+          <div className="professional-form admin-registration-form">
+            <input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" />
+            <button type="button" className="admin-action-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
+          </div>
+          {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
+        </section>
+
+        </>}
       </main>
     </>
   );
