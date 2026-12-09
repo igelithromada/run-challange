@@ -7,6 +7,7 @@ export type FirestoreTimestamp = Timestamp | { seconds: number; nanoseconds?: nu
 export interface OrganizationData { id:string; name:string; slug:string; logoUrl?:string; primaryColor?:string; secondaryColor?:string; municipality?:string; registrationCode?:string; active?:boolean; }
 
 export interface RunData {
+  deleting?:boolean;
   id:string; uid:string; organizationId?:string; email?:string; nickname?:string; avatarUrl?:string; teamId?:string;
   repetitions?:number; activityType?:ActivityType; type?:string; km:number|string; minuty:number|string; tempo:number|string; description?:string;
   timestamp?:FirestoreTimestamp; imageUrl?:string; imageUrls?:string[]; imagePublicIds?:string[]; likedBy?:string[];

@@ -72,9 +72,11 @@ test('mobile record and summary layouts across themes', async () => {
           return r.width > 0 && Boolean(document.elementFromPoint(visible.x+2,visible.y+2)?.closest('a[href="/challenges/test"]'));
         });
         assert.equal(linkCoversTitle,true);
-        assert.deepEqual(await parity('.results-person .activity-metrics',['padding','display','gap']),await parity('#run .activity-metrics',['padding','display','gap']));
-        await page.locator('.results-person summary').click();
-        assert.ok(await page.locator('.results-person details .app-metric-value').first().isVisible());
+        assert.equal(await page.locator('.results-person .app-metric-value').count(),4);
+        assert.equal(await page.locator('.results-person details').count(),0);
+        const metrics=page.locator('.results-person .app-metric-grid');
+        assert.equal(await metrics.evaluate(el=>getComputedStyle(el).display),'grid');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         const last = await box('#summary > :last-child');
         near(middle(last), middle(await box('#summary')));
         assert.ok(last.y > (await box('#summary > :first-child')).y);
