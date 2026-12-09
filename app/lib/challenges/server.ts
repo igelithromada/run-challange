@@ -1,11 +1,12 @@
-import { activityAmount } from "../activity";
+import { activityAmount, recordActivityType } from "../activity";
 import { isActivityType } from "../validation";
 import { notifyChallengeState } from "../notifications/community";
 import { Timestamp, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 
+const pragueFormatter = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"});
 function pragueDate(value: unknown): string {
   const date = value instanceof Date ? value : value instanceof Timestamp ? value.toDate() : new Date(value as any);
-  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+  const parts = pragueFormatter.formatToParts(date);
   const get=(type:string)=>parts.find(p=>p.type===type)?.value||"";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
@@ -22,7 +23,7 @@ async function calculateParticipantResult(adminDb:any, challenge:any, participan
   const values=runsSnap.docs.map((d:any)=>({id:d.id,data:d.data()})).filter((item:any)=>{
     const timestamp=item.data.timestamp;
     const millis=timestamp?.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime();
-    return item.data.type === challenge.activityType && Number.isFinite(millis) && millis <= Date.now() && millis>=joinedMillis && inPeriod(pragueDate(timestamp),challenge.startDate,challenge.endDate);
+    return !item.data.deleting && recordActivityType(item.data) === challenge.activityType && Number.isFinite(millis) && millis <= Date.now() && millis>=joinedMillis && inPeriod(pragueDate(timestamp),challenge.startDate,challenge.endDate);
   }).sort((a:any,b:any)=>{
     const ta=a.data.timestamp?.toMillis ? a.data.timestamp.toMillis() : new Date(a.data.timestamp).getTime();
     const tb=b.data.timestamp?.toMillis ? b.data.timestamp.toMillis() : new Date(b.data.timestamp).getTime();
@@ -101,9 +102,7 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
   if(!snap.exists)return;
   const challenge=snap.data()||{};
   if(challenge.deleting)return;
-  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const get=(type:string)=>todayParts.find(p=>p.type===type)?.value||"";
-  const today=`${get("year")}-${get("month")}-${get("day")}`;
+  const today=pragueDate(new Date());
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.startDate<=today && challenge.endDate>=today) {
     if(challenge.state==="planned") await ref.update({state:"active",notificationPending:true});
@@ -139,12 +138,13 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
       });
       const reached=all.filter((p:any)=>Number(p.result||0)>=target);
       const winner=(reached[0]||all[0])?.id||null;
+      const participantsById = new Map<string, QueryDocumentSnapshot>(participants.docs.map((d: QueryDocumentSnapshot) => [d.id,d]));
       const finalRanks = new Map<string, number>();
       all.forEach((item:any,index:number)=>finalRanks.set(String(item.id), index + 1));
       for(let start=0;start<all.length;start+=450){
         const batch=adminDb.batch();
         for(const p of all.slice(start,start+450)){
-          const original=participants.docs.find((d: any)=>d.id===p.id);
+          const original=participantsById.get(p.id);
           if(!original)continue;
           const rank = finalRanks.get(String(p.id)) || 0;
           batch.set(original.ref,{result:Number(p.result||0),targetReachedAt:p.targetReachedAt||null,finalResult:Number(p.result||0),finalRank:rank,finalizedAt:Timestamp.now()},{merge:true});
