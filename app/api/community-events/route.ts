@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
+import { requireUser, authErrorResponse } from "../../lib/apiAuth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const fail = (error:string,status=400) => NextResponse.json({error},{status});
