@@ -76,7 +76,7 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type, o
   const validWeather = Boolean(current && advice.temperature !== null && current.weatherCondition?.type);
   const content = <section className={`run-weather-recommendation run-weather-compact run-weather-${strength ? "neutral" : advice.tone}${type ? " run-weather-home" : ""}`} aria-live="polite">
     <WeatherVisual type={current?.weatherCondition?.type} size={48} className="run-weather-symbol"
-      night={current ? weatherIsNight(current, Date.now(), weather?.timeZone?.id) : false} />
+      night={current ? weatherIsNight(current, Date.parse(weather?.fetchedAt || weather?.observedAt || "") || undefined, weather?.timeZone?.id) : false} />
     <div className="run-weather-copy">
       <div className="run-weather-heading"><strong>{title}</strong>{linkToWeather && <ChevronRight size={17} aria-hidden="true" />}</div>
       <p>{text}</p>
