@@ -2,7 +2,8 @@ import { doc, getDoc, setDoc, type SetOptions } from "firebase/firestore";
 import { db } from "../firebase";
 import type { PublicProfileData } from "../../types";
 
-const PROFILE_CACHE_TTL = 15_000;
+const PROFILE_CACHE_TTL = 60_000;
+const PROFILE_CACHE_LIMIT = 256;
 const profileCache = new Map<string, { data: PublicProfileData | null; expiresAt: number }>();
 const profileRequests = new Map<string, Promise<PublicProfileData | null>>();
 
@@ -26,7 +27,13 @@ export async function getPublicProfile(uid: string): Promise<PublicProfileData |
 
   const request = loadPublicProfile(uid)
     .then(data => {
+      profileCache.delete(uid);
       profileCache.set(uid, { data, expiresAt: Date.now() + PROFILE_CACHE_TTL });
+      while (profileCache.size > PROFILE_CACHE_LIMIT) {
+        const oldest = profileCache.keys().next().value;
+        if (oldest === undefined) break;
+        profileCache.delete(oldest);
+      }
       return data;
     })
     .finally(() => {
