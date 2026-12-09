@@ -25,7 +25,8 @@ test('progress has weekday labels and no introductory text, goals editor or chal
   assert.doesNotMatch(html,/TVŮJ POHYB|Každý kilometr|Moje cíle|Zobrazit výzvy/);
   for(const day of ['Po','Út','St','Čt','Pá','So','Ne'])assert.ok(html.includes(`<span>${day}</span>`));
   assert.match(html,/Osobní rekordy/);
-  assert.match(html,/První běžecký den týdne je bez bonusu/);
+  assert.match(html,/aria-expanded="false">Zobrazit podrobnosti/);
+  assert.doesNotMatch(html,/První běžecký den týdne je bez bonusu/);
 });
 const text=n=>typeof n==='number'?String(n):typeof n==='string'?n:Array.isArray(n)?n.map(text).join(''):n?.props?text(n.props.children):'';
 function find(n,p){if(!n)return;if(Array.isArray(n)){for(const c of n){const r=find(c,p);if(r)return r;}return;}if(p(n))return n;return find(n.props?.children,p);}

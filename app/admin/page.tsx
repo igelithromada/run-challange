@@ -215,6 +215,7 @@ export default function AdminPage() {
 
 
 
+        <div hidden={!!selectedUser} className="admin-attention"><h2 className="admin-group-heading">Vyžaduje pozornost</h2><AdminFeedback/><AdminUsage/></div>
         {!selectedUser ? (
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
@@ -259,8 +260,7 @@ export default function AdminPage() {
         {!selectedUser && <><h2 className="admin-group-heading">Nastavení aplikace</h2>
         <AdminChatSettings/>
         <AdminRunningPointsSettings/>
-        <AdminUsage />
-        <AdminFeedback />
+
 
         <section className="tile admin-registration-code">
           <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>

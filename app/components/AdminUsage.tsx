@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Gauge } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { FIRESTORE_LIMITS, type ServiceUsage } from "../lib/serviceUsage";
@@ -31,9 +31,11 @@ export default function AdminUsage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const requestInFlight=useRef(false);
   async function fetchUsage() {
     const user = auth.currentUser;
-    if (!user || busy) return;
+    if (!user || requestInFlight.current) return;
+    requestInFlight.current=true;
     setBusy(true);
     setError("");
     try {
@@ -47,14 +49,18 @@ export default function AdminUsage() {
     } catch {
       if (auth.currentUser?.uid === user.uid) setError("Spotřebu se nepodařilo načíst.");
     } finally {
+      requestInFlight.current=false;
       setBusy(false);
     }
   }
 
+  useEffect(()=>{void fetchUsage();},[]);
+  const ratios=data?[...(data.firestore?[["Čtení",data.firestore.reads,FIRESTORE_LIMITS.reads],["Zápisy",data.firestore.writes,FIRESTORE_LIMITS.writes],["Smazání",data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[["Cloudinary",data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
+  const warnings=ratios.filter(([,used,max])=>typeof used==="number"&&typeof max==="number"&&used/max>=.7).map(([name,used,max])=>`${name} ${Math.round(Number(used)/Number(max)*100)} %`);
   return <details className="tile admin-usage" onToggle={event => {
     if (event.currentTarget.open && !data && !error) void fetchUsage();
   }}>
-    <summary><Gauge size={20} aria-hidden="true" /> Spotřeba služeb</summary>
+    <summary><Gauge size={20} aria-hidden="true" /> <span>Spotřeba služeb <small className="admin-attention-note">{busy?"Ověřuji…":error||((data?.firestoreIssue||data&&!data.cloudinary)?"Neúplné údaje":warnings.length?warnings.join(" · "):data?"Pod sledovanými limity":"")}</small></span></summary>
     <div className="admin-usage-body" aria-busy={busy}>
       <div className="admin-usage-actions">
         {data && <small>Načteno {new Date(data.checkedAt).toLocaleString("cs-CZ")}</small>}

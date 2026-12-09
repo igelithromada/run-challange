@@ -772,3 +772,6 @@ html body .notification-list {min-height:0;overflow-y:auto;overscroll-behavior:c
 .today-training-complete,.event-meeting-place{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;}
 .activity-outbox{margin:8px auto;padding:12px;max-width:680px;border:1px solid var(--hierarchy-line);border-radius:var(--card-radius);background:var(--overlay-surface);display:grid;gap:6px;}
 .activity-outbox-error{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+
+.admin-attention:not([hidden]){display:grid;gap:var(--space-3);}
+.admin-attention-note{display:block;font-weight:400;font-size:.8rem;margin-block-start:4px;overflow-wrap:anywhere;}

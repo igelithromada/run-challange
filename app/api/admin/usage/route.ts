@@ -111,7 +111,7 @@ export async function GET(request: Request) {
     const nextReset = pacificMidnight(new Date(timestamp + 5 * 60_000)).getTime();
     if (!cache || cache.expires <= timestamp) {
       cache = {
-        expires: nextReset > timestamp ? nextReset : timestamp + 5 * 60_000,
+        expires: nextReset > timestamp ? Math.min(nextReset,timestamp+5*60_000) : timestamp + 5 * 60_000,
         data: collect(now),
       };
     }

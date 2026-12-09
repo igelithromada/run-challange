@@ -282,7 +282,7 @@ test('challenge list queries one state and batches only the caller’s visible m
     'challenges/old': { ...current, endDate: '2026-10-31' },
     'challenges/planned': { ...current, state: 'planned' },
     'challenges/done': { ...current, state: 'completed' },
-    'challenges/current/participants/u': { active: true },
+    'challenges/current/participants/u': { active: true, result: 3.5 },
     'challenges/later/participants/u': { active: false },
     'challenges/later/participants/other': { active: true },
   });
@@ -309,6 +309,7 @@ test('challenge list queries one state and batches only the caller’s visible m
   assert.equal(status, 200);
   assert.deepEqual(body.data.items.map(item => item.id), ['current', 'later']);
   assert.deepEqual(body.data.joinedIds, ['current']);
+  assert.deepEqual(body.data.myResults, {current:3.5});
   assert.deepEqual(queries, [['challenges', 'state', '==', 'active']]);
   assert.deepEqual(membershipBatches, [['challenges/current/participants/u', 'challenges/later/participants/u']]);
 
@@ -320,7 +321,7 @@ test('challenge list queries one state and batches only the caller’s visible m
   }
 
   const empty = await call(read, { ...request, filters: { ...filters, activityType: 'kliky' } });
-  assert.deepEqual(empty.body.data, { items: [], joinedIds: [] });
+  assert.deepEqual(empty.body.data, { items: [], joinedIds: [], myResults: {} });
   assert.equal(membershipBatches.length, 3);
   assert.equal((await call(read, { ...request, filters: { ...filters, state: 'unknown' } })).status, 400);
 });
