@@ -10,7 +10,7 @@ export default function EntryFormPanel({ title, description, eyebrow, busy, onCl
   panelRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) {
-  return <section ref={panelRef} className="run-form-panel entry-form-panel" aria-label={title}>
+  return <section ref={panelRef} className="run-form-panel entry-form-panel" aria-label={title} aria-busy={!!busy}>
     <div className="run-form-heading">
       <div>
         {eyebrow && <span className="run-form-eyebrow">{eyebrow}</span>}
