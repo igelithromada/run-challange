@@ -20,7 +20,7 @@ export default function AppToast() {
       if (!detail?.message) return;
       if (timer) window.clearTimeout(timer);
       setToast({ message: String(detail.message), type: detail.type || "success" });
-      timer = window.setTimeout(() => setToast(null), 3000);
+      timer = window.setTimeout(() => setToast(null), detail.type === "error" ? 6000 : 3000);
     };
     window.addEventListener(APP_TOAST_EVENT, handle);
     return () => {
@@ -30,5 +30,5 @@ export default function AppToast() {
   }, []);
 
   if (!toast) return null;
-  return <div className={`app-toast app-toast-${toast.type}`} role="status" aria-live="polite">{toast.message}</div>;
+  return <div className={`app-toast app-toast-${toast.type}`} role={toast.type === "error" ? "alert" : "status"}>{toast.message}</div>;
 }
