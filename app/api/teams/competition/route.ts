@@ -2,6 +2,7 @@ import {requireUser,authErrorResponse} from "../../../lib/apiAuth";
 import {isActivityType,isValidDateOnly} from "../../../lib/validation";
 import {teamDay,type TeamActivity,type TeamPeriodMember} from "../../../lib/teams/standings";
 import {lockedRoster,competitionScore} from "../../../lib/teams/competition";
+import {Timestamp} from "firebase-admin/firestore";
 import {parseActivityDate} from "../../../lib/runData";
 import type {ActivityType} from "../../../types";
 import type {Firestore} from "firebase-admin/firestore";
@@ -15,7 +16,12 @@ async function rosterFor(db:Firestore,id:string,start:number){
 export async function GET(request:Request){
  try{const {adminDb}=await requireUser(request);const snapshot=await adminDb.collection("teamCompetitions").orderBy("from","desc").limit(30).get();const now=new Date(),today=teamDay(now);const items=[];
  for(const doc of snapshot.docs){const c=doc.data();const teams=Array.isArray(c.teams)?c.teams as {id:string;name:string;roster:string[]}[]:[];const results=[];
- if(today>=c.from){for(const team of teams){const snapshot=await adminDb.collection("teams").doc(team.id).collection("activityContributions").select("userId","type","km","repetitions","timestamp").get();results.push({id:team.id,name:team.name,...competitionScore(snapshot.docs.map(d=>d.data() as TeamActivity).filter(row=>{const date=parseActivityDate(row.timestamp);return date&&+date>=Number(c.startedAt||0);}),team.roster,c.type as ActivityType,c.from,c.to,now)});}}
+ if(today>=c.from){
+ const end=Math.min(+now,Date.parse(c.to+"T23:59:59Z")+86400000);
+ const snapshot=await adminDb.collection("runs").where("timestamp",">=",Timestamp.fromMillis(Number(c.startedAt))).where("timestamp","<=",Timestamp.fromMillis(end)).select("uid","type","activityType","km","repetitions","timestamp","deleting").get();
+ const rows=snapshot.docs.flatMap(d=>{const run=d.data();const date=parseActivityDate(run.timestamp);return run.deleting||!date||+date<Number(c.startedAt)?[]:[{...run,userId:String(run.uid)} as TeamActivity];});
+ for(const team of teams)results.push({id:team.id,name:team.name,...competitionScore(rows,team.roster,c.type as ActivityType,c.from,c.to,now)});
+ }
  items.push({id:doc.id,name:c.name,type:c.type,from:c.from,to:c.to,teams:teams.map(t=>({id:t.id,name:t.name,count:t.roster.length})),results,state:today<c.from?"planned":today>c.to?"completed":"active"});}
  return reply({items});}catch(e){const a=authErrorResponse(e);return reply({error:a?.message||"Soutěže nejsou dostupné."},a?.status||500);}
 }
