@@ -1,6 +1,14 @@
 /* Visual hierarchy: a card groups a section; its values do not need more cards. */
 :root {
   --hierarchy-accent:#8be2ed;
+  --icon-distance:#62d8d1;
+  --icon-time:#a0c5ff;
+  --icon-repetitions:#d4b8ff;
+  --icon-award:var(--hierarchy-caution);
+  --icon-target:#8be2ed;
+  --icon-community:#62d8d1;
+  --icon-progress:#62d8d1;
+  --icon-training:var(--hierarchy-success);
   --hierarchy-selected:rgba(139,226,237,.16);
   --hierarchy-card:rgba(12,30,46,.50);
   --hierarchy-line:rgba(230,242,250,.20);
@@ -17,6 +25,12 @@ html[data-theme="dark"] {
 }
 html[data-theme="white"] {
   --hierarchy-accent:#086b7b;
+  --icon-distance:#067773;
+  --icon-time:#365da7;
+  --icon-repetitions:#7853ad;
+  --icon-target:#086b7b;
+  --icon-community:#067773;
+  --icon-progress:#067773;
   --hierarchy-selected:#e6f3f6;
   --hierarchy-card:var(--card-background);
   --hierarchy-line:#ccd8df;
@@ -250,15 +264,13 @@ html body :is(.container,.activity-awards-dialog) .app-metric-grid + .results-pe
 }
 
 [data-metric-tone] .app-metric-icon, [data-metric-tone] .app-metric-icon svg {color:var(--metric-mark, currentColor);}
-[data-metric-tone="distance"] {--metric-mark:#62d8d1;}
-[data-metric-tone="time"] {--metric-mark:#a0c5ff;}
-[data-metric-tone="pace"], [data-metric-tone="award"] {--metric-mark:var(--hierarchy-caution);}
-[data-metric-tone="repetitions"] {--metric-mark:#d4b8ff;}
-[data-metric-tone="count"], [data-metric-tone="target"] {--metric-mark:var(--hierarchy-accent);}
+[data-metric-tone="distance"] {--metric-mark:var(--icon-distance);}
+[data-metric-tone="time"] {--metric-mark:var(--icon-time);}
+[data-metric-tone="pace"], [data-metric-tone="award"] {--metric-mark:var(--icon-award);}
+[data-metric-tone="repetitions"] {--metric-mark:var(--icon-repetitions);}
+[data-metric-tone="count"] {--metric-mark:var(--icon-community);}
+[data-metric-tone="target"] {--metric-mark:var(--icon-target);}
 [data-metric-tone="success"] {--metric-mark:var(--hierarchy-success);}
-html[data-theme="white"] [data-metric-tone="distance"] {--metric-mark:#067773;}
-html[data-theme="white"] [data-metric-tone="time"] {--metric-mark:#365da7;}
-html[data-theme="white"] [data-metric-tone="repetitions"] {--metric-mark:#7853ad;}
 
 .activity-type-selector { padding-bottom: .65rem; }
 /* Cards share one title row so the byline aligns with the name, not the avatar. */
@@ -696,3 +708,12 @@ html body .social-modal :is(.social-modal-header, .social-comment-form) {
 /* Adjacent measurement rows share one horizontal separator. */
 html body .container .record-summary-card > .activity-metrics + .activity-metrics::before { content:none; }
 html body .container .record-summary-card > .activity-metrics + .activity-metrics { margin-top:calc(-1 * .35rem) !important; }
+
+/* Semantic icon colors: limited to section headings and active navigation. Metric, sport and status-specific colors keep their own context. */
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-trophy,.lucide-medal,.lucide-award) {color:var(--icon-award);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > .lucide-target {color:var(--icon-target);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-users,.lucide-user-round,.lucide-footprints) {color:var(--icon-community);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-trending-up,.lucide-chart-no-axes-combined,.lucide-chart-column-increasing) {color:var(--icon-progress);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-calendar-days,.lucide-calendar,.lucide-dumbbell) {color:var(--icon-training);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-clock,.lucide-clock-3,.lucide-camera,.lucide-info) {color:var(--icon-time);}
+:is(.progress-section-title,.settings-section-heading,.results-section-heading) > :is(.lucide-map,.lucide-map-pin) {color:var(--icon-distance);}
