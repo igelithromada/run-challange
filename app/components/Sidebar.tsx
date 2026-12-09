@@ -24,7 +24,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
     const item = NAVIGATION_ITEMS.find(entry => entry.id === id);
     if (!item || (item.adminOnly && !isAdmin)) return;
     onClose();
-    router.push(item.route);
+    if (pathname !== item.route) router.push(item.route);
   };
 
   useEffect(() => {
