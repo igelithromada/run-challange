@@ -158,7 +158,7 @@ test('running points, deductions and the rules fit mobile widths', async () => {
   const Summary = require('../app/components/ActivityPointSummary').default;
   const Rules = require('../app/components/RunningPointsRules').default;
   const { activityPoints } = require('../app/lib/activityPoints');
-  const record = { id: 'run', km: 20, timestamp: '2026-11-23T12:00:00Z' };
+  const record = { id: 'run', type: 'běh', km: 20, timestamp: '2026-11-23T12:00:00Z' };
   const score = activityPoints([record], Date.parse('2026-12-23T12:00:00Z'));
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
@@ -172,21 +172,21 @@ test('running points, deductions and the rules fit mobile widths', async () => {
           await page.addStyleTag({ content: css });
         };
         await show({ score });
-        assert.equal(await page.getByText('Vzdálenost', { exact: true }).count(), 1);
+        assert.equal(await page.getByText('Výkon', { exact: true }).count(), 1);
         assert.equal(await page.getByText('Pravidelnost', { exact: true }).count(), 1);
         const distance = page.locator('.activity-point-source-card[data-point-tone="distance"]');
         const consistency = page.locator('.activity-point-source-card[data-point-tone="consistency"]');
-        assert.equal(await distance.getByText('Vzdálenost', { exact: true }).count(), 1);
+        assert.equal(await distance.getByText('Výkon', { exact: true }).count(), 1);
         assert.equal(await distance.getByText('+133 bodů', { exact: true }).count(), 1);
         assert.equal(await consistency.getByText('Pravidelnost', { exact: true }).count(), 1);
         assert.equal(await consistency.getByText('0 bodů', { exact: true }).count(), 1);
         assert.equal(await page.locator('.activity-point-deduction b').textContent(), '−13 bodů');
         assert.equal(await page.locator('.activity-point-progress-values strong').textContent(), '120 bodů');
         await page.getByText('Pravidla bodování', { exact: true }).click();
-        assert.equal(await page.getByText('32 bodů', { exact: true }).isVisible(), true);
+        assert.equal(await page.getByRole('table', {name:'Běh',exact:true}).getByRole('row').filter({hasText:'5 km'}).filter({hasText:'27 bodů'}).first().isVisible(), true);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await show({ score, record: score.records.get('run') });
-        assert.equal(await page.getByText('Za tento běh', { exact: true }).count(), 1);
+        assert.equal(await page.getByText('Za tuto aktivitu', { exact: true }).count(), 1);
         assert.equal(await page.locator('.activity-point-total').getByText('+133 bodů', { exact: true }).count(), 1);
         assert.equal(await page.locator('.activity-point-deduction b').textContent(), '−13 bodů');
         await show({ score: activityPoints([record], Date.parse('2026-11-24T12:00:00Z')) });

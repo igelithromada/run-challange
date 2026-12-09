@@ -186,6 +186,7 @@ html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .a
 }
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics,.weather-stat-grid)::before,
 .record-summary-card > .activity-description + [data-metric-layout="summary"]::before {top:0;}
+.record-summary-card > .activity-description + [data-metric-layout="summary"]::before {inset-inline:var(--metric-rule-gap,8px);}
 html body :is(.container,.activity-awards-dialog) :is(.activity-card-modern > .activity-metrics:not(:last-child),.weather-stat-grid)::after {bottom:0;}
 html body :is(.container,.activity-awards-dialog) [data-metric-layout] > .app-metric:nth-child(n) {
   position:relative;border:0 !important;margin:0 !important;min-width:0;box-sizing:border-box;
