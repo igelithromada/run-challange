@@ -19,12 +19,12 @@ export const localTime=(n:number)=>{const d=new Date(n);return localDateKey(d)+"
 export const emptyEvent={name:"",place:"",description:"",type:"běh" as ActivityType,when:"",until:"",repetitions:"",distance:"",pace:""};
 export const eventEnd=(e:EventItem)=>e.endsAt??e.startsAt;
 export const validEventWindow=(d:typeof emptyEvent)=>Date.parse(d.until)>Date.parse(d.when)&&Date.parse(d.until)-Date.parse(d.when)<=86400000;
-export function EventFields({draft,field,commonFields=true}:{draft:typeof emptyEvent;field:(k:keyof typeof emptyEvent,v:string)=>void;commonFields?:boolean}){
- const invalidTime = !draft.when || !(Date.parse(draft.when)>Date.now()) || Date.parse(draft.when)>Date.now()+90*86400000;
+export function EventFields({draft,field,commonFields=true,now}:{draft:typeof emptyEvent;field:(k:keyof typeof emptyEvent,v:string)=>void;commonFields?:boolean;now:number}){
+ const invalidTime = !draft.when || !(Date.parse(draft.when)>now) || Date.parse(draft.when)>now+90*86400000;
  return <>
  {commonFields&&<><FormField label="Název"><input maxLength={60} value={draft.name} onChange={e=>field("name",e.target.value)}/></FormField>
  <FormField label="Typ aktivity" group><ActivityTypeSelector value={draft.type} onChange={v=>field("type",v)}/></FormField></>}
- <FormField label="Datum a čas od"><input type="datetime-local" min={localTime(Math.ceil((Date.now()+1000)/60000)*60000)} max={localTime(Date.now()+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);const start=Date.parse(e.target.value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
+ <FormField label="Datum a čas od"><input type="datetime-local" min={localTime(Math.ceil((now+1000)/60000)*60000)} max={localTime(now+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);const start=Date.parse(e.target.value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
  <FormField label="Datum a čas do"><input type="datetime-local" min={draft.when} value={draft.until} onChange={e=>field("until",e.target.value)}/></FormField>
  {!validEventWindow(draft)&&<p role="status">Konec musí být po začátku (nejvýše 24 hodin).</p>}
  <p>Výkony přihlášených účastníků v tomto termínu se započítají automaticky.</p>
@@ -37,10 +37,10 @@ export function EventFields({draft,field,commonFields=true}:{draft:typeof emptyE
  {(!draft.name.trim()||!draft.place.trim()) && <p role="status" style={{margin:0,fontSize:".85rem"}}>Pro uložení vyplň název a místo srazu.</p>}
  </>;
 }
-export function EventCard({e,uid,history,detail=false}:{e:EventItem;uid:string;history:boolean;detail?:boolean}){
+export function EventCard({e,uid,history,detail=false,now}:{e:EventItem;uid:string;history:boolean;detail?:boolean;now:number}){
  const Heading=detail?"h1":"h3";
  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type="event">
- <RecordCardHeading title={<Heading>{e.name}</Heading>} avatar={<span className="activity-avatar" aria-hidden="true"><Users size={22}/></span>} meta={<span className="challenge-state-label">{history?"Dokončená":Date.now()>=e.startsAt?"Probíhá":"Plánovaná"}</span>}>
+ <RecordCardHeading title={<Heading>{e.name}</Heading>} avatar={<span className="activity-avatar" aria-hidden="true"><Users size={22}/></span>} meta={<span className="challenge-state-label">{history?"Dokončená":now>=e.startsAt?"Probíhá":"Plánovaná"}</span>}>
  <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={e.type} size={16}/>Společná aktivita · {activityLabel(e.type)}</small>
  </RecordCardHeading>
  {e.description&&<div className={detail?"activity-description":"activity-description challenge-summary-description"}>{e.description}</div>}
