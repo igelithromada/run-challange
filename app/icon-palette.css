@@ -1,0 +1,54 @@
+/* Single source of truth for semantic icon colors. Social and destructive
+   actions, weather illustrations and control states retain their existing styles. */
+:root {
+  --icon-run:#ef985c;
+  --icon-walk:#b4cf65;
+  --icon-squat:#db8bb4;
+  --icon-pushup:#b6a0db;
+  --icon-award:#e5bf68;
+  --icon-target:#65bc89;
+  --icon-community:#65b5e5;
+  --icon-distance:#62d8d1;
+  --icon-calendar:#9da9c9;
+  --icon-time:#c2c9d0;
+  --icon-pace:#c8ae91;
+  --icon-neutral:var(--hierarchy-text);
+  --icon-repetitions:var(--icon-neutral);
+  --icon-progress:var(--icon-neutral);
+  --icon-training:var(--icon-neutral);
+}
+html[data-theme="white"] {
+  --icon-run:#a34e18;
+  --icon-walk:#59721b;
+  --icon-squat:#9b416e;
+  --icon-pushup:#725099;
+  --icon-award:#946512;
+  --icon-target:#23734c;
+  --icon-community:#24689a;
+  --icon-distance:#067773;
+  --icon-calendar:#515e87;
+  --icon-time:#52616e;
+  --icon-pace:#805d38;
+}
+[data-sport="běh"] {--sport-color:var(--icon-run);}
+[data-sport="chůze"] {--sport-color:var(--icon-walk);}
+[data-sport="dřepy"] {--sport-color:var(--icon-squat);}
+[data-sport="kliky"] {--sport-color:var(--icon-pushup);}
+[data-event-type="competition"] {--event-color:var(--icon-award);}
+[data-event-type="goal"] {--event-color:var(--icon-target);}
+[data-event-type="event"] {--event-color:var(--icon-community);}
+
+/* Match the actual symbol, rather than the metric's surrounding label.
+   A calendar is always a calendar even in a time/count metric. */
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-point-source-icon,.record-point-awards,.activity-avatar) .lucide-calendar-days,
+html body :is(.progress-section-title,.settings-section-heading,.results-section-heading) > .lucide-calendar,
+html body :is(.app-metric-icon,.activity-point-source-icon,.record-point-awards) .lucide-calendar {color:var(--icon-calendar) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-point-source-icon,.record-point-awards) :is(.lucide-map-pin,.lucide-map-pinned,.lucide-map) {color:var(--icon-distance) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading) :is(.lucide-clock,.lucide-clock-3) {color:var(--icon-time) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading) .lucide-gauge {color:var(--icon-pace) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-avatar) :is(.lucide-trophy,.lucide-crown,.lucide-medal,.lucide-award) {color:var(--icon-award) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-avatar) .lucide-target {color:var(--icon-target) !important;}
+html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-avatar) .lucide-users {color:var(--icon-community) !important;}
+html body .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
+/* Event label carries event meaning; its sports pictogram retains sport meaning. */
+html body .activity-kind-label .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
