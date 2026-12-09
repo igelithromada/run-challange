@@ -137,7 +137,7 @@ export default function ChallengesPage() {
     catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}
     finally{setEventBusy(false);}
   };
-  const resetEvent=()=>{setEventId(null);setEventDraft({...emptyEvent,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
+  const resetEvent=()=>{setEventDraft({...emptyEvent,when:localTime(Math.ceil((Date.now()+3600000)/900000)*900000)});};
   const validEvent=name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>Date.now()&&Date.parse(eventDraft.when)<=Date.now()+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?e.startsAt<=now&&localTime(e.startsAt).slice(0,7)===key:e.startsAt>now&&(filter==="current"||localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
@@ -151,7 +151,7 @@ export default function ChallengesPage() {
           <Plus size={18}/> Vytvořit událost
         </button>
       ) : (
-        <EntryFormPanel title={eventId?"Upravit společnou aktivitu":"Vytvořit výzvu nebo aktivitu"} busy={creating||eventBusy} onClose={() => {setShowCreate(false);setEventId(null);}}>
+        <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);setEventId(null);}}>
             <div className={styles.eventTypePicker} role="group" aria-label="Typ události">
               {([{value:"competition",label:"Soutěž",Icon:Trophy},{value:"goal",label:"Společný cíl",Icon:Target},{value:"event",label:"Společná aktivita",Icon:Users}] as const).map(({value,label,Icon})=><button key={value} type="button" className="run-secondary-button" data-event-type={value} aria-pressed={formType===value} disabled={creating||eventBusy} onClick={()=>setFormType(value)}><Icon size={22}/><span>{label}</span></button>)}
             </div>
