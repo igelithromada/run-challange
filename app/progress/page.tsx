@@ -95,19 +95,19 @@ export default function ProgressPage() {
         <section className="tile progress-point-summary" aria-labelledby="progress-points-title">
           <h2 id="progress-points-title">Body a úroveň</h2>
           {score ? <>
-            <ActivityPointSummary score={score}/>
-            <RunningPointsRules rules={score.rules}/>
+            <ActivityPointSummary score={score} collapsible details={<RunningPointsRules rules={score.rules}/>}/>
           </> : <p role="status">{rulesError ? "Pravidla bodování se nepodařilo načíst." : "Načítám pravidla bodování…"}</p>}
         </section>}
       <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />
 
 
-      <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
+      
 
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) && <>
       <PersonalComparison runs={selected} type={goalType} now={now} motivation={rules&&!personalState.loading&&!personalState.error&&!personalState.fromCache?returnMotivation(personalState.data,registeredAt,now,rules.activeTypes):null}/>
       <ActivityCalendar key={goalType} runs={selected} activityType={goalType} />
 
+      <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
       <section className="tile progress-records">
         <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší výkony v kategorii {goalType}.</p></div></div>
         <RecordMetrics layout="summary">
@@ -122,6 +122,7 @@ export default function ProgressPage() {
       </section>
       </>}
       {personalState.loading && <LoadingSkeleton count={2} />}
+      {personalState.error && !personalState.data.length && <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />}
     </main>
   </>;
 }
