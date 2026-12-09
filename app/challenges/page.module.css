@@ -1,13 +1,13 @@
-.stateTabs.stateTabs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.formTabs.formTabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.stateTabs button {
+.formTabs button {
   padding-inline: .25rem;
   font-size: clamp(.75rem, 3.5vw, .95rem);
 }
 
-.stateTabs button[aria-pressed="true"] {
+.formTabs button[aria-pressed="true"] {
   background: var(--hierarchy-selected);
   border-color: var(--hierarchy-accent);
   color: var(--hierarchy-text);
