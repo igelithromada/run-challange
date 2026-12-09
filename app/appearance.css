@@ -313,3 +313,21 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
   color: var(--ui-text);
   font-weight: 650;
 }
+
+/* Active navigation uses the same surface as record cards, not the control tint. */
+html body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"],
+html body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="page"] {
+  background:var(--hierarchy-card) !important;
+  border-color:var(--hierarchy-line) !important;
+  color:var(--hierarchy-text) !important;
+  box-shadow:none !important;
+}
+html body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"] > svg,
+html body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="page"] .site-sidebar-profile-icon > svg {
+  color:var(--hierarchy-accent) !important;
+}
+html[data-theme="white"] body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"],
+html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-active[aria-current="page"] {
+  background:var(--hierarchy-card) !important;
+  border-color:var(--hierarchy-accent) !important;
+}
