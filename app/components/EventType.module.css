@@ -12,10 +12,10 @@
 .sportLabel[data-sport="dřepy"] {--sport-color:#73b9e8;}
 .sportLabel[data-sport="kliky"] {--sport-color:#b6a0db;}
 :global(html body) .sportLabel.sportLabel[data-sport] {
-  color:var(--sport-color,var(--hierarchy-muted)) !important;
+  color:var(--hierarchy-muted) !important;
   display:inline-flex;align-items:center;gap:.3rem;
 }
-.sportLabel :global(.activity-type-icon) {flex-shrink:0;}
+.sportLabel :global(.activity-type-icon) {flex-shrink:0;color:var(--sport-color,var(--hierarchy-muted)) !important;}
 :global(html[data-theme="white"]) .sportLabel[data-sport="běh"] {--sport-color:#925018;}
 :global(html[data-theme="white"]) .sportLabel[data-sport="chůze"] {--sport-color:#23734c;}
 :global(html[data-theme="white"]) .sportLabel[data-sport="dřepy"] {--sport-color:#24689a;}
