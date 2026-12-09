@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       const items = visible.map(doc => ({ ...doc.data(), id: doc.id }) as ChallengeData)
         .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, "cs") || a.id.localeCompare(b.id));
       const joinedIds: string[] = [];
+      const myResults: Record<string,number> = {};
       // Batch the caller's memberships without re-reading the challenge documents.
       const membershipRefs = visible.map(doc => doc.ref.collection("participants").doc(decoded.uid));
       const batchSize = 200;
@@ -50,10 +51,10 @@ export async function POST(request: Request) {
         const memberships = await adminDb.getAll(...membershipRefs.slice(offset, offset + batchSize));
         for (const membership of memberships) {
           const challengeId = membership.ref.parent.parent?.id;
-          if (challengeId && membership.data()?.active === true) joinedIds.push(challengeId);
+          if (challengeId && membership.data()?.active === true) { joinedIds.push(challengeId); const data=membership.data(); myResults[challengeId]=Number(data?.finalResult ?? data?.result ?? 0); }
         }
       }
-      return reply({ items, joinedIds } satisfies ChallengeList);
+      return reply({ items, joinedIds, myResults } satisfies ChallengeList);
     }
     if (resource === "teams" || resource === "challenges") {
       const snapshot = await adminDb.collection(collectionName).get();

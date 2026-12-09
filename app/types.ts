@@ -38,7 +38,7 @@ export interface TeamData {
 export type ChallengeKind = "distance"|"activities"|"activeDays"|"sharedDistance"|"repetitions"|"sharedRepetitions";
 export type ChallengeState = "planned"|"active"|"completed";
 
-export type ChallengeList = { items: ChallengeData[]; joinedIds: string[] };
+export type ChallengeList = { items: ChallengeData[]; joinedIds: string[]; myResults?: Record<string,number> };
 
 export interface ChallengeData {
   deleting?: boolean;

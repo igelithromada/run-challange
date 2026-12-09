@@ -138,7 +138,7 @@ export default function ChallengesPage() {
   const resetEvent=()=>{const start=Math.ceil((Date.now()+3600000)/900000)*900000;setEventDraft({...emptyEvent,when:localTime(start),until:localTime(start+7200000)});};
   const validEvent=validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>now&&Date.parse(eventDraft.when)<=now+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?eventEnd(e)<=now&&localTime(e.startsAt).slice(0,7)===key:eventEnd(e)>now&&(filter==="current"||e.startsAt>now&&localTime(e.startsAt).slice(0,7)===key));
-  const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>filter==="completed"?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+  const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>{const joined=(entry:typeof a)=>entry.kind==="challenge"?!!list?.joinedIds.includes(entry.id):!!uid&&Object.prototype.hasOwnProperty.call(entry.event.members,uid);return filter==="completed"?b.date.localeCompare(a.date):Number(joined(b))-Number(joined(a))||a.date.localeCompare(b.date);});
   return <>
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
@@ -185,7 +185,7 @@ export default function ChallengesPage() {
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
         {eventsError&&<button className="run-secondary-button" onClick={()=>void refreshEvents()}>Akce se nepodařilo načíst. Zkusit znovu</button>}
         {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
-        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)}/>:uid&&<EventCard now={now} key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
+        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)} personalResult={list?.myResults?.[entry.id]}/>:uid&&<EventCard now={now} key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
         {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
     </main>

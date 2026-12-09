@@ -2,6 +2,7 @@
 import { useRunningPointsRules } from "./lib/useRunningPointsRules";
 import dynamic from "next/dynamic";
 const PhotoViewer = dynamic(() => import("./components/PhotoViewer"), { ssr: false });
+import TodayTraining from "./components/TodayTraining";
 import ReturnMotivation from "./components/ReturnMotivation";
 import CommunityPulse from "./components/CommunityPulse";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -46,6 +47,7 @@ export default function Page() {
   const router = useRouter();
   const [registeredAt,setRegisteredAt]=useState<string|undefined>();
   const [badWeather,setBadWeather]=useState(false);
+  const [quickStart,setQuickStart]=useState(0);
   const [formOwner, setFormOwner] = useState<string | null>(null);
   const owner = useRef<string | null>(null);
   const viewerGeneration = useRef(0);
@@ -175,7 +177,7 @@ export default function Page() {
 
         <RunWeatherRecommendation type={selectedType ?? preferredType} onOutdoorWarning={setBadWeather} />
 
-        {formOwner && rules && <ReturnMotivation key={formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
+        
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
             <div>
@@ -185,10 +187,12 @@ export default function Page() {
           {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p className="home-activity-selector-status" role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
 
           <div className="run-form-wrap">
-            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
+            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} openRequest={quickStart} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
           </div>
         </section>
 
+        {formOwner && rules && <TodayTraining key={formOwner} uid={formOwner} available={rules.activeTypes} onStart={type=>{selectionVersion.current++;setSelectedType(type);setQuickStart(value=>value+1);}}/>}
+        {formOwner && rules && <ReturnMotivation key={formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
         <CommunityPulse enabled={!!formOwner}/>
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
