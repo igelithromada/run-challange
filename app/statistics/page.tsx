@@ -4,7 +4,9 @@ import { isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, FileDown } from "lucide-react";
+import useAdminGuard from "../lib/useAdminGuard";
+import { showAppToast } from "../components/AppToast";
 import ResultsSummary from "../components/ResultsSummary";
 import ResultsPersonRow from "../components/ResultsPersonRow";
 import { auth } from "../lib/firebase";
@@ -39,6 +41,8 @@ export default function StatisticsPage() {
     [activeLetter, setActiveLetter] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const adminAccess=useAdminGuard(false);
+  const [exporting,setExporting]=useState(false);
   const listRef = useRef<HTMLElement>(null),
     alphabetRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -96,8 +100,7 @@ export default function StatisticsPage() {
     view === "já" ? filtered.filter((run) => run.uid === uid) : filtered;
   const filterCount =
     Number(!!(startDate || endDate)) +
-    Number(view === "já") +
-    Number(sort === "alpha");
+    Number(view === "já");
   const periodLabel =
     startDate || endDate
       ? `${startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("cs-CZ") : "Od začátku"} – ${endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("cs-CZ") : "dnes"}`
@@ -130,7 +133,6 @@ export default function StatisticsPage() {
     <ResultsPersonRow type={selectedType}
       key={person.uid}
       person={person}
-      metric={effectiveMetric}
       alpha={sort === "alpha"}
       mine={person.uid === uid}
       winner={winner}
@@ -152,8 +154,12 @@ export default function StatisticsPage() {
         className={`container statistics-page unified-results${sort === "alpha" && view === "jednotlivci" ? " has-alphabet" : ""}`}
       >
         <ActivityTypeSelector value={selectedType} onChange={setSelectedType} />
-        <div
-          className="results-main-tabs"
+        <div className="results-main-tabs results-scope-tabs" role="group" aria-label="Rozsah výsledků">
+          <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
+          <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
+        </div>
+        {view==="jednotlivci" && <div
+          className="results-main-tabs results-ranking-tabs"
           role="group"
           aria-label="Hodnocené podle"
         >
@@ -165,13 +171,14 @@ export default function StatisticsPage() {
             <button
               type="button"
               key={item.id}
-              aria-pressed={effectiveMetric === item.id}
-              onClick={() => setMetric(item.id)}
+              aria-pressed={sort==="rank" && effectiveMetric === item.id}
+              onClick={() => {setMetric(item.id);setSort("rank");}}
             >
               {item.label}
             </button>
           ))}
-        </div>
+          <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>
+        </div>}
         <div className="results-tools">
           <label className="results-search">
             <Search size={18} />
@@ -203,35 +210,6 @@ export default function StatisticsPage() {
           hidden={!filtersOpen}
           aria-label="Filtry výsledků"
         >
-          <label>
-            Zobrazit výsledky
-            <select
-              value={view}
-              onChange={(event) => {
-                setView(event.target.value as "já" | "jednotlivci");
-                setSearch("");
-              }}
-            >
-              <option value="jednotlivci">Jednotlivci</option>
-              <option value="já">Já</option>
-            </select>
-          </label>
-          <label>
-            Řazení
-            <select
-              value={sort}
-              onChange={(event) =>
-                setSort(event.target.value as "rank" | "alpha")
-              }
-            >
-              <option value="rank">
-                {effectiveMetric === "tempo"
-                    ? "Podle tempa"
-                    : effectiveMetric === "repetitions" ? "Podle opakování" : "Podle kilometrů"}
-              </option>
-              <option value="alpha">Podle abecedy</option>
-            </select>
-          </label>
           <label>
             Od data
             <input
@@ -266,6 +244,26 @@ export default function StatisticsPage() {
             </button>
           </div>
         </section>
+        {adminAccess==="allowed" && <button className="run-secondary-button results-pdf-button" type="button" disabled={exporting||invalidDates} onClick={async()=>{
+          if(exporting)return;
+          const user=auth.currentUser;if(!user)return;
+          const popup=window.open("","_blank");
+          if(!popup){showAppToast("Povol otevření nového okna pro PDF.","error");return;}
+          popup.opener=null;
+          popup.document.title="Připravuji výsledky";
+          popup.document.body.textContent="Připravuji přehled výsledků…";
+          setExporting(true);
+          try{
+            const token=await user.getIdToken();
+            if(auth.currentUser?.uid!==user.uid)throw new Error("Přihlášení se změnilo.");
+            const response=await fetch("/api/admin/results-report?"+new URLSearchParams({from:startDate,to:endDate}),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+            if(!response.ok)throw new Error("Přehled se nepodařilo vytvořit.");
+            const html=await response.text();
+            if(auth.currentUser?.uid!==user.uid||popup.closed)throw new Error("Export byl přerušen.");
+            popup.document.open();popup.document.write(html);popup.document.close();
+          }catch(error){popup.close();showAppToast(error instanceof Error?error.message:"Export se nezdařil.","error");}
+          finally{setExporting(false);}
+        }}><FileDown size={18}/>{exporting?"Připravuji PDF…":"PDF celkových výsledků"}</button>}
         <p className="results-context">
           {view === "já" ? "Moje výsledky" : "Všichni účastníci"} ·{" "}
           {periodLabel}
@@ -289,7 +287,6 @@ export default function StatisticsPage() {
           <>
             <ResultsSummary
               runs={scope}
-              metric={effectiveMetric}
               type={selectedType}
               mine={view === "já"}
             />

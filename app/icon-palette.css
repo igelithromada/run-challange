@@ -76,3 +76,6 @@ html body .container .lucide-dumbbell {color:var(--icon-repetitions) !important;
 
 html body .container :is(.lucide-trending-up,.lucide-chart-no-axes-combined,.lucide-chart-column-increasing) {color:var(--icon-progress);}
 html body .container .lucide-camera {color:var(--icon-camera);}
+
+/* Notification options are settings, not activity/status indicators. */
+html body .container.settings-page .settings-notification-title > svg {color:currentColor !important;}

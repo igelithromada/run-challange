@@ -776,3 +776,12 @@ html body .notification-list {min-height:0;overflow-y:auto;overscroll-behavior:c
 
 .admin-attention:not([hidden]){display:grid;gap:var(--space-3);}
 .admin-attention-note{display:block;font-weight:400;font-size:.8rem;margin-block-start:4px;overflow-wrap:anywhere;}
+
+.container .results-scope-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}
+.container .results-ranking-tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
+.container .results-ranking-tabs button{min-width:0;}
+.container .results-person-rank{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;}
+html body .container .results-person.is-winner .results-person-rank svg{color:inherit!important;}
+html body .container .results-person > .app-metric-grid{position:relative;padding-top:1px;}
+html body .container .results-person > .app-metric-grid::before{content:"";position:absolute;inset-inline:0;top:0;height:1px;background:var(--hierarchy-line);}
+.container .results-pdf-button{margin-top:var(--space-3);width:100%;}

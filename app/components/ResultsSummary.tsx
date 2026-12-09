@@ -5,15 +5,14 @@ import { Gauge, ListChecks, MapPin, Users } from "lucide-react";
 import { isStrengthActivity } from "../lib/activity";
 import { activityMetrics, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
+import { formatResultDuration } from "../lib/results";
 import type { ActivityType, RunData } from "../types";
 export default function ResultsSummary({
   runs,
-  metric,
   type,
   mine,
 }: {
   runs: RunData[];
-  metric: "km" | "tempo" | "repetitions";
   type: ActivityType;
   mine: boolean;
 }) {
@@ -39,18 +38,13 @@ export default function ResultsSummary({
       className="results-overview"
       aria-label={mine ? "Souhrn mých výsledků" : "Souhrn všech výsledků"}
     >
-      <RecordMetrics>
-        <Metric {...(metric === "tempo" ? pace : distance)} />
+      <RecordMetrics layout="summary">
+        <Metric {...distance}/>
+        {!strength && <Metric {...pace}/>}
+        <Metric label="Čas" tone="time" value={strength && totals.minutes === 0 ? "—" : formatResultDuration(totals.minutes)}/>
         <Metric icon={<ListChecks/>} label="Aktivity" tone="count" value={totals.count}/>
-        <Metric icon={<Users/>} label="Účastníci" tone="count" value={count}/>
+        {!mine && <Metric icon={<Users/>} label="Účastníci" tone="count" value={count}/>}
       </RecordMetrics>
-      <details className="results-summary-details"><summary>Podrobný souhrn</summary>
-        <RecordMetrics layout="summary">
-          <Metric {...distance}/>
-          <Metric label="Čas" tone="time" value={strength && totals.minutes === 0 ? "—" : formatCompactActivityTime(totals.minutes)}/>
-          {!strength && <Metric {...pace}/>}
-        </RecordMetrics>
-      </details>
     </RecordCard>
   );
 }

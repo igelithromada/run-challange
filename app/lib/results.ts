@@ -68,7 +68,7 @@ export function resultRuns(
     end = to ? Date.parse(to + "T23:59:59.999") : Infinity;
   if (Number.isNaN(start) || Number.isNaN(end) || start > end) return [];
   return runs.filter((run) => {
-    if (!run.uid || recordActivityType(run) !== type) return false;
+    if (run.deleting || !run.uid || recordActivityType(run) !== type) return false;
     const date = parseActivityDate(run.timestamp);
     return date !== null && date.getTime() >= start && date.getTime() <= Math.min(end, now);
   });
