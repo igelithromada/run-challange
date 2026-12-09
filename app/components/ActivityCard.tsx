@@ -1,5 +1,6 @@
 "use client";
 import UserAvatar from "./UserAvatar";
+import { useRouter } from "next/navigation";
 
 import RecordCard from "./RecordCard";
 import OverlayDialog from "./OverlayDialog";
@@ -28,11 +29,11 @@ type Props = {
   onEdit?: () => void; onDelete?: () => void;
 };
 
-async function socialRequest(runId: string, init?: RequestInit) {
+async function socialRequest(runId: string, init?: RequestInit, view?: "likes" | "comments") {
   const user = auth.currentUser;
   if (!user) throw new Error("Pro sociální funkce se musíš přihlásit.");
   const token = await user.getIdToken();
-  const response = await fetch(`/api/runs/social?runId=${encodeURIComponent(runId)}`, {
+  const response = await fetch(`/api/runs/social?runId=${encodeURIComponent(runId)}${view ? "&view=" + view : ""}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -46,6 +47,7 @@ async function socialRequest(runId: string, init?: RequestInit) {
 }
 
 export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamAvatarUrl, activityType, onUserClick, onPhotosClick, onEdit, onDelete, levelScore }: Props) {
+  const router = useRouter();
   const date = run.timestamp instanceof Date ? run.timestamp : run.timestamp?.seconds ? new Date(run.timestamp.seconds * 1000) : null;
   const images = Array.isArray(run.imageUrls) && run.imageUrls.length ? run.imageUrls : run.imageUrl ? [run.imageUrl] : [];
   const [liked, setLiked] = useState(() => !!auth.currentUser?.uid && (run.likedBy || []).includes(auth.currentUser?.uid || ""));
@@ -121,16 +123,17 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   }, []);
 
   const loadSocial = async (mode: "likes" | "comments") => {
+    if (socialLoading) return;
     setSocialOpen(mode);
     setSocialLoading(true);
     setSocialError("");
     try {
-      const result = await socialRequest(run.id);
+      const result = await socialRequest(run.id, undefined, mode);
       setLiked(!!result.liked);
       setLikeCount(Number(result.likeCount) || 0);
       setCommentCount(Number(result.commentCount) || 0);
-      setLikeUsers(Array.isArray(result.likes) ? result.likes : []);
-      setComments(Array.isArray(result.comments) ? result.comments : []);
+      if (Array.isArray(result.likes)) setLikeUsers(result.likes);
+      if (Array.isArray(result.comments)) setComments(result.comments);
       setLikesTruncated(result.likesTruncated === true);
       setCommentsTruncated(result.commentsTruncated === true);
       setIsAdmin(result.isAdmin === true);
@@ -191,7 +194,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
       });
       if (result.comment) setComments(previous => [...previous, result.comment]);
       setCommentText("");
-      setCommentCount(previous => previous + 1);
+      setCommentCount(previous => typeof result.commentCount === "number" ? result.commentCount : previous + 1);
     } catch (error) {
       setSocialError(error instanceof Error ? error.message : "Komentář se nepodařilo přidat.");
     } finally { setSocialBusy(false); }
@@ -236,7 +239,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
       });
       if (result.ok) {
         setComments(previous => previous.filter(comment => comment.id !== commentId));
-        setCommentCount(previous => Math.max(0, previous - 1));
+        setCommentCount(previous => typeof result.commentCount === "number" ? result.commentCount : Math.max(0, previous - 1));
         if (editingCommentId === commentId) cancelEditComment();
       }
     } catch (error) {
@@ -273,6 +276,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
             onPointerLeave={cancelLikeLongPress}
             onPointerCancel={cancelLikeLongPress}
             disabled={socialBusy}
+            aria-pressed={liked}
             aria-label={liked ? `Zrušit To se mi líbí · ${likeCount}` : `To se mi líbí · ${likeCount}`}
             title="Dlouze podrž pro zobrazení, kdo lajknul"
           >
@@ -291,15 +295,16 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
         <OverlayDialog className="social-modal-backdrop" label={socialOpen === "likes" ? "To se mi líbí" : "Komentáře"} onDismiss={() => setSocialOpen(null)}>
           <section className="social-modal" onClick={event => event.stopPropagation()}>
             <header className="social-modal-header">
-              <div><span className="social-modal-eyebrow">{socialOpen === "likes" ? "REAKCE" : "DISKUZE"}</span><h2>{socialOpen === "likes" ? `To se mi líbí · ${likeCount}` : `Komentáře · ${commentCount}`}</h2></div>
+              <div><h2>{socialOpen === "likes" ? `To se mi líbí · ${likeCount}` : `Komentáře · ${commentCount}`}</h2></div>
               <button type="button" className="social-modal-close" onClick={() => setSocialOpen(null)} aria-label="Zavřít"><X size={20}/></button>
             </header>
 
+            {socialError && <p className="social-modal-note" role="alert">{socialError}</p>}
             {socialLoading ? <p className="social-modal-empty">Načítám…</p> : socialOpen === "likes" ? (
               likeUsers.length ? (
                 <>
                   <div className="social-user-list">
-                    {likeUsers.map(user => <button key={user.uid} type="button" className="social-user-row" onClick={() => routerSafeUser(user.uid)}><UserAvatar name={user.nickname} url={user.avatarUrl}/><strong>{user.nickname}</strong></button>)}
+                    {likeUsers.map(user => <button key={user.uid} type="button" className="social-user-row" onClick={() => router.push(`/user/${encodeURIComponent(user.uid)}`)}><UserAvatar name={user.nickname} url={user.avatarUrl}/><strong>{user.nickname}</strong></button>)}
                   </div>
                   {likesTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 reakcí.</p>}
                 </>
@@ -330,7 +335,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
                 </div>
                 {commentsTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 komentářů.</p>}
                 <div className="social-comment-form">
-                  <textarea aria-label="Nový komentář" value={commentText} maxLength={500} placeholder="Napiš komentář…" onChange={e => setCommentText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submitComment(); } }} />
+                  <textarea aria-label="Nový komentář" value={commentText} maxLength={500} placeholder="Napiš komentář…" onChange={e => setCommentText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submitComment(); } }} />
                   <button type="button" onClick={() => void submitComment()} disabled={!commentText.trim() || socialBusy} aria-label="Odeslat komentář"><Send size={18}/></button>
                 </div>
               </>
@@ -342,6 +347,3 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   );
 }
 
-function routerSafeUser(uid: string) {
-  window.location.href = "/user/" + uid;
-}
