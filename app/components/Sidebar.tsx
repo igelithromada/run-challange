@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import WeatherVisual from "./WeatherVisual";
 import { UserRound, X } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../lib/firebase";
@@ -133,7 +134,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
                         onClick={() => handleNavigation(id)}
                         aria-current={isActive ? "page" : undefined}
                       >
-                        <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                        {id === "weather" && isActive ? <WeatherVisual type="PARTLY_CLOUDY" size={22} className="sidebar-weather-symbol"/> : <Icon size={22} strokeWidth={2} aria-hidden="true" />}
                         <span>{label}</span>
                       </button>
                     );
