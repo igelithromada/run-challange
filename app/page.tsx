@@ -100,7 +100,6 @@ export default function Page() {
         if (!active || request !== version || auth.currentUser?.uid !== user.uid) return;
         if (!run) { showAppToast("Tato aktivita už byla odstraněna.", "error"); return; }
         setOlderRuns(previous => [run, ...previous.filter(item => item.id !== run.id)]);
-        setSelectedType(normalizeActivityType(recordActivityType(run)));
         setNotificationRunId(run.id);
       } catch {
         if (active && request === version) setTargetFailed(true);
@@ -122,7 +121,7 @@ export default function Page() {
   const runsState = useSharedFirestoreQuery<RunData>(`runs:latest:${RECENT_ACTIVITY_LIMIT}:${feedAttempt}`, runsQuery);
   const runs = runsState.data;
   const allRuns = useMemo(() => mergeActivityFeed(olderRuns, runs), [olderRuns, runs]);
-  const canLoadMore = olderCursor ? hasMore : runs.length >= RECENT_ACTIVITY_LIMIT;
+  const canLoadMore = olderCursor ? hasMore : !!runsState.lastDocument && (runs.length >= RECENT_ACTIVITY_LIMIT || runsState.lastDocument.id !== runs.at(-1)?.id);
 
   const loadOlderRuns = async () => {
     const cursor = olderCursor || runsState.lastDocument;
@@ -207,7 +206,8 @@ export default function Page() {
                 onUser={openUser}
                 onPhotosClick={handleShowImages}
               />
-            );          })}
+            );
+          })}
           {!runsState.loading && allRuns.length === 0 && (
             <div className="activity-empty-state">
               <Footprints size={28} aria-hidden="true" />
