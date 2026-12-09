@@ -192,7 +192,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
         method: "POST",
         body: JSON.stringify({ runId: run.id, action: "comment", text }),
       });
-      if (result.comment) setComments(previous => [...previous, result.comment]);
+      if (result.comment) setComments(previous => previous.some(item => item.id === result.comment.id) ? previous : [...previous, result.comment]);
       setCommentText("");
       setCommentCount(previous => typeof result.commentCount === "number" ? result.commentCount : previous + 1);
     } catch (error) {
