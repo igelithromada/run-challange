@@ -33,7 +33,7 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
       </span>}
       meta={<span className="challenge-state-label">{state}</span>}
     >
-      <small className="challenge-activity-label activity-kind-label"><ActivityTypeIcon type={challenge.activityType} size={16}/>{activityLabel(challenge.activityType)}</small>
+      <small className="challenge-activity-label activity-kind-label"><ActivityTypeIcon type={challenge.activityType} size={16}/>Výzva · {activityLabel(challenge.activityType)}</small>
     </RecordCardHeading>
     {challenge.description && <div className={detail ? "activity-description" : "activity-description challenge-summary-description"}>{challenge.description}</div>}
     {detail && <RecordMetrics>
