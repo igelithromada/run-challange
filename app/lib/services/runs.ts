@@ -53,7 +53,8 @@ export async function fetchRuns(runQuery: Query<DocumentData, DocumentData>): Pr
 export async function createRun(data: NewRunData, submissionId?: string): Promise<string> {
   const user = auth.currentUser;
   if (!user) throw new Error("Nejsi přihlášen.");
-  const token = await user.getIdToken(true);
+  const token = await user.getIdToken();
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
   const response = await fetch("/api/runs/create", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -67,7 +68,8 @@ export async function createRun(data: NewRunData, submissionId?: string): Promis
 export async function updateRun(id: string, data: Partial<RunData>): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error("Nejsi přihlášen.");
-  const token = await user.getIdToken(true);
+  const token = await user.getIdToken();
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
   const response = await fetch("/api/runs/update", {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
