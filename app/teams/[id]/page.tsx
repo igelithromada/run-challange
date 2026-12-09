@@ -1,4 +1,6 @@
 "use client";
+import TeamRules from "../../components/TeamRules";
+import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
 import Metric from "../../components/Metric";
@@ -205,6 +207,8 @@ export default function TeamDetailPage() {
           </RecordMetrics>
         </RecordCard>
 
+        {user&&<TeamPerformance id={id} uid={user.uid} names={Object.fromEntries(members.map(m=>[m.id,m.nickname||"Člen týmu"]))}/>}
+        <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
             {editing ? (

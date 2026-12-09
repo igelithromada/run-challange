@@ -794,3 +794,5 @@ html body .container.unified-results :is(.results-overview,.results-person) > [d
 html body .container.unified-results :is(.results-overview,.results-person) {min-width:0;box-sizing:border-box;}
 html body .container.unified-results .results-person-open {min-width:0;}
 .container.unified-results .results-alphabet {position:static;width:100%;max-height:none;box-sizing:border-box;touch-action:auto;}
+
+.team-performance{display:flex;flex-direction:column;gap:var(--space-3);min-width:0;}.team-performance>[data-metric-layout],.team-performance-ranking>[data-metric-layout]{width:100%;align-self:stretch;min-width:0;}.team-performance-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hierarchy-line);}.team-performance-row span{min-width:0;overflow-wrap:anywhere;}.team-performance-ranking{width:100%;}

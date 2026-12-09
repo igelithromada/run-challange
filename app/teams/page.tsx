@@ -1,4 +1,6 @@
 "use client";
+import TeamRules from "../components/TeamRules";
+import TeamPerformance from "../components/TeamPerformance";
 import EntryFormPanel from "../components/EntryFormPanel";
 import RecordCard from "../components/RecordCard";
 import TeamCardContent from "../components/TeamCardContent";
@@ -23,6 +25,7 @@ const PAGE_SIZE = 10;
 
 export default function TeamsPage() {
   const router = useRouter();
+  const [showRanking,setShowRanking]=useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [myTeamIds, setMyTeamIds] = useState<string[]>([]);
@@ -149,6 +152,9 @@ export default function TeamsPage() {
           <p>Najdi lidi se stejným zájmem o pohyb, nebo založ vlastní tým.</p>
         </header>
 
+        <TeamRules/>
+        <button type="button" className="run-secondary-button" aria-expanded={showRanking} onClick={()=>setShowRanking(v=>!v)}>{showRanking?"Skrýt porovnání týmů":"Porovnat týmy"}</button>
+        {showRanking&&uid&&<TeamPerformance uid={uid}/>}
         {!showCreate ? (
           <button type="button" className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
