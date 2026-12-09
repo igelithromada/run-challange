@@ -1,6 +1,6 @@
 "use client";
 import {useMemo} from "react";
-import {Users,MapPin,Target} from "lucide-react";
+import {Users,MapPin,Target,Trophy} from "lucide-react";
 import {weekStart,addDays,localDateKey} from "../lib/calendarDates";
 import {filteredRunsQuery} from "../lib/services/runs";
 import {useSharedFirestoreQuery} from "../lib/useSharedFirestoreQuery";
@@ -30,6 +30,7 @@ export default function CommunityGoal({uid}:{uid:string}){
  <div className={styles.goalProgress}><strong>{fmt(total)} / {goal} km</strong><progress max={goal} value={Math.min(total,goal)} aria-label="Společný týdenní cíl"/><small>{total>=goal?"Společný cíl splněn! Děkujeme všem.":`Společně zbývá ${fmt(goal-total)} km.`}</small></div>
  <RecordMetrics><Metric icon={<Users/>} tone="count" label="Sportovci" value={people.size}/><Metric icon={<MapPin/>} tone="distance" label="Tvůj příspěvek" value={fmt(mine)} unit="km"/></RecordMetrics>
  <div className={styles.goalTime}><ChallengeCountdown startDate={start} endDate={end} completed={false}/></div>
+ {total>=goal&&<div className={styles.goalProgress}><Trophy size={22}/><strong>Týdenní komunitní milník splněn</strong><small>Společně jsme překonali {goal} km. Každý další kilometr se počítá.</small></div>}
  <p className={styles.pulseNote}>{new Date(start+"T12:00:00").toLocaleDateString("cs-CZ")} – {new Date(end+"T12:00:00").toLocaleDateString("cs-CZ")} · Automatická účast všech</p>
  </>}
  </RecordCard>;
