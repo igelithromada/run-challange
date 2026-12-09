@@ -35,7 +35,8 @@ export default function EventDetailPage(){
   const controller=new AbortController();
   setLoading(true);setError(false);setItem(null);setEditing(false);
   void request(undefined,controller.signal).then(data=>{if(!controller.signal.aborted)setItem(data.item);}).catch(()=>{if(!controller.signal.aborted)setError(true);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-  return()=>controller.abort();
+  const timer=setInterval(()=>{if(!document.hidden)void request(undefined,controller.signal).then(data=>{if(!controller.signal.aborted)setItem(data.item);}).catch(()=>{});},60000);
+  return()=>{controller.abort();clearInterval(timer);};
  },[uid,id,reload]);
  const memberIds=Object.keys(item?.members||{});
  useEffect(()=>{
