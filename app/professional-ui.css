@@ -614,7 +614,7 @@
   flex-direction: column;
   max-height: min(620px, calc(100dvh - 88px - env(safe-area-inset-bottom))) !important;
   border: 1px solid var(--ui-border);
-  border-radius: 16px;
+  border-radius:var(--card-radius);
   background: var(--overlay-surface);
   color: var(--ui-text);
   box-shadow: 0 12px 35px rgba(0,0,0,.25);
@@ -822,7 +822,7 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .social-modal { display:flex; flex-direction:column; max-height:calc(100dvh - 2rem); overflow-y:auto; }
 .social-comment-form { position:sticky; bottom:0; flex-shrink:0; background:var(--overlay-surface); }
 .social-comment-edit textarea { width:100%; min-height:85px; }
-.avatar-crop-dialog { width:min(94vw,420px); max-height:92dvh; overflow:auto; padding:1.1rem; border:1px solid var(--ui-border); border-radius:20px; color:var(--ui-text); background:var(--overlay-surface); }
+.avatar-crop-dialog { width:min(94vw,420px); max-height:92dvh; overflow:auto; padding:1.1rem; border:1px solid var(--ui-border); border-radius:var(--card-radius); color:var(--ui-text); background:var(--overlay-surface); }
 .avatar-crop-dialog::backdrop { background:rgba(0,0,0,.7); }
 .avatar-crop-dialog h2 { font-size:1.2rem; margin:0 0 .5rem; }
 .avatar-crop-dialog p { color:var(--ui-muted); font-size:.9rem; }
