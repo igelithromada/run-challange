@@ -34,11 +34,13 @@ function description(code: number, precipitationMm?: number | null) {
 }
 
 function conditionType(code: number) {
+  if (!Number.isFinite(code)) return "UNKNOWN";
   if (code >= 95) return "THUNDERSTORM";
+  if (code === 56 || code === 57 || code === 66 || code === 67) return "FREEZING_RAIN";
   if ((code >= 71 && code <= 77 || code >= 85 && code <= 86)) return "SNOW";
   if ((code >= 51 && code <= 67 || code >= 80 && code <= 82)) return "RAIN";
   if (code >= 45 && code <= 48) return "FOG";
-  if (code === 2) return "PARTLY_CLOUDY";
+  if (code === 1 || code === 2) return "PARTLY_CLOUDY";
   if (code === 3) return "CLOUDY";
   return "CLEAR";
 }
