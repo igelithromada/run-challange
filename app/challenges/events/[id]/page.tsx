@@ -8,8 +8,12 @@ import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
 import LoadingSkeleton from "../../../components/LoadingSkeleton";
 import EntryFormPanel from "../../../components/EntryFormPanel";
+import Metric from "../../../components/Metric";
+import {RecordMetrics} from "../../../components/RecordCard";
+import {formatMetricNumber,formatCompactActivityTime} from "../../../lib/activityMetrics";
+import {Users,UserCheck,Activity} from "lucide-react";
 import PeopleList from "../../../components/PeopleList";
-import {EventCard,EventFields,emptyEvent,localTime,type EventItem} from "../../../components/CommunityEvents";
+import {EventCard,EventFields,emptyEvent,localTime,eventEnd,validEventWindow,type EventItem} from "../../../components/CommunityEvents";
 import {getPublicProfiles} from "../../../lib/services/publicProfiles";
 import {showAppToast} from "../../../components/AppToast";
 import {isStrengthActivity} from "../../../lib/activity";
@@ -39,10 +43,10 @@ export default function EventDetailPage(){
   if(ids.length)void getPublicProfiles(ids).then(p=>{if(active)setProfiles(p);}).catch(()=>{});
   return()=>{active=false;};
  },[item,rosterLimit]);
- const finished=!!item&&item.startsAt<=now,owner=item?.owner===uid,joined=!!item?.members[uid];
- const valid=draft.name.trim()&&draft.place.trim()&&Date.parse(draft.when)>now&&Date.parse(draft.when)<=now+90*86400000;
+ const started=!!item&&item.startsAt<=now,finished=!!item&&eventEnd(item)<=now,owner=item?.owner===uid,joined=!!item?.members[uid];
+ const valid=validEventWindow(draft)&&draft.name.trim()&&draft.place.trim()&&Date.parse(draft.when)>now&&Date.parse(draft.when)<=now+90*86400000;
  const action=async(body:object,remove=false)=>{
-  if(busy||finished)return;setBusy(true);
+  if(busy||started)return;setBusy(true);
   try{await request(body);showAppToast(remove?"Akce byla zrušena.":"Uloženo.","success");if(remove)router.push("/challenges");else{setEditing(false);setReload(v=>v+1);}}
   catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}finally{setBusy(false);}
  };
@@ -50,9 +54,15 @@ export default function EventDetailPage(){
  <main className="container challenge-detail-page"><button className="back-button" onClick={()=>router.push("/challenges")}><ArrowLeft size={18}/> Zpět na výzvy a akce</button>
  {loading?<LoadingSkeleton count={3}/>:error||!item?<div className="tile teams-empty"><strong>{error?"Aktivitu se nepodařilo načíst.":"Aktivita nebyla nalezena."}</strong>{error&&<button className="run-secondary-button" onClick={()=>setReload(v=>v+1)}>Zkusit znovu</button>}</div>:<>
  <EventCard e={item} uid={uid} history={finished} detail/>
- {owner&&!finished&&<section className="tile challenge-edit-card">{editing?<EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>setEditing(false)}><EventFields draft={draft} field={(k,v)=>setDraft(d=>({...d,[k]:v}))}/><button className="run-primary-button" disabled={busy||!valid} onClick={()=>void action({...draft,distance:isStrengthActivity(draft.type)?"":draft.distance,pace:isStrengthActivity(draft.type)?"":draft.pace,startsAt:Date.parse(draft.when),action:"edit"})}><Save size={17}/> Uložit změny</button></EntryFormPanel>:<button className="run-secondary-button" onClick={()=>{setDraft({name:item.name,description:item.description,place:item.place,type:item.type,when:localTime(item.startsAt),distance:item.distance,pace:item.pace});setEditing(true);}}><Save size={17}/> Upravit aktivitu</button>}</section>}
- {!finished&&<section className="tile challenge-action-row">{owner?<button className="run-danger-button" disabled={busy} onClick={()=>{if(confirm("Opravdu chceš zrušit společnou aktivitu?"))void action({action:"cancel"},true);}}>Zrušit akci</button>:<button className="run-primary-button" disabled={busy} onClick={()=>void action({action:joined?"leave":"join"})}>{joined?<><LogOut size={17}/> Odhlásit se</>:"Přidat se k aktivitě"}</button>}</section>}
+ {owner&&!started&&<section className="tile challenge-edit-card">{editing?<EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>setEditing(false)}><EventFields draft={draft} field={(k,v)=>setDraft(d=>({...d,[k]:v}))}/><button className="run-primary-button" disabled={busy||!valid} onClick={()=>void action({...draft,distance:isStrengthActivity(draft.type)?"":draft.distance,pace:isStrengthActivity(draft.type)?"":draft.pace,startsAt:Date.parse(draft.when),endsAt:Date.parse(draft.until),action:"edit"})}><Save size={17}/> Uložit změny</button></EntryFormPanel>:<button className="run-secondary-button" onClick={()=>{setDraft({name:item.name,description:item.description,place:item.place,type:item.type,when:localTime(item.startsAt),until:localTime(item.endsAt??item.startsAt+7200000),repetitions:item.repetitions||"",distance:item.distance,pace:item.pace});setEditing(true);}}><Save size={17}/> Upravit aktivitu</button>}</section>}
+ {!started&&<section className="tile challenge-action-row">{owner?<button className="run-danger-button" disabled={busy} onClick={()=>{if(confirm("Opravdu chceš zrušit společnou aktivitu?"))void action({action:"cancel"},true);}}>Zrušit akci</button>:<button className="run-primary-button" disabled={busy} onClick={()=>void action({action:joined?"leave":"join"})}>{joined?<><LogOut size={17}/> Odhlásit se</>:"Přidat se k aktivitě"}</button>}</section>}
  <PeopleList id="ucastnici" title="Účastníci" people={memberIds.slice(0,rosterLimit).map(id=>({...profiles[id],id,nickname:profiles[id]?.nickname||item.members[id]}))} empty="Aktivita zatím nemá účastníky.">{memberIds.length>rosterLimit&&<button className="run-secondary-button people-list-action" onClick={()=>setRosterLimit(v=>v+10)}>Zobrazit další účastníky</button>}</PeopleList>
+ {started&&item.endsAt&&<section className="tile challenge-results-section">
+ <div className="challenge-results-header"><h2>Společný výsledek</h2></div>
+ <RecordMetrics layout="summary"><Metric icon={<Users/>} tone="count" label="Přihlášení" value={memberIds.length}/><Metric icon={<UserCheck/>} tone="success" label="Se záznamem" value={Object.keys(item.results||{}).length}/><Metric icon={<Activity/>} tone="distance" label="Celkem" value={formatMetricNumber(Object.values(item.results||{}).reduce((s,r)=>s+r.amount,0))} unit={isStrengthActivity(item.type)?"opakování":"km"}/><Metric tone="time" label="Celkový čas" value={formatCompactActivityTime(Object.values(item.results||{}).reduce((s,r)=>s+r.minutes,0))}/>{!isStrengthActivity(item.type)&&Object.values(item.results||{}).some(r=>r.amount>0)&&<Metric tone="pace" label="Průměrné tempo" value={formatCompactActivityTime(Object.values(item.results||{}).reduce((s,r)=>s+r.minutes,0)/Object.values(item.results||{}).reduce((s,r)=>s+r.amount,0))} unit="/km"/>}</RecordMetrics>
+ <p>Výsledky se počítají z běžných záznamů účastníků podle času a druhu sportu. Záznam lze doplnit do 48 hodin po konci.</p>
+ <ul className="challenge-result-list">{memberIds.map(id=><li key={id} className="challenge-result-entry"><header><strong>{id===uid?"Ty":item.members[id]}</strong><span>{item.results?.[id]?formatMetricNumber(item.results[id].amount)+" "+(isStrengthActivity(item.type)?"opakování":"km"):"Bez záznamu"}</span></header></li>)}</ul>
+ </section>}
  </>}
  </main></>;
 }
