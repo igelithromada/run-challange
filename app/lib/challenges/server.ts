@@ -16,36 +16,38 @@ function inPeriod(date:string,start:string,end:string){return date>=start&&date<
 async function calculateParticipantResult(adminDb:any, challenge:any, participant:any, transaction?:any) {
   const userId=String(participant.userId||"");
   if(!userId)return {result:0,targetReachedAt:null};
-  const runsQuery=adminDb.collection("runs").where("uid","==",userId);
+  // Keep legacy string timestamps eligible; project only fields needed for scoring.
+  const runsQuery=adminDb.collection("runs").where("uid","==",userId).select("timestamp","type","activityType","km","repetitions","deleting");
   const runsSnap=transaction ? await transaction.get(runsQuery) : await runsQuery.get();
   const joinedAt=participant.joinedAt;
   const joinedMillis=joinedAt?.toMillis ? joinedAt.toMillis() : 0;
-  const values=runsSnap.docs.map((d:any)=>({id:d.id,data:d.data()})).filter((item:any)=>{
-    const timestamp=item.data.timestamp;
+  const now=Date.now();
+  const values=runsSnap.docs.flatMap((d:any)=>{
+    const data=d.data(), timestamp=data.timestamp;
+    if(data.deleting || recordActivityType(data)!==challenge.activityType)return [];
     const millis=timestamp?.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime();
-    return !item.data.deleting && recordActivityType(item.data) === challenge.activityType && Number.isFinite(millis) && millis <= Date.now() && millis>=joinedMillis && inPeriod(pragueDate(timestamp),challenge.startDate,challenge.endDate);
-  }).sort((a:any,b:any)=>{
-    const ta=a.data.timestamp?.toMillis ? a.data.timestamp.toMillis() : new Date(a.data.timestamp).getTime();
-    const tb=b.data.timestamp?.toMillis ? b.data.timestamp.toMillis() : new Date(b.data.timestamp).getTime();
-    return ta-tb;
-  });
+    if(!Number.isFinite(millis)||millis>now||millis<joinedMillis)return [];
+    const day=pragueDate(new Date(millis));
+    if(!inPeriod(day,challenge.startDate,challenge.endDate))return [];
+    return [{id:d.id,data,millis,day,amount:activityAmount(data)}];
+  }).sort((a:any,b:any)=>a.millis-b.millis);
   let result=0,targetReachedAt:any=null;
   const goal=Number(challenge.goal||0);
   if(challenge.kind==="distance"||challenge.kind==="sharedDistance"||challenge.kind==="repetitions"||challenge.kind==="sharedRepetitions"){
-    result=values.reduce((sum:number,item:any)=>sum+activityAmount(item.data),0);
+    result=values.reduce((sum:number,item:any)=>sum+item.amount,0);
     if((challenge.kind==="distance"||challenge.kind==="repetitions")&&result>=goal){
       let sum=0;
-      for(const item of values){sum+=activityAmount(item.data);if(sum>=goal){targetReachedAt=item.data.timestamp;break;}}
+      for(const item of values){sum+=item.amount;if(sum>=goal){targetReachedAt=item.data.timestamp;break;}}
     }
   } else if(challenge.kind==="activities"){
     result=values.length;
     if(result>=goal)targetReachedAt=values[goal-1]?.data.timestamp||null;
   } else if(challenge.kind==="activeDays"){
-    const days=[...new Set(values.map((item:any)=>pragueDate(item.data.timestamp)))];
+    const days=[...new Set(values.map((item:any)=>item.day))];
     result=days.length;
     if(result>=goal){
       const targetDay=days[goal-1];
-      targetReachedAt=values.find((item:any)=>pragueDate(item.data.timestamp)===targetDay)?.data.timestamp||null;
+      targetReachedAt=values.find((item:any)=>item.day===targetDay)?.data.timestamp||null;
     }
   }
   return {result,targetReachedAt};
