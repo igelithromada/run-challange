@@ -12,3 +12,11 @@
 .pulse { width:100%; box-sizing:border-box; }
 .pulse > :first-child { align-self:stretch; }
 .pulseNote { align-self:stretch; text-align:center; font-size:.8rem; color:var(--hierarchy-muted,var(--ui-muted)); margin:0; padding:.45rem 0 0; }
+
+.pulse .comparison,.pulse > :global(.teams-tabs),.goalProgress,.goalTime { align-self:stretch; width:100%; min-width:0; }
+.goalProgress { display:flex; flex-direction:column; align-items:center; gap:.45rem; padding:.5rem 0; }
+.goalProgress strong { font-size:1.35rem; }
+.goalProgress progress { width:100%; height:.55rem; accent-color:var(--hierarchy-accent); }
+.goalProgress small { color:var(--hierarchy-muted); text-align:center; }
+.goalTime { display:flex; justify-content:center; }
+.goalTime > div { max-width:15rem; }
