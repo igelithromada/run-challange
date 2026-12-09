@@ -692,3 +692,7 @@ html body .social-modal :is(.social-modal-header, .social-comment-form) {
   padding-inline:var(--metric-rule-inset) !important;
 }
 .container .tile > hr { margin-inline:0; border:0; border-block-start:1px solid var(--hierarchy-line); }
+
+/* Adjacent measurement rows share one horizontal separator. */
+html body .container .record-summary-card > .activity-metrics + .activity-metrics::before { content:none; }
+html body .container .record-summary-card > .activity-metrics + .activity-metrics { margin-top:calc(-1 * .35rem) !important; }
