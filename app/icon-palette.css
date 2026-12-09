@@ -10,10 +10,10 @@
   --icon-community:#65b5e5;
   --icon-distance:#62d8d1;
   --icon-calendar:#9da9c9;
-  --icon-time:#c2c9d0;
-  --icon-pace:#c8ae91;
+  --icon-time:#a5c9ff;
+  --icon-pace:#f4df76;
   --icon-neutral:var(--hierarchy-text);
-  --icon-repetitions:var(--icon-neutral);
+  --icon-repetitions:#e5a5ec;
   --icon-progress:var(--icon-neutral);
   --icon-records:var(--icon-calendar);
   --icon-weather-sun:#f4be35;
@@ -30,8 +30,9 @@ html[data-theme="white"] {
   --icon-community:#24689a;
   --icon-distance:#067773;
   --icon-calendar:#515e87;
-  --icon-time:#52616e;
-  --icon-pace:#805d38;
+  --icon-time:#365da7;
+  --icon-pace:#816900;
+  --icon-repetitions:#934b9d;
   --icon-weather-sun:#a66b00;
 }
 [data-sport="běh"] {--sport-color:var(--icon-run);}
@@ -65,3 +66,6 @@ html body .container .lucide-target {color:var(--icon-target);}
 html body .container .lucide-users {color:var(--icon-community);}
 
 html body .container .lucide-list-checks {color:var(--icon-records);}
+
+/* Generic strength symbol uses repetitions color; specific sports keep their own colors. */
+html body .container .lucide-dumbbell {color:var(--icon-repetitions) !important;}
