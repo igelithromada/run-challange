@@ -35,6 +35,7 @@ export default function ActivityRunHeading({ uid, recordId, score, ...heading }:
   const query = useMemo(() => personalHistoryQuery(uid), [uid]);
   const shouldListen = !score && (nearViewport || typeof IntersectionObserver === "undefined");
   const { data, loading, error } = useSharedFirestoreQuery<RunData>("personal-history:v2:" + uid, query, shouldListen);
+  const lastScore = useRef<{ uid: string; score: ActivityPoints } | null>(null);
   const day = useScoringDay();
   const { rules } = useRunningPointsRules();
   let current = score;
@@ -46,6 +47,8 @@ export default function ActivityRunHeading({ uid, recordId, score, ...heading }:
     }
     current = cached.score;
   }
+  if (current) lastScore.current = { uid, score: current };
+  else if (lastScore.current?.uid === uid && lastScore.current.score.rules === rules) current = lastScore.current.score;
 
   const level = current && <span className="activity-level-indicator" role="img" aria-label={`Úroveň ${current.level}`}>
     <LevelShield level={current.level} tone={current.rank.tone}/>
