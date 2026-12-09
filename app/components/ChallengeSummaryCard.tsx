@@ -1,5 +1,6 @@
 "use client";
 import { sharedChallenge, quantityChallenge, challengeUnit } from "../lib/challengeMeasurement";
+import typeStyles from "./EventType.module.css";
 import { activityLabel } from "../lib/activity";
 
 import RecordCard, { RecordMetrics } from "./RecordCard";
@@ -9,7 +10,7 @@ import timingStyles from "./ChallengeCountdown.module.css";
 import { RecordCardHeading } from "./ActivityCardContent";
 import { formatMetricNumber } from "../lib/activityMetrics";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Target, Users } from "lucide-react";
+import { CalendarDays, ChevronRight, Target, Users, Trophy } from "lucide-react";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import type { ChallengeData } from "../types";
@@ -21,19 +22,20 @@ const dateLabel = (value: string, year = false) => new Date(value + "T12:00:00")
 
 export default function ChallengeSummaryCard({ challenge, joined, authorName, detail = false, participantsHref }: Props) {
   const Heading = detail ? "h1" : "h3";
+  const shared = sharedChallenge(challenge.kind);
   const distance = quantityChallenge(challenge.kind);
   const unit = challengeUnit(challenge.kind);
   const goal = Number(challenge.goal);
   const total = Number(challenge.sharedProgress || 0);
   const state = challenge.state === "active" ? "Probíhá" : challenge.state === "planned" ? "Plánovaná" : "Dokončená";
-  return <RecordCard className="record-summary-card">
+  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={shared?"goal":"competition"}>
     <RecordCardHeading title={<Heading>{challenge.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
-        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : <Target size={22}/>}
+        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
       </span>}
       meta={<span className="challenge-state-label">{state}</span>}
     >
-      <small className="challenge-activity-label activity-kind-label"><ActivityTypeIcon type={challenge.activityType} size={16}/>Výzva · {activityLabel(challenge.activityType)}</small>
+      <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={challenge.activityType} size={16}/>{shared?"Společný cíl":"Soutěž"} · {activityLabel(challenge.activityType)}</small>
     </RecordCardHeading>
     {challenge.description && <div className={detail ? "activity-description" : "activity-description challenge-summary-description"}>{challenge.description}</div>}
     {detail && <RecordMetrics>
