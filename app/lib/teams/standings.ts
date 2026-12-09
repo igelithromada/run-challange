@@ -14,8 +14,9 @@ export function periodStart(period:Period,now:Date){
 export function teamSummary(rows:TeamActivity[],members:TeamPeriodMember[],period:Period,now:Date){
  const start=periodStart(period,now),today=teamDay(now);
  const current=new Set(members.filter(m=>m.active===true).map(m=>m.userId));
- const sports=Object.fromEntries(ACTIVITY_TYPES.map(t=>[t,{amount:0,count:0,minutes:0}])) as Record<ActivityType,{amount:number;count:number;minutes:number}>;
+ const sports=Object.fromEntries(ACTIVITY_TYPES.map(t=>[t,{amount:0,count:0,minutes:0,currentAmount:0,active:0,average:0}])) as Record<ActivityType,{amount:number;count:number;minutes:number;currentAmount:number;active:number;average:number}>;
  const individuals=new Set<string>();
+ const activeBySport=new Map(ACTIVITY_TYPES.map(t=>[t,new Set<string>()]));
  let count=0,minutes=0,undated=0;
  for(const row of rows){
   const date=parseActivityDate(row.timestamp);if(!date){undated++;if(period!=="all")continue;}
@@ -23,8 +24,9 @@ export function teamSummary(rows:TeamActivity[],members:TeamPeriodMember[],perio
   const type=recordActivityType(row) as ActivityType;if(!ACTIVITY_TYPES.includes(type))continue;
   const amount=activityAmount(row),time=Math.max(0,Number(row.minutes)||0);
   sports[type].amount+=amount;sports[type].count++;sports[type].minutes+=time;count++;minutes+=time;
-  if(amount>0)individuals.add(row.userId);
+  if(amount>0){individuals.add(row.userId);if(current.has(row.userId)){sports[type].currentAmount+=amount;activeBySport.get(type)?.add(row.userId);}}
  }
+ for(const t of ACTIVITY_TYPES){sports[t].active=activeBySport.get(t)?.size||0;sports[t].average=current.size?sports[t].currentAmount/current.size:0;}
  return {sports,count,minutes,undated,memberCount:current.size,active:[...individuals].filter(id=>current.has(id)).length};
 }
 export type TeamSummary=ReturnType<typeof teamSummary>;

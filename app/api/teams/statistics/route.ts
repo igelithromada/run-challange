@@ -18,8 +18,12 @@ export async function GET(request:Request){
  try{
  const {adminDb}=await requireUser(request);
  const params=new URL(request.url).searchParams,id=params.get("id"),period=params.get("period")||"month";
- if(!["week","month","all"].includes(period)||!id||id.includes("/")||id==="."||id==="..")return Response.json({error:"Neplatný výběr."},{status:400});
+ if(!["week","month","all"].includes(period)||(id&&(id.includes("/")||id==="."||id==="..")))return Response.json({error:"Neplatný výběr."},{status:400});
  const now=new Date();
- return Response.json({data:await summarize(adminDb,id,period as Period,now)},{headers:{"Cache-Control":"private, no-store"}});
+ const headers={"Cache-Control":"private, no-store"};
+ if(id)return Response.json({data:await summarize(adminDb,id,period as Period,now)},{headers});
+ const teams=await adminDb.collection("teams").select("deleting").get();
+ const data=[];for(const team of teams.docs.filter(t=>!t.data().deleting)){const summary=await summarize(adminDb,team.id,period as Period,now);if(summary)data.push(summary);}
+ return Response.json({data},{headers});
  }catch(error){const a=authErrorResponse(error);return Response.json({error:a?.message||"Týmové výsledky se nepodařilo načíst."},{status:a?.status||500});}
 }
