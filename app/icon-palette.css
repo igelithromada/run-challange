@@ -13,10 +13,10 @@
   --icon-time:#a5c9ff;
   --icon-pace:#f4df76;
   --icon-neutral:var(--hierarchy-text);
-  --icon-repetitions:#e5a5ec;
-  --icon-progress:#82d8a0;
-  --icon-camera:#f3b4a0;
-  --icon-records:var(--icon-calendar);
+  --icon-repetitions:#8889ff;
+  --icon-progress:#a4f0cf;
+  --icon-camera:#ff817a;
+  --icon-records:#c8b49a;
   --icon-weather-sun:#f4be35;
   --icon-weather-cloud:var(--ui-muted-strong,#eef3f7);
   --icon-training:var(--icon-neutral);
@@ -33,9 +33,10 @@ html[data-theme="white"] {
   --icon-calendar:#515e87;
   --icon-time:#365da7;
   --icon-pace:#816900;
-  --icon-repetitions:#934b9d;
-  --icon-progress:#24794a;
-  --icon-camera:#a34e3d;
+  --icon-repetitions:#4946b5;
+  --icon-progress:#197a60;
+  --icon-camera:#b04440;
+  --icon-records:#796044;
   --icon-weather-sun:#a66b00;
 }
 [data-sport="běh"] {--sport-color:var(--icon-run);}
