@@ -30,8 +30,10 @@ const translateSaveError = (error: unknown) => {
   return error instanceof Error ? error.message : "Aktivitu se nepodařilo uložit. Zkus to prosím znovu.";
 };
 
-export default function RunForm({ type }: {
+export default function RunForm({ type, openRequest = 0, onOpened }: {
   type: import("../types").ActivityType;
+  openRequest?: number;
+  onOpened?: () => void;
 }) {
   const strength = isStrengthActivity(type);
   const [showForm, setShowForm] = useState(false);
@@ -124,7 +126,11 @@ export default function RunForm({ type }: {
     void draftPhotos(ownerUid,type,files).then(()=>{if(active)setPhotoDraftError("");}).catch(()=>{if(active)setPhotoDraftError("Fotografie se nepodařilo zálohovat. Po obnovení je případně vyber znovu.");});
     return()=>{active=false;};
   },[ownerUid,type,showForm,showGpsRecorder,files]);
+  const opening = useRef(false);
   const openForm=async()=>{
+    if(opening.current || showForm || saving)return;
+    opening.current=true;
+    try {
     if(recoverable==="gps"){setShowForm(true);setShowGpsRecorder(true);return;}
     const stored=readFormDraft(ownerUid,type);
     if(stored){
@@ -133,7 +139,15 @@ export default function RunForm({ type }: {
       if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
     }else reset();
     persistEnabled.current=true;setShowForm(true);
+    } finally { opening.current=false; }
   };
+  useEffect(()=>{
+    if(!openRequest)return;
+    void openForm();
+    onOpened?.();
+    // Only a new explicit request opens the form, never an ordinary render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[openRequest]);
 
   const handleSubmit = async () => {
     if (saving || submitting.current) return;
