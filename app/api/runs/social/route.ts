@@ -57,16 +57,9 @@ async function prepareSocialNotification(
   };
 }
 
-async function isAdminUser(adminDb: Firestore, uid: string, claim: boolean): Promise<boolean> {
-  if (claim) return true;
-  const profile = await adminDb.collection("users").doc(uid).get();
-  return profile.data()?.role === "admin";
-}
-
-
 export async function GET(request: Request) {
   try {
-    const { adminDb, decoded } = await requireApiUser(request);
+    const { adminDb, decoded, profile } = await requireApiUser(request);
     const params = new URL(request.url).searchParams;
     const runId = params.get("runId")?.trim();
     const view = params.get("view");
@@ -116,7 +109,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const isAdmin = await isAdminUser(adminDb, decoded.uid, decoded.admin === true);
+    const isAdmin = decoded.admin === true || profile?.data()?.role === "admin";
 
     return NextResponse.json({
       liked: likedBy.includes(decoded.uid),
@@ -137,7 +130,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { adminDb, decoded } = await requireApiUser(request);
+    const { adminDb, decoded, profile } = await requireApiUser(request);
     const body = await request.json().catch(() => ({}));
     const runId = typeof body?.runId === "string" ? body.runId.trim() : "";
     const action = typeof body?.action === "string" ? body.action : "";
