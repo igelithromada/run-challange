@@ -67,22 +67,24 @@ async function isAdminUser(adminDb: Firestore, uid: string, claim: boolean): Pro
 export async function GET(request: Request) {
   try {
     const { adminDb, decoded } = await requireApiUser(request);
-    const runId = new URL(request.url).searchParams.get("runId")?.trim();
+    const params = new URL(request.url).searchParams;
+    const runId = params.get("runId")?.trim();
+    const view = params.get("view");
     if (!runId || runId.includes("/")) return NextResponse.json({ error: "Chybí ID záznamu." }, { status: 400 });
 
     const run = await adminDb.collection("runs").doc(runId).get();
-    if (!run.exists) return NextResponse.json({ error: "Záznam neexistuje." }, { status: 404 });
+    if (!run.exists || run.data()?.deleting) return NextResponse.json({ error: "Záznam neexistuje." }, { status: 404 });
     const data = run.data() || {};
     const likedBy = Array.isArray(data.likedBy) ? data.likedBy.filter((id): id is string => typeof id === "string") : [];
 
-    const commentsSnapshot = await adminDb
+    const commentsSnapshot = view === "likes" ? null : await adminDb
       .collection("runs").doc(runId).collection("comments")
       .orderBy("createdAt", "asc")
       .limit(MAX_SOCIAL_COMMENTS + 1)
       .get();
 
-    const commentsTruncated = commentsSnapshot.docs.length > MAX_SOCIAL_COMMENTS;
-    const commentDocs = commentsTruncated ? commentsSnapshot.docs.slice(0, MAX_SOCIAL_COMMENTS) : commentsSnapshot.docs;
+    const commentsTruncated = (commentsSnapshot?.docs.length ?? 0) > MAX_SOCIAL_COMMENTS;
+    const commentDocs = (commentsSnapshot?.docs ?? []).slice(0, MAX_SOCIAL_COMMENTS);
     const comments = commentDocs.map(comment => {
       const item = comment.data();
       return {
@@ -98,7 +100,7 @@ export async function GET(request: Request) {
 
     const uniqueLikeIds = [...new Set(likedBy)];
     const likesTruncated = uniqueLikeIds.length > MAX_SOCIAL_LIKE_USERS;
-    const visibleLikeIds = uniqueLikeIds.slice(0, MAX_SOCIAL_LIKE_USERS);
+    const visibleLikeIds = view === "comments" ? [] : uniqueLikeIds.slice(0, MAX_SOCIAL_LIKE_USERS);
     const likeUsers: Array<{ uid: string; nickname: string; avatarUrl: string }> = [];
     for (let i = 0; i < visibleLikeIds.length; i += 30) {
       const chunk = visibleLikeIds.slice(i, i + 30);
@@ -120,8 +122,8 @@ export async function GET(request: Request) {
       liked: likedBy.includes(decoded.uid),
       likeCount: Number(data.likeCount) || likedBy.length,
       commentCount: Number(data.commentCount) || comments.length,
-      likes: likeUsers,
-      comments,
+      ...(view !== "comments" ? { likes: likeUsers } : {}),
+      ...(view !== "likes" ? { comments } : {}),
       commentsTruncated,
       likesTruncated,
       isAdmin,
@@ -175,7 +177,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
     const runSnapshot = await runRef.get();
-    if (!runSnapshot.exists) return NextResponse.json({ error: "Záznam neexistuje." }, { status: 404 });
+    if (!runSnapshot.exists || runSnapshot.data()?.deleting) return NextResponse.json({ error: "Záznam neexistuje." }, { status: 404 });
 
     const runData = runSnapshot.data() || {};
 
@@ -197,7 +199,7 @@ export async function POST(request: Request) {
       const notificationRef = adminDb.collection("notifications").doc(`social_like_${notificationKey}`);
       const result = await adminDb.runTransaction(async transaction => {
         const snapshot = await transaction.get(runRef);
-        if (!snapshot.exists) throw new Error("Záznam neexistuje.");
+        if (!snapshot.exists || snapshot.data()?.deleting) throw new Error("Záznam neexistuje.");
         const data = snapshot.data() || {};
         const current = Array.isArray(data.likedBy) ? data.likedBy.filter((id): id is string => typeof id === "string") : [];
         const liked = current.includes(decoded.uid);
@@ -229,8 +231,9 @@ export async function POST(request: Request) {
     const avatarUrl = typeof publicProfileData.avatarUrl === "string" ? publicProfileData.avatarUrl : "";
     const commentRef = adminDb.collection("runs").doc(runId).collection("comments").doc();
 
-    await adminDb.runTransaction(async transaction => {
+    const commentCount = await adminDb.runTransaction(async transaction => {
       const currentRun = await transaction.get(runRef);
+      if (!currentRun.exists || currentRun.data()?.deleting) throw new Error("Záznam neexistuje.");
       const run = currentRun.data() || {};
       const currentCount = Number(run.commentCount) || 0;
       const notification = await prepareSocialNotification(adminDb, transaction, run.uid, decoded.uid, nickname, avatarUrl, "comment", runId, text);
@@ -246,12 +249,14 @@ export async function POST(request: Request) {
         createdAt: FieldValue.serverTimestamp(),
       });
       transaction.update(runRef, { commentCount: currentCount + 1 });
+      return currentCount + 1;
     });
 
 
     return NextResponse.json({
       ok: true,
-      comment: { id: commentRef.id, uid: decoded.uid, nickname, avatarUrl, text, mine: true },
+      commentCount,
+      comment: { id: commentRef.id, uid: decoded.uid, nickname, avatarUrl, text, mine: true, createdAt: new Date().toISOString() },
     });
   } catch (error) {
     const authError = authErrorResponse(error);
