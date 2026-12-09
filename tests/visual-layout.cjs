@@ -173,7 +173,7 @@ test('running points, deductions and the rules fit mobile widths', async () => {
         };
         await show({ score });
         assert.equal(await page.getByText('Výkon', { exact: true }).count(), 1);
-        assert.equal(await page.getByText('Pravidelnost', { exact: true }).count(), 1);
+        assert.equal(await page.locator('.activity-point-summary').getByText('Pravidelnost', { exact: true }).count(), 1);
         const distance = page.locator('.activity-point-source-card[data-point-tone="distance"]');
         const consistency = page.locator('.activity-point-source-card[data-point-tone="consistency"]');
         assert.equal(await distance.getByText('Výkon', { exact: true }).count(), 1);
