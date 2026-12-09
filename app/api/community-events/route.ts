@@ -7,8 +7,23 @@ const clean = (v:unknown,n:number) => typeof v==="string"?v.trim().slice(0,n):""
 export async function GET(request:Request) {
  try {
   const {adminDb}=await requireUser(request);
-  const cutoff=Date.now()-30*86400000;
-  const snapshot=await adminDb.collection("communityEvents").where("startsAt",">=",cutoff).orderBy("startsAt").limit(200).get();
+  const params=new URL(request.url).searchParams;
+  const col=adminDb.collection("communityEvents");
+  const id=params.get("id");
+  if(id){
+    if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))return fail("Neplatná akce.");
+    const doc=await col.doc(id).get();
+    return NextResponse.json({item:doc.exists?{...doc.data(),id:doc.id}:null});
+  }
+  const month=params.get("month");
+  let source: FirebaseFirestore.Query=col;
+  if(month){
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return fail("Neplatný měsíc.");
+    const [y,m]=month.split("-").map(Number);
+    const start=Date.UTC(y,m-1,1)-86400000,end=Date.UTC(y,m,1)+86400000;
+    source=source.where("startsAt",">=",start).where("startsAt","<",end);
+  }else source=source.where("startsAt",">=",Date.now());
+  const snapshot=await source.orderBy("startsAt").get();
   return NextResponse.json({items:snapshot.docs.map(d=>({...d.data(),id:d.id}))});
  } catch(e){const a=authErrorResponse(e);return fail(a?.message||"Akce se nepodařilo načíst.",a?.status||500);}
 }
