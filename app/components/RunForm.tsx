@@ -24,7 +24,7 @@ const translateSaveError = (error: unknown) => {
   if (code.includes("permission-denied")) return "Aktivitu se nepodařilo uložit kvůli oprávnění. Zkontroluj přihlášení a zkus to znovu.";
   if (code.includes("failed-precondition")) return "Aktivitu se nepodařilo uložit. Firebase čeká na dokončení nastavení databáze.";
   if (code.includes("unavailable")) return "Databáze je momentálně nedostupná. Zkus to za chvíli znovu.";
-  if (error instanceof Error && /Function addDoc\(\) called with invalid data|Unsupported field value: undefined|found in field/i.test(error.message)) return "Aktivitu se nepodařilo uložit. Některý údaj nebyl vyplněný správně. Zkontroluj tým a zkus to znovu.";
+  if (error instanceof Error && /Function addDoc\(\) called with invalid data|Unsupported field value: undefined|found in field/i.test(error.message)) return "Aktivitu se nepodařilo uložit. Některý údaj nebyl vyplněný správně. Zkontroluj údaje a zkus to znovu.";
   if (error instanceof Error && /permission|Permission denied|Missing or insufficient permissions/i.test(error.message)) return "Aktivitu se nepodařilo uložit kvůli oprávnění. Zkontroluj přihlášení a zkus to znovu.";
   if (error instanceof Error && /network|fetch/i.test(error.message)) return "Nepodařilo se připojit k serveru. Zkontroluj internetové připojení.";
   return error instanceof Error ? error.message : "Aktivitu se nepodařilo uložit. Zkus to prosím znovu.";
@@ -99,36 +99,12 @@ export default function RunForm({ type }: {
     setShowGpsRecorder(false);
   };
 
-  const scrollFieldIntoView = (element: HTMLElement | null) => {
-    if (!element) return;
-    window.setTimeout(() => {
-      element.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-    }, 80);
-  };
-
   useEffect(() => {
     if (!showForm) return;
     const frame = window.requestAnimationFrame(() => {
       formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [showForm]);
-
-  useEffect(() => {
-    if (!showForm || typeof window === "undefined" || !window.visualViewport) return;
-    const viewport = window.visualViewport;
-    const handleViewportChange = () => {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && formPanelRef.current?.contains(active)) {
-        scrollFieldIntoView(active);
-      }
-    };
-    viewport.addEventListener("resize", handleViewportChange);
-    viewport.addEventListener("scroll", handleViewportChange);
-    return () => {
-      viewport.removeEventListener("resize", handleViewportChange);
-      viewport.removeEventListener("scroll", handleViewportChange);
-    };
   }, [showForm]);
 
   useEffect(()=>{
@@ -199,6 +175,8 @@ export default function RunForm({ type }: {
     setError("");
 
     try {
+      submissionIdRef.current ||= crypto.randomUUID();
+      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
       const imageUrls: string[] = [];
       const imagePublicIds: string[] = [];
       for (let i = 0; i < files.length; i++) {
@@ -230,8 +208,7 @@ export default function RunForm({ type }: {
         commentCount: 0
       };
 
-      submissionIdRef.current ||= crypto.randomUUID();
-      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
       await createRun(runData, submissionIdRef.current);
       reset();
       setShowForm(false);
@@ -277,16 +254,16 @@ export default function RunForm({ type }: {
           ) : (
             <>
               <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}>
-                <input onFocus={e => scrollFieldIntoView(e.currentTarget)} aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
+                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
               </FormField>
 
               <FormField label="Celkový čas" hint={strength ? "volitelné" : "minuty a sekundy"} group>
                 <div className="run-form-time-fields">
                   <label className="run-form-unit-field">
-                    <input onFocus={e => scrollFieldIntoView(e.currentTarget)} aria-label="Minuty" type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                    <input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
                   </label>
                   <label className="run-form-unit-field">
-                    <input onFocus={e => scrollFieldIntoView(e.currentTarget)} aria-label="Sekundy" type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                    <input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
                   </label>
                 </div>
               </FormField>
@@ -299,11 +276,11 @@ export default function RunForm({ type }: {
               )}
 
               <FormField label="Popis" hint="volitelné">
-                <textarea onFocus={e => scrollFieldIntoView(e.currentTarget)} className="run-form-description" maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input onFocus={e => scrollFieldIntoView(e.currentTarget)} type="datetime-local" max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <input type="datetime-local" disabled={saving} max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
               </FormField>
 
               <label className="run-form-upload">
