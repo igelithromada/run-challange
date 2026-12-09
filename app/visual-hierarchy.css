@@ -785,3 +785,12 @@ html body .container .results-person.is-winner .results-person-rank svg{color:in
 html body .container .results-person > .app-metric-grid{position:relative;padding-top:1px;}
 html body .container .results-person > .app-metric-grid::before{content:"";position:absolute;inset-inline:0;top:0;height:1px;background:var(--hierarchy-line);}
 .container .results-pdf-button{margin-top:var(--space-3);width:100%;}
+
+/* Results use the entire card content box, never an intrinsic-width metric grid. */
+html body .container.unified-results :is(.results-overview,.results-person) > [data-metric-layout="summary"] {
+ align-self:stretch; width:100%; min-width:0; max-width:none; margin-inline:0 !important;
+ grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+}
+html body .container.unified-results :is(.results-overview,.results-person) {min-width:0;box-sizing:border-box;}
+html body .container.unified-results .results-person-open {min-width:0;}
+.container.unified-results .results-alphabet {position:static;width:100%;max-height:none;box-sizing:border-box;touch-action:auto;}

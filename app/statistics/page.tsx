@@ -43,8 +43,7 @@ export default function StatisticsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const adminAccess=useAdminGuard(false);
   const [exporting,setExporting]=useState(false);
-  const listRef = useRef<HTMLElement>(null),
-    alphabetRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLElement>(null);
   useEffect(() => {
     try {
       const value = localStorage.getItem("dolni-lhota-default-activity-v1");
@@ -151,7 +150,7 @@ export default function StatisticsPage() {
         onClose={() => setMenuVisible(false)}
       />
       <main
-        className={`container statistics-page unified-results${sort === "alpha" && view === "jednotlivci" ? " has-alphabet" : ""}`}
+        className="container statistics-page unified-results"
       >
         <ActivityTypeSelector value={selectedType} onChange={setSelectedType} />
         <div className="results-main-tabs results-scope-tabs" role="group" aria-label="Rozsah výsledků">
@@ -304,6 +303,9 @@ export default function StatisticsPage() {
                 </div>
               </section>
             )}
+            {sort==="alpha" && view==="jednotlivci" && visible.length>0 && <nav className="results-alphabet" aria-label="Abecední navigace">
+              {RESULT_ALPHABET.filter(letter=>letters.has(letter)).map(letter=><button type="button" key={letter} aria-label={`Přejít na ${letter}`} aria-current={activeLetter===letter?"location":undefined} onClick={()=>jump(letter)}>{letter}</button>)}
+            </nav>}
             <section
               ref={listRef}
               className="unified-results-list results-compact-list"
@@ -333,63 +335,6 @@ export default function StatisticsPage() {
             </section>
           </>
         ))}
-        {!invalidDates && sort === "alpha" && view === "jednotlivci" && visible.length > 0 && (
-          <nav
-            ref={alphabetRef}
-            className="results-alphabet"
-            aria-label="Abecední navigace"
-            onPointerDown={(event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-              const rect = event.currentTarget.getBoundingClientRect();
-              jump(
-                RESULT_ALPHABET[
-                  Math.max(
-                    0,
-                    Math.min(
-                      RESULT_ALPHABET.length - 1,
-                      Math.floor(
-                        ((event.clientY - rect.top) / rect.height) *
-                          RESULT_ALPHABET.length,
-                      ),
-                    ),
-                  )
-                ],
-              );
-            }}
-            onPointerMove={(event) => {
-              if (!event.currentTarget.hasPointerCapture(event.pointerId))
-                return;
-              const rect = event.currentTarget.getBoundingClientRect();
-              jump(
-                RESULT_ALPHABET[
-                  Math.max(
-                    0,
-                    Math.min(
-                      RESULT_ALPHABET.length - 1,
-                      Math.floor(
-                        ((event.clientY - rect.top) / rect.height) *
-                          RESULT_ALPHABET.length,
-                      ),
-                    ),
-                  )
-                ],
-              );
-            }}
-          >
-            {RESULT_ALPHABET.map((letter) => (
-              <button
-                type="button"
-                key={letter}
-                disabled={!letters.has(letter)}
-                aria-label={`Přejít na ${letter}`}
-                aria-current={activeLetter === letter ? "location" : undefined}
-                onClick={() => jump(letter)}
-              >
-                {letter}
-              </button>
-            ))}
-          </nav>
-        )}
       </main>
     </>
   );

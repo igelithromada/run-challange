@@ -429,3 +429,16 @@ test('dark navigation is neutral and custom white and kids use light backgrounds
     assert.equal(await background('.tile'), 'rgb(249, 237, 250)');
   } finally { await browser.close(); }
 });
+
+test('results summary stays centered and full width with alphabetical navigation across mobile sizes',async()=>{
+ const Summary=require('../app/components/ResultsSummary').default;
+ const summary=render(Summary,{runs:[{uid:'a',km:31.51,minuty:211.866,type:'běh'}],type:'běh',mine:false});
+ const person=render(Row,{person:{name:'Radek',km:31.51,count:8,pace:6.72,minutes:211.866,rank:1},type:'běh'});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage();for(const width of [320,360,393]){await page.setViewportSize({width,height:800});for(const theme of ['white','dark','custom']){
+ const renderMode=async alpha=>{await page.setContent('<html data-theme="'+theme+'"><main class="container statistics-page unified-results">'+summary+(alpha?'<nav class="results-alphabet"><button>R</button><button>V</button></nav>':'')+person+'</main></html>');await page.addStyleTag({content:css});return await page.locator('.results-overview').boundingBox();};
+ const ranked=await renderMode(false),alphabet=await renderMode(true);assert.ok(Math.abs(ranked.x-alphabet.x)<1&&Math.abs(ranked.width-alphabet.width)<1);
+ for(const selector of ['.results-overview','.results-person']){const card=await page.locator(selector).boundingBox(),grid=await page.locator(selector+' .app-metric-grid').boundingBox(),first=await page.locator(selector+' .app-metric').nth(0).boundingBox(),second=await page.locator(selector+' .app-metric').nth(1).boundingBox();assert.ok(Math.abs(card.x+card.width/2-grid.x-grid.width/2)<2);assert.ok(Math.abs(first.width-second.width)<1);assert.ok(Math.abs(second.x-grid.x-grid.width/2)<2);}
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }}}finally{await browser.close();}
+});
