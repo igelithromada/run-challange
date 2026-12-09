@@ -337,6 +337,7 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 .site-sidebar-item:has(> .lucide-target) {--nav-icon-color:var(--icon-target);}
 .site-sidebar-item:has(> .lucide-users) {--nav-icon-color:var(--icon-community);}
 .site-sidebar-item:has(> .lucide-trending-up) {--nav-icon-color:var(--icon-progress);}
+.site-sidebar-item:has(> .lucide-camera) {--nav-icon-color:var(--icon-camera);}
 .site-sidebar-item:has(> .lucide-calendar-days) {--nav-icon-color:var(--icon-calendar);}
 .site-sidebar-item:has(> .lucide-list-checks) {--nav-icon-color:var(--icon-records);}
 
