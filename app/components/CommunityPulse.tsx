@@ -19,7 +19,7 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   const yesterday = localDateKey(addDays(new Date(), -1));
   const source = useMemo(() => filteredRunsQuery(yesterday, today), [yesterday, today]);
   const state = useSharedFirestoreQuery<RunData>("community-pulse:" + today, source, enabled && !!day);
-  if (!enabled) return null;
+  
   const totals = (date: string) => {
     const people = new Set<string>();
     let km = 0, reps = 0;
@@ -33,16 +33,16 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   };
   const current = totals(today), previous = totals(yesterday);
   const active = current.people > 0 || current.km > 0 || current.reps > 0;
-  const heading = state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
+  const heading = !enabled || state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
   return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
     <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">{heading}</h2></div></div>
-    {state.loading ? <p role="status">Načítám dnešní aktivity…</p> : state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
+    {state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
       <RecordMetrics>
-        <Metric icon={<Users/>} tone="count" label="Sportovci" value={current.people}/>
-        <Metric icon={<MapPin/>} tone="distance" label="Vzdálenost" value={formatMetricNumber(current.km,1)} unit="km"/>
-        <Metric icon={<Dumbbell/>} tone="repetitions" label="Opakování" value={formatMetricNumber(current.reps,0)}/>
+        <Metric icon={<Users/>} tone="count" label="Sportovci" value={!enabled || state.loading ? "—" : current.people}/>
+        <Metric icon={<MapPin/>} tone="distance" label="Vzdálenost" value={!enabled || state.loading ? "—" : formatMetricNumber(current.km,1)} unit="km"/>
+        <Metric icon={<Dumbbell/>} tone="repetitions" label="Opakování" value={!enabled || state.loading ? "—" : formatMetricNumber(current.reps,0)}/>
       </RecordMetrics>
-      <p className={styles.pulseNote}>{state.fromCache ? "Údaje z posledního načtení." : !active ? "Buď dnes první, kdo přidá svou aktivitu." : current.people > previous.people ? "Dnes už je aktivních více lidí než včera. Přidáš se?" : "Komunita už je dnes v pohybu. Přidáš se?"}</p>
+      <p className={styles.pulseNote}>{!enabled || state.loading ? "Načítám dnešní aktivity…" : state.fromCache ? "Údaje z posledního načtení." : !active ? "Buď dnes první, kdo přidá svou aktivitu." : current.people > previous.people ? "Dnes už je aktivních více lidí než včera. Přidáš se?" : "Komunita už je dnes v pohybu. Přidáš se?"}</p>
     </>}
   </RecordCard>;
 }
