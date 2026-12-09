@@ -14,7 +14,8 @@
   --icon-pace:#f4df76;
   --icon-neutral:var(--hierarchy-text);
   --icon-repetitions:#e5a5ec;
-  --icon-progress:var(--icon-neutral);
+  --icon-progress:#82d8a0;
+  --icon-camera:#f3b4a0;
   --icon-records:var(--icon-calendar);
   --icon-weather-sun:#f4be35;
   --icon-weather-cloud:var(--ui-muted-strong,#eef3f7);
@@ -33,6 +34,8 @@ html[data-theme="white"] {
   --icon-time:#365da7;
   --icon-pace:#816900;
   --icon-repetitions:#934b9d;
+  --icon-progress:#24794a;
+  --icon-camera:#a34e3d;
   --icon-weather-sun:#a66b00;
 }
 [data-sport="běh"] {--sport-color:var(--icon-run);}
@@ -69,3 +72,6 @@ html body .container .lucide-list-checks {color:var(--icon-records);}
 
 /* Generic strength symbol uses repetitions color; specific sports keep their own colors. */
 html body .container .lucide-dumbbell {color:var(--icon-repetitions) !important;}
+
+html body .container :is(.lucide-trending-up,.lucide-chart-no-axes-combined,.lucide-chart-column-increasing) {color:var(--icon-progress);}
+html body .container .lucide-camera {color:var(--icon-camera);}
