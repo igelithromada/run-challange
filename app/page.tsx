@@ -1,6 +1,7 @@
 "use client";
 import { useRunningPointsRules } from "./lib/useRunningPointsRules";
 import PhotoViewer from "./components/PhotoViewer";
+import ReturnMotivation from "./components/ReturnMotivation";
 import CommunityPulse from "./components/CommunityPulse";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -38,6 +39,8 @@ export default function Page() {
   const [showImages, setShowImages] = useState<string[] | null>(null);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const router = useRouter();
+  const [registeredAt,setRegisteredAt]=useState<string|undefined>();
+  const [badWeather,setBadWeather]=useState(false);
   const [formOwner, setFormOwner] = useState<string | null>(null);
   const owner = useRef<string | null>(null);
   const viewerGeneration = useRef(0);
@@ -48,6 +51,7 @@ export default function Page() {
     let active = true;
     const unsubAuth = onAuthStateChanged(auth, async user => {
       if (!active) return;
+      setRegisteredAt(user?.metadata.creationTime);
       const nextOwner = user?.uid ?? null;
       if (nextOwner !== owner.current) {
         owner.current = nextOwner;
@@ -164,8 +168,9 @@ export default function Page() {
         <h1 className="sr-only">Dolní Lhota v pohybu</h1>
 
 
-        {selectedType && <RunWeatherRecommendation type={selectedType} />}
+        {selectedType && <RunWeatherRecommendation type={selectedType} onOutdoorWarning={setBadWeather} />}
 
+        {formOwner && rules && <ReturnMotivation key={formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
             <div>
