@@ -1,7 +1,9 @@
+import typeStyles from "./EventType.module.css";
+import type { ActivityType } from "../types";
 import UserAvatar from "./UserAvatar";
 import type { ReactNode, Ref } from "react";
 
-import { activityLabel, isStrengthActivity } from "../lib/activity";
+import { ACTIVITY_TYPES, activityLabel, isStrengthActivity } from "../lib/activity";
 import { formatCompactActivityTime, formatMetricNumber, numberValue } from "../lib/activityMetrics";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
@@ -20,6 +22,7 @@ export function ActivityCardHeading({ nickname, avatarUrl, activityType, date, b
   teamAvatarUrl?: string;
   onUserClick?: () => void;
 }) {
+  const sport: ActivityType = ACTIVITY_TYPES.find(type=>type===activityType) ?? "běh";
   return <RecordCardHeading headingRef={headingRef}
     avatar={<UserAvatar name={nickname} url={avatarUrl} onClick={onUserClick}/>}
     title={<span onClick={onUserClick} onKeyDown={e => e.key === "Enter" && onUserClick?.()} role={onUserClick ? "link" : undefined} tabIndex={onUserClick ? 0 : undefined}>{nickname}</span>}
@@ -28,7 +31,7 @@ export function ActivityCardHeading({ nickname, avatarUrl, activityType, date, b
       {date.toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
     </time>}
   >
-    <div className="activity-kind-row"><small className="activity-kind-label">{activityLabel(activityType)}</small>{points}</div>
+    <div className="activity-kind-row"><small className={`activity-kind-label ${typeStyles.sportLabel}`} data-sport={sport}><ActivityTypeIcon type={sport} size={16}/>{activityLabel(sport)}</small>{points}</div>
     {teamName && <small className="activity-team-line"><span className="activity-team-avatar">{teamAvatarUrl ? <img src={cloudinaryImageUrl(teamAvatarUrl, 48)} alt="" loading="lazy" decoding="async" /> : "T"}</span><b>Tým</b> · {teamName}</small>}
   </RecordCardHeading>;
 }
