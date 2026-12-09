@@ -1,5 +1,6 @@
 "use client";
 import ActivityPointSummary from "../components/ActivityPointSummary";
+import PersonalComparison from "../components/PersonalComparison";
 import { useRunningPointsRules } from "../lib/useRunningPointsRules";
 import { activityPoints } from "../lib/activityPoints";
 import { localDateKey as dateKey } from "../lib/calendarDates";
@@ -101,6 +102,7 @@ export default function ProgressPage() {
       <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
 
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) && <>
+      <PersonalComparison totals={monthlyTotals} type={goalType} now={now}/>
       <ActivityCalendar key={goalType} runs={selected} activityType={goalType} />
 
       <section className="tile progress-records">
