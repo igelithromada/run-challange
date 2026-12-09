@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
 import { ImagePlus, MapPin, Play, Plus, Save } from "lucide-react";
 import { showAppToast } from "./AppToast";
+import { putQueuedActivity } from "../lib/activityOutbox";
 import { createRun } from "../lib/services/runs";
 
 import ActivityRecorder from "./ActivityRecorder";
@@ -179,10 +180,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       setError("Pro uložení záznamu se nejprve přihlas.");
       return;
     }
-    if (!navigator.onLine) {
-      setError("Jsi bez internetu. Po připojení stiskni Uložit aktivitu.");
-      return;
-    }
+
 
     submitting.current = true;
     setSaving(true);
@@ -191,6 +189,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     try {
       submissionIdRef.current ||= crypto.randomUUID();
       saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      if (!navigator.onLine) {
+        await putQueuedActivity({id:submissionIdRef.current,uid:user.uid,files:[...files],uploaded:[],createdAt:Date.now(),run:{uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:parsedDuration/60,tempo:strength?"0":(parsedDuration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
+        reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se po připojení.","info");return;
+      }
       const imageUrls: string[] = [];
       const imagePublicIds: string[] = [];
       for (let i = 0; i < files.length; i++) {

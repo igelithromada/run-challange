@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { auth } from "./lib/firebase";
 import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
+import ActivityOutbox from "./components/ActivityOutbox";
 import NetworkStatus from "./components/NetworkStatus";
 import { setHapticsEnabled, triggerHaptic } from "./lib/haptics";
 import { mergePublicProfile } from "./lib/services/publicProfiles";
@@ -193,6 +194,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />
+        <ActivityOutbox />
         <ChatAvailability.Provider value={chatEnabled}>
           {children}
           {chatEnabled && <FloatingChat/>}

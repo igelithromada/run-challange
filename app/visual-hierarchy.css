@@ -764,3 +764,11 @@ html body .notification-list {min-height:0;overflow-y:auto;overscroll-behavior:c
 .notification-avatar[data-notification-type="social_comment"] {color:var(--icon-community);}
 .notification-panel .notification-copy time {font-variant-numeric:tabular-nums;}
 .notification-panel :is(.notification-settings,.notification-mark-all) {min-height:44px;flex-shrink:0;}
+
+/* Shared compact status rows. */
+.today-training-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--hierarchy-line);flex-wrap:wrap;}
+.today-training-row>div{display:grid;gap:4px;min-width:0;}
+.today-training-row small,.activity-outbox small{color:var(--muted);}
+.today-training-complete,.event-meeting-place{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;}
+.activity-outbox{margin:8px auto;padding:12px;max-width:680px;border:1px solid var(--hierarchy-line);border-radius:var(--card-radius);background:var(--overlay-surface);display:grid;gap:6px;}
+.activity-outbox-error{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
