@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const { decoded, adminDb } = await requireUser(request);
+    const { decoded, adminDb, profile } = await requireUser(request);
     const body = await request.json().catch(() => ({}));
     const run = body?.run;
     if (!run || typeof run !== "object") {
@@ -38,13 +38,12 @@ export async function POST(request: Request) {
     // moment the activity is created.
     const activityDate = parseActivityDate(data.timestamp);
     if (!activityDate) return NextResponse.json({ error: "Datum aktivity není platné." }, { status: 400 });
-    if (activityDate && activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
+    if (activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
     const submissionId = typeof body.submissionId === "string" ? body.submissionId : "";
     if (submissionId && !/^[a-zA-Z0-9_-]{8,128}$/.test(submissionId)) return NextResponse.json({ error: "Neplatné ID požadavku." }, { status: 400 });
     const memberTeamIds = await getActiveTeamMemberships(adminDb, decoded.uid);
 
-    const profileSnapshot = await adminDb.collection("users").doc(decoded.uid).get();
-    const profileData = profileSnapshot.exists ? profileSnapshot.data() || {} : {};
+    const profileData = profile?.data() || {};
     const canonicalNickname = typeof profileData.nickname === "string" ? profileData.nickname.trim().slice(0, 80) : "";
     const canonicalAvatarUrl = typeof profileData.avatarUrl === "string" ? profileData.avatarUrl : "";
 
