@@ -56,7 +56,7 @@ export default function ProgressPage() {
   const now = new Date();
   const strength = isStrengthActivity(goalType), unit = activityUnit(goalType);
   const eligible = personalState.data.flatMap(run => {
-    if (run.deleting || recordActivityType(run) !== goalType) return [];
+    if (recordActivityType(run) !== goalType) return [];
     const date = parseActivityDate(run.timestamp);
     const amount = activityAmount(run);
     return date && date <= now && amount > 0 ? [{ run, date, amount }] : [];
