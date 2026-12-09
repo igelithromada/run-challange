@@ -21,6 +21,7 @@ type CacheEntry = {
   refs: number;
   touched: number;
   initialized?: boolean;
+  rows?: Map<string, unknown>;
 };
 
 const cache = new Map<string, CacheEntry>();
@@ -99,10 +100,21 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
           // Preserve row identities on metadata-only snapshots. On reconnect the
           // first snapshot must still replace the cached data.
           const changed = !current.initialized || snapshot.docChanges().length > 0;
-          const data = changed ? snapshot.docs.flatMap(item => {
-            const value = item.data();
-            return value?.deleting === true ? [] : [{ ...value, id: item.id } as T];
-          }) : current.state.data as T[];
+          let data = current.state.data as T[];
+          if (changed) {
+            const changedIds = new Set(snapshot.docChanges().map(change => change.doc.id));
+            const previous = current.initialized ? current.rows : undefined;
+            const rows = new Map<string, unknown>();
+            data = snapshot.docs.flatMap(item => {
+              const value = item.data();
+              if (value.deleting === true) return [];
+              const row = previous?.has(item.id) && !changedIds.has(item.id)
+                ? previous.get(item.id) as T : { ...value, id: item.id } as T;
+              rows.set(item.id, row);
+              return [row];
+            });
+            current.rows = rows;
+          }
           current.initialized = true;
           const next: SharedQueryState<T> = {
             data,
