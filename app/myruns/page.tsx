@@ -188,7 +188,7 @@ export default function MyRunsPage() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Záznam se nepodařilo smazat.");
-      if (result.cleanupWarnings?.length) setActionError(result.cleanupWarnings.join(" "));
+      if (result.cleanupWarnings?.length||result.recalculationPending) setActionError([...(result.cleanupWarnings||[]),...(result.recalculationPending?["Aktivita je smazána. Souhrny se ještě přepočítávají."]:[])].join(" "));
       setDeletedIds(previous => {
         const next = new Set(previous);
         next.add(id);

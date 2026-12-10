@@ -74,7 +74,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  console.log('AUDIT: live chat, reply, shared record, deletion and ownership passed');
  await page.setViewportSize({width:320,height:780});
  for(const path of ['/myruns','/progress','/teams','/challenges','/gallery','/trainer','/routes','/weather','/profile','/settings','/about','/participants']){
-  await page.goto(base+path);await page.locator('main').first().waitFor();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path,'unexpected redirect '+path);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
   await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);
  }

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { ChevronRight, Clock3, Gauge, MapPin } from "lucide-react";
+import { ChevronRight, Clock3, Gauge, MapPin, Hash, Repeat2, Target, CheckCircle2, Award } from "lucide-react";
 
-const standardIcons: Partial<Record<MetricTone, ReactNode>> = { distance: <MapPin/>, time: <Clock3/>, pace: <Gauge/> };
+const standardIcons: Partial<Record<MetricTone, ReactNode>> = { distance: <MapPin/>, time: <Clock3/>, pace: <Gauge/>, count:<Hash/>, repetitions:<Repeat2/>, target:<Target/>, success:<CheckCircle2/>, award:<Award/> };
 
 type MetricTone = "distance" | "time" | "pace" | "repetitions" | "count" | "target" | "success" | "award";
 

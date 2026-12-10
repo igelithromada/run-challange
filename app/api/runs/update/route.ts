@@ -56,8 +56,8 @@ export async function PATCH(request:Request){
       invalidatePointLedger(adminDb, tx, decoded.uid);
       tx.update(runRef,safeUpdate);
     });
-    await finishActivityJob(adminDb, id).catch(error => console.error("Přepočet čeká na opakování.", error));
-    return NextResponse.json({ok:true});
+    const recalculated=await finishActivityJob(adminDb, id).catch(error=>{console.error("Přepočet čeká na opakování.",error);return false;});
+    return NextResponse.json({ok:true,recalculationPending:!recalculated});
   }catch(error){
     const authError=authErrorResponse(error);
     if(authError)return NextResponse.json({error:authError.message},{status:authError.status});

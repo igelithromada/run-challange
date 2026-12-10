@@ -1,3 +1,4 @@
+import {memberAt} from "./membershipDates";
 import { parseActivityDate } from "../runData";
 import { activityAmount } from "../activity";
 import { normalizeActivityType } from "../validation";
@@ -20,7 +21,16 @@ export async function syncRunTeamContributions(db: Firestore, runId: string) {
       const previous = contribution.data();
       const assigned = Array.isArray(current?.teamIds) && current.teamIds.includes(teamId);
       const date = parseActivityDate(current?.timestamp);
-      const keep = (!date || date.getTime() <= Date.now()) && !!current && !current.deleting && team.exists && !team.data()?.deleting && (assigned || contribution.exists);
+      let eligible=false;
+      if(current&&!current.deleting&&team.exists&&!team.data()?.deleting&&date&&date.getTime()<=Date.now()&&typeof current.uid==="string"){
+        const history=await tx.get(teamRef.collection("membershipHistory").where("userId","==",current.uid));
+        if(!history.empty)eligible=memberAt(history.docs.map(doc=>doc.data()),date);
+        else {
+          const member=await tx.get(teamRef.collection("members").doc(current.uid));
+          eligible=member.exists?memberAt([member.data()!],date):Boolean(contribution.exists&&assigned);
+        }
+      }
+      const keep=eligible&&!!current;
       if (!contribution.exists && !keep) return;
       const deltas: Record<string, number> = {};
       const adjust = (type: unknown, km: number, count: number) => {

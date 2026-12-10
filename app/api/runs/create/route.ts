@@ -34,9 +34,7 @@ export async function POST(request: Request) {
     const type = isActivityType(data.type) ? normalizeActivityType(data.type) : "";
     const values = type ? validateActivityValues(type, data) : null;
     if (!values) return NextResponse.json({ error: "Aktivita obsahuje neplatné údaje." }, { status: 400 });
-    // Team membership is no longer selected per activity. Every activity
-    // automatically contributes to every team the user belongs to at the exact
-    // moment the activity is created.
+    // Team contributions are reconciled using membership at the activity date.
     const activityDate = parseActivityDate(data.timestamp);
     if (!activityDate) return NextResponse.json({ error: "Datum aktivity není platné." }, { status: 400 });
     if (activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
@@ -96,8 +94,8 @@ export async function POST(request: Request) {
     if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });
     if (result === "disabled") return NextResponse.json({ error: "Tato aktivita je nyní vypnutá." }, { status: 409 });
     if (result === "deleting") return NextResponse.json({ error: "Aktivita se právě maže." }, { status: 409 });
-    await finishActivityJob(adminDb, ref.id).catch(error => console.error("Přepočet čeká na opakování.", error));
-    return NextResponse.json({ ok: true, id: ref.id });
+    const recalculated=await finishActivityJob(adminDb, ref.id).catch(error=>{console.error("Přepočet čeká na opakování.",error);return false;});
+    return NextResponse.json({ ok: true, id: ref.id, recalculationPending: !recalculated });
   } catch (error) {
     const authError = authErrorResponse(error);
     if (authError) return NextResponse.json({ error: authError.message }, { status: authError.status });

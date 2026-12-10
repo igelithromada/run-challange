@@ -89,10 +89,11 @@ export async function DELETE(request: Request) {
     invalidatePointLedger(user.adminDb, runBatch, data.uid);
     runBatch.delete(runRef);
     await runBatch.commit();
-    await finishActivityJob(user.adminDb, runId).catch(error => console.error("Přepočet čeká na opakování.", error));
+    const recalculated=await finishActivityJob(user.adminDb, runId).catch(error=>{console.error("Přepočet čeká na opakování.",error);return false;});
 
     return NextResponse.json({
       ok: true,
+      recalculationPending: !recalculated,
       deletedImages: cloudinaryResult.deleted,
       cleanupWarnings: cloudinaryResult.failed.length
         ? ["Záznam je smazaný. Některé fotky čekají na odstranění z úložiště."]

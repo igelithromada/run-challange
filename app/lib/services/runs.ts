@@ -1,3 +1,4 @@
+import {showAppToast} from "../../components/AppToast";
 import { auth, db } from "../firebase";
 import {
   collection,
@@ -62,6 +63,7 @@ export async function createRun(data: NewRunData, submissionId?: string): Promis
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Záznam se nepodařilo uložit.");
+  if(result.recalculationPending)showAppToast("Aktivita je uložena. Týmové statistiky a výzvy se ještě přepočítávají.","info");
   return String(result.id || "");
 }
 
@@ -77,6 +79,7 @@ export async function updateRun(id: string, data: Partial<RunData>): Promise<voi
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Záznam se nepodařilo upravit.");
+  if(result.recalculationPending)showAppToast("Úprava je uložena. Týmové statistiky a výzvy se ještě přepočítávají.","info");
 }
 
 export async function fetchOlderRuns(

@@ -12,15 +12,17 @@ export async function finishActivityJob(db: Firestore, id: string) {
   const ref = db.collection("activityJobs").doc(id);
   const snapshot = await ref.get();
   const job = snapshot.data();
-  if (!job) return;
+  if (!job) return true;
   try {
     await syncRunTeamContributions(db, id);
     await reconcileChallengesForUser(db, job.uid);
     await ref.delete({ lastUpdateTime: snapshot.updateTime! });
+    return true;
   } catch (error) {
     console.error("Přepočet aktivity čeká na opakování.", id, error);
     // Move failing jobs behind the rest of the queue without overwriting a newer edit.
     await ref.update({ queuedAt: FieldValue.serverTimestamp() }, { lastUpdateTime: snapshot.updateTime! }).catch(() => {});
+    return false;
   }
 }
 
