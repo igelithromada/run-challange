@@ -19,15 +19,16 @@ const monitoringStatus = {
 function Meter({ title, used, limit }: { title: string; used: number | null; limit: number }) {
   if (used === null) return <p>{title} · údaj není dostupný</p>;
   const fraction = used / limit;
+  const tone = fraction >= .95 ? "#dc4141" : fraction >= .85 ? "#dc9a25" : fraction >= .7 ? "#c2a126" : "#279967";
   return <div className="admin-usage-meter">
     <div><strong>{title}</strong><span>{format.format(used)} / {format.format(limit)} · {format.format(fraction * 100)} %</span></div>
-    <progress aria-label={title} value={Math.min(used, limit)} max={limit} />
-    {fraction >= .9 ? <small>Kritická hranice</small> : fraction >= .7 ? <small>Blízko limitu</small> : null}
+    <div role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(fraction*100))} aria-valuetext={format.format(fraction*100)+" %"} style={{height:9,borderRadius:8,background:"var(--ui-bg-soft)",border:"1px solid var(--ui-border)",overflow:"hidden"}}><div style={{height:"100%",width:Math.max(0,Math.min(100,fraction*100))+"%",background:tone,borderRadius:8}}/></div>
+    {fraction >= .95 ? <small>Kritická hranice</small> : fraction >= .85 ? <small>Zvýšené riziko</small> : fraction >= .7 ? <small>Včasné upozornění</small> : <small>V normě · zbývá {format.format(Math.max(0,limit-used))}</small>}
   </div>;
 }
 
 export default function AdminUsage() {
-  const [data, setData] = useState<ServiceUsage | null>(null);
+  const [data, setData] = useState<(ServiceUsage & {emailConfigured?:boolean}) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +45,7 @@ export default function AdminUsage() {
         headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
       });
       if (!response.ok) throw new Error("Usage unavailable");
-      const next: ServiceUsage = await response.json();
+      const next: ServiceUsage & {emailConfigured?:boolean} = await response.json();
       if (auth.currentUser?.uid === user.uid) setData(next);
     } catch {
       if (auth.currentUser?.uid === user.uid) setError("Spotřebu se nepodařilo načíst.");
@@ -88,8 +89,10 @@ export default function AdminUsage() {
         </> : data && <p>Údaje se nepodařilo načíst. Celkovou spotřebu najdeš v účtu.</p>}
         <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Otevřít Cloudinary</a>
       </section>
+      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
       <section>
         <h3>Vercel a přihlášení</h3>
+        <p>Tyto služby nejsou zahrnuty do vlastního e-mailového monitoringu.</p>
         <p><a href="https://vercel.com/radeks-projects-ddd77e55/~/usage" target="_blank" rel="noreferrer">Spotřeba Vercelu</a></p>
         <p><a href={firebase + "/authentication/users"} target="_blank" rel="noreferrer">Firebase Authentication</a></p>
       </section>
