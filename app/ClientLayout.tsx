@@ -156,7 +156,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         if (!data.theme) update.theme = "default";
         if (!data.customColor) update.customColor = "#36D1DC";
         if (data.gradientEnabled === undefined) update.gradientEnabled = true;
-        if (data.avatarUrl === undefined) update.avatarUrl = "";
         if (data.hapticsEnabled === undefined) update.hapticsEnabled = true;
 
         if (data.hapticsEnabled !== undefined) {
@@ -177,9 +176,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
           nickname: typeof update.nickname === "string"
             ? update.nickname
             : (data.nickname || defaultNickname),
-          avatarUrl: typeof update.avatarUrl === "string"
-            ? update.avatarUrl
-            : (data.avatarUrl || ""),
           activityType: (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh",
         });
       } catch (error) {
