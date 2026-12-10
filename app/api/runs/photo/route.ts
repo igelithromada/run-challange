@@ -1,6 +1,7 @@
+import { retireMedia } from "../../../lib/mediaRetirement";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
-import { deleteCloudinaryImages, collectCloudinaryPublicIds } from "../../../lib/cloudinaryAdmin";
+import { collectCloudinaryPublicIds } from "../../../lib/cloudinaryAdmin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,21 +34,15 @@ export async function DELETE(request: Request) {
 
     if(data.deleting)return NextResponse.json({error:"Záznam se právě maže."},{status:409});
     const removedUrl=images[index];
-    const idsToDelete=collectCloudinaryPublicIds([removedUrl],data.uid);
-    if (idsToDelete.length) {
-      const cloudinaryResult = await deleteCloudinaryImages(idsToDelete);
-      if (cloudinaryResult.failed.length) {
-        return NextResponse.json({ error: "Fotografii se nepodařilo odstranit z úložiště, proto zůstala zachována." }, { status: 502 });
-      }
-    }
-
     const nextImages=await adminDb.runTransaction(async tx=>{
       const latest=await tx.get(runRef);
       if(!latest.exists)return [];
       const current=latest.data()||{};
+      if(current.deleting) throw new Error("RUN_DELETING");
       const currentImages=Array.isArray(current.imageUrls)?current.imageUrls:current.imageUrl?[current.imageUrl]:[];
       const removedIndex=currentImages.indexOf(removedUrl);
       const remaining=currentImages.filter((_:unknown,i:number)=>i!==removedIndex);
+      retireMedia(adminDb,tx,current.uid,[removedUrl],remaining);
       tx.update(runRef,{imageUrls:remaining,imageUrl:remaining[remaining.length-1]||"",imagePublicIds:remaining.map((url:string)=>collectCloudinaryPublicIds([url],data.uid)[0]||"")});
       return remaining;
     });
