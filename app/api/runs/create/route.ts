@@ -44,12 +44,10 @@ export async function POST(request: Request) {
 
     const profileData = profile?.data() || {};
     const canonicalNickname = typeof profileData.nickname === "string" ? profileData.nickname.trim().slice(0, 80) : "";
-    const canonicalAvatarUrl = typeof profileData.avatarUrl === "string" ? profileData.avatarUrl : "";
 
     const safeData = {
       uid: decoded.uid,
       nickname: canonicalNickname,
-      avatarUrl: canonicalAvatarUrl,
       ...values, type,
       description: typeof data.description === "string" ? data.description.trim().slice(0, 500) : "",
       timestamp: activityDate,
@@ -61,12 +59,6 @@ export async function POST(request: Request) {
               const publicId = cloudinaryPublicIdFromUrl(url);
               return !!publicId && isUserCloudinaryPublicId(publicId, decoded.uid);
             })
-            .slice(0, 3)
-        : [],
-      imagePublicIds: Array.isArray(data.imagePublicIds)
-        ? data.imagePublicIds
-            .filter((x): x is string => typeof x === "string")
-            .filter(publicId => isUserCloudinaryPublicId(publicId, decoded.uid))
             .slice(0, 3)
         : [],
       // Legacy field kept only so old UI/data remains readable. It is not used
@@ -88,7 +80,7 @@ export async function POST(request: Request) {
       if (!type || !rules.activeTypes.includes(type)) return "disabled";
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
-      tx.create(ref, { ...safeData, createdAt: Timestamp.now() });
+      tx.create(ref, { ...safeData, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
       return "created";
     });
     if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });
