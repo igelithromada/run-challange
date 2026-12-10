@@ -87,7 +87,7 @@ export async function GET(request: Request) {
 
     const sendForUser = async (userDoc: typeof snapshot.docs[number], data: UserData, targetKey: string, mode: "today" | "tomorrow") => {
       const prefs = data.trainerNotifications;
-      if (!prefs) return;
+      if (!prefs || data.blocked === true) return;
 
       const enabled = mode === "today" ? prefs.today !== false : prefs.tomorrow !== false;
       const preferredTime = mode === "today" ? (prefs.todayTime || "07:00") : (prefs.tomorrowTime || "18:00");
@@ -127,14 +127,14 @@ export async function GET(request: Request) {
               body: texts.join("  ·  "),
               tag: `trainer-${mode}-${targetKey}`,
               url: "/trainer",
-            })
+            }), { TTL: 3600, timeout: 5000 }
           );
           sent++;
           delivered = true;
         } catch (error) {
           failed++;
           const code = error instanceof webpush.WebPushError ? error.statusCode : 0;
-          if (code === 404 || code === 410) await subDoc.ref.delete().catch(() => undefined);
+          if (code === 404 || code === 410) await subDoc.ref.delete({lastUpdateTime:subDoc.updateTime}).catch(() => undefined);
         }
       }
 
