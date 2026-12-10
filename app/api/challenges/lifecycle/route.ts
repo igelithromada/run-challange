@@ -1,3 +1,4 @@
+import {reviewDueMedia} from "../../../lib/mediaRetirement";
 import { finishActivityJob, finishPhotoCleanup } from "../../../lib/activityMaintenance";
 import { notifyChallengeState } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
@@ -30,7 +31,8 @@ export async function GET(request:Request){
     // Retry unfinished deliveries even when the challenge is already completed.
     const pending = await adminDb.collection("challenges").where("notificationPending", "==", true).get();
     for (const doc of pending.docs) await notifyChallengeState(adminDb, doc.id);
-    return NextResponse.json({ok:true,processed});
+    const mediaReview=await reviewDueMedia(adminDb).catch(error=>{console.warn("Media review deferred",error);return null;});
+    return NextResponse.json({ok:true,processed,mediaReview});
   }catch(error){
     console.error("GET /api/challenges/lifecycle:",error);
     return NextResponse.json({error:"Životní cyklus výzev se nepodařilo zpracovat."},{status:500});
