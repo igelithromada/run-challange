@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {Timestamp,type Firestore,type Transaction} from "firebase-admin/firestore";
-import {collectCloudinaryPublicIds,cloudinaryPublicIdFromUrl} from "./cloudinaryAdmin";
+import {collectCloudinaryPublicIds,cloudinaryPublicIdFromUrl,deleteCloudinaryImages,isUserCloudinaryPublicId} from "./cloudinaryAdmin";
 
 export function retireMedia(db:Firestore,tx:Transaction,uid:string,previous:unknown[],next:unknown[]){
  const urls=(values:unknown[])=>values.filter((value):value is string=>typeof value==="string");
@@ -75,4 +75,34 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
    tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)});
   }
  };
+}
+
+
+/** Only assets uploaded under the enforced lifecycle may be deleted automatically.
+ * Legacy and unverified uploads remain in the read-only inventory. A tombstone
+ * prevents delayed clients from reattaching a destroyed asset. */
+export async function cleanTrackedMedia(db:Firestore, destroy=deleteCloudinaryImages){
+ const due=await db.collection("mediaUploads").where("reviewAfter","<=",Timestamp.now()).orderBy("reviewAfter").limit(20).get();
+ const reserved: {ref:FirebaseFirestore.DocumentReference;publicId:string}[]=[];
+ for(const item of due.docs){
+  const publicId=await db.runTransaction(async tx=>{
+   const snap=await tx.get(item.ref),d=snap.data();
+   if(!d||d.lifecycleVersion!==2||!Array.isArray(d.references)||d.references.length||!["pending","detached","deleting"].includes(d.state)||typeof d.uid!=="string"||typeof d.publicId!=="string"||!isUserCloudinaryPublicId(d.publicId,d.uid)||d.reviewAfter?.toMillis()>Date.now())return null;
+   // A concurrent save must read this same document, so one transaction wins.
+   tx.update(item.ref,{state:"deleting",reviewAfter:Timestamp.fromMillis(Date.now()+3600000)});
+   return d.publicId as string;
+  });
+  if(publicId)reserved.push({ref:item.ref,publicId});
+ }
+ if(!reserved.length)return {deleted:0,pending:0};
+ const result=await destroy(reserved.map(x=>x.publicId));
+ for(const item of reserved){
+  await db.runTransaction(async tx=>{
+   const snap=await tx.get(item.ref);
+   if(snap.data()?.state!=="deleting")return;
+   if(result.failed.includes(item.publicId))tx.update(item.ref,{reviewAfter:Timestamp.fromMillis(Date.now()+86400000)});
+   else tx.update(item.ref,{state:"deleted",deletedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+100*365*86400000)});
+  });
+ }
+ return {deleted:result.deleted,pending:result.failed.length};
 }
