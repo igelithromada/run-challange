@@ -202,6 +202,25 @@ export default function SettingsPage() {
     return () => { current = false; };
   }, [userId, chatEnabled]);
 
+  async function enableDeviceNotifications() {
+    if (chatPushBusy || notificationBusy || !appearanceReady || auth.currentUser?.uid !== userId) return;
+    setChatPushBusy(true);setNotificationBusy(true);
+    try {
+      if (!("Notification" in window)) throw new Error("Toto zařízení nepodporuje systémová upozornění.");
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Upozornění nebyla povolena. Oprávnění můžeš změnit v nastavení prohlížeče.");
+      if (auth.currentUser?.uid !== userId) return;
+      const results = await Promise.allSettled([
+        ...(chatEnabled && chatPush?.ready ? [registerChatPush().then(()=>{if(auth.currentUser?.uid===userId)setChatPush(current=>current&&({...current,enabled:true}));})] : []),
+        ...(trainerNotifications.enabled && trainerDeliveryReady===true ? [registerTrainerPush()] : [])
+      ]);
+      if (!results.length || results.some(result=>result.status==="rejected")) showAppToast("Oprávnění uděleno, některá upozornění zatím nejsou dostupná.","info");
+      else showAppToast("Systémová upozornění na tomto zařízení zapnuta.","success");
+    } catch(error) {
+      showAppToast(error instanceof Error?error.message:"Upozornění se nepodařilo povolit.","error");
+    } finally {setChatPushBusy(false);setNotificationBusy(false);}
+  }
+
   async function toggleChatPush(enabled: boolean) {
     if (chatPushBusy || auth.currentUser?.uid !== userId) return;
     setChatPushBusy(true);
@@ -297,6 +316,10 @@ export default function SettingsPage() {
   const socialNotificationSection = (
     <section id="notifications" className="tile settings-notification-section">
       <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění během používání aplikace.</p></div></div>
+      {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row">
+        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Pro doručování mimo aplikaci je nutné povolení tohoto zařízení.</small></span>
+        <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()}>Povolit upozornění</button>
+      </div>}
       {chatEnabled && <>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Upozorni mě na nové zprávy během používání aplikace.</small></span>
