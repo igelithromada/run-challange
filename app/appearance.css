@@ -577,9 +577,4 @@ html body .container .route-card .route-elevation-profile {
   border-color:var(--hierarchy-line)!important;
 }
 
-/* A miniature comparison uses the active palette and remains readable in every theme. */
-.appearance-gradient-examples {display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin-top:.4rem;font-size:.72rem;color:var(--hierarchy-muted);}
-.appearance-gradient-examples > span {display:flex;align-items:center;gap:.3rem;}
-.appearance-gradient-sample {display:block;width:34px;height:20px;border:1px solid var(--hierarchy-line);border-radius:5px;background:var(--page-color);}
-.appearance-gradient-sample.is-blended {background:linear-gradient(180deg,var(--page-color),var(--page-color-end));}
 html:not([data-solid-theme]) body {background-attachment:fixed;}
