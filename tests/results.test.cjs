@@ -71,3 +71,19 @@ test('ranking does not change order or content of summary metrics',()=>{const a=
 test('report uses Prague dates and escapes names, includes every sport and separates rankings',()=>{const report=load('app/lib/resultsReport.ts');const at=new Date('2026-11-16T23:30:00Z');const data=[{...run('a',2,10),timestamp:at},{...run('b',3,20),timestamp:at},{...run('c',1,5),timestamp:at,deleting:true}];const html=report.resultsReport(data,{a:{nickname:'<script>alert(1)</script>'},b:{nickname:'Čeněk'}},'2026-11-17','2026-11-17',new Date('2026-12-01'));assert.match(html,/2 aktivit · 2 účastníků/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);for(const type of ['Běh','Chůze','Dřepy','Kliky'])assert.match(html,new RegExp('<h2>'+type+'</h2>'));assert.equal(report.validReportDate('2026-02-30'),false);});
 
 test('community report keeps whole overlapping events, saved challenge outcomes and late entry rules separate from totals',()=>{const r=load('app/lib/resultsReport.ts');const start=Date.parse('2026-11-16T10:00:00Z'),end=start+3600000;const record={...run('a',5,30),timestamp:new Date(start),createdAt:new Date(end+3600000)};const late={...record,id:'late',km:100,createdAt:new Date(end+49*3600000)};const challenge={id:'c',name:'Společný cíl',kind:'sharedDistance',activityType:'běh',state:'completed',goal:10,sharedProgress:12,startDate:'2026-11-15',endDate:'2026-11-17',participants:[{id:'a',active:true,finalResult:12,result:5,nickname:'Radek'}]};const event={id:'e',name:'Sraz <test>',type:'běh',place:'Hřiště',startsAt:start,endsAt:end,members:{a:'Radek',b:'Čeněk'}};const html=r.resultsReport([record],{},'2026-11-16','2026-11-16',new Date('2026-11-20'),{challenges:[challenge],events:[event],eventRuns:[record,late]});assert.match(html,/1 aktivit · 1 účastníků/);assert.match(html,/12 km \(120 %\)/);assert.match(html,/Sraz &lt;test&gt;/);assert.match(html,/Společný výkon: <b>5 km/);assert.match(html,/Bez záznamu/);assert.doesNotMatch(html,/105 km/);});
+
+test('personal results replace duplicate participant metrics with actual ranking and pace selector',()=>{
+ const html=renderResults({3:'já'});
+ assert.match(html,/Moje umístění/);
+ assert.match(html,/1\. místo/);
+ assert.match(html,/z 2 účastníků/);
+ assert.match(html,/Tempo/);
+ assert.doesNotMatch(html,/Seznam účastníků a výsledků/);
+ const pace=renderResults({3:'já',4:'tempo'});
+ assert.match(pace,/podle tempa/);
+});
+test('alphabet contains all letters, unavailable letters are disabled',()=>{
+ const html=renderResults({5:'alpha'});
+ assert.match(html,/aria-label="Přejít na Č"/);
+ assert.match(html,/<button[^>]*disabled[^>]*aria-label="Přejít na Z"/);
+});
