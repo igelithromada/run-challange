@@ -372,3 +372,56 @@ html[data-theme="white"] .weather-symbol .wx-moon{stroke:#375aab!important;}
 html[data-theme="white"] .weather-symbol .wx-lightning{stroke:#995c08!important;}
 html[data-theme="white"] .container :is(button,input,textarea,select):focus-visible{outline-color:var(--hierarchy-accent);}
 html[data-theme="white"] .trainer-page .activity-type-selector button.active{background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
+
+/* Light contrast: shared surfaces and trainer overrides, without changing dark palettes. */
+html[data-theme="white"][data-appearance="light"] {
+  --ui-muted:#405361;
+  --hierarchy-muted:var(--ui-muted);
+  --ui-border:#a4b4bf;
+  --ui-border-strong:#788b99;
+  --hierarchy-line:var(--ui-border);
+  --card-outline:var(--ui-border);
+  --ui-bg-soft:#f5f8fa;
+  --ui-bg-hover:#e3eaf0;
+  --hierarchy-selected:#dceef2;
+}
+html[data-theme="white"] .trainer-page {
+  --surface:var(--card-background);
+  --surface-soft:var(--ui-bg-soft);
+  --border:var(--ui-border);
+  --muted:var(--hierarchy-muted);
+  --text:var(--hierarchy-text);
+}
+html[data-theme="white"] .trainer-page :is(.trainer-plan-card,.trainer-summary-card,.trainer-history-card),
+html[data-theme="white"] .trainer-page > .tile {
+  background:var(--card-background)!important;
+  border-color:var(--card-outline)!important;
+  color:var(--hierarchy-text)!important;
+  box-shadow:var(--card-shadow)!important;
+}
+html[data-theme="white"] .trainer-page :is(.trainer-week-editor .trainer-day-editor,.trainer-plan-footer > div,.trainer-stats > div,.trainer-history-item,.trainer-score) {
+  background:var(--ui-bg-soft)!important;
+  border-color:var(--ui-border)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] .trainer-page .trainer-day-toggle {
+  color:var(--hierarchy-text)!important;
+  border-color:var(--ui-border-strong)!important;
+  box-shadow:none!important;
+}
+html[data-theme="white"] .trainer-page .progress-track {background:var(--ui-border)!important;}
+html[data-theme="white"] .trainer-calendar-day:not(.outside):not(:disabled) {color:var(--hierarchy-text)!important;}
+html[data-theme="white"] .trainer-calendar-day:not(.outside):not(:disabled) small {opacity:1;color:inherit;}
+html[data-theme="white"] .trainer-calendar-day:hover:not(:disabled) {background:var(--ui-bg-hover)!important;}
+html[data-theme="white"] .trainer-calendar-day.selected {background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
+html[data-theme="white"] :is(.trainer-calendar-day,.trainer-page .trainer-day-editor).selected.done {background:#dcefe2!important;border-color:#408358!important;color:#17603b!important;}
+html[data-theme="white"] :is(.trainer-calendar-day,.trainer-page .trainer-day-editor).selected.partial {background:#fff0c9!important;border-color:#9b731e!important;color:#75500c!important;}
+html[data-theme="white"] :is(.trainer-calendar-day,.trainer-page .trainer-day-editor).selected.missed {background:#fbe2e4!important;border-color:#af5361!important;color:#942d3b!important;}
+html[data-theme="white"] :is(.trainer-calendar-day,.trainer-page .trainer-day-editor).selected.waiting {background:#e2edf8!important;border-color:#517eaa!important;color:#285782!important;}
+html[data-theme="white"][data-appearance="light"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select):not([role=switch]) {
+  border-color:var(--ui-border-strong)!important;
+}
+html[data-theme="white"][data-appearance="light"] :is(input,textarea)::placeholder {color:var(--ui-muted)!important;opacity:1;}
+html[data-theme="white"] .running-rules-tables h4[data-point-tone="distance"] svg {color:#79551e;}
+html[data-theme="white"] .running-rules-tables h4[data-point-tone="consistency"] svg {color:#69469a;}
+html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {color:var(--hierarchy-danger);border-color:var(--hierarchy-danger);}
