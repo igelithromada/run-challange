@@ -36,6 +36,8 @@ export default function TeamDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState(false);
+  const [membersError,setMembersError]=useState(false);
 
   const request = async (action: string, payload: Record<string, unknown> = {}) => {
     if (!auth.currentUser) throw new Error("Nejsi přihlášen.");
@@ -58,6 +60,7 @@ export default function TeamDetailPage() {
       return;
     }
     let sorted: PublicProfileData[] = [];
+    setMembersError(false);
     try {
       const memberIds = await getTeamMemberIds(id);
       let profiles: Record<string, PublicProfileData> = {};
@@ -69,6 +72,7 @@ export default function TeamDetailPage() {
       // Detail týmu nesmí spadnout jen proto, že se nepodařilo načíst
       // sekundární data členů. Základní tým je samostatně dostupný.
       console.error("Nepodařilo se načíst členy týmu", memberError);
+      setMembersError(true);
     }
     setTeam(data);
     setMembers(sorted);
@@ -93,6 +97,7 @@ export default function TeamDetailPage() {
         console.error("Nepodařilo se načíst tým", error);
         if (active) {
           showAppToast("Tým se nepodařilo načíst.", "error");
+          setLoadError(true);
           setLoading(false);
         }
       }
@@ -178,7 +183,7 @@ export default function TeamDetailPage() {
     return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><div className="tile"><p>Načítám tým…</p></div></main></>;
   }
 
-  if (!team) return null;
+  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><button className="run-secondary-button" onClick={()=>router.push("/teams")}>Zpět na týmy</button></div></main></>;
 
   const otherMembers = members.filter(member => member.id !== user?.uid);
 
@@ -219,10 +224,10 @@ export default function TeamDetailPage() {
           </div>
         )}
 
-        <PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId}
-          description="Každý člen má vlastní profil."/>
+        {membersError?<div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>:<PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId}
+          description="Každý člen má vlastní profil."/>}
 
-        {isMember && (
+        {isMember && !membersError && (
           <section className={isManager ? "tile team-management-actions" : "team-management-actions"}>
             {isManager ? (
               otherMembers.length ? (

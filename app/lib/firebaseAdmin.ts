@@ -3,6 +3,11 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
 export function getAdminServices() {
+  if(process.env.NEXT_PUBLIC_FIREBASE_E2E==="1"){
+    if(process.env.VERCEL||process.env.FIREBASE_AUTH_EMULATOR_HOST!=="127.0.0.1:9099"||process.env.FIRESTORE_EMULATOR_HOST!=="127.0.0.1:8080")throw new Error("Neplatné izolované testovací prostředí.");
+    const app=getApps()[0]??initializeApp({projectId:"demo-run-challenge"});
+    return {adminAuth:getAuth(app),adminDb:getFirestore(app)};
+  }
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");

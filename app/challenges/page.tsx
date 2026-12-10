@@ -82,7 +82,7 @@ export default function ChallengesPage() {
       setFailedKey(null);
       setLoadAttempt(current => current + 1);
       if (createdChallenge) {
-        setFilter("current");
+        setFilter(createdChallenge.startDate>today?"planned":"current");
         setActivityType(createdChallenge.activityType);
       }
       showAppToast("Výzva byla vytvořena.","success");
@@ -125,7 +125,7 @@ export default function ChallengesPage() {
   useEffect(()=>{
     if(!uid)return;
     const controller=new AbortController();
-    setEventsLoading(true);void refreshEvents(controller.signal);
+    setEventsLoading(true);setEvents([]);setEventsError(false);void refreshEvents(controller.signal);
     const tick=setInterval(()=>{setNow(Date.now());if(document.visibilityState==="visible")void refreshEvents(controller.signal);},60000);
     return()=>{controller.abort();clearInterval(tick);};
   },[uid,filter,key]);
@@ -138,7 +138,7 @@ export default function ChallengesPage() {
   const resetEvent=()=>{const start=Math.ceil((Date.now()+3600000)/900000)*900000;setEventDraft({...emptyEvent,when:localTime(start),until:localTime(start+7200000)});};
   const validEvent=validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>now&&Date.parse(eventDraft.when)<=now+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?eventEnd(e)<=now&&localTime(e.startsAt).slice(0,7)===key:eventEnd(e)>now&&(filter==="current"||e.startsAt>now&&localTime(e.startsAt).slice(0,7)===key));
-  const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...visibleEvents.map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>{const joined=(entry:typeof a)=>entry.kind==="challenge"?!!list?.joinedIds.includes(entry.id):!!uid&&Object.prototype.hasOwnProperty.call(entry.event.members,uid);return filter==="completed"?b.date.localeCompare(a.date):Number(joined(b))-Number(joined(a))||a.date.localeCompare(b.date);});
+  const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...(!eventsLoading&&!eventsError?visibleEvents:[]).map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>{const joined=(entry:typeof a)=>entry.kind==="challenge"?!!list?.joinedIds.includes(entry.id):!!uid&&Object.prototype.hasOwnProperty.call(entry.event.members,uid);return filter==="completed"?b.date.localeCompare(a.date):Number(joined(b))-Number(joined(a))||a.date.localeCompare(b.date);});
   return <>
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>

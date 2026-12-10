@@ -97,16 +97,14 @@ export default function StatisticsPage() {
   );
   const scope =
     view === "já" ? filtered.filter((run) => run.uid === uid) : filtered;
-  const filterCount =
-    Number(!!(startDate || endDate)) +
-    Number(view === "já");
+  const filterCount = Number(!!(startDate || endDate));
   const periodLabel =
     startDate || endDate
       ? `${startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("cs-CZ") : "Od začátku"} – ${endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("cs-CZ") : "dnes"}`
       : "Celé období";
   const visible = visiblePeople(
     view === "já" ? people.filter((p) => p.uid === uid) : people,
-    search,
+    view==="já"?"":search,
     sort === "alpha",
   );
   const letters = new Set(visible.map((p) => resultLetter(p.name)));
@@ -132,7 +130,7 @@ export default function StatisticsPage() {
     <ResultsPersonRow type={selectedType}
       key={person.uid}
       person={person}
-      alpha={sort === "alpha"}
+      alpha={sort === "alpha" || view === "já"}
       mine={person.uid === uid}
       winner={winner}
       onOpen={() => router.push("/user/" + encodeURIComponent(person.uid))}
@@ -152,7 +150,7 @@ export default function StatisticsPage() {
       <main
         className="container statistics-page unified-results"
       >
-        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} />
+        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={state.data}/>
         <div className="results-main-tabs results-scope-tabs" role="group" aria-label="Rozsah výsledků">
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
@@ -179,7 +177,7 @@ export default function StatisticsPage() {
           <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>
         </div>}
         <div className="results-tools">
-          <label className="results-search">
+          {view==="jednotlivci" && <label className="results-search">
             <Search size={18} />
             <input
               type="search"
@@ -188,10 +186,9 @@ export default function StatisticsPage() {
               aria-label="Hledat uživatele podle přezdívky"
               onChange={(event) => {
                 setSearch(event.target.value);
-                if (event.target.value) setView("jednotlivci");
               }}
             />
-          </label>
+          </label>}
           <button
             type="button"
             className="results-filter-toggle"
@@ -214,7 +211,8 @@ export default function StatisticsPage() {
             <input
               type="date"
               value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
+              max={endDate || localDateKey(new Date())}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setStartDate(value);if(value&&endDate&&value>endDate)setEndDate("");}}
             />
           </label>
           <label>
@@ -222,18 +220,17 @@ export default function StatisticsPage() {
             <input
               type="date"
               value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
+              min={startDate || undefined}
+              max={localDateKey(new Date())}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setEndDate(value);if(value&&startDate&&value<startDate)setStartDate("");}}
             />
           </label>
           <div className="results-filter-actions">
             <button
               type="button"
               onClick={() => {
-                setView("jednotlivci");
-                setSort("rank");
                 setStartDate("");
                 setEndDate("");
-                setSearch("");
               }}
             >
               Zrušit filtry

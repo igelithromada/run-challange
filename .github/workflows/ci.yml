@@ -58,3 +58,17 @@ jobs:
 
       - name: Produkční sestavení
         run: npm run build
+
+      - name: Interaktivní test skutečné aplikace v Chromium
+        run: npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node --test tests/e2e-browser.cjs"
+        env:
+          NEXT_PUBLIC_FIREBASE_E2E: '1'
+          TZ: Europe/Prague
+
+      - name: Uložit snímky z prohlížeče
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-audit
+          path: test-artifacts/
+          if-no-files-found: ignore
