@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         publicPatch.avatarUrl = avatarUrl;
       }
 
-      const attach = await attachTrackedMedia(adminDb,tx,decoded.uid,[avatarUrl]);
+      const attach = avatarUrl ? await attachTrackedMedia(adminDb,tx,decoded.uid,[avatarUrl],userRef.path,[userData.avatarUrl,publicData.avatarUrl]) : ()=>{};
       attach();
       if(avatarUrl) retireMedia(adminDb,tx,decoded.uid,[userData.avatarUrl,publicData.avatarUrl],[avatarUrl]);
       tx.set(userRef, userPatch, { merge: true });
