@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       const rules = settings.exists ? parseRunningPointsConfig(settings.data()) : RUN_POINTS;
       if (!rules) throw new Error("Neplatné nastavení aktivit.");
       if (!type || !rules.activeTypes.includes(type)) return "disabled";
-      const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,safeData.imageUrls);
+      const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,safeData.imageUrls,ref.path);
       attach();
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
