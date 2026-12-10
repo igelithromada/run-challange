@@ -184,7 +184,7 @@ test('notification navigation is limited to encoded internal detail IDs',()=>{
 
 test('a notification can load an activity outside the current feed, including walking activities',async()=>{
  let reads=0;
- const runs=loadIsolated('app/lib/services/runs.ts',{'../firebase':{auth:{},db:{}},'firebase/firestore':{doc:(_,collection,id)=>({collection,id}),getDoc:async ref=>{reads++;return {id:ref.id,exists:()=>ref.id!=='deleted',data:()=>({type:'chůze',km:3})};}}});
+ const runs=loadIsolated('app/lib/services/runs.ts',{'../../components/AppToast':{showAppToast:()=>{}},'../firebase':{auth:{},db:{}},'firebase/firestore':{doc:(_,collection,id)=>({collection,id}),getDoc:async ref=>{reads++;return {id:ref.id,exists:()=>ref.id!=='deleted',data:()=>({type:'chůze',km:3})};}}});
  const run=await runs.fetchRunById('older-walk');assert.equal(run.id,'older-walk');assert.equal(run.type,'chůze');
  assert.equal(await runs.fetchRunById('deleted'),null);
  await assert.rejects(()=>runs.fetchRunById('bad/id'));assert.equal(reads,2);

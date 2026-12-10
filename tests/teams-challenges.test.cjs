@@ -262,11 +262,13 @@ test('strength challenges: validate units on create/edit and score each category
 
 test('team strength totals stay separate and reconcile edits, duplicate syncs, type changes and deletions', async () => {
   const {syncRunTeamContributions}=require('../app/lib/teams/contributions.ts');
-  db=new DB({'teams/t':{name:'Tým'},'runs/r':{uid:'u',type:'dřepy',repetitions:40,km:0,teamIds:['t'],createdAt:tsAt(-1)}});
+  db=new DB({'teams/t':{name:'Tým'},'teams/t/membershipHistory/h':{userId:'u',joinedAt:tsAt(-3),active:true},'runs/r':{uid:'u',type:'dřepy',repetitions:40,km:0,teamIds:['t'],timestamp:tsAt(-1),createdAt:tsAt(-1)}});
   await syncRunTeamContributions(db,'r');await syncRunTeamContributions(db,'r');
   assert.equal(db.store.get('teams/t')['stats.squatRepetitions'],40);assert.equal(db.store.get('teams/t')['stats.squatActivities'],1);assert.equal(db.store.get('teams/t')['stats.runningActivities'],undefined);
   db.store.get('runs/r').repetitions=60;await syncRunTeamContributions(db,'r');assert.equal(db.store.get('teams/t')['stats.squatRepetitions'],60);
   db.store.get('runs/r').type='kliky';await syncRunTeamContributions(db,'r');assert.equal(db.store.get('teams/t')['stats.squatRepetitions'],0);assert.equal(db.store.get('teams/t')['stats.pushupRepetitions'],60);assert.equal(db.store.get('teams/t')['stats.squatActivities'],0);
+  db.store.get('runs/r').timestamp=tsAt(-4);await syncRunTeamContributions(db,'r');assert.equal(db.store.get('teams/t')['stats.pushupRepetitions'],0);assert.equal(db.store.has('teams/t/activityContributions/r'),false);
+  db.store.get('runs/r').timestamp=tsAt(-1);await syncRunTeamContributions(db,'r');assert.equal(db.store.get('teams/t')['stats.pushupRepetitions'],60);
   db.store.get('runs/r').deleting=true;await syncRunTeamContributions(db,'r');await syncRunTeamContributions(db,'r');assert.equal(db.store.get('teams/t')['stats.pushupRepetitions'],0);assert.equal(db.store.get('teams/t')['stats.pushupActivities'],0);assert.equal(db.store.has('teams/t/activityContributions/r'),false);
 });
 

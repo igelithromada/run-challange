@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 
+let openOverlays=0;
+let originalOverflow="";
+
 export default function OverlayDialog({ label, className, children, onDismiss }: {
   label: string; className: string; children: ReactNode; onDismiss: () => void;
 }) {
@@ -15,19 +18,19 @@ export default function OverlayDialog({ label, className, children, onDismiss }:
     resize();
     viewport?.addEventListener("resize", resize);
     viewport?.addEventListener("scroll", resize);
-    const overflow = document.body.style.overflow;
+    if(openOverlays++===0)originalOverflow=document.body.style.overflow;
     document.body.style.overflow = "hidden";
     dialog.showModal();
     return () => {
       dialog.close();
-      document.body.style.overflow = overflow;
+      if(--openOverlays===0)document.body.style.overflow=originalOverflow;
       viewport?.removeEventListener("resize", resize);
       viewport?.removeEventListener("scroll", resize);
     };
   }, []);
   return <dialog ref={ref} className={className} aria-label={label}
     onCancel={event => { event.preventDefault(); onDismiss(); }}
-    onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}>
+    onClick={event => { if (event.target === event.currentTarget) {const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)onDismiss();} }}>
     {children}
   </dialog>;
 }

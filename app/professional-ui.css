@@ -35,10 +35,10 @@
   font-weight: 650;
 }
 
-.professional-form input:not([type="file"]),
+.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
 .professional-form select,
 .professional-form textarea,
-.teams-create-form input:not([type="file"]),
+.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
 .teams-create-form select,
 .challenges-create .professional-input,
 .challenges-create select {
@@ -74,10 +74,10 @@
   opacity: 1;
 }
 
-.professional-form input:not([type="file"]):focus,
+.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
 .professional-form select:focus,
 .professional-form textarea:focus,
-.teams-create-form input:not([type="file"]):focus,
+.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
 .teams-create-form select:focus,
 .challenges-create .professional-input:focus,
 .challenges-create select:focus {
@@ -107,7 +107,7 @@
   border: 1px dashed rgba(255,255,255,.24);
   border-radius: 16px;
   background: rgba(255,255,255,.055);
-  color: #fff;
+  color: var(--ui-text, currentColor);
   cursor: pointer;
 }
 
@@ -122,12 +122,13 @@
 
 .professional-form-file > span {
   min-width: 0;
+  overflow-wrap:anywhere;
   font-weight: 700;
 }
 
 .professional-form-file .professional-file-hint {
   margin-left: auto;
-  color: rgba(255,255,255,.55);
+  color: var(--ui-muted, currentColor);
   font-size: .72rem;
   font-weight: 650;
 }
@@ -994,3 +995,8 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
   display: grid;
   place-items: center;
 }
+
+/* Native choice controls are not full-width text fields. */
+.professional-form :is(input[type="checkbox"],input[type="radio"]) {width:1.15rem;height:1.15rem;min-height:0;flex:0 0 auto;accent-color:var(--hierarchy-accent);}
+.professional-form-field > span,.professional-form-label {flex-wrap:wrap;overflow-wrap:anywhere;}
+.professional-form-file:focus-within {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
