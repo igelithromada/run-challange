@@ -353,3 +353,22 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 .appearance-custom-copy{min-width:0;overflow-wrap:anywhere;}
 
 .appearance-background input[role=switch]{scroll-margin-block:90px 24px;min-height:28px;}
+
+/* Light surfaces: retain white photo overlays and destructive buttons; neutral controls use the shared ink. */
+html[data-theme="white"]{--ui-muted:#485b69;--hierarchy-muted:#485b69;--hierarchy-line:#b8c8d3;--ui-border:#bbcbd6;--ui-border-strong:#95aab9;--card-outline:#b8c8d3;--hierarchy-card:var(--card-background);}
+html[data-theme="white"] :is(.run-weather-condition,.run-weather-location,.run-form-eyebrow,.run-form-field>span small,.control-caption,.social-modal-note,.route-elevation-header span,.route-elevation-axis,.trainer-calendar-toolbar span,.trainer-quick-info span,.trainer-bulk-panel>div span,.route-map-unavailable,.settings-notification-status.is-off){color:var(--hierarchy-muted)!important;}
+html[data-theme="white"] :is(.run-form-field,.run-form-time-fields label,.challenges-create .run-form-field>span,.route-elevation-header strong,.activity-team-name,.activity-person>small b,.activity-card-modern .activity-description){color:var(--ui-text)!important;}
+html[data-theme="white"] :is(.team-avatar-upload,.professional-form-file,.run-form-upload,.challenges-create input[type=file]){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] :is(.challenge-month button,.run-form-close,.run-secondary-button,.activity-manage-button,.activity-photos-button,.avatar-upload-button,.progress-link-button,.admin-back-button,.admin-action-button,.activity-load-more,.gps-form-launch,.date-clear){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] .trainer-page :is(.activity-type-selector button,.progress-save,.trainer-secondary-button,.trainer-history-item summary){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] .trainer-page :is(.trainer-history-item>div,.trainer-goal-note,.trainer-day-description span,.trainer-plan-footer span,.trainer-stats span){color:var(--hierarchy-muted)!important;}
+html[data-theme="white"] :is(.trainer-page .trainer-km-input input,.trainer-day-editor-month input,.trainer-bulk-panel input,.admin-route-form input:not([type=file]),.admin-route-form textarea,.admin-route-form select){color:var(--ui-text)!important;background:#fff!important;border-color:var(--ui-border-strong)!important;color-scheme:light;}
+html[data-theme="white"] .trainer-page .trainer-km-input input:disabled{background:var(--ui-bg-soft)!important;color:var(--hierarchy-muted)!important;}
+html[data-theme="white"] :is(.route-elevation-profile,.route-map-unavailable){background:var(--ui-bg-soft)!important;border-color:var(--ui-border)!important;}
+html[data-theme="white"] .weather-symbol :is(.wx-cloud,.wx-snow){stroke:#536f86!important;}
+html[data-theme="white"] .weather-symbol .wx-rain{stroke:#1768a6!important;}
+html[data-theme="white"] .weather-symbol .wx-sun{stroke:#a66b00!important;}
+html[data-theme="white"] .weather-symbol .wx-moon{stroke:#375aab!important;}
+html[data-theme="white"] .weather-symbol .wx-lightning{stroke:#995c08!important;}
+html[data-theme="white"] .container :is(button,input,textarea,select):focus-visible{outline-color:var(--hierarchy-accent);}
+html[data-theme="white"] .trainer-page .activity-type-selector button.active{background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
