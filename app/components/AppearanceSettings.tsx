@@ -11,6 +11,8 @@ type Props = {
   appearance: Appearance;
   disabled?: boolean;
   onSave: (appearance: Appearance) => Promise<boolean>;
+  onPreview?: (color: string) => void;
+  onPreviewEnd?: () => void;
 };
 
 const schemes = [
@@ -23,7 +25,7 @@ const schemes = [
   { theme: "custom", label: "Vlastní barva", Icon: Palette },
 ] as const;
 
-export default function AppearanceSettings({ appearance, disabled, onSave }: Props) {
+export default function AppearanceSettings({ appearance, disabled, onSave, onPreview, onPreviewEnd }: Props) {
   const [effects,setEffects]=useState(true);
   useEffect(()=>{setEffects(readWeatherEffects());},[]);
   const [draft, setDraft] = useState<string | null>(null);
@@ -44,6 +46,14 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
   }, [automatic, appearance.theme]);
   const validDraft = draft !== null && /^#[0-9a-f]{6}$/i.test(draft);
   const previewColor = validDraft ? draft : appearance.customColor;
+  const editing = draft !== null;
+  useEffect(() => {
+    if (!editing) return;
+    return () => onPreviewEnd?.();
+  }, [editing, onPreviewEnd]);
+  useEffect(() => {
+    if (validDraft) onPreview?.(draft);
+  }, [validDraft, draft, onPreview]);
   const canBlend = appearance.theme !== "light" && appearance.theme !== "dark";
 
   async function saveCustom() {
@@ -80,6 +90,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
         <div id={id + "-color"} hidden={draft === null} className="appearance-editor">
           {draft !== null && (
             <>
+              <p className="appearance-automatic-status">Živý náhled · barva se uloží až po potvrzení.</p>
               <div className="appearance-editor-controls" inert={disabled}>
                 <HexColorPicker color={previewColor} onChange={setDraft} aria-label="Výběr vlastní barvy" />
                 <label>
@@ -105,7 +116,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
           {canBlend && <span className="appearance-gradient-examples" aria-hidden="true"><span><i className="appearance-gradient-sample is-blended"/>Přechod</span><span><i className="appearance-gradient-sample"/>Jedna barva</span></span>}
         </span>
         <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
-          disabled={disabled || !canBlend} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
+          disabled={disabled || !canBlend || editing} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
       </label>
       {appearance.theme==="weather"&&<label className="appearance-background"><span><strong>Animace počasí</strong><small>Jemné efekty na tomto zařízení.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
       <Link href="/settings/logo" className="appearance-logo-link">
