@@ -7,7 +7,6 @@ import type { ChatRecord, ChatReply } from '../lib/chat';
 import { activityLabel } from '../lib/activity';
 import ChatActivityPreview from './ChatActivityPreview';
 
-const attachmentTrigger = /(^|\s)@$/;
 export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
   uid: string;
   reply: ChatReply | null;
@@ -78,7 +77,6 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
     if (selected) setRecord(selected);
     pickerPanel.current?.close();
     setPicker(false);
-    setText(current => current.replace(attachmentTrigger, '$1'));
     const field = input.current;
     field?.focus({ preventScroll: true });
     requestAnimationFrame(() => {
@@ -147,12 +145,7 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
       <label htmlFor="chat-text" className="sr-only">Zpráva do společného chatu</label>
       <textarea ref={input} id="chat-text" value={text} maxLength={1000} rows={2} disabled={!uid}
         placeholder={record ? 'Napiš něco k záznamu…' : 'Napiš zprávu…'}
-        onChange={e => {
-          const value = e.target.value;
-          const open = attachmentTrigger.test(value);
-          setText(value);
-          setPicker(open);
-        }}
+        onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           if (e.nativeEvent.isComposing) return;
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -165,6 +158,6 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
         <Send size={20}/><span>{busy ? 'Odesílám…' : 'Odeslat'}</span>
       </button>
     </form>
-    <small className="chat-hint">@ připojí záznam · Enter odešle · {text.length}/1000</small>
+    <small className="chat-hint">Enter odešle · {text.length}/1000</small>
   </>;
 }
