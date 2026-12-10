@@ -46,7 +46,7 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
       if (dep === "firebase-admin/app") return {
         getApps: () => [{ options: { projectId: "test", credential: { getAccessToken: async () => ({ access_token: "fake" }) } } }],
       };
-      if (dep.endsWith("/serviceUsage")) return req(dep + ".ts");
+      if (dep.endsWith("/serviceUsage")) return req(path.resolve("app/lib/serviceUsage.ts"));
       return req(dep);
     },
   };
