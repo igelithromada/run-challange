@@ -1,3 +1,4 @@
+import { retireMedia } from "../../../lib/mediaRetirement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
 import { FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
           }
         }
         if (nextDescription !== undefined) updates.description = nextDescription;
-        if (image) { updates.avatarUrl = image.avatarUrl; updates.avatarPublicId = image.avatarPublicId; }
+        if (image) { retireMedia(adminDb,tx,uid,[currentTeam.avatarUrl],[image.avatarUrl]); updates.avatarUrl = image.avatarUrl; updates.avatarPublicId = image.avatarPublicId; }
         if (Object.keys(updates).length) tx.update(ref,updates);
       });
       return NextResponse.json({ok:true});
@@ -208,6 +209,7 @@ export async function POST(request: Request) {
         const nameKey=String(data.nameKey||"");
         const nameRef=nameKey ? adminDb.collection("teamNames").doc(nameKey) : null;
         const nameSnap=nameRef ? await tx.get(nameRef) : null;
+        retireMedia(adminDb,tx,uid,[data.avatarUrl],[]);
         tx.update(ref,{deleting:true});
         if(nameRef && nameSnap?.data()?.teamId===teamId)tx.delete(nameRef);
       });
