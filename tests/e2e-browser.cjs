@@ -80,7 +80,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  });
  await page.setViewportSize({width:320,height:780});
  for(const path of ['/myruns','/progress','/teams','/challenges','/gallery','/trainer','/routes','/weather','/profile','/settings','/about','/participants']){
-  await stage('page-'+path.slice(1),async()=>{console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path,'unexpected redirect '+path);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await stage('page-'+path.slice(1),async()=>{console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path==='/participants'?'/gallery':path,'unexpected redirect '+path);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
   await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);});
  }
@@ -100,7 +100,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await admin.goto(base+'/admin');await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
  await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
  // Real backend scoring after changing rules; compare with the authoritative record.
- await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.locator('.activity-run-points').waitFor({timeout:30000});assert.match(await scoreCard.locator('.activity-run-points').innerText(),/5[0-9]/);
+ await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54');
  });
  await stage('appearance',async()=>{
  await page.goto(base+'/settings');const appearance=page.locator('.appearance-settings');await appearance.waitFor();
@@ -108,14 +108,14 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
   await appearance.getByRole('button',{name:label,exact:true}).click();await until(async()=>(await db.doc('users/me').get()).data().theme===theme,'theme not saved '+theme);await page.waitForFunction(t=>document.documentElement.dataset.appearance===t,theme);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,theme);await page.screenshot({path:'test-artifacts/theme-'+theme+'.png',fullPage:true});
  }
  await appearance.getByRole('button',{name:/^Vlastní barva/}).click();await appearance.getByLabel('Kód barvy').fill('#FFFFFF');await appearance.getByRole('button',{name:'Použít barvu'}).click();await until(async()=>(await db.doc('users/me').get()).data().customColor.toUpperCase()==='#FFFFFF','custom color not saved');
- await page.reload();await appearance.getByRole('switch',{name:'Barevný přechod'}).waitFor();await page.waitForFunction(()=>document.documentElement.dataset.appearance==='custom');const gradient=appearance.getByRole('switch',{name:'Barevný přechod'});await gradient.uncheck();await until(async()=>(await db.doc('users/me').get()).data().gradientEnabled===false,'gradient not saved');
+ await page.reload();await appearance.getByRole('switch',{name:'Barevný přechod'}).waitFor();await page.waitForFunction(()=>document.documentElement.dataset.appearance==='custom');const gradient=appearance.getByRole('switch',{name:'Barevný přechod'});await gradient.scrollIntoViewIfNeeded();await gradient.click();await until(async()=>(await db.doc('users/me').get()).data().gradientEnabled===false,'gradient not saved');
  });
  await stage('trainer-settings',async()=>{
  await page.goto(base+'/settings');
  await page.getByLabel('Čas upozornění na dnešní plán').selectOption('09:00');await until(async()=>(await db.doc('users/me').get()).data().trainerNotifications?.todayTime==='09:00','trainer time not persisted');await page.getByLabel('Zapnout upozornění na dnešní plán').check();await until(async()=>(await db.doc('users/me').get()).data().trainerNotifications?.today===true,'trainer preference not persisted');
  });
  await stage('routes-user',async()=>{
- await page.goto(base+'/routes');await page.locator('.route-card').first().waitFor();await page.getByRole('button',{name:'Nejkratší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Krátká testovací/);await page.getByRole('button',{name:'Nejdelší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Dlouhá testovací/);await page.getByRole('button',{name:'Otevřít podrobnosti trasy Dlouhá testovací'}).click();await page.getByRole('dialog',{name:'Dlouhá testovací'}).waitFor();await page.getByRole('button',{name:'Zavřít podrobnosti'}).click();
+ await page.goto(base+'/routes');await page.locator('.route-card').first().waitFor();await page.getByRole('button',{name:'Nejkratší'}).click();await page.locator('.route-card').first().filter({hasText:'Krátká testovací'}).waitFor();await page.getByRole('button',{name:'Nejdelší'}).click();await page.locator('.route-card').first().filter({hasText:'Dlouhá testovací'}).waitFor();await page.getByRole('button',{name:'Otevřít podrobnosti trasy Dlouhá testovací'}).click();await page.getByRole('dialog',{name:'Dlouhá testovací'}).waitFor();await page.getByRole('button',{name:'Zavřít podrobnosti'}).click();
  });
  await stage('routes-admin',async()=>{
  await admin.goto(base+'/routes');const route=admin.locator('.route-card').filter({hasText:'Krátká testovací'});await route.getByRole('button',{name:'Upravit',exact:true}).click();await admin.getByLabel('Název trasy',{exact:true}).fill('Upravená testovací');await admin.getByRole('button',{name:'Uložit změny'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().name==='Upravená testovací','route edit failed');

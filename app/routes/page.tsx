@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import RouteMap from "../components/RouteMap";
-import { type RouteGroup, type RouteItem } from "../lib/routes";
+import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
 import { auth } from "../lib/firebase";
 import useAdminGuard from "../lib/useAdminGuard";
@@ -167,13 +167,6 @@ export default function RoutesPage() {
   const visibleRoutes = allGroups
     .flatMap(group => group.routes.map(route => ({ route, groupTitle: group.title })))
     .sort((a, b) => {
-      const parseDistanceKm = (value: string) => {
-        const normalized = value.replace(",", ".").replace("~", "").trim().toLowerCase();
-        const match = normalized.match(/([0-9]+(?:\\.[0-9]+)?)\\s*(km|m)?/);
-        if (!match) return null;
-        const amount = Number(match[1]);
-        return match[2] === "m" ? amount / 1000 : amount;
-      };
       const left = parseDistanceKm(a.route.distance);
       const right = parseDistanceKm(b.route.distance);
       if (left === null || right === null) {

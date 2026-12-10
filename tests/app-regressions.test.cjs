@@ -205,3 +205,5 @@ test('activity feed keeps newest first and fresh records override paged copies',
  assert.deepEqual(mergeActivityFeed(older, latest).map(run => run.id), ['new', 'updated', 'old']);
  assert.equal(mergeActivityFeed(older, latest)[1].timestamp, latest[1].timestamp);
 });
+
+test('recommended route distances sort in consistent kilometres',()=>{const {parseDistanceKm}=require('../app/lib/routes.ts');for(const [v,n] of [['900 m',.9],['12 km',12],['2,5 km',2.5],['~ 3.2 km',3.2],['—',null],['GPX',null]])assert.equal(parseDistanceKm(v),n,v);});

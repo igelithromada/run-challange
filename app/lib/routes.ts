@@ -19,3 +19,10 @@ export type RouteGroup = {
 
 // Trasy nejsou součástí zdrojového kódu. Všechny doporučené trasy
 // se nahrávají výhradně přes administraci do Firestore.
+
+/** Distances from GPX are displayed in metres or kilometres; unknown values sort last. */
+export function parseDistanceKm(value:string):number|null {
+ const match=value.trim().replace(",",".").match(/^~?\s*(\d+(?:\.\d+)?)\s*(km|m)$/i);
+ if(!match)return null;
+ const amount=Number(match[1]);return Number.isFinite(amount)?(match[2].toLowerCase()==="m"?amount/1000:amount):null;
+}

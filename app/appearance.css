@@ -351,3 +351,5 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 /* Preset labels must remain readable even on narrow devices or larger fonts. */
 .appearance-preset>span:not(.appearance-preview){min-width:0;max-width:100%;overflow-wrap:anywhere;}
 .appearance-custom-copy{min-width:0;overflow-wrap:anywhere;}
+
+.appearance-background input[role=switch]{scroll-margin-block:90px 24px;min-height:28px;}
