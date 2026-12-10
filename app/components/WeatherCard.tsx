@@ -1,4 +1,5 @@
 "use client";
+import { applyVillageWeather } from "../lib/useThemeLoader";
 import Metric from "./Metric";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -62,6 +63,7 @@ export default function WeatherCard() {
           ? `Novější údaje zatím nejsou dostupné · čas dat ${weatherTime(result.observedAt, result.timeZone?.id)}`
           : `Počasí obnoveno · čas dat ${weatherTime(result.observedAt, result.timeZone?.id)}`);
         lastObserved.current = result.observedAt;
+        if (!locationRef.current) applyVillageWeather(result);
         setWeather(result);
         setNow(Date.now());
         setError("");
