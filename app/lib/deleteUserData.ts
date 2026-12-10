@@ -114,11 +114,15 @@ async function removeUserFromChallenges(adminDb: Firestore, uid: string) {
         // and let the UI fall back to “Uživatel” because the profile is gone.
         batch.set(participant.ref, {
           deletedAt: FieldValue.serverTimestamp(),
+          nickname: "Smazaný účet",
+          avatarUrl: "",
         }, { merge: true });
       } else {
         const wasActive = participant.data()?.active === true;
         batch.set(participant.ref, {
           active: false,
+          nickname: "Smazaný účet",
+          avatarUrl: "",
           leftAt: FieldValue.serverTimestamp(),
           deletedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
@@ -211,6 +215,13 @@ async function removeUserChatData(db: Firestore, uid: string) {
   await writer.close();
   await done;
   await db.collection("chatRateLimits").doc(uid).delete();
+  await db.collection("feedbackLimits").doc(uid).delete();
+  const feedback=await db.collection("feedback").where("uid","==",uid).get();
+  for(let i=0;i<feedback.docs.length;i+=450){
+    const batch=db.batch();
+    feedback.docs.slice(i,i+450).forEach(item=>batch.delete(item.ref));
+    await batch.commit();
+  }
 }
 
 /** Remove personal data from shared meetings, including meetings created before indexing. */
