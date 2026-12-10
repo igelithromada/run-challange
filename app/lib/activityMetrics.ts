@@ -7,9 +7,14 @@ export const numberValue = (value: unknown) => {
 };
 
 export const activityMetrics = (runs: Array<{ km?: unknown; repetitions?:unknown; type?:string; activityType?:string; minuty?: unknown }>): ActivityMetric => {
-  const km = runs.reduce((sum, run) => sum + (isStrengthActivity(recordActivityType(run)) ? 0 : numberValue(run.km)), 0);
-  const minutes = runs.reduce((sum, run) => sum + numberValue(run.minuty), 0);
-  return { km, repetitions: runs.reduce((sum, run) => sum + (isStrengthActivity(recordActivityType(run)) ? numberValue(run.repetitions) : 0), 0), minutes, pace: km > 0 ? runs.filter(run => !isStrengthActivity(recordActivityType(run))).reduce((sum, run) => sum + numberValue(run.minuty), 0) / km : 0, count: runs.length };
+  let km = 0, repetitions = 0, minutes = 0, distanceMinutes = 0;
+  for (const run of runs) {
+    const duration = numberValue(run.minuty);
+    minutes += duration;
+    if (isStrengthActivity(recordActivityType(run))) repetitions += numberValue(run.repetitions);
+    else { km += numberValue(run.km); distanceMinutes += duration; }
+  }
+  return { km, repetitions, minutes, pace: km > 0 ? distanceMinutes / km : 0, count: runs.length };
 };
 
 export const formatMetricNumber = (value: number, maximumFractionDigits = 2) =>
