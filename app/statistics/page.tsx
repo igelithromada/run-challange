@@ -26,6 +26,7 @@ import {
   type ResultPerson,
 } from "../lib/results";
 import type { ActivityType, PublicProfileData, RunData } from "../types";
+const RESULTS_DATE_FILTER_KEY = "dolni-lhota-results-date-filter-v1";
 export default function StatisticsPage() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false),
@@ -34,7 +35,7 @@ export default function StatisticsPage() {
     [view, setView] = useState<"já" | "jednotlivci">("jednotlivci"),
     [metric, setMetric] = useState<"km" | "tempo" | "repetitions">("km"),
     [sort, setSort] = useState<"rank" | "alpha">("rank"),
-    [startDate, setStartDate] = useState(() => localDateKey(new Date()).slice(0, 7) + "-01"),
+    [startDate, setStartDate] = useState(""),
     [endDate, setEndDate] = useState(""),
     [search, setSearch] = useState(""),
     [profiles, setProfiles] = useState<Record<string, PublicProfileData>>({}),
@@ -44,6 +45,22 @@ export default function StatisticsPage() {
   const adminAccess=useAdminGuard(false);
   const [exporting,setExporting]=useState(false);
   const listRef = useRef<HTMLElement>(null);
+  const applyDates = (from: string, to: string) => {
+    setStartDate(from);
+    setEndDate(to);
+    try { localStorage.setItem(RESULTS_DATE_FILTER_KEY, JSON.stringify({ from, to })); } catch {}
+  };
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RESULTS_DATE_FILTER_KEY) || "null");
+      const today = localDateKey(new Date());
+      const valid = (value: unknown): value is string => typeof value === "string" && (value === "" || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && value <= today && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value));
+      if (saved && valid(saved.from) && valid(saved.to) && (!saved.from || !saved.to || saved.from <= saved.to)) {
+        setStartDate(saved.from);
+        setEndDate(saved.to);
+      }
+    } catch {}
+  }, []);
   useEffect(() => {
     try {
       const value = localStorage.getItem("dolni-lhota-default-activity-v1");
@@ -212,7 +229,7 @@ export default function StatisticsPage() {
               type="date"
               value={startDate}
               max={endDate || localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setStartDate(value);if(value&&endDate&&value>endDate)setEndDate("");}}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value,value&&endDate&&value>endDate?"":endDate);}}
             />
           </label>
           <label>
@@ -222,15 +239,14 @@ export default function StatisticsPage() {
               value={endDate}
               min={startDate || undefined}
               max={localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setEndDate(value);if(value&&startDate&&value<startDate)setStartDate("");}}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value&&startDate&&value<startDate?"":startDate,value);}}
             />
           </label>
           <div className="results-filter-actions">
             <button
               type="button"
               onClick={() => {
-                setStartDate("");
-                setEndDate("");
+                applyDates("", "");
               }}
             >
               Zrušit filtry
