@@ -61,11 +61,11 @@ export async function POST(request: Request) {
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const folder = `dolni-lhota/users/${decoded.uid}`;
-    const assetName = crypto.randomUUID();
+    const assetName = `m2-${crypto.randomUUID()}`;
     const expectedId = `${folder}/${assetName}`;
     const inventoryId = crypto.createHash("sha256").update(expectedId).digest("hex");
     // Record the intended asset before any external write, even if upload times out.
-    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+30*86400000)});
+    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),lifecycleVersion:2,state:"pending",references:[],cleanupAfter:Timestamp.fromMillis(Date.now()+30*86400000)});
     const params = { folder, timestamp, public_id: assetName, overwrite: "false" };
     const signature = signUpload(params, apiSecret);
 
