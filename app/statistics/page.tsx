@@ -22,7 +22,8 @@ import { getPublicProfiles } from "../lib/services/publicProfiles";
 import {
   RESULT_ALPHABET,
   resultLetter,
-  resultPeople,
+  aggregateResultPeople,
+  rankResultPeople,
   resultRuns,
   visiblePeople,
   type ResultPerson,
@@ -110,22 +111,15 @@ export default function StatisticsPage() {
   }, [filtered]);
   const strength = isStrengthActivity(selectedType);
   const effectiveMetric = strength ? "repetitions" : metric === "repetitions" ? "km" : metric;
-  const people = useMemo(
-    () => resultPeople(filtered, profiles, effectiveMetric),
-    [filtered, profiles, effectiveMetric],
-  );
-  const scope =
-    view === "já" ? filtered.filter((run) => run.uid === uid) : filtered;
+  const aggregated = useMemo(() => aggregateResultPeople(filtered, profiles), [filtered, profiles]);
+  const people = useMemo(() => rankResultPeople(aggregated, effectiveMetric), [aggregated, effectiveMetric]);
+  const scope = useMemo(() => view === "já" ? filtered.filter((run) => run.uid === uid) : filtered, [view, filtered, uid]);
   const filterCount = Number(!!(startDate || endDate));
   const periodLabel =
     startDate || endDate
       ? `${startDate ? new Date(startDate + "T12:00:00").toLocaleDateString("cs-CZ") : "Od začátku"} – ${endDate ? new Date(endDate + "T12:00:00").toLocaleDateString("cs-CZ") : "dnes"}`
       : "Celé období";
-  const visible = visiblePeople(
-    view === "já" ? people.filter((p) => p.uid === uid) : people,
-    view==="já"?"":search,
-    sort === "alpha",
-  );
+  const visible = useMemo(() => visiblePeople(view === "já" ? people.filter(p => p.uid === uid) : people, view === "já" ? "" : search, sort === "alpha"), [people, view, uid, search, sort]);
   const letters = new Set(visible.map((p) => resultLetter(p.name)));
   const showPodium =
     view === "jednotlivci" && sort === "rank" && !search.trim();
