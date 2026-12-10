@@ -1,4 +1,4 @@
-import { retireMedia } from "../../../lib/mediaRetirement";
+import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
 import { FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
         const createdTeams = await tx.get(adminDb.collection("teams").where("createdBy", "==", uid));
         const createdCount = createdTeams.docs.filter(team => !team.data().deleting).length;
         if (createdCount >= 5) throw new Error("TEAM_CREATE_LIMIT");
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
+        attach();
         tx.create(nameRef,{teamId:team.id,createdAt:Timestamp.now()});
         tx.create(team,{
           name,nameKey,description,createdBy:uid,managerId:uid,avatarUrl:image.avatarUrl,avatarPublicId:image.avatarPublicId,
@@ -148,6 +150,7 @@ export async function POST(request: Request) {
 
         const updates:any = {};
         const image = (nextAvatarUrl !== undefined || nextAvatarPublicId !== undefined) ? teamImage({ avatarUrl: nextAvatarUrl ?? currentTeam.avatarUrl ?? "", avatarPublicId: nextAvatarPublicId ?? currentTeam.avatarPublicId ?? "" }, uid) : undefined;
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image?.avatarUrl]);
         if (nextName) {
           const nextKey = normalizeKey(nextName);
           const oldKey = String(currentTeam.nameKey || "");
@@ -161,6 +164,7 @@ export async function POST(request: Request) {
             updates.nameKey = nextKey;
           }
         }
+        attach();
         if (nextDescription !== undefined) updates.description = nextDescription;
         if (image) { retireMedia(adminDb,tx,uid,[currentTeam.avatarUrl],[image.avatarUrl]); updates.avatarUrl = image.avatarUrl; updates.avatarPublicId = image.avatarPublicId; }
         if (Object.keys(updates).length) tx.update(ref,updates);
