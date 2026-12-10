@@ -3,7 +3,7 @@ import { db } from "../firebase";
 import type { PublicProfileData } from "../../types";
 
 const PROFILE_CACHE_TTL = 60_000;
-const PROFILE_CACHE_LIMIT = 256;
+const PROFILE_CACHE_LIMIT = 1024;
 const profileCache = new Map<string, { data: PublicProfileData | null; expiresAt: number }>();
 const profileRequests = new Map<string, Promise<PublicProfileData | null>>();
 
@@ -55,13 +55,15 @@ export async function mergePublicProfile(
 
 export async function getPublicProfiles(uids: string[]): Promise<Record<string, PublicProfileData>> {
   const uniqueIds = Array.from(new Set(uids.filter(Boolean)));
-  const entries = await Promise.all(uniqueIds.map(async uid => {
-    const profile = await getPublicProfile(uid).catch(() => null);
-    return profile ? [uid, profile] as const : null;
+  const result: Record<string, PublicProfileData> = {};
+  // Bound concurrent requests per bulk lookup while retaining per-UID deduplication.
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(20, uniqueIds.length) }, async () => {
+    while (cursor < uniqueIds.length) {
+      const uid = uniqueIds[cursor++];
+      const profile = await getPublicProfile(uid).catch(() => null);
+      if (profile) result[uid] = profile;
+    }
   }));
-
-  return entries.reduce<Record<string, PublicProfileData>>((result, entry) => {
-    if (entry) result[entry[0]] = entry[1];
-    return result;
-  }, {});
+  return result;
 }
