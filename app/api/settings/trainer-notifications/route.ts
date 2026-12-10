@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     await requireUser(request);
-    const deliveryReady = (process.env.VERCEL_ENV === "production" || process.env.TRAINER_PUSH_SCHEDULER_READY === "true") &&
+    const deliveryReady = (process.env.TRAINER_PUSH_SCHEDULER_READY === "true") &&
       ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "CRON_SECRET"].every(key => Boolean(process.env[key]?.trim()));
     return NextResponse.json({ deliveryReady }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

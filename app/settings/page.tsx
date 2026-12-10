@@ -25,6 +25,8 @@ export default function SettingsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
   const [appearanceReady, setAppearanceReady] = useState(false);
+  const [profileError,setProfileError]=useState(false);
+  const [profileRetry,setProfileRetry]=useState(0);
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);
   const [defaultActivity, setDefaultActivity] = useState<import("../types").ActivityType>("běh");
   const [saving, setSaving] = useState(false);
@@ -56,7 +58,7 @@ export default function SettingsPage() {
       if (!active) return;
       if (!user) { router.replace("/login"); return; }
       setUserId(user.uid);
-      setAppearanceReady(false);
+      setAppearanceReady(false);setProfileError(false);
       const cached = readAppearanceCache();
       setAppearance(cached.uid && cached.uid !== user.uid ? DEFAULT_APPEARANCE : cached);
       try {
@@ -69,7 +71,7 @@ export default function SettingsPage() {
             if (stored !== null) localHaptics = stored !== "false";
           } catch {}
           setAppearance(resolveAppearance(data, user.uid));
-          const effectiveHaptics = localHaptics ?? remoteHaptics;
+          const effectiveHaptics = data.hapticsEnabled === undefined ? localHaptics ?? remoteHaptics : remoteHaptics;
           setHapticsEnabledState(effectiveHaptics);
           setHapticsEnabled(effectiveHaptics);
           const remoteDefaultActivity = (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh";
@@ -85,16 +87,16 @@ export default function SettingsPage() {
             todayTime: typeof remoteNotifications.todayTime === "string" ? remoteNotifications.todayTime : "07:00",
             tomorrowTime: typeof remoteNotifications.tomorrowTime === "string" ? remoteNotifications.tomorrowTime : "18:00"
           });
-          try { localStorage.setItem(DEFAULT_ACTIVITY_KEY, remoteDefaultActivity); } catch {}
-        }
+          try { localStorage.setItem(DEFAULT_ACTIVITY_KEY, remoteDefaultActivity);localStorage.setItem("dolni-lhota-haptics-v1",String(effectiveHaptics)); } catch {}
+          setAppearanceReady(true);
+        }else if(active&&auth.currentUser?.uid===user.uid)setProfileError(true);
       } catch (error) {
         console.error("Nepodařilo se načíst nastavení:", error);
-      } finally {
-        if (active && auth.currentUser?.uid === user.uid) setAppearanceReady(true);
+        if(active&&auth.currentUser?.uid===user.uid)setProfileError(true);
       }
     });
     return () => { active = false; unsub(); };
-  }, [router]);
+  }, [router,profileRetry]);
 
   const flash = (message: string, type: "success" | "error" | "info" = "success") => {
     showAppToast(message, type);
@@ -103,7 +105,7 @@ export default function SettingsPage() {
   const settingsWrite = useRef(false);
 
   async function runSettingsWrite(action: () => Promise<void>, errorMessage: string) {
-    if (settingsWrite.current) return;
+    if (settingsWrite.current||!appearanceReady) return;
     settingsWrite.current = true;
     setSaving(true);
     try {
@@ -218,7 +220,8 @@ export default function SettingsPage() {
   }
 
   const updateSocialNotifications = async (patch: Partial<typeof socialNotifications>) => {
-    if (socialBusyRef.current) return;
+    if (socialBusyRef.current||!appearanceReady) return;
+    const owner=auth.currentUser?.uid;
     socialBusyRef.current = true;
     setSocialBusy(true);
     const previous = socialNotifications;
@@ -235,11 +238,12 @@ export default function SettingsPage() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Nastavení upozornění se nepodařilo uložit.");
+      if(auth.currentUser?.uid!==owner)return;
       setSocialNotifications(result.socialNotifications);
       invalidateUserProfileCache(currentUser.uid);
       showAppToast("Nastavení upozornění uloženo.");
     } catch (error) {
-      setSocialNotifications(previous);
+      if(auth.currentUser?.uid===owner)setSocialNotifications(previous);
       showAppToast(error instanceof Error ? error.message : "Nastavení upozornění se nepodařilo uložit.", "error");
     } finally { socialBusyRef.current = false; setSocialBusy(false); }
   };
@@ -258,7 +262,8 @@ export default function SettingsPage() {
   };
 
   const updateTrainerDay = async (mode: "today" | "tomorrow", patch: { enabled?: boolean; time?: string }) => {
-    if (trainerBusyRef.current) return;
+    if (trainerBusyRef.current||!appearanceReady) return;
+    const owner=auth.currentUser?.uid;
     trainerBusyRef.current = true;
     const previous = trainerNotifications;
     const next = {
@@ -270,8 +275,9 @@ export default function SettingsPage() {
     setTrainerNotifications({ ...next, enabled: shouldBeEnabled });
     setNotificationBusy(true);
     try {
-      if (patch.enabled === true) await registerTrainerPush();
       await persistTrainerNotifications({ ...next, enabled: shouldBeEnabled });
+      if(auth.currentUser?.uid!==owner)return;
+      if(patch.enabled===true&&trainerDeliveryReady===true){try{await registerTrainerPush();}catch{showAppToast("Připomínka uložena. Systémová oznámení na tomto zařízení se nepodařilo zapnout.","info");return;}}
       if (auth.currentUser) invalidateUserProfileCache(auth.currentUser.uid);
       // Once server preferences are saved, a failed local unsubscribe must not restore stale settings.
       if (!shouldBeEnabled && previous.enabled) {
@@ -280,7 +286,7 @@ export default function SettingsPage() {
       }
       showAppToast("Nastavení notifikací uloženo.");
     } catch (error) {
-      setTrainerNotifications(previous);
+      if(auth.currentUser?.uid===owner)setTrainerNotifications(previous);
       showAppToast(error instanceof Error ? error.message : "Nastavení notifikací se nepodařilo uložit.", "error");
     } finally {
       trainerBusyRef.current = false;
@@ -294,7 +300,7 @@ export default function SettingsPage() {
       {chatEnabled && <>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Upozorni mě na nové zprávy během používání aplikace.</small></span>
-        <input type="checkbox" disabled={socialBusy} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
+        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy">
@@ -303,25 +309,25 @@ export default function SettingsPage() {
             ? "Systémová upozornění tu momentálně nejsou dostupná."
             : "Na tomto zařízení, i když aplikaci nemáš otevřenou."}</small>
         </span>
-        <input type="checkbox" disabled={chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
+        <input type="checkbox" disabled={!appearanceReady || chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
           checked={chatPush?.enabled ?? false} onChange={e => void toggleChatPush(e.target.checked)} />
       </label>
       </>}
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Upozorni mě, když někdo označí můj záznam.</small></span>
-        <input type="checkbox" disabled={socialBusy} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
+        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Komentáře</span><small>Upozorni mě, když někdo okomentuje můj záznam.</small></span>
-        <input type="checkbox" disabled={socialBusy} checked={socialNotifications.comments} onChange={e => void updateSocialNotifications({ comments: e.target.checked })} />
+        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.comments} onChange={e => void updateSocialNotifications({ comments: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Users size={18} /> Týmy</span><small>Změny členství ve spravovaných týmech a předání správy.</small></span>
-        <input type="checkbox" disabled={socialBusy} checked={socialNotifications.teams} onChange={e => void updateSocialNotifications({ teams: e.target.checked })} />
+        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.teams} onChange={e => void updateSocialNotifications({ teams: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Flag size={18} /> Výzvy</span><small>Začátek a výsledky tvých výzev, změny účastníků u výzev, které pořádáš.</small></span>
-        <input type="checkbox" disabled={socialBusy} checked={socialNotifications.challenges} onChange={e => void updateSocialNotifications({ challenges: e.target.checked })} />
+        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.challenges} onChange={e => void updateSocialNotifications({ challenges: e.target.checked })} />
       </label>
     </section>
   );
@@ -332,11 +338,12 @@ export default function SettingsPage() {
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container settings-page">
+        {profileError&&<div className="tile" role="alert">Nastavení se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>{if(userId)invalidateUserProfileCache(userId);setProfileRetry(v=>v+1);}}>Zkusit znovu</button></div>}
         <AppearanceSettings appearance={appearance} disabled={saving || !appearanceReady} onSave={handleAppearanceChange} />
 
         <section className="tile">
           <div className="settings-section-heading"><SlidersHorizontal size={21}/><div><h2>Chování aplikace</h2><p>Výchozí typ aktivity pro rychlé přidávání záznamů.</p></div></div>
-          <ActivityTypeSelector disabled={saving} value={defaultActivity} onChange={(value) => void handleDefaultActivityChange(value)} ariaLabel="Výchozí aktivita" />
+          <ActivityTypeSelector disabled={saving||!appearanceReady} value={defaultActivity} onChange={(value) => void handleDefaultActivityChange(value)} ariaLabel="Výchozí aktivita" />
         </section>
 
         <section className="tile settings-notification-section">
@@ -360,7 +367,7 @@ export default function SettingsPage() {
           <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Haptická odezva</h2><p>Velmi jemné krátké zavibrování při kliknutí a přepnutí ovládacích prvků.</p></div></div>
           <label className="settings-animation-toggle">
             <span><strong>Haptická odezva</strong><small>Telefon krátce zavibruje při interakci. Nastavení se uloží i pro příště.</small></span>
-            <input type="checkbox" disabled={saving} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
+            <input type="checkbox" disabled={saving||!appearanceReady} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
           </label>
         </section>
 

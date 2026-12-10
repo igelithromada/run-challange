@@ -191,8 +191,8 @@ export default function Page() {
           </div>
         </section>
 
-        {formOwner && rules && <TodayTraining key={formOwner} uid={formOwner} available={rules.activeTypes} onStart={type=>{selectionVersion.current++;setSelectedType(type);setQuickStart(value=>value+1);}}/>}
-        {formOwner && rules && <ReturnMotivation key={formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
+        {formOwner && rules && <TodayTraining key={"training:"+formOwner} uid={formOwner} available={rules.activeTypes} onStart={type=>{selectionVersion.current++;setSelectedType(type);setQuickStart(value=>value+1);}}/>}
+        {formOwner && rules && <ReturnMotivation key={"motivation:"+formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
         <CommunityPulse enabled={!!formOwner}/>
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
