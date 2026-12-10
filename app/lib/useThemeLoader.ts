@@ -11,6 +11,7 @@ import type { WeatherResponse } from "./weather";
 
 type CachedAppearance = Appearance & { savedAt: number; uid?: string };
 let currentAppearance = DEFAULT_APPEARANCE;
+let previewActive = false;
 let weatherRequest: AbortController | undefined;
 
 export function readAppearanceCache(): CachedAppearance {
@@ -85,7 +86,7 @@ let lastWeatherSuccess = 0;
 
 /** Reuse the successful village forecast loaded by the weather page. Never use GPS forecasts. */
 export function applyVillageWeather(result: WeatherResponse) {
-  if (currentAppearance.theme !== "weather" || !result.current || result.error) return false;
+  if (previewActive || currentAppearance.theme !== "weather" || !result.current || result.error) return false;
   const age = Date.now() - Date.parse(result.observedAt || result.fetchedAt || "");
   if (!Number.isFinite(age) || age < -5 * 60_000 || age >= 60 * 60_000) return false;
   const hour = appearanceHour(new Date());
@@ -102,6 +103,7 @@ export function applyVillageWeather(result: WeatherResponse) {
 
 export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   currentAppearance = appearance;
+  if (previewActive) return;
   const { theme, customColor, gradientEnabled } = appearance;
   const root = document.documentElement;
   const switchedMode = root.dataset.appearance !== theme;
@@ -140,7 +142,7 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
       if (controller.signal.aborted || currentAppearance.theme !== "weather") return;
       if (!applyVillageWeather(result)) throw new Error("Počasí není aktuální");
     } catch {
-      if (weatherRequest !== controller || currentAppearance.theme !== "weather") return;
+      if (previewActive || weatherRequest !== controller || currentAppearance.theme !== "weather") return;
       if (root.dataset.weather && Date.now() - lastWeatherSuccess < 60 * 60_000) return;
       delete root.dataset.weather;
       root.dataset.appearanceStatus = "Počasí není dostupné · vzhled podle času";
@@ -154,4 +156,22 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
 export function saveAppliedAppearance(appearance: Appearance, uid: string, savedAt: number) {
   writeAppearanceCache({ ...appearance, uid, savedAt });
   applyAppearance(appearance);
+}
+
+/** Temporary visual change only; never writes the profile or local cache. */
+export function previewCustomAppearance(color: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+  previewActive = true;
+  const root = document.documentElement;
+  root.dataset.theme = isLightCustomColor(color) ? "white" : "custom";
+  root.dataset.appearance = "custom";
+  delete root.dataset.autoPeriod;
+  delete root.dataset.weather;
+  delete root.dataset.appearanceStatus;
+  root.style.setProperty("--custom-theme-color", color);
+}
+export function clearCustomPreview() {
+  if (!previewActive) return;
+  previewActive = false;
+  applyAppearance(currentAppearance);
 }
