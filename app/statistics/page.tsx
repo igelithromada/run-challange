@@ -4,9 +4,11 @@ import { isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, FileDown } from "lucide-react";
+import { Search, SlidersHorizontal, FileDown, Trophy } from "lucide-react";
 import useAdminGuard from "../lib/useAdminGuard";
 import { showAppToast } from "../components/AppToast";
+import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import RecordCard from "../components/RecordCard";
 import ResultsSummary from "../components/ResultsSummary";
 import ResultsPersonRow from "../components/ResultsPersonRow";
 import { auth } from "../lib/firebase";
@@ -132,6 +134,10 @@ export default function StatisticsPage() {
         ? p.km > 0
         : effectiveMetric === "repetitions" ? p.repetitions > 0 : p.pace > 0,
   );
+  const myRankIndex = ranked.findIndex(p => p.uid === uid);
+  const myRank = ranked[myRankIndex];
+  const leader = ranked[0];
+  const gap = myRank && leader ? Math.max(0, effectiveMetric === "tempo" ? myRank.pace - leader.pace : effectiveMetric === "repetitions" ? leader.repetitions - myRank.repetitions : leader.km - myRank.km) : 0;
   const podium = showPodium ? ranked.slice(0, 3) : [];
   const podiumIds = new Set(podium.map((p) => p.uid));
   const rows = visible.filter((p) => !podiumIds.has(p.uid));
@@ -172,7 +178,7 @@ export default function StatisticsPage() {
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
         </div>
-        {view==="jednotlivci" && <div
+        {<div
           className="results-main-tabs results-ranking-tabs"
           role="group"
           aria-label="Hodnocené podle"
@@ -185,13 +191,13 @@ export default function StatisticsPage() {
             <button
               type="button"
               key={item.id}
-              aria-pressed={sort==="rank" && effectiveMetric === item.id}
+              aria-pressed={(view==="já" || sort==="rank") && effectiveMetric === item.id}
               onClick={() => {setMetric(item.id);setSort("rank");}}
             >
               {item.label}
             </button>
           ))}
-          <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>
+          {view==="jednotlivci" && <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>}
         </div>}
         <div className="results-tools">
           {view==="jednotlivci" && <label className="results-search">
@@ -317,9 +323,15 @@ export default function StatisticsPage() {
               </section>
             )}
             {sort==="alpha" && view==="jednotlivci" && visible.length>0 && <nav className="results-alphabet" aria-label="Abecední navigace">
-              {RESULT_ALPHABET.filter(letter=>letters.has(letter)).map(letter=><button type="button" key={letter} aria-label={`Přejít na ${letter}`} aria-current={activeLetter===letter?"location":undefined} onClick={()=>jump(letter)}>{letter}</button>)}
+              {RESULT_ALPHABET.map(letter=><button type="button" key={letter} disabled={!letters.has(letter)} aria-label={`Přejít na ${letter}`} aria-current={letters.has(letter)&&activeLetter===letter?"location":undefined} onClick={()=>jump(letter)}>{letter}</button>)}
             </nav>}
-            <section
+            {view === "já" ? <RecordCard className="results-my-ranking">
+              <h2><Trophy size={20} aria-hidden="true"/> Moje umístění</h2>
+              {myRank ? <>
+                <div className="results-my-position"><strong>{myRankIndex + 1}. místo</strong><small>z {ranked.length} účastníků · {effectiveMetric === "tempo" ? "podle tempa" : effectiveMetric === "repetitions" ? "podle opakování" : "podle kilometrů"}</small></div>
+                {myRankIndex === 0 ? <p>Jsi na prvním místě.</p> : <div className="results-my-gap"><span>Ztráta na první místo</span><strong>{effectiveMetric === "tempo" ? formatCompactActivityTime(gap) + " /km" : formatMetricNumber(gap, effectiveMetric === "repetitions" ? 0 : 2) + (effectiveMetric === "km" ? " km" : " opak.")}</strong></div>}
+              </> : <p>Pro toto období zatím nemáš hodnotitelný výsledek.</p>}
+            </RecordCard> : <section
               ref={listRef}
               className="unified-results-list results-compact-list"
               aria-label="Seznam účastníků a výsledků"
@@ -345,9 +357,9 @@ export default function StatisticsPage() {
                   </React.Fragment>
                 ))
               )}
-            </section>
+            </section>}
           </>
-        ))}
+        ))
       </main>
     </>
   );
