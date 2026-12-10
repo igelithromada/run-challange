@@ -6,7 +6,20 @@ export const WEATHER_EFFECT_KEY="dolni-lhota-weather-effects-v1";
 export const WEATHER_EFFECT_EVENT="dolni-lhota:weather-effects";
 export function readWeatherEffects(){try{return localStorage.getItem(WEATHER_EFFECT_KEY)!=="false";}catch{return true;}}
 export function saveWeatherEffects(enabled:boolean){try{localStorage.setItem(WEATHER_EFFECT_KEY,String(enabled));}catch{}window.dispatchEvent(new CustomEvent(WEATHER_EFFECT_EVENT,{detail:enabled}));}
+export const WEATHER_LAYER_KEY="dolni-lhota-weather-layer-v1";
+export const WEATHER_LAYER_EVENT="dolni-lhota:weather-layer";
+export type WeatherLayer="background"|"foreground";
+export function readWeatherLayer():WeatherLayer{try{return localStorage.getItem(WEATHER_LAYER_KEY)==="foreground"?"foreground":"background";}catch{return "background";}}
+export function saveWeatherLayer(layer:WeatherLayer){try{localStorage.setItem(WEATHER_LAYER_KEY,layer);}catch{}window.dispatchEvent(new CustomEvent(WEATHER_LAYER_EVENT,{detail:layer}));}
 export default function WeatherEffects(){
+ const [layer,setLayer]=useState<WeatherLayer>("background");
+ useEffect(()=>{
+  const sync=()=>setLayer(readWeatherLayer());
+  sync();
+  window.addEventListener(WEATHER_LAYER_EVENT,sync);
+  window.addEventListener("storage",sync);
+  return()=>{window.removeEventListener(WEATHER_LAYER_EVENT,sync);window.removeEventListener("storage",sync);};
+ },[]);
  const [kind,setKind]=useState("");
  useEffect(()=>{
   const root=document.documentElement, media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,7 +55,7 @@ export default function WeatherEffects(){
  if(!kind)return null;
  const snow=kind.startsWith("snow"),rain=kind.startsWith("rain")||kind==="storm",stars=kind==="night"||kind==="partly-night",cloud=kind.startsWith("cloudy")||kind.startsWith("partly")||kind==="fog",sun=kind==="clear"||kind==="partly";
  const count=snow?18:rain?22:stars?14:0;
- return <div className="weather-effects" data-effect={kind} aria-hidden="true">
+ return <div className="weather-effects" data-effect={kind} data-layer={layer} aria-hidden="true">
  {sun&&<span className="weather-effect-glow"/>}
  {cloud&&[0,1,2].map(i=><span key={"cloud"+i} className="weather-effect-cloud" style={{"--i":i} as CSSProperties}/>)}
  {kind==="storm"&&<span className="weather-effect-storm"/>}
