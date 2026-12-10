@@ -1,3 +1,4 @@
+import { retireMedia } from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { recordActivityType, validateActivityValues } from "../../../lib/activity";
 import { parseActivityDate } from "../../../lib/runData";
@@ -48,9 +49,10 @@ export async function PATCH(request:Request){
         const existingImages=Array.isArray(latest.imageUrls)?latest.imageUrls:latest.imageUrl?[latest.imageUrl]:[];
         const images=updates.imageUrls;
         if(images.some((url:unknown)=> typeof url!=="string" || (!existingImages.includes(url) && !isUserCloudinaryPublicId(cloudinaryPublicIdFromUrl(url)||"",decoded.uid))))throw new Error("INVALID_IMAGES");
-        safeUpdate.imageUrls=images;
-        safeUpdate.imageUrl=images[images.length-1]||"";
-        safeUpdate.imagePublicIds=images.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
+        retireMedia(adminDb,tx,decoded.uid,existingImages,images);
+        safeUpdate.imageUrls=[...new Set(images)] as string[];
+        safeUpdate.imageUrl=safeUpdate.imageUrls[safeUpdate.imageUrls.length-1]||"";
+        safeUpdate.imagePublicIds=safeUpdate.imageUrls.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
       }
       tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
