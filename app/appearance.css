@@ -425,3 +425,43 @@ html[data-theme="white"][data-appearance="light"] :is(input,textarea)::placehold
 html[data-theme="white"] .running-rules-tables h4[data-point-tone="distance"] svg {color:#79551e;}
 html[data-theme="white"] .running-rules-tables h4[data-point-tone="consistency"] svg {color:#69469a;}
 html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {color:var(--hierarchy-danger);border-color:var(--hierarchy-danger);}
+
+/* Accessible social controls on light surfaces. */
+html[data-theme="white"] .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button) {
+  border:1px solid var(--ui-border-strong)!important;
+  background:var(--ui-bg-soft)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button):hover {
+  background:var(--ui-bg-hover)!important;
+  border-color:var(--hierarchy-accent)!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button:not(.has-likes):not(.has-comments):not(.has-photos):not(.is-liked) svg {
+  color:var(--hierarchy-text)!important;stroke:currentColor!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button:is(.has-likes,.is-liked) {
+  color:#a62946!important;background:#fce8ee!important;border-color:#ad5267!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button:is(.has-likes,.is-liked) svg {
+  color:#a62946!important;stroke:currentColor!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button.is-liked svg {fill:#a62946!important;}
+html[data-theme="white"] .activity-card-modern .activity-social-button.has-comments {
+  color:#086477!important;background:#e2f2f5!important;border-color:#518391!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button.has-comments svg {
+  color:#086477!important;stroke:currentColor!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button.has-photos {
+  color:#63408d!important;background:#eee7f8!important;border-color:#8467a5!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button.has-photos svg {
+  color:#63408d!important;stroke:currentColor!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-social-button:focus-visible {
+  outline:2px solid var(--hierarchy-accent);outline-offset:2px;
+}
+html[data-theme="white"][data-appearance="light"] {--hierarchy-line:#879aa8;}
+html[data-theme="white"][data-appearance="light"] .container .activity-card-modern {
+  border-color:var(--ui-border-strong)!important;
+}
