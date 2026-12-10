@@ -30,12 +30,13 @@ async function deleteCloudinaryRaw(publicId: string) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-  if (!cloudName || !apiKey || !apiSecret || !publicId) return;
+  if (!cloudName || !apiKey || !apiSecret || !publicId.startsWith("dolni-lhota/routes/")) throw new Error("Soubor trasy nelze bezpečně odstranit.");
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = signUpload({ public_id: publicId, timestamp }, apiSecret);
   const form = new URLSearchParams({ public_id: publicId, timestamp, api_key: apiKey, signature });
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/raw/destroy`, { method: "POST", body: form });
-  if (!response.ok) console.warn("Cloudinary GPX delete failed:", response.status);
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/raw/destroy`, { method: "POST", body: form, signal: AbortSignal.timeout(CLOUDINARY_TIMEOUT_MS) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !["ok", "not found"].includes(result.result)) throw new Error("Soubor trasy se nepodařilo odstranit.");
 }
 
 async function gpxDistanceLabel(file: File) {
@@ -139,6 +140,10 @@ export async function PUT(request: Request) {
     const name = clean(form.get("name"), 120);
     const description = clean(form.get("description"), 500);
     if (!name) return NextResponse.json({ error: "Chybí název trasy." }, { status: 400 });
+    const ref = adminDb.collection("recommendedRoutes").doc(id);
+    const snapshot = await ref.get();
+    if (!snapshot.exists) return NextResponse.json({ error: "Trasa neexistuje." }, { status: 404 });
+    const current = snapshot.data() || {};
     const file = form.get("file");
     let uploaded: { secureUrl: string; publicId: string } | null = null;
     if (file instanceof File && file.size > 0) {
@@ -147,10 +152,6 @@ export async function PUT(request: Request) {
       await gpxDistanceLabel(file);
       uploaded = await uploadGpx(file, decoded.uid);
     }
-    const ref = adminDb.collection("recommendedRoutes").doc(id);
-    const snapshot = await ref.get();
-    if (!snapshot.exists) return NextResponse.json({ error: "Trasa neexistuje." }, { status: 404 });
-    const current = snapshot.data() || {};
     const nextData: Record<string, unknown> = {
       name, activity: "běh i chůze", description,
       updatedAt: new Date(), updatedBy: decoded.uid,
@@ -161,9 +162,14 @@ export async function PUT(request: Request) {
       nextData.gpxPublicId = uploaded.publicId;
       nextData.mapUrl = "https://mapy.com/fnc/v1/gpx?url=" + encodeURIComponent(uploaded.secureUrl);
     }
-    await ref.update(nextData);
-    if (uploaded && typeof current.gpxPublicId === "string" && current.gpxPublicId) await deleteCloudinaryRaw(current.gpxPublicId);
-    return NextResponse.json({ ok: true });
+    try { await ref.update(nextData, {lastUpdateTime:snapshot.updateTime}); }
+    catch(error) {
+      if(uploaded) await deleteCloudinaryRaw(uploaded.publicId).catch(cleanupError=>console.warn("GPX cleanup:",cleanupError));
+      throw error;
+    }
+    let cleanupWarning = false;
+    if (uploaded && typeof current.gpxPublicId === "string" && current.gpxPublicId) await deleteCloudinaryRaw(current.gpxPublicId).catch(error=>{cleanupWarning=true;console.warn("GPX cleanup:",error);});
+    return NextResponse.json({ ok: true, cleanupWarning });
   } catch (error) {
     const auth = authErrorResponse(error);
     if (auth) return NextResponse.json({ error: auth.message }, { status: auth.status });
