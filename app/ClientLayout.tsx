@@ -14,7 +14,7 @@ import AppToast from "./components/AppToast";
 import WeatherEffects from "./components/WeatherEffects";
 import NotificationPermissionOffer from "./components/NotificationPermissionOffer";
 import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
-import { removeChatPush } from "./lib/pushNotifications";
+import { removeChatPush, removeTrainerPush } from "./lib/pushNotifications";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const [chatUid, setChatUid] = useState("");
@@ -25,7 +25,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => beforeAuthStateChanged(auth, async nextUser => {
     if (auth.currentUser && nextUser?.uid !== auth.currentUser.uid) {
-      await removeChatPush().catch(() => {});
+      await Promise.allSettled([removeChatPush(),removeTrainerPush()]);
     }
   }), []);
 
