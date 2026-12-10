@@ -100,7 +100,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await admin.goto(base+'/admin');await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
  await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
  // Real backend scoring after changing rules; compare with the authoritative record.
- await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54');
+ await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54 bodů');
  });
  await stage('appearance',async()=>{
  await page.goto(base+'/settings');const appearance=page.locator('.appearance-settings');await appearance.waitFor();
