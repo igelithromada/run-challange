@@ -5,7 +5,7 @@ import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
 import { Check, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import {readWeatherEffects,saveWeatherEffects} from "./WeatherEffects";
-import { isLightCustomColor, type Appearance, type Theme } from "../lib/appearance";
+import { customPreviewInk, type Appearance, type Theme } from "../lib/appearance";
 
 type Props = {
   appearance: Appearance;
@@ -68,7 +68,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
           <button key={theme} type="button" className="appearance-preset" data-preview={theme}
             aria-pressed={appearance.theme === theme} aria-expanded={theme === "custom" ? draft !== null : undefined}
             aria-controls={theme === "custom" ? id + "-color" : undefined} disabled={disabled} onClick={() => select(theme)}>
-            <span className="appearance-preview" aria-hidden="true" style={theme === "custom" ? { background: previewColor, color: isLightCustomColor(previewColor) ? "#17212b" : "#ffffff" } : undefined}><Icon size={19} /></span>
+            <span className="appearance-preview" aria-hidden="true" style={theme === "custom" ? { background: previewColor, color: customPreviewInk(previewColor) } : undefined}><Icon size={19} /></span>
             <span>{label}</span>
             {appearance.theme === theme && <Check className="appearance-check" size={15} aria-hidden="true" />}
           </button>
