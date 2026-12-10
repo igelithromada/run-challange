@@ -1,4 +1,4 @@
-import { retireMedia } from "../../../lib/mediaRetirement";
+import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { challengeToday, latestChallengeStart } from "../../../lib/challengeDates";
 import { challengeKindFor } from "../../../lib/challengeMeasurement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
@@ -65,6 +65,8 @@ export async function POST(request:Request){
           return !d.data()?.deleting && (state==="planned" || state==="active") && String(d.data()?.endDate || "") >= today;
         }).length;
         if(activeOrPlannedCount>=5)throw new Error("CHALLENGE_CREATE_LIMIT");
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
+        attach();
         tx.set(userRef,{challengeCreatedAt:Timestamp.now()},{merge:true});
         tx.create(nameRef,{challengeId:challenge.id,createdAt:Timestamp.now()});
         tx.create(challenge,{name,nameKey:key(name),description,createdBy:uid,kind,activityType,goal,startDate,endDate,startMonth:startMonth(startDate),state:startDate===today?"active":"planned",participantCount:1,sharedProgress:0,avatarUrl:image.avatarUrl,avatarPublicId:image.avatarPublicId,createdAt:Timestamp.now()});
@@ -163,6 +165,7 @@ export async function POST(request:Request){
         const data=snap.data()||{};
         if(data.createdBy!==uid)throw new Error("NOT_OWNER");
         if(data.deleting || data.state!=="planned" || String(data.startDate||"")<=challengeToday())throw new Error("CHALLENGE_LOCKED");
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
         const newKey=key(nextName), oldKey=data.nameKey;
         if(newKey!==oldKey){
           const nameSnap=await tx.get(adminDb.collection("challengeNames").doc(newKey));
@@ -170,6 +173,7 @@ export async function POST(request:Request){
           if(oldKey) tx.delete(adminDb.collection("challengeNames").doc(oldKey));
           tx.create(adminDb.collection("challengeNames").doc(newKey),{challengeId,createdAt:Timestamp.now()});
         }
+        attach();
         retireMedia(adminDb,tx,uid,[data.avatarUrl],[image.avatarUrl]);
         tx.update(ref,{state:nextStart===today?"active":"planned",name:nextName,nameKey:newKey,description:nextDescription,kind:nextKind,activityType:nextType,goal:nextGoal,startDate:nextStart,endDate:nextEnd,startMonth:startMonth(nextStart),avatarUrl:image.avatarUrl,avatarPublicId:image.avatarPublicId});
       });
