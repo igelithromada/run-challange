@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase-admin/firestore";
+import { cloudinaryPublicIdFromUrl } from "../../../lib/cloudinaryAdmin";
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
@@ -32,7 +34,7 @@ function signUpload(params: Record<string, string>, secret: string) {
 
 export async function POST(request: Request) {
   try {
-    const { decoded } = await requireUser(request);
+    const { decoded, adminDb } = await requireUser(request);
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
     const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
     const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
@@ -59,7 +61,12 @@ export async function POST(request: Request) {
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const folder = `dolni-lhota/users/${decoded.uid}`;
-    const params = { folder, timestamp };
+    const assetName = crypto.randomUUID();
+    const expectedId = `${folder}/${assetName}`;
+    const inventoryId = crypto.createHash("sha256").update(expectedId).digest("hex");
+    // Record the intended asset before any external write, even if upload times out.
+    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+30*86400000)});
+    const params = { folder, timestamp, public_id: assetName, overwrite: "false" };
     const signature = signUpload(params, apiSecret);
 
     const upload = new FormData();
@@ -67,6 +74,8 @@ export async function POST(request: Request) {
     upload.append("api_key", apiKey);
     upload.append("timestamp", timestamp);
     upload.append("folder", folder);
+    upload.append("public_id", assetName);
+    upload.append("overwrite", "false");
     upload.append("signature", signature);
 
     const controller = new AbortController();
@@ -92,7 +101,7 @@ export async function POST(request: Request) {
     const secureUrl = result.secure_url;
     if (
       typeof secureUrl !== "string" ||
-      !secureUrl.startsWith(`https://res.cloudinary.com/`) ||
+      publicId !== expectedId || cloudinaryPublicIdFromUrl(secureUrl) !== expectedId ||
       !isUserCloudinaryPublicId(publicId, decoded.uid) ||
       !publicId.startsWith(userCloudinaryPrefix(decoded.uid))
     ) {
