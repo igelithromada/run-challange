@@ -3,7 +3,7 @@ import { syncRunTeamContributions } from "../../../lib/teams/contributions";
 import { NextResponse } from "next/server";
 import { type DocumentReference } from "firebase-admin/firestore";
 import { requireAdmin, authErrorResponse } from "../../../lib/apiAuth";
-import { collectCloudinaryPublicIds, deleteCloudinaryImages, isUserCloudinaryPublicId } from "../../../lib/cloudinaryAdmin";
+import {attachTrackedMedia,retireMedia} from "../../../lib/mediaRetirement";
 import { reconcileChallengesForUser } from "../../../lib/challenges/server";
 
 export const runtime = "nodejs";
@@ -44,28 +44,6 @@ export async function POST(request: Request) {
     if (!exists) return NextResponse.json({ error: "Uživatel neexistuje." }, { status: 404 });
     const runsSnapshot = await adminDb.collection("runs").where("uid", "==", uid).get();
 
-    const imageUrls: string[] = [];
-    const publicIds: string[] = [];
-    for (const run of runsSnapshot.docs) {
-      const data = run.data();
-      if (Array.isArray(data.imageUrls)) {
-        imageUrls.push(...data.imageUrls.filter((value: unknown): value is string => typeof value === "string"));
-      }
-      if (typeof data.imageUrl === "string") imageUrls.push(data.imageUrl);
-      if (Array.isArray(data.imagePublicIds)) {
-        publicIds.push(...data.imagePublicIds.filter((value: unknown): value is string => typeof value === "string" && isUserCloudinaryPublicId(value, uid)));
-      }
-    }
-
-    publicIds.push(...collectCloudinaryPublicIds(imageUrls, uid));
-    let cloudinaryResult = { deleted: 0, failed: [] as string[] };
-    try {
-      cloudinaryResult = await deleteCloudinaryImages(publicIds);
-    } catch (error) {
-      console.error("Cloudinary cleanup failed during admin data reset:", error);
-      cloudinaryResult = { deleted: 0, failed: publicIds };
-    }
-
     const refs = runsSnapshot.docs.map((item) => item.ref);
     // Block writes before cleanup and use the same idempotent bookkeeping
     // as individual activity deletion. No collection-group index is needed.
@@ -76,11 +54,14 @@ export async function POST(request: Request) {
     // Runs must be gone before reconciliation; otherwise challenge results
     // would still include activities that this cleanup is about to delete.
     for (const ref of refs) await deleteRunComments(ref);
-    for (let i = 0; i < refs.length; i += 450) {
-      const batch = adminDb.batch();
-      refs.slice(i, i + 450).forEach((ref) => batch.delete(ref));
-      await batch.commit();
-    }
+    for(const ref of refs)await adminDb.runTransaction(async tx=>{
+      const snap=await tx.get(ref);if(!snap.exists)return;
+      const data=snap.data()!;
+      if(data.uid!==uid)throw new Error("RUN_OWNER_CHANGED");
+      const urls=[...(Array.isArray(data.imageUrls)?data.imageUrls:[]),data.imageUrl];
+      const detach=await attachTrackedMedia(adminDb,tx,uid,[],ref.path,urls);
+      detach();retireMedia(adminDb,tx,uid,urls,[]);tx.delete(ref);
+    });
     const ledgerBatch = adminDb.batch();
     invalidatePointLedger(adminDb, ledgerBatch, uid);
     await ledgerBatch.commit();
@@ -97,10 +78,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       deletedRuns: refs.length,
-      deletedImages: cloudinaryResult.deleted,
-      cleanupWarnings: cloudinaryResult.failed.length
-        ? ["Některé fotografie se nepodařilo automaticky odstranit z Cloudinary."]
-        : [],
+      deletedImages: 0,
+      cleanupPending:true,
+      cleanupWarnings: ["Fotografie čekají na bezpečnou kontrolu úložiště."],
     });
   } catch (error) {
     const authError = authErrorResponse(error);
