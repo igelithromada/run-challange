@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
-import { collectCloudinaryPublicIds, deleteCloudinaryImages, isUserCloudinaryPublicId } from "./cloudinaryAdmin";
+import {attachTrackedMedia,retireMedia} from "./mediaRetirement";
 import { reconcileChallengesForUser } from "./challenges/server";
 
 async function deleteSubcollections(ref: DocumentReference) {
@@ -208,7 +208,8 @@ async function removeUserChatData(db: Firestore, uid: string) {
     await batch.commit();
   }
 
-  const devices = await db.collection("chatPushDevices").where("uid", "==", uid).get();
+  const deviceLists=await Promise.all(["chatPushDevices","adminUsagePushDevices"].map(name=>db.collection(name).where("uid","==",uid).get()));
+  const devices={docs:deviceLists.flatMap(list=>list.docs)};
   const writer = db.bulkWriter();
   const deletes = devices.docs.map(device => writer.delete(device.ref, { lastUpdateTime: device.updateTime }));
   const done = Promise.allSettled(deletes);
@@ -254,46 +255,19 @@ async function removeUserFromCommunityEvents(db: Firestore, uid: string) {
 
 export async function deleteUserData(adminDb: Firestore, uid: string) {
   await adminDb.collection("users").doc(uid).set({deleting:true},{merge:true});
-  const [runsSnapshot, userSnapshot] = await Promise.all([
-    adminDb.collection("runs").where("uid", "==", uid).get(),
-    adminDb.collection("users").doc(uid).get(),
-  ]);
-
-  const imageUrls: string[] = [];
-  const publicIds: string[] = [];
-  const userData = userSnapshot.exists ? userSnapshot.data() : undefined;
-
-  if (typeof userData?.avatarUrl === "string") imageUrls.push(userData.avatarUrl);
-  if (typeof userData?.avatarPublicId === "string" && isUserCloudinaryPublicId(userData.avatarPublicId, uid)) {
-    publicIds.push(userData.avatarPublicId);
-  }
-
-  for (const run of runsSnapshot.docs) {
-    const data = run.data();
-    if (Array.isArray(data.imageUrls)) imageUrls.push(...data.imageUrls.filter((value: unknown): value is string => typeof value === "string"));
-    if (typeof data.imageUrl === "string") imageUrls.push(data.imageUrl);
-    if (Array.isArray(data.imagePublicIds)) {
-      publicIds.push(...data.imagePublicIds.filter((value: unknown): value is string => typeof value === "string" && isUserCloudinaryPublicId(value, uid)));
-    }
-  }
-
-  publicIds.push(...collectCloudinaryPublicIds(imageUrls, uid));
-  let cloudinaryResult;
-  try {
-    cloudinaryResult=await deleteCloudinaryImages(publicIds);
-    if(cloudinaryResult.failed.length)throw new Error(`CLOUDINARY_DELETE_FAILED:${cloudinaryResult.failed.length}`);
-  }catch(error){
-    await adminDb.collection("users").doc(uid).update({deleting:FieldValue.delete()});
-    throw error;
-  }
-
-  for (const run of runsSnapshot.docs) await deleteSubcollections(run.ref);
-
-  const runRefs = runsSnapshot.docs.map(run => run.ref);
-  for (let i = 0; i < runRefs.length; i += 450) {
-    const batch = adminDb.batch();
-    runRefs.slice(i, i + 450).forEach(ref => batch.delete(ref));
-    await batch.commit();
+  const runsSnapshot=await adminDb.collection("runs").where("uid","==",uid).get();
+  const runRefs=runsSnapshot.docs.map(run=>run.ref);
+  for(const ref of runRefs){
+    await deleteSubcollections(ref);
+    await adminDb.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists)return;
+      const data=snap.data()!;
+      if(data.uid!==uid)throw new Error("RUN_OWNER_CHANGED");
+      const urls=[...(Array.isArray(data.imageUrls)?data.imageUrls:[]),data.imageUrl];
+      const detach=await attachTrackedMedia(adminDb,tx,uid,[],ref.path,urls);
+      detach();retireMedia(adminDb,tx,uid,urls,[]);tx.delete(ref);
+    });
   }
 
   const [deletedComments, removedLikes, removedNotifications, cleanedTeams, cleanedChallenges] = await Promise.all([
@@ -310,10 +284,14 @@ export async function deleteUserData(adminDb: Firestore, uid: string) {
   await deleteSubcollections(ledgerRef);
   await ledgerRef.delete();
   await deleteSubcollections(adminDb.collection("users").doc(uid));
-  await Promise.all([
-    adminDb.collection("users").doc(uid).delete(),
-    adminDb.collection("publicProfiles").doc(uid).delete(),
-  ]);
+  const userRef=adminDb.collection("users").doc(uid),publicRef=adminDb.collection("publicProfiles").doc(uid);
+  await adminDb.runTransaction(async tx=>{
+    const [user,profile]=await Promise.all([tx.get(userRef),tx.get(publicRef)]);
+    const urls=[user.data()?.avatarUrl,profile.data()?.avatarUrl];
+    const detach=await attachTrackedMedia(adminDb,tx,uid,[],userRef.path,urls);
+    detach();retireMedia(adminDb,tx,uid,urls,[]);
+    tx.delete(userRef);tx.delete(publicRef);
+  });
 
-  return { deletedRuns: runRefs.length, deletedImages: cloudinaryResult.deleted, deletedComments, removedLikes, removedNotifications, cleanedTeams, cleanedChallenges };
+  return { deletedRuns: runRefs.length, deletedImages: 0, cleanupPending:true, deletedComments, removedLikes, removedNotifications, cleanedTeams, cleanedChallenges };
 }
