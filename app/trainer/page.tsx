@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Save, TrendingUp } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Save } from "lucide-react";
 import { auth } from "../lib/firebase";
 import TrainingGoals from "../components/TrainingGoals";
 import Navbar from "../components/Navbar";
@@ -262,7 +262,7 @@ export default function TrainerPage(){
      <p>Tréninkový plán se nepodařilo načíst.</p>
      <button type="button" className="tile-button" onClick={() => setReloadProfile(current => current + 1)}>Zkusit znovu</button>
    </section> : <section className="tile trainer-plan-card">
-    <div className="progress-section-title"><TrendingUp className="training-plan-icon" aria-hidden="true"/><div><h2>Plán na měsíc</h2><p>{monthTitle(month)} · {type}</p></div></div>
+    <div className="progress-section-title"><MetricCalendar className="training-plan-icon" aria-hidden="true"/><div><h2>Plán na měsíc</h2><p>{monthTitle(month)} · {type}</p></div></div>
 
     <div className="trainer-month-nav">
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label="Předchozí měsíc"><ChevronLeft size={19}/></button>
