@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v10";
+const CACHE_NAME = "lhota-shell-v11";
 const SHELL_URLS = ["/offline.html", "/lhota-brand.svg"];
 
 self.addEventListener("install", event => {
@@ -13,15 +13,21 @@ self.addEventListener("install", event => {
     const assets = [...html.matchAll(/(?:src|href)="(\/(?:_next\/static|install)\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&"));
     await cache.addAll([...new Set(assets)]);
     await cache.put("/", home);
+    await self.skipWaiting();
   })());
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("lhota-shell-") && key !== CACHE_NAME).map(key => caches.delete(key))))
+    (async () => {
+      const keys = await caches.keys();
+      const old = keys.filter(key => key.startsWith("lhota-shell-") && key !== CACHE_NAME);
+      // Keep one previous shell for tabs still running the preceding release.
+      old.sort((a,b) => Number(b.split("-v").pop()) - Number(a.split("-v").pop()));
+      await Promise.all(old.slice(1).map(key => caches.delete(key)));
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", event => {
@@ -33,7 +39,7 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request).then(async response => {
       if (response.ok) await (await caches.open(CACHE_NAME)).put(request, response.clone());
       return response;
-    }).catch(() => caches.match(request)));
+    }).catch(async () => await caches.match(request) || Response.error()));
     return;
   }
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/install/")) {
@@ -41,7 +47,7 @@ self.addEventListener("fetch", event => {
       caches.match(request).then(cached => cached || fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {}));
         }
         return response;
       }))
