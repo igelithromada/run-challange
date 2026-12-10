@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useState,type CSSProperties} from "react";
+import {appearanceHour,weatherPalette} from "../lib/appearance";
+import type {WeatherResponse} from "../lib/weather";
 export const WEATHER_EFFECT_KEY="dolni-lhota-weather-effects-v1";
 export const WEATHER_EFFECT_EVENT="dolni-lhota:weather-effects";
 export function readWeatherEffects(){try{return localStorage.getItem(WEATHER_EFFECT_KEY)!=="false";}catch{return true;}}
@@ -9,12 +11,33 @@ export default function WeatherEffects(){
  useEffect(()=>{
   const root=document.documentElement, media=window.matchMedia("(prefers-reduced-motion: reduce)");
   let enabled=readWeatherEffects();
-  function sync(){const weather=root.dataset.weather||"";setKind(enabled&&!media.matches&&document.visibilityState==="visible"&&root.dataset.appearance==="weather"?weather:"");}
+  let lastKind="", lastCheck=0, controller:AbortController|undefined;
+  function sync(){
+    const active=enabled&&!media.matches&&document.visibilityState==="visible";
+    if(!active){controller?.abort();controller=undefined;setKind("");return;}
+    const weather=root.dataset.appearance==="weather"?root.dataset.weather:"";
+    if(weather){lastKind=weather;lastCheck=Date.now();setKind(weather);return;}
+    setKind(Date.now()-lastCheck<60*60_000?lastKind:"");
+    if(controller||Date.now()-lastCheck<15*60_000)return;
+    const request=new AbortController();controller=request;lastCheck=Date.now();
+    const timeout=window.setTimeout(()=>request.abort(),12000);
+    void (async()=>{
+      try{
+        const response=await fetch("/api/weather",{cache:"no-cache",signal:request.signal});
+        if(!response.ok) return;
+        const result:WeatherResponse=await response.json();
+        if(request.signal.aborted||controller!==request)return;
+        const age=Date.now()-Date.parse(result.observedAt||result.fetchedAt||"");
+        const palette=result.current&&!result.error&&Number.isFinite(age)&&age>=-5*60_000&&age<60*60_000&&weatherPalette(result.current,appearanceHour(new Date()));
+        if(palette){lastKind=palette;setKind(palette);}
+      }catch{}finally{window.clearTimeout(timeout);if(controller===request)controller=undefined;}
+    })();
+  }
   function preference(e:Event){enabled=(e as CustomEvent<boolean>).detail;sync();}
   function storage(e:StorageEvent){if(e.key===WEATHER_EFFECT_KEY){enabled=readWeatherEffects();sync();}}
   const observer=new MutationObserver(sync);observer.observe(root,{attributes:true,attributeFilter:["data-appearance","data-weather"]});
-  media.addEventListener("change",sync);document.addEventListener("visibilitychange",sync);window.addEventListener(WEATHER_EFFECT_EVENT,preference);window.addEventListener("storage",storage);sync();
-  return()=>{observer.disconnect();media.removeEventListener("change",sync);document.removeEventListener("visibilitychange",sync);window.removeEventListener(WEATHER_EFFECT_EVENT,preference);window.removeEventListener("storage",storage);};
+  media.addEventListener("change",sync);document.addEventListener("visibilitychange",sync);window.addEventListener(WEATHER_EFFECT_EVENT,preference);window.addEventListener("storage",storage);const interval=window.setInterval(sync,60_000);sync();
+  return()=>{controller?.abort();window.clearInterval(interval);observer.disconnect();media.removeEventListener("change",sync);document.removeEventListener("visibilitychange",sync);window.removeEventListener(WEATHER_EFFECT_EVENT,preference);window.removeEventListener("storage",storage);};
  },[]);
  if(!kind)return null;
  const snow=kind.startsWith("snow"),rain=kind.startsWith("rain")||kind==="storm",stars=kind==="night"||kind==="partly-night",cloud=kind.startsWith("cloudy")||kind.startsWith("partly")||kind==="fog",sun=kind==="clear"||kind==="partly";
