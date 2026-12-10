@@ -36,7 +36,7 @@ export async function checkUsageAlerts(db:Firestore){
   const admins=await db.collection("users").where("role","==","admin").get();
   for(const admin of admins.docs){
    if(admin.data().blocked||admin.data().deleting)continue;
-   const devices=await db.collection("chatPushDevices").where("uid","==",admin.id).limit(10).get();
+   const devices=await db.collection("adminUsagePushDevices").where("uid","==",admin.id).limit(10).get();
    for(const device of devices.docs){
     const subscription=device.data().subscription;
     if(!isValidPushSubscription(subscription))continue;
