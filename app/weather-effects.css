@@ -15,3 +15,10 @@
 @keyframes weather-glow{from{opacity:.35}to{opacity:.85}}
 @keyframes weather-cloud{to{transform:translate3d(170vw,0,0);}}
 @media(prefers-reduced-motion:reduce){.weather-effects{display:none!important;}}
+
+/* Light surfaces need darker particles; animation remains independent of the palette. */
+html[data-theme="white"] .weather-particle.snow{background:#52718b;opacity:.38;}
+html[data-theme="white"] .weather-particle.rain{background:linear-gradient(transparent,#286da2);opacity:.38;}
+html[data-theme="white"] .weather-particle.star{background:#53668f;}
+html[data-theme="white"] .weather-effect-cloud{background:radial-gradient(ellipse,#657b9324,transparent 70%);}
+html[data-theme="white"] [data-effect="fog"] .weather-effect-cloud{background:radial-gradient(ellipse,#657b9330,transparent 72%);}
