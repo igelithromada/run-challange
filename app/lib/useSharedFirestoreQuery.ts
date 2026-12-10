@@ -85,7 +85,9 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     current.refs += 1;
     current.touched = Date.now();
 
+    let active = true;
     const notify = (next: SharedQueryState<unknown>) => {
+      if (!active) return;
       setLocal({ key: cacheKey, state: next as SharedQueryState<T> });
     };
 
@@ -141,6 +143,7 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     }
 
     return () => {
+      active = false;
       current.listeners.delete(notify);
       current.refs = Math.max(0, current.refs - 1);
 
