@@ -10,7 +10,7 @@ let cache: { expires: number; data: Promise<ServiceUsage> } | undefined;
 
 export async function GET(request: Request) {
   try {
-    await requireAdmin(request);
+    const {adminDb,decoded}=await requireAdmin(request);
     const now = new Date();
     const timestamp = now.getTime();
     // Do not serve yesterday's Firestore counters after the Pacific reset.
@@ -21,7 +21,8 @@ export async function GET(request: Request) {
         data: collectServiceUsage(now),
       };
     }
-    return NextResponse.json({...await cache.data,emailConfigured:usageEmailConfigured()}, { headers });
+    const [status,devices]=await Promise.all([adminDb.collection("appSettings").doc("usageAlertStatus").get(),adminDb.collection("chatPushDevices").where("uid","==",decoded.uid).limit(1).get()]);
+    return NextResponse.json({...await cache.data,emailConfigured:usageEmailConfigured(),pushRegistered:!devices.empty,lastScheduledCheck:status.data()?.checkedAt||null,lastPushAt:status.data()?.lastPushAt||null,lastEmailAt:status.data()?.lastSentAt||null}, { headers });
   } catch (error) {
     const authError = authErrorResponse(error);
     return NextResponse.json({ error: authError?.message || "Spotřebu se nepodařilo načíst." }, { status: authError?.status ?? 500, headers });
