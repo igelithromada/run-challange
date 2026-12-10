@@ -1,5 +1,6 @@
 "use client";
 import UserAvatar from "./UserAvatar";
+import { parseActivityDate } from "../lib/runData";
 import { useRouter } from "next/navigation";
 
 import RecordCard from "./RecordCard";
@@ -50,7 +51,7 @@ async function socialRequest(runId: string, init?: RequestInit, view?: "likes" |
 
 export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamAvatarUrl, activityType, onUserClick, onPhotosClick, onEdit, onDelete, levelScore }: Props) {
   const router = useRouter();
-  const date = run.timestamp instanceof Date ? run.timestamp : run.timestamp?.seconds ? new Date(run.timestamp.seconds * 1000) : null;
+  const date = parseActivityDate(run.timestamp);
   const images = Array.isArray(run.imageUrls) && run.imageUrls.length ? run.imageUrls : run.imageUrl ? [run.imageUrl] : [];
   const [liked, setLiked] = useState(() => !!auth.currentUser?.uid && (run.likedBy || []).includes(auth.currentUser?.uid || ""));
   const [likeCount, setLikeCount] = useState(() => Number(run.likeCount) || run.likedBy?.length || 0);
