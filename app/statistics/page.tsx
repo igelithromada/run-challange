@@ -172,7 +172,7 @@ export default function StatisticsPage() {
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
         </div>
-        {<div
+        <div
           className="results-main-tabs results-ranking-tabs"
           role="group"
           aria-label="Hodnocené podle"
@@ -192,7 +192,7 @@ export default function StatisticsPage() {
             </button>
           ))}
           {view==="jednotlivci" && <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>}
-        </div>}
+        </div>
         <div className="results-tools">
           {view==="jednotlivci" && <label className="results-search">
             <Search size={18} />
