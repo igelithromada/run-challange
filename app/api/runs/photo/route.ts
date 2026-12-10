@@ -1,4 +1,4 @@
-import { retireMedia } from "../../../lib/mediaRetirement";
+import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { collectCloudinaryPublicIds } from "../../../lib/cloudinaryAdmin";
@@ -42,6 +42,8 @@ export async function DELETE(request: Request) {
       const currentImages=Array.isArray(current.imageUrls)?current.imageUrls:current.imageUrl?[current.imageUrl]:[];
       const removedIndex=currentImages.indexOf(removedUrl);
       const remaining=currentImages.filter((_:unknown,i:number)=>i!==removedIndex);
+      const attach=await attachTrackedMedia(adminDb,tx,current.uid,remaining,runRef.path,currentImages);
+      attach();
       retireMedia(adminDb,tx,current.uid,[removedUrl],remaining);
       tx.update(runRef,{imageUrls:remaining,imageUrl:remaining[remaining.length-1]||"",imagePublicIds:remaining.map((url:string)=>collectCloudinaryPublicIds([url],data.uid)[0]||"")});
       return remaining;
