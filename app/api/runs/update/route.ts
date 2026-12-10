@@ -49,7 +49,7 @@ export async function PATCH(request:Request){
         const existingImages=Array.isArray(latest.imageUrls)?latest.imageUrls:latest.imageUrl?[latest.imageUrl]:[];
         const images=updates.imageUrls;
         if(images.some((url:unknown)=> typeof url!=="string" || (!existingImages.includes(url) && !isUserCloudinaryPublicId(cloudinaryPublicIdFromUrl(url)||"",decoded.uid))))throw new Error("INVALID_IMAGES");
-        const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,images);
+        const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,images,runRef.path,existingImages);
         attach();
         retireMedia(adminDb,tx,decoded.uid,existingImages,images);
         safeUpdate.imageUrls=[...new Set(images)] as string[];
