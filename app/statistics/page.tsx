@@ -57,7 +57,7 @@ export default function StatisticsPage() {
     try {
       const saved = JSON.parse(localStorage.getItem(RESULTS_DATE_FILTER_KEY) || "null");
       const today = localDateKey(new Date());
-      const valid = (value: unknown): value is string => typeof value === "string" && (value === "" || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && value <= today && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value));
+      const valid = (value: unknown): value is string => typeof value === "string" && (value === "" || (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) && value <= today && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value));
       if (saved && valid(saved.from) && valid(saved.to) && (!saved.from || !saved.to || saved.from <= saved.to)) {
         setStartDate(saved.from);
         setEndDate(saved.to);
