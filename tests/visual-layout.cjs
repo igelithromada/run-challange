@@ -501,7 +501,7 @@ test('light social controls retain readable ink and distinguishable borders', as
       for(const row of results){
         assert.ok(row.ink>=4.5,JSON.stringify({appearance,...row}));
         assert.ok(row.icon>=3,JSON.stringify({appearance,...row}));
-        assert.ok(row.width>=1 && row.border>=1.8,JSON.stringify({appearance,...row}));
+        assert.ok(row.width>=1 && row.border>=3,JSON.stringify({appearance,...row}));
       }
     }
   } finally {await browser.close();}
