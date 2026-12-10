@@ -211,11 +211,11 @@ html[data-theme="dark"] .site-sidebar-grid .site-sidebar-item:focus-visible {
 }
 
 html[data-theme="white"][data-appearance="custom"] {
-  --page-color: var(--custom-theme-color, #fff);
-  --page-color-end: color-mix(in srgb, var(--page-color) 70%, #e1e9f7);
+  --page-color: color-mix(in srgb, var(--custom-theme-color, #fff) 42%, #fff);
+  --page-color-end: color-mix(in srgb, var(--custom-theme-color, #fff) 26%, #e8edf2);
 }
 html[data-theme="white"][data-appearance="custom"] :is(body, .app-content-layer) {
-  color: #000 !important;
+  color: var(--hierarchy-text) !important;
 }
 .appearance-automatic-status {
   font-size: .8rem;
@@ -578,3 +578,63 @@ html body .container .route-card .route-elevation-profile {
 }
 
 html:not([data-solid-theme]) body {background-attachment:fixed;}
+
+
+/* Bright custom palettes share the same semantic surfaces as the rest of the app.
+   Mix with neutral light tones, not the raw saturated color, for readable cards.
+   Dark semantic accents retain contrast even for yellow and lime. */
+html[data-theme="white"][data-appearance="custom"] {
+  --custom-seed: var(--custom-theme-color,#36d1dc);
+  --card-background:color-mix(in srgb,var(--custom-seed) 24%,#fff);
+  --overlay-surface:color-mix(in srgb,var(--custom-seed) 15%,#fff);
+  --ui-bg:var(--card-background);
+  --ui-bg-soft:color-mix(in srgb,var(--custom-seed) 12%,#fff);
+  --ui-bg-hover:color-mix(in srgb,var(--custom-seed) 34%,#f2f4f5);
+  --custom-field:color-mix(in srgb,var(--custom-seed) 7%,#fff);
+  --hierarchy-accent:color-mix(in srgb,var(--custom-seed) 30%,#15212a);
+  --ui-accent:var(--hierarchy-accent);
+  --hierarchy-selected:color-mix(in srgb,var(--custom-seed) 45%,#fff);
+  --ui-text:#17212b;
+  --hierarchy-text:var(--ui-text);
+  --ui-muted:color-mix(in srgb,var(--custom-seed) 14%,#26323b);
+  --ui-muted-strong:var(--ui-muted);
+  --hierarchy-muted:var(--ui-muted);
+  --ui-border:color-mix(in srgb,var(--custom-seed) 35%,#9aa4ab);
+  --ui-border-strong:color-mix(in srgb,var(--custom-seed) 25%,#505d66);
+  --control-outline:var(--ui-border-strong);
+  --hierarchy-line:var(--ui-border);
+  --card-outline:var(--ui-border);
+  --card-border:1px solid var(--card-outline);
+  --hierarchy-card:var(--card-background);
+  --control-background:var(--ui-bg-soft);
+  --control-background-hover:var(--ui-bg-hover);
+  --control-background-active:var(--hierarchy-selected);
+  --border-color:var(--ui-border-strong);
+  --ui-focus-ring:0 0 0 3px color-mix(in srgb,var(--hierarchy-accent) 30%,transparent);
+}
+html[data-theme="white"][data-appearance="custom"] :is(.site-navbar,.site-navbar-inner,.navbar,.site-sidebar-panel,.run-form-panel,.activity-edit-form,.notification-panel,.trainer-day-modal,.social-modal,.route-detail-modal,.auth-card,.app-fallback-card,.avatar-crop-dialog,.chat-activity-picker,.activity-awards-dialog){
+  background:var(--overlay-surface)!important;
+  border-color:var(--ui-border)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"][data-appearance="custom"] .site-sidebar-panel :is(.site-sidebar-profile,.site-sidebar-profile-icon,.site-sidebar-icon-button,.site-sidebar-grid>.site-sidebar-item){
+  background:var(--ui-bg-soft)!important;border-color:var(--ui-border)!important;color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"][data-appearance="custom"] body .site-sidebar-panel :is(.site-sidebar-profile,.site-sidebar-grid>.site-sidebar-item).is-active{
+  background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;
+}
+html[data-theme="white"][data-appearance="custom"] :is(.site-navbar-button,.site-sidebar-item,.site-sidebar-profile):hover{
+  background:var(--ui-bg-hover)!important;
+}
+html[data-theme="white"][data-appearance="custom"] :is(.appearance-preset,.appearance-editor,.team-card-meta,.team-member-row,.trainer-calendar-day:not(.done):not(.partial):not(.missed):not(.waiting),.trainer-day-editor-month,.trainer-selected-day){
+  background:var(--ui-bg-soft);border-color:var(--ui-border);
+}
+html[data-theme="white"][data-appearance="custom"] .appearance-preset[aria-pressed="true"]{
+  background:var(--hierarchy-selected);border-color:var(--hierarchy-accent);
+}
+html[data-theme="white"][data-appearance="custom"] :is(.container,.auth-card,.social-modal,.chat-compose,.trainer-day-modal) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){
+  background:var(--custom-field)!important;color:var(--ui-text)!important;border-color:var(--control-outline)!important;
+}
+html[data-theme="white"][data-appearance="custom"] :is(.run-primary-button,.auth-primary,.route-primary-action):not(.danger):not(.is-danger){
+  background:var(--hierarchy-accent)!important;color:#fff!important;border-color:var(--hierarchy-accent)!important;
+}
