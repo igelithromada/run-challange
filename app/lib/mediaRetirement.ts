@@ -53,19 +53,26 @@ export async function reviewDueMedia(db:Firestore){
 /** New uploads have an explicit lifecycle. Existing untracked images remain
  * eligible only for conservative manual review. Read all lifecycle documents
  * before writing anything so concurrent attachment/retirement conflicts retry. */
-export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,urls:unknown[]){
- const ids=collectCloudinaryPublicIds(urls.filter((v):v is string=>typeof v==="string"),uid);
+export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,urls:unknown[],reference:string,previous:unknown[]=[]){
+ const parse=(values:unknown[])=>collectCloudinaryPublicIds(values.filter((v):v is string=>typeof v==="string"));
+ const next=new Set(parse(urls));
+ const ids=[...new Set([...parse(previous),...next])];
  const refs=ids.map(id=>db.collection("mediaUploads").doc(createHash("sha256").update(id).digest("hex")));
  const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
- for(const snap of snapshots){
-  if(!snap.exists)continue;
+ const changes=snapshots.flatMap((snap,index)=>{
+  if(!snap.exists)return [];
   const data=snap.data()!;
-  if(data.uid!==uid||data.state==="deleting"||data.state==="deleted")throw new Error("MEDIA_UNAVAILABLE");
- }
+  const adding=next.has(ids[index]);
+  if(adding&&(data.uid!==uid||data.state==="deleting"||data.state==="deleted"))throw new Error("MEDIA_UNAVAILABLE");
+  if(!adding&&(data.state==="deleting"||data.state==="deleted"))return [];
+  const owners=new Set<string>(Array.isArray(data.references)?data.references.filter((v:unknown)=>typeof v==="string"):[]);
+  if(adding)owners.add(reference);else owners.delete(reference);
+  const references=[...owners];
+  return [{ref:snap.ref,references,state:references.length?"attached":"detached"}];
+ });
  return ()=>{
-  for(const snap of snapshots){
-   if(!snap.exists)continue;
-   tx.update(snap.ref,{state:"attached",attachedAt:Timestamp.now()});
+  for(const change of changes){
+   tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)});
   }
  };
 }
