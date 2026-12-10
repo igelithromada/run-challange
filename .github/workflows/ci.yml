@@ -42,24 +42,30 @@ jobs:
         run: npm test
 
       - name: Nastavení Javy pro Firestore emulátor
+        if: ${{ !cancelled() }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
       - name: Test oprávnění a souběžných transakcí ve Firestore
+        if: ${{ !cancelled() }}
         run: npm run test:emulator
 
       - name: Instalace Chromium pro vizuální testy
+        if: ${{ !cancelled() }}
         run: npx playwright-core install --with-deps chromium
 
       - name: Kontrola mobilního rozložení
+        if: ${{ !cancelled() }}
         run: npm run test:visual
 
       - name: Produkční sestavení
+        if: ${{ !cancelled() }}
         run: npm run build
 
       - name: Interaktivní test skutečné aplikace v Chromium
+        if: ${{ !cancelled() }}
         run: npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node --test tests/e2e-browser.cjs"
         env:
           NEXT_PUBLIC_FIREBASE_E2E: '1'

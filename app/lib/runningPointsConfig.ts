@@ -34,7 +34,7 @@ export function parseRunningPointsConfig(input: unknown): RunningPointsConfig | 
   for (const { key, min, max, step } of RUN_POINT_FIELDS) {
     const value = values[key];
     if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max ||
-        (step === 1 && !Number.isInteger(value))) return null;
+        Math.abs(value / step - Math.round(value / step)) > 1e-8) return null;
     rules[key] = value;
   }
   if (values.activeTypes !== undefined) {

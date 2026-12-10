@@ -26,11 +26,14 @@ async function ready(server){for(let i=0;i<180;i++){if(server.exitCode!==null)th
 async function stable(page){await page.waitForFunction(()=>document.querySelector('.results-overview')&&document.querySelector('.results-person'));await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
 async function geometry(page){return page.evaluate(()=>{const main=document.querySelector('main'),card=document.querySelector('.results-overview'),grid=card?.querySelector('.app-metric-grid');const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,w:r.width}};return {main:rect(main),card:rect(card),grid:rect(grid),overflow:document.documentElement.scrollWidth>innerWidth};});}
 function compare(a,b,label){for(const k of ['main','card','grid'])for(const p of ['x','w'])assert.ok(Math.abs(a[k][p]-b[k][p])<2,label+' '+k+' '+p+': '+JSON.stringify([a,b]));assert.equal(b.overflow,false,label);}
-test('real app: results, social interactions, chat and navigation',{timeout:720000},async()=>{
+test('real app: results, social interactions, chat and navigation',{timeout:720000},async(t)=>{
  await seed();mkdirSync('test-artifacts',{recursive:true});const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3100'],{stdio:'inherit',env:{...process.env,NEXT_PUBLIC_FIREBASE_E2E:'1'}});
  let browser;
  try{await ready(server);browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:393,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});await page.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  await page.goto(base+'/login');await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Heslo',{exact:true}).fill(password);await page.getByRole('button',{name:'Přihlásit',exact:true}).click();await page.waitForURL(base+'/',{timeout:30000});
+ const failures=[];
+ async function stage(name,fn){try{await fn();console.log('AUDIT PASS: '+name);}catch(error){failures.push(name+': '+error.message);console.error('AUDIT FAIL: '+name,error);await page.screenshot({path:'test-artifacts/failure-'+name+'.png',fullPage:true}).catch(()=>{});}}
+ await stage('results',async()=>{
  await page.goto(base+'/statistics');await stable(page);
  const button=name=>page.getByRole('button',{name,exact:true});
  await button('Běh').waitFor();
@@ -43,15 +46,17 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  for(const sport of ['Chůze','Dřepy','Kliky','Běh']){await button(sport).click();await stable(page);assert.equal((await geometry(page)).overflow,false,sport+' '+width);}
  }
  await page.screenshot({path:'test-artifacts/results-browser.png',fullPage:true});
- console.log('AUDIT: results interactions passed');
+ });
+ async function until(fn,label){for(let i=0;i<60;i++){if(await fn())return;await sleep(250);}throw Error(label);}
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const second=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
  await second.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  await second.goto(base+'/login');await second.getByLabel('E-mail',{exact:true}).fill('a@example.test');await second.getByLabel('Heslo',{exact:true}).fill(password);await second.getByRole('button',{name:'Přihlásit',exact:true}).click();await second.waitForURL(base+'/',{timeout:30000});
- const errors=[];for(const p of [page,second])p.on('pageerror',e=>errors.push(e.message));
+ second.on('pageerror',e=>errors.push(e.message));
+ await stage('social',async()=>{
  await page.goto(base+'/');const card=page.locator('#run-e2e-1');await card.waitFor({timeout:30000});
  const like=card.getByRole('button',{name:/^To se mi líbí/});await like.click();
  await page.waitForFunction(()=>document.querySelector('#run-e2e-1 .activity-social-button')?.getAttribute('aria-pressed')==='true');
- async function until(fn,label){for(let i=0;i<60;i++){if(await fn())return;await sleep(250);}throw Error(label);}
  await until(async()=>{const r=(await db.doc('runs/e2e-1').get()).data();return r.likeCount===1&&r.likedBy.includes('me');},'like not persisted');
  const ownerCard=second.locator('#run-e2e-1');await ownerCard.getByRole('button',{name:'To se mi líbí · 1',exact:true}).waitFor();
  await card.locator('.activity-social-button').first().click({delay:750});await page.locator('.social-user-list').getByText('Radek Test',{exact:true}).waitFor();await page.locator('.social-modal').getByRole('button',{name:'Zavřít',exact:true}).click();
@@ -62,7 +67,8 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await page.getByRole('button',{name:'Upravit komentář'}).click();await page.getByLabel('Upravit text komentáře').fill('Upravený komentář');await page.locator('.social-comment-edit').getByRole('button',{name:'Uložit',exact:true}).click();await page.locator('.social-comment').getByText('Upravený komentář',{exact:true}).waitFor();
  await second.locator('.social-modal').getByRole('button',{name:'Zavřít',exact:true}).click();await ownerCard.getByRole('button',{name:'Komentáře · 1',exact:true}).click();await second.locator('.social-comment').getByText('Upravený komentář',{exact:true}).waitFor();
  await page.screenshot({path:'test-artifacts/comments-browser.png'});page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Smazat komentář'}).click();await page.getByText('Zatím tu není žádný komentář.',{exact:true}).waitFor();await until(async()=>(await db.doc('runs/e2e-1').get()).data().commentCount===0,'comment count not cleared');
- console.log('AUDIT: likes, unlike, long press, comment create/edit/delete and cross-account visibility passed');
+ });
+ await stage('chat',async()=>{
  await page.goto(base+'/chat');await second.goto(base+'/chat');await page.getByLabel('Zpráva do společného chatu').waitFor();await second.getByLabel('Zpráva do společného chatu').waitFor();
  await page.getByLabel('Zpráva do společného chatu').fill('Ahoj z testu chatu');await page.getByRole('button',{name:'Odeslat zprávu'}).click();
  const received=second.locator('.chat-message').filter({hasText:'Ahoj z testu chatu'});await received.waitFor({timeout:30000});assert.equal(await received.getByRole('button',{name:'Odstranit zprávu'}).count(),0);
@@ -71,38 +77,51 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await sleep(3200); // respect the production anti-spam interval, without bypassing it
  await page.getByRole('button',{name:'Připojit záznam',exact:true}).click();await page.locator('.chat-record-option').first().getByRole('button').click();await page.getByRole('button',{name:'Odeslat zprávu'}).click();await second.locator('.chat-message.has-records').first().waitFor({timeout:30000});
  await page.screenshot({path:'test-artifacts/chat-browser.png'});await page.locator('.chat-message').filter({has:page.getByText('Ahoj z testu chatu',{exact:true})}).filter({has:page.getByRole('button',{name:'Odstranit zprávu'})}).first().getByRole('button',{name:'Odstranit zprávu'}).click();await second.getByText('Zpráva byla odstraněna.',{exact:true}).waitFor({timeout:30000});
- console.log('AUDIT: live chat, reply, shared record, deletion and ownership passed');
+ });
  await page.setViewportSize({width:320,height:780});
  for(const path of ['/myruns','/progress','/teams','/challenges','/gallery','/trainer','/routes','/weather','/profile','/settings','/about','/participants']){
-  console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path,'unexpected redirect '+path);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await stage('page-'+path.slice(1),async()=>{console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path,'unexpected redirect '+path);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
-  await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);
+  await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);});
  }
  // Separate admin account: no privileges given to the normal test users.
  const admin=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
  await admin.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  await admin.goto(base+'/login');await admin.getByLabel('E-mail',{exact:true}).fill('admin@example.test');await admin.getByLabel('Heslo',{exact:true}).fill(password);await admin.getByRole('button',{name:'Přihlásit',exact:true}).click();await admin.waitForURL(base+'/');
+ admin.on('pageerror',e=>errors.push(e.message));
+ await stage('admin-users',async()=>{
  await admin.goto(base+'/admin');await admin.locator('.admin-user-row').first().waitFor();
  await admin.getByPlaceholder('Jméno nebo e-mail').fill('cenek');await admin.locator('.admin-user-row').filter({hasText:'Čeněk Test'}).click();admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Zablokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===true,'admin block failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odblokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===false,'admin unblock failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Přidat jako admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role==='admin','admin promotion failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odebrat roli admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role!=='admin','admin demotion failed');await admin.getByRole('button',{name:'Zpět na seznam'}).click();
- await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
+ });
+ await stage('admin-scoring',async()=>{
+ await admin.goto(base+'/admin');await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
  await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
  // Real backend scoring after changing rules; compare with the authoritative record.
  await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.locator('.activity-run-points').waitFor({timeout:30000});assert.match(await scoreCard.locator('.activity-run-points').innerText(),/5[0-9]/);
+ });
+ await stage('appearance',async()=>{
  await page.goto(base+'/settings');const appearance=page.locator('.appearance-settings');await appearance.waitFor();
  for(const [theme,label] of [['light','Světlý'],['dark','Tmavý'],['default','Výchozí'],['auto','Podle času'],['weather','Podle počasí'],['kids','Dětský']]){
   await appearance.getByRole('button',{name:label,exact:true}).click();await until(async()=>(await db.doc('users/me').get()).data().theme===theme,'theme not saved '+theme);await page.waitForFunction(t=>document.documentElement.dataset.appearance===t,theme);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,theme);await page.screenshot({path:'test-artifacts/theme-'+theme+'.png',fullPage:true});
  }
  await appearance.getByRole('button',{name:/^Vlastní barva/}).click();await appearance.getByLabel('Kód barvy').fill('#FFFFFF');await appearance.getByRole('button',{name:'Použít barvu'}).click();await until(async()=>(await db.doc('users/me').get()).data().customColor.toUpperCase()==='#FFFFFF','custom color not saved');
  await page.reload();await appearance.getByRole('switch',{name:'Barevný přechod'}).waitFor();await page.waitForFunction(()=>document.documentElement.dataset.appearance==='custom');const gradient=appearance.getByRole('switch',{name:'Barevný přechod'});await gradient.uncheck();await until(async()=>(await db.doc('users/me').get()).data().gradientEnabled===false,'gradient not saved');
+ });
+ await stage('trainer-settings',async()=>{
+ await page.goto(base+'/settings');
  await page.getByLabel('Čas upozornění na dnešní plán').selectOption('09:00');await until(async()=>(await db.doc('users/me').get()).data().trainerNotifications?.todayTime==='09:00','trainer time not persisted');await page.getByLabel('Zapnout upozornění na dnešní plán').check();await until(async()=>(await db.doc('users/me').get()).data().trainerNotifications?.today===true,'trainer preference not persisted');
+ });
+ await stage('routes-user',async()=>{
  await page.goto(base+'/routes');await page.locator('.route-card').first().waitFor();await page.getByRole('button',{name:'Nejkratší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Krátká testovací/);await page.getByRole('button',{name:'Nejdelší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Dlouhá testovací/);await page.getByRole('button',{name:'Otevřít podrobnosti trasy Dlouhá testovací'}).click();await page.getByRole('dialog',{name:'Dlouhá testovací'}).waitFor();await page.getByRole('button',{name:'Zavřít podrobnosti'}).click();
+ });
+ await stage('routes-admin',async()=>{
  await admin.goto(base+'/routes');const route=admin.locator('.route-card').filter({hasText:'Krátká testovací'});await route.getByRole('button',{name:'Upravit',exact:true}).click();await admin.getByLabel('Název trasy',{exact:true}).fill('Upravená testovací');await admin.getByRole('button',{name:'Uložit změny'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().name==='Upravená testovací','route edit failed');
  const updated=admin.locator('.route-card').filter({hasText:'Upravená testovací'});admin.once('dialog',d=>d.accept());await updated.getByRole('button',{name:'Deaktivovat'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===true,'route deactivate failed');await page.reload();await page.locator('.route-card').first().waitFor();assert.equal(await page.locator('.route-card').filter({hasText:'Upravená testovací'}).count(),0);
  admin.once('dialog',d=>d.accept());await admin.locator('.routes-disabled-row').filter({hasText:'Upravená testovací'}).getByRole('button',{name:'Aktivovat'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===false,'route activate failed');
- console.log('AUDIT: admin permissions, scoring settings, themes, route sorting, edit and visibility passed');
- assert.deepEqual(errors,[],'uncaught browser errors');
+ });
+ assert.deepEqual([...failures,...errors],[],'Failed scenarios or uncaught browser errors');
  }finally{if(browser)await browser.close();server.kill('SIGTERM');}
 });
