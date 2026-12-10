@@ -12,6 +12,7 @@ import AdminChatSettings from "../components/AdminChatSettings";
 import AdminRunningPointsSettings from "../components/AdminRunningPointsSettings";
 import AdminFeedback from "../components/AdminFeedback";
 import AdminUsage from "../components/AdminUsage";
+import AdminMediaAudit from "../components/AdminMediaAudit";
 import Sidebar from "../components/Sidebar";
 import FormField from "../components/FormField";
 import { RecordMetrics } from "../components/RecordCard";
@@ -216,7 +217,7 @@ export default function AdminPage() {
 
 
 
-        <div hidden={!!selectedUser} className="admin-attention"><h2 className="admin-group-heading">Vyžaduje pozornost</h2><AdminFeedback/><AdminUsage/></div>
+        <div hidden={!!selectedUser} className="admin-attention"><h2 className="admin-group-heading">Vyžaduje pozornost</h2><AdminFeedback/><AdminUsage/><AdminMediaAudit/></div>
         {!selectedUser ? (
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
