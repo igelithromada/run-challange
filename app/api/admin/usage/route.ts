@@ -21,7 +21,7 @@ export async function GET(request: Request) {
         data: collectServiceUsage(now),
       };
     }
-    const [status,devices]=await Promise.all([adminDb.collection("appSettings").doc("usageAlertStatus").get(),adminDb.collection("chatPushDevices").where("uid","==",decoded.uid).limit(1).get()]);
+    const [status,devices]=await Promise.all([adminDb.collection("appSettings").doc("usageAlertStatus").get(),adminDb.collection("adminUsagePushDevices").where("uid","==",decoded.uid).limit(1).get()]);
     return NextResponse.json({...await cache.data,emailConfigured:usageEmailConfigured(),pushRegistered:!devices.empty,lastScheduledCheck:status.data()?.checkedAt||null,lastPushAt:status.data()?.lastPushAt||null,lastEmailAt:status.data()?.lastSentAt||null}, { headers });
   } catch (error) {
     const authError = authErrorResponse(error);
