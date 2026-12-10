@@ -69,7 +69,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
         ))}
       </div>
 
-      {automatic && automaticStatus && <p className="appearance-automatic-status" role="status">{automaticStatus}</p>}
+      {automatic && <p className="appearance-automatic-status" role="status">{automaticStatus || "Zjišťuji aktuální podmínky…"}<br/>{appearance.theme==="auto"?"Barvy se mění během dne od svítání až po noc.":"Barvy odpovídají aktuálnímu počasí v Dolní Lhotě."}</p>}
 
       <div className="appearance-custom" data-active={appearance.theme === "custom"}>
         <button type="button" className="appearance-custom-trigger" aria-expanded={draft !== null}

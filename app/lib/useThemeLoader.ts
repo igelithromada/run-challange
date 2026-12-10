@@ -86,7 +86,7 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   currentAppearance = appearance;
   const { theme, customColor, gradientEnabled } = appearance;
   const root = document.documentElement;
-  const switchedMode = root.dataset.theme !== theme;
+  const switchedMode = root.dataset.appearance !== theme;
   const light = theme === "light" || theme === "kids" || (theme === "custom" && isLightCustomColor(customColor));
   root.dataset.theme = light ? "white" : theme;
   root.dataset.appearance = theme;
@@ -119,9 +119,9 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
       if (!response.ok) throw new Error("Počasí není dostupné");
       const { current, observedAt }: WeatherResponse = await response.json();
       if (controller.signal.aborted || currentAppearance.theme !== "weather") return;
-      const age = observedAt ? Date.now() - Date.parse(observedAt) : 0;
+      const age = observedAt ? Date.now() - Date.parse(observedAt) : Infinity;
       const weatherHour = appearanceHour(new Date());
-      const palette = current && !(age > 45 * 60_000) && weatherPalette(current, weatherHour);
+      const palette = current && Number.isFinite(age) && age >= -5 * 60_000 && age <= 45 * 60_000 && weatherPalette(current, weatherHour);
       if (!palette) throw new Error("Počasí není aktuální");
       root.dataset.weather = palette;
       const description = current?.weatherCondition?.description?.text;
