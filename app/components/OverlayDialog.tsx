@@ -1,8 +1,6 @@
 "use client";
+import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, type ReactNode } from "react";
-
-let openOverlays=0;
-let originalOverflow="";
 
 export default function OverlayDialog({ label, className, children, onDismiss }: {
   label: string; className: string; children: ReactNode; onDismiss: () => void;
@@ -18,12 +16,11 @@ export default function OverlayDialog({ label, className, children, onDismiss }:
     resize();
     viewport?.addEventListener("resize", resize);
     viewport?.addEventListener("scroll", resize);
-    if(openOverlays++===0)originalOverflow=document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     dialog.showModal();
+    const unlock = lockOverlayScroll();
     return () => {
       dialog.close();
-      if(--openOverlays===0)document.body.style.overflow=originalOverflow;
+      unlock();
       viewport?.removeEventListener("resize", resize);
       viewport?.removeEventListener("scroll", resize);
     };
