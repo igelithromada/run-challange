@@ -88,7 +88,7 @@ export async function GET(request: Request) {
     const snapshot = await adminDb.collection("recommendedRoutes").orderBy("createdAt", "desc").get();
     const dynamicRoutes = snapshot.docs
       .map(doc => ({ id: doc.id, isStatic: false, ...doc.data() }) as AdminRoute)
-      .filter(route => route.deleted !== true);
+      ; // Keep pending deletions visible to administrators for retry.
     return NextResponse.json({ routes: dynamicRoutes });
   } catch (error) {
     const auth = authErrorResponse(error);
@@ -115,13 +115,19 @@ export async function POST(request: Request) {
     const distance = await gpxDistanceLabel(file);
     const uploaded = await uploadGpx(file, decoded.uid);
     const ref = adminDb.collection("recommendedRoutes").doc();
-    await ref.set({
+    try { await ref.set({
       name, activity: "běh i chůze", description, distance,
       gpxUrl: uploaded.secureUrl, gpxPublicId: uploaded.publicId,
       mapUrl: "https://mapy.com/fnc/v1/gpx?url=" + encodeURIComponent(uploaded.secureUrl),
       groupId: "vlastni-trasy", groupTitle: "Vlastní doporučené trasy", groupSubtitle: "",
       createdAt: new Date(), createdBy: decoded.uid,
-    });
+    }); } catch(error) {
+      // A transport failure may occur after a successful database commit.
+      // Only remove the uploaded asset if the document is confirmed absent.
+      const saved = await ref.get().catch(()=>null);
+      if(saved && !saved.exists) await deleteCloudinaryRaw(uploaded.publicId).catch(cleanupError=>console.warn("GPX cleanup:",cleanupError));
+      if(!saved?.exists || saved.data()?.gpxPublicId !== uploaded.publicId) throw error;
+    }
     return NextResponse.json({ ok: true, id: ref.id });
   } catch (error) {
     const auth = authErrorResponse(error);
@@ -144,6 +150,7 @@ export async function PUT(request: Request) {
     const snapshot = await ref.get();
     if (!snapshot.exists) return NextResponse.json({ error: "Trasa neexistuje." }, { status: 404 });
     const current = snapshot.data() || {};
+    if(current.deleted) return NextResponse.json({error:"Trasa čeká na dokončení odstranění."},{status:409});
     const file = form.get("file");
     let uploaded: { secureUrl: string; publicId: string } | null = null;
     if (file instanceof File && file.size > 0) {
@@ -164,8 +171,9 @@ export async function PUT(request: Request) {
     }
     try { await ref.update(nextData, {lastUpdateTime:snapshot.updateTime}); }
     catch(error) {
-      if(uploaded) await deleteCloudinaryRaw(uploaded.publicId).catch(cleanupError=>console.warn("GPX cleanup:",cleanupError));
-      throw error;
+      const saved = await ref.get().catch(()=>null);
+      if(uploaded && saved && saved.data()?.gpxPublicId !== uploaded.publicId) await deleteCloudinaryRaw(uploaded.publicId).catch(cleanupError=>console.warn("GPX cleanup:",cleanupError));
+      if(!uploaded || saved?.data()?.gpxPublicId !== uploaded.publicId) throw error;
     }
     let cleanupWarning = false;
     if (uploaded && typeof current.gpxPublicId === "string" && current.gpxPublicId) await deleteCloudinaryRaw(current.gpxPublicId).catch(error=>{cleanupWarning=true;console.warn("GPX cleanup:",error);});
@@ -193,15 +201,18 @@ export async function DELETE(request: Request) {
 
     if (action === "delete") {
       const publicId = typeof snapshot.data()?.gpxPublicId === "string" ? snapshot.data()?.gpxPublicId : "";
-      await ref.delete();
+      // Keep a retryable record until the external file is removed.
+      await ref.update({deleted:true,disabled:true}, {lastUpdateTime:snapshot.updateTime});
       if (publicId) await deleteCloudinaryRaw(publicId);
+      await ref.delete();
     } else {
+      if(snapshot.data()?.deleted) return NextResponse.json({error:"Trasa čeká na dokončení odstranění."},{status:409});
       await ref.update({
         disabled: action === "deactivate",
         deleted: false,
         updatedAt: new Date(),
         updatedBy: decoded.uid,
-      });
+      }, {lastUpdateTime:snapshot.updateTime});
     }
 
     return NextResponse.json({ ok: true, action });
