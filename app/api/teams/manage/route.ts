@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         const createdTeams = await tx.get(adminDb.collection("teams").where("createdBy", "==", uid));
         const createdCount = createdTeams.docs.filter(team => !team.data().deleting).length;
         if (createdCount >= 5) throw new Error("TEAM_CREATE_LIMIT");
-        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl],team.path);
         attach();
         tx.create(nameRef,{teamId:team.id,createdAt:Timestamp.now()});
         tx.create(team,{
@@ -150,7 +150,7 @@ export async function POST(request: Request) {
 
         const updates:any = {};
         const image = (nextAvatarUrl !== undefined || nextAvatarPublicId !== undefined) ? teamImage({ avatarUrl: nextAvatarUrl ?? currentTeam.avatarUrl ?? "", avatarPublicId: nextAvatarPublicId ?? currentTeam.avatarPublicId ?? "" }, uid) : undefined;
-        const attach=await attachTrackedMedia(adminDb,tx,uid,[image?.avatarUrl]);
+        const attach=image ? await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl],ref.path,[currentTeam.avatarUrl]) : ()=>{};
         if (nextName) {
           const nextKey = normalizeKey(nextName);
           const oldKey = String(currentTeam.nameKey || "");
@@ -213,6 +213,8 @@ export async function POST(request: Request) {
         const nameKey=String(data.nameKey||"");
         const nameRef=nameKey ? adminDb.collection("teamNames").doc(nameKey) : null;
         const nameSnap=nameRef ? await tx.get(nameRef) : null;
+        const detach=await attachTrackedMedia(adminDb,tx,uid,[],ref.path,[data.avatarUrl]);
+        detach();
         retireMedia(adminDb,tx,uid,[data.avatarUrl],[]);
         tx.update(ref,{deleting:true});
         if(nameRef && nameSnap?.data()?.teamId===teamId)tx.delete(nameRef);
