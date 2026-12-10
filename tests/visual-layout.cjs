@@ -453,3 +453,28 @@ test('automatic palettes change actual card, navbar and background, not only an 
 test('weather decoration never intercepts touches and honors reduced motion',async()=>{const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});try{const page=await browser.newPage({viewport:{width:320,height:780}});await page.setContent('<html><body><div class="weather-effects"><span class="weather-particle snow" style="--duration:12s;--delay:-1s;--x:10%;--size:3px"></span></div><div class="app-content-layer"><button>Test</button></div></body></html>');await page.addStyleTag({content:css+fs.readFileSync('app/weather-effects.css','utf8')});assert.equal(await page.locator('.weather-effects').evaluate(e=>getComputedStyle(e).pointerEvents),'none');await page.getByRole('button',{name:'Test'}).click();await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.weather-effects').evaluate(e=>getComputedStyle(e).display),'none');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}finally{await browser.close();}});
 
 test('light theme legacy controls and weather symbols have visible ink and borders',async()=>{const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});try{const page=await browser.newPage({viewport:{width:360,height:800}});await page.setContent('<html data-theme="white" data-appearance="light"><body><main class="container trainer-page"><section class="tile"><span class="run-weather-location">Dolní Lhota</span><label class="team-avatar-upload">Vybrat fotografii</label><div class="challenge-month"><button>Předchozí</button></div><button class="gps-form-launch">GPS</button><div class="trainer-km-input"><input value="5"></div><div class="route-elevation-header"><strong>Výškový profil</strong></div><span class="weather-symbol"><svg><path class="wx-cloud" d="M0 0L10 10"/></svg></span></section></main></body></html>');await page.addStyleTag({content:css});const colors=await page.locator('.run-weather-location,.team-avatar-upload,.challenge-month button,.gps-form-launch,.trainer-km-input input,.route-elevation-header strong').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).color));for(const c of colors){const rgb=c.match(/\d+/g).map(Number);assert.ok(Math.max(...rgb.slice(0,3))<140,c);}assert.equal(await page.locator('.wx-cloud').evaluate(e=>getComputedStyle(e).stroke),'rgb(83, 111, 134)');}finally{await browser.close();}});
+
+test('custom palette keeps readable page ink at both gradient endpoints', async () => {
+  const { isLightCustomColor } = require('../app/lib/appearance');
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage({viewport:{width:360,height:800}});
+    await page.setContent('<html data-appearance="custom"><body><main class="container"><h1>Vlastní barva</h1><article class="tile activity-card-modern">Záznam</article></main></body></html>');
+    await page.addStyleTag({content:css});
+    for (const color of ['#000000','#ffffff','#ff0000','#00ff00','#0000ff','#777777','#767676','#808080','#ffff00','#36d1dc','#a820e0','#ff8800']) {
+      const mode = isLightCustomColor(color) ? 'white' : 'custom';
+      const ratios = await page.evaluate(({color,mode}) => {
+        const root = document.documentElement;
+        root.dataset.theme=mode;
+        root.style.setProperty('--custom-theme-color',color);
+        const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+        const rgba=value=>{context.clearRect(0,0,1,1);context.fillStyle=value;context.fillRect(0,0,1,1);return [...context.getImageData(0,0,1,1).data];};
+        const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+        const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+        const style=getComputedStyle(root), ink=rgba(getComputedStyle(document.body).color);
+        return ['--page-color','--page-color-end'].map(token=>ratio(ink,rgba(style.getPropertyValue(token).trim())));
+      },{color,mode});
+      for (const ratio of ratios) assert.ok(ratio>=4.5-0.01,color+' / '+ratio);
+    }
+  } finally { await browser.close(); }
+});
