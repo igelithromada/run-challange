@@ -73,10 +73,9 @@ export function resultRuns(
     return date !== null && date.getTime() >= start && date.getTime() <= Math.min(end, now);
   });
 }
-export function resultPeople(
+export function aggregateResultPeople(
   runs: RunData[],
   profiles: Record<string, PublicProfileData>,
-  metric: "km" | "tempo" | "repetitions",
 ): ResultPerson[] {
   const groups = new Map<string, RunData[]>();
   for (const run of runs) {
@@ -99,6 +98,11 @@ export function resultPeople(
       rank: 0,
     };
   });
+  return people;
+}
+const nameCollator = new Intl.Collator("cs");
+export function rankResultPeople(aggregated: ResultPerson[], metric: "km" | "tempo" | "repetitions"): ResultPerson[] {
+  const people = [...aggregated];
   people.sort((a, b) => {
     const difference =
       metric === "tempo"
@@ -106,11 +110,14 @@ export function resultPeople(
           : metric === "repetitions" ? b.repetitions - a.repetitions : b.km - a.km;
     return (
       difference ||
-      a.name.localeCompare(b.name, "cs") ||
+      nameCollator.compare(a.name, b.name) ||
       a.uid.localeCompare(b.uid)
     );
   });
   return people.map((p, index) => ({ ...p, rank: index + 1 }));
+}
+export function resultPeople(runs: RunData[], profiles: Record<string, PublicProfileData>, metric: "km" | "tempo" | "repetitions"): ResultPerson[] {
+  return rankResultPeople(aggregateResultPeople(runs, profiles), metric);
 }
 export function visiblePeople(
   people: ResultPerson[],
@@ -118,9 +125,7 @@ export function visiblePeople(
   alpha: boolean,
 ) {
   const words = normalizeName(search).split(/\s+/).filter(Boolean);
-  const filtered = people.filter((p) =>
-    words.every((word) => normalizeName(p.name).includes(word)),
-  );
+  const filtered = words.length ? people.filter((p) => { const name = normalizeName(p.name); return words.every(word => name.includes(word)); }) : people;
   return alpha
     ? [...filtered].sort(
         (a, b) =>
