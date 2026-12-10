@@ -245,8 +245,10 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       await page.addStyleTag({ content: css });
       const panel = page.getByRole('region', { name: 'Vzhled' });
       assert.equal(await panel.locator('.appearance-preset').count(), 7);
-      assert.equal(await panel.getByRole('switch',{name:'Animace počasí'}).count(),theme==='weather'?1:0);
-      assert.equal(await panel.locator('[aria-pressed="true"]').count(), 1);
+      assert.equal(await panel.getByRole('switch',{name:'Animace počasí'}).count(),1);
+      assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).getByRole('button').count(),2);
+      assert.equal(await panel.locator('.appearance-preset[aria-pressed="true"]').count(), 1);
+      assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).locator('[aria-pressed="true"]').count(),1);
       assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).isEnabled(), !['light', 'dark'].includes(theme));
       const previewInk = await panel.locator('.appearance-preview svg').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color));
       assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)', 'rgb(110, 69, 151)', 'rgb(23, 33, 43)']);
@@ -507,5 +509,21 @@ test('all appearance modes retain readable social control ink and distinguishabl
         assert.ok(row.width>=1 && row.border>=3,JSON.stringify({appearance,...row}));
       }
     }
+  } finally {await browser.close();}
+});
+
+test('foreground weather overlay does not intercept clicks', async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try {
+    const page=await browser.newPage({viewport:{width:360,height:720}});
+    await page.setContent('<div class="weather-effects" data-layer="foreground"><span class="weather-particle rain"></span></div><div class="app-content-layer"><button id="action" onclick="this.textContent=\'Hotovo\'">Test</button></div>');
+    await page.addStyleTag({content:css+'\n'+fs.readFileSync('app/weather-effects.css','utf8')});
+    const overlay=page.locator('.weather-effects');
+    assert.equal(await overlay.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    assert.ok(await overlay.evaluate(el=>Number(getComputedStyle(el).zIndex)>Number(getComputedStyle(document.querySelector('.app-content-layer')).zIndex)));
+    await page.locator('#action').click();
+    assert.equal(await page.locator('#action').textContent(),'Hotovo');
+    await overlay.evaluate(el=>el.dataset.layer='background');
+    assert.equal(await overlay.evaluate(el=>getComputedStyle(el).zIndex),'0');
   } finally {await browser.close();}
 });
