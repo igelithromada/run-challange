@@ -1,4 +1,5 @@
 "use client";
+import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, useState } from "react";
 import { avatarCrop } from "../lib/avatarCrop";
 import {
@@ -52,12 +53,13 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file);
     setUrl(objectUrl);
-    dialog.current?.showModal();
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const element = dialog.current;
+    element?.showModal();
+    const unlock = lockOverlayScroll();
     return () => {
       URL.revokeObjectURL(objectUrl);
-      document.body.style.overflow = previous;
+      element?.close();
+      unlock();
     };
   }, [file]);
   const crop = dimensions
