@@ -80,8 +80,7 @@ html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-grid>.site-sid
   text-align: center;
   cursor: pointer;
 }
-.appearance-preset[aria-pressed="true"],
-.appearance-custom[data-active="true"] {
+.appearance-preset[aria-pressed="true"] {
   border-color: var(--hierarchy-accent);
   background: var(--hierarchy-selected);
 }
@@ -111,31 +110,6 @@ html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-grid>.site-sid
 }
 html[data-theme="white"] .appearance-check { color: #fff; }
 
-.appearance-custom {
-  margin-top: .55rem;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 13px;
-  background: var(--ui-bg-soft);
-}
-.appearance-custom-trigger {
-  display: flex;
-  align-items: center;
-  gap: .65rem;
-  width: 100%;
-  min-height: 51px;
-  padding: .55rem .7rem;
-  border: 0;
-  border-radius: inherit;
-  color: var(--ui-text);
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.appearance-custom-trigger[aria-expanded="true"] > svg { transform: rotate(180deg); }
-.appearance-swatch { flex: 0 0 26px; height: 26px; border-radius: 7px; border: 1px solid var(--ui-border-strong); }
-.appearance-custom-copy { display: grid; flex: 1; }
-.appearance-settings .appearance-custom-copy small,
 .appearance-settings .appearance-background small {
   color: var(--hierarchy-muted) !important;
   font-size: .78rem;
@@ -195,7 +169,7 @@ html[data-theme="white"] .appearance-check { color: #fff; }
 .appearance-background input[role="switch"]:disabled { opacity: .55; cursor: default; }
 .appearance-settings :is(button, input):focus-visible { outline: 2px solid var(--hierarchy-accent); outline-offset: 3px; }
 @media (min-width: 600px) {
-  .appearance-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .appearance-presets { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .appearance-settings .appearance-preset { grid-column: auto; }
 }
 
@@ -350,7 +324,7 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 
 /* Preset labels must remain readable even on narrow devices or larger fonts. */
 .appearance-preset>span:not(.appearance-preview){min-width:0;max-width:100%;overflow-wrap:anywhere;}
-.appearance-custom-copy{min-width:0;overflow-wrap:anywhere;}
+
 
 .appearance-background input[role=switch]{scroll-margin-block:90px 24px;min-height:28px;}
 
@@ -548,3 +522,7 @@ html[data-theme="white"] :is(button,a,input,select,textarea):focus-visible {outl
 .results-my-gap {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--hierarchy-line);font-size:.85rem;}
 .results-my-gap strong {text-align:right;}
 html body .container .progress-section-title > .training-plan-icon {color:var(--icon-calendar);}
+
+.appearance-preset[data-preview="custom"] .appearance-preview > svg {color:inherit;}
+.appearance-preset[data-preview="custom"][aria-expanded="true"] {outline:2px solid var(--hierarchy-accent);outline-offset:1px;}
+.appearance-editor:not([hidden]) {margin-top:.55rem;border:1px solid var(--ui-border-strong);border-radius:13px;background:var(--ui-bg-soft);}
