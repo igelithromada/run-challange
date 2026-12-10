@@ -114,8 +114,15 @@ test('appearance labels fresh weather and falls back to the local time when cond
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(document.documentElement.dataset.weather, 'partly');
   assert.equal(document.documentElement.dataset.appearanceStatus, 'Polojasno · den · Dolní Lhota');
-  observedAt = new Date(Date.now() - 60 * 60_000).toISOString();
+  observedAt = new Date(Date.now() - 61 * 60_000).toISOString();
   theme.applyAppearance(appearance);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(document.documentElement.dataset.weather, 'partly', 'retain recent valid observation on transient stale response');
+  const staleTheme = loadIsolated('app/lib/useThemeLoader.ts', { './firebase': {}, './services/users': {}, 'firebase/auth': {} }, {
+    fetch: async () => Response.json({ observedAt, current: { weatherCondition: { type: 'RAIN' } } }),
+    window: { setTimeout, clearTimeout }, document,
+  });
+  staleTheme.applyAppearance(appearance);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(document.documentElement.dataset.weather, undefined);
   assert.ok(document.documentElement.dataset.autoPeriod);
