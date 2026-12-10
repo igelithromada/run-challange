@@ -113,12 +113,11 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
         <span>
           <strong>Barevný přechod</strong>
           <small>{canBlend ? "Zapnuto: pozadí postupně mění odstín shora dolů. Vypnuto: pozadí má všude stejnou barvu." : "Tento režim má jednobarevné pozadí."}</small>
-          {canBlend && <span className="appearance-gradient-examples" aria-hidden="true"><span><i className="appearance-gradient-sample is-blended"/>Přechod</span><span><i className="appearance-gradient-sample"/>Jedna barva</span></span>}
         </span>
         <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend || editing} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
       </label>
-      {appearance.theme==="weather"&&<label className="appearance-background"><span><strong>Animace počasí</strong><small>Jemné efekty na tomto zařízení.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
+      {<label className="appearance-background"><span><strong>Animace počasí</strong><small>Jemné animace podle počasí v Dolní Lhotě, nezávisle na zvolených barvách.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
       <Link href="/settings/logo" className="appearance-logo-link">
         Návrhy loga <ChevronRight size={18} aria-hidden="true" />
       </Link>
