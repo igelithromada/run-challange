@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { readAppearanceCache, resolveAppearance, saveAppliedAppearance } from "../lib/useThemeLoader";
+import { readAppearanceCache, resolveAppearance, saveAppliedAppearance, previewCustomAppearance, clearCustomPreview } from "../lib/useThemeLoader";
 import { DEFAULT_APPEARANCE, normalizeAppearance, type Appearance } from "../lib/appearance";
 import AppearanceSettings from "../components/AppearanceSettings";
 import { useRouter } from "next/navigation";
@@ -339,7 +339,7 @@ export default function SettingsPage() {
 
       <main className="container settings-page">
         {profileError&&<div className="tile" role="alert">Nastavení se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>{if(userId)invalidateUserProfileCache(userId);setProfileRetry(v=>v+1);}}>Zkusit znovu</button></div>}
-        <AppearanceSettings appearance={appearance} disabled={saving || !appearanceReady} onSave={handleAppearanceChange} />
+        <AppearanceSettings appearance={appearance} disabled={saving || !appearanceReady} onSave={handleAppearanceChange} onPreview={previewCustomAppearance} onPreviewEnd={clearCustomPreview} />
 
         <section className="tile">
           <div className="settings-section-heading"><SlidersHorizontal size={21}/><div><h2>Chování aplikace</h2><p>Výchozí typ aktivity pro rychlé přidávání záznamů.</p></div></div>
