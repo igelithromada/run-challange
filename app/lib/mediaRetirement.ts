@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {Timestamp,type Firestore,type Transaction} from "firebase-admin/firestore";
-import {collectCloudinaryPublicIds} from "./cloudinaryAdmin";
+import {collectCloudinaryPublicIds,cloudinaryPublicIdFromUrl} from "./cloudinaryAdmin";
 
 export function retireMedia(db:Firestore,tx:Transaction,uid:string,previous:unknown[],next:unknown[]){
  const urls=(values:unknown[])=>values.filter((value):value is string=>typeof value==="string");
@@ -10,4 +10,41 @@ export function retireMedia(db:Firestore,tx:Transaction,uid:string,previous:unkn
   const id=createHash("sha256").update(publicId).digest("hex");
   tx.set(db.collection("mediaRetirement").doc(id),{publicId,uid,queuedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+30*86400000)});
  }
+}
+
+
+/** Bounded, read-only candidate review. Never infer absence from a truncated scan. */
+export async function reviewDueMedia(db:Firestore){
+ const now=Timestamp.now();
+ const queues=await Promise.all(["mediaRetirement","mediaUploads"].map(name=>db.collection(name).where("reviewAfter","<=",now).orderBy("reviewAfter").limit(10).get()));
+ const due=queues.flatMap(snapshot=>snapshot.docs);
+ if(!due.length)return {reviewed:0,reads:2,complete:true};
+ const references=new Set<string>();
+ const collect=(value:unknown):void=>{
+  if(typeof value==="string"){
+   const id=cloudinaryPublicIdFromUrl(value);
+   if(id)references.add(id);
+   if(value.startsWith("dolni-lhota/users/"))references.add(value);
+  }else if(Array.isArray(value))value.forEach(collect);
+  else if(value&&typeof value==="object"&&Object.getPrototypeOf(value)===Object.prototype)Object.values(value).forEach(collect);
+ };
+ // Cap all document reads across the entire review. Never scan an unlimited history.
+ const budget=400;
+ let reads=0,complete=true;
+ const sources=["users","publicProfiles","runs","teams","challenges","communityChat","communityEvents","notifications"];
+ for(const name of sources){
+  if(reads>=budget){complete=false;break;}
+  const limit=budget-reads;
+  const snapshot=await db.collection(name).limit(limit).get();
+  reads+=Math.max(1,snapshot.size);
+  snapshot.docs.forEach(doc=>collect(doc.data()));
+  if(snapshot.size===limit){complete=false;break;}
+ }
+ const batch=db.batch();
+ for(const doc of due){
+  const found=references.has(doc.data().publicId);
+  batch.update(doc.ref,{lastReviewedAt:now,reviewStatus:found?"referenced":complete?"review":"incomplete",reviewAfter:Timestamp.fromMillis(Date.now()+(found?30:7)*86400000)},{lastUpdateTime:doc.updateTime});
+ }
+ await batch.commit();
+ return {reviewed:due.length,reads:reads+Math.max(1,queues[0].size)+Math.max(1,queues[1].size),complete};
 }
