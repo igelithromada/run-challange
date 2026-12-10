@@ -14,6 +14,7 @@ export function cloudinaryPublicIdFromUrl(url: string | undefined): string | nul
 
   try {
     const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com" || parsed.username || parsed.password || parsed.port || !parsed.pathname.startsWith(`/${CLOUD_NAME}/image/upload/`)) return null;
     const marker = "/image/upload/";
     const index = parsed.pathname.indexOf(marker);
     if (index < 0) return null;
@@ -76,6 +77,7 @@ export async function deleteCloudinaryImages(publicIds: string[]) {
         },
         body,
         cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       }
     );
 
