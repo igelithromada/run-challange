@@ -414,7 +414,8 @@ html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {co
 
 /* Social controls share layout and state colors; light mode supplies the palette. */
 html[data-theme="white"] {
-  --social-neutral-border:#657684;
+  --control-outline:#657684;
+  --social-neutral-border:var(--control-outline);
   --social-like-ink:#a62946;
   --social-like-bg:#fce8ee;
   --social-like-border:#a04459;
@@ -479,7 +480,7 @@ html[data-theme="white"] :is(.settings-choice,.settings-notification-row,.profil
 }
 html[data-theme="white"] :is(.settings-segmented button,.activity-type-selector button,.activity-quick-filters button,.activity-quick-filter-button,.progress-type-switch button,.participant-sort-button,.teams-tabs button,.routes-filter-toolbar button,.routes-sort-toolbar button,.results-main-tabs button,.weather-location-selector button,.trainer-days button,.team-edit-button,.team-edit-name button,.social-comment-icon-button,.social-modal-close,.activity-edit-actions button) {
   background:var(--ui-bg-soft)!important;
-  border:1px solid var(--ui-border-strong)!important;
+  border:1px solid var(--control-outline)!important;
   color:var(--hierarchy-text)!important;
 }
 html[data-theme="white"] :is(.settings-segmented,.activity-type-selector,.activity-quick-filters,.progress-type-switch,.teams-tabs,.routes-filter-toolbar,.routes-sort-toolbar,.results-main-tabs,.weather-location-selector,.trainer-days) button:is(.active,[aria-selected="true"],[aria-pressed="true"]),
@@ -515,7 +516,7 @@ html[data-theme="white"] .weather-visual-wrap {color:var(--hierarchy-text);}
 html[data-theme="white"] .route-elevation-profile {color:#176b43;}
 html[data-theme="white"] :is(.run-form-panel,.activity-edit-form,.social-modal,.notification-panel,.trainer-day-modal,.route-detail-modal) {border-color:var(--ui-border-strong)!important;}
 html[data-theme="white"] :is(.run-form-panel,.activity-edit-form,.professional-form,.admin-route-form,.admin-registration-form) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select):not([role=switch]) {
-  border-color:var(--ui-border-strong)!important;
+  border-color:var(--control-outline)!important;
 }
 html[data-theme="white"] .activity-card-modern .activity-description {border-color:var(--hierarchy-line)!important;}
 html[data-theme="white"] :is(.chat-delete,.chat-reply-button) {color:var(--hierarchy-muted);}
