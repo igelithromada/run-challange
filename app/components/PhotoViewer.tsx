@@ -1,4 +1,5 @@
 "use client";
+import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X, ZoomIn, ZoomOut, Trash2 } from "lucide-react";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
@@ -11,7 +12,7 @@ export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMov
   const pointers=useRef(new Map<number,PhotoPoint>()), swipe=useRef<PhotoPoint|null>(null), pinched=useRef(false);
   const [transform,setTransform]=useState<PhotoTransform>({zoom:1,x:0,y:0}), current=useRef(transform);
   const update=(next:PhotoTransform)=>{current.current=next;setTransform(next);};
-  useEffect(()=>{dialog.current?.showModal();const old=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=old;};},[]);
+  useEffect(()=>{const element=dialog.current;if(!element)return;element.showModal();const unlock=lockOverlayScroll();return()=>{element.close();unlock();};},[]);
   useEffect(()=>{update({zoom:1,x:0,y:0});pointers.current.clear();swipe.current=null;pinched.current=false;},[url]);
   const zoom=(factor:number)=>{const box=pane.current?.getBoundingClientRect();update(clampPhoto({...current.current,zoom:current.current.zoom*factor},box?.width||0,box?.height||0));};
   return <dialog ref={dialog} className="shared-photo-viewer" aria-label={onMove ? "Galerie fotografií" : alt} onCancel={event=>{event.preventDefault();onClose();}} onKeyDown={event=>{
