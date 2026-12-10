@@ -245,8 +245,9 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       await page.addStyleTag({ content: css });
       const panel = page.getByRole('region', { name: 'Vzhled' });
       assert.equal(await panel.locator('.appearance-preset').count(), 6);
+      assert.equal(await panel.getByRole('switch',{name:'Animace počasí'}).count(),theme==='weather'?1:0);
       assert.equal(await panel.locator('[aria-pressed="true"]').count(), theme === 'custom' ? 0 : 1);
-      assert.equal(await panel.getByRole('switch').isEnabled(), !['light', 'dark'].includes(theme));
+      assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).isEnabled(), !['light', 'dark'].includes(theme));
       const previewInk = await panel.locator('.appearance-preview svg').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color));
       assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)', 'rgb(110, 69, 151)']);
       const pageGradient = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundImage);
