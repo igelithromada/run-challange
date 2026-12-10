@@ -68,3 +68,43 @@ export function weatherPalette(current: {
   if (type.includes("CLOUD")) return night ? "cloudy-night" : "cloudy";
   return night ? "night" : "clear";
 }
+
+
+/** One palette for every custom seed. Preserve the seed; adapt only derived
+ * surfaces near the contrast boundary, so shared text remains readable. */
+export function customPalette(seed: string) {
+  const mix = (a: string, b: string, t: number) => "#" + [1,3,5].map(i =>
+    Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,"0")).join("");
+  const lum = (c: string) => [1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255)
+    .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+    .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const contrast = (a: string,b: string) => (Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+  const light = lum(seed)>=.179;
+  const ink = light?"#000000":"#ffffff";
+  const opposite = light?"#ffffff":"#000000";
+  const ensure = (color: string, against: string[], ratio: number, toward: string) => {
+    for(let i=0;i<=100;i++){
+      const candidate=mix(color,toward,i/100);
+      if(against.every(bg=>contrast(candidate,bg)>=ratio))return candidate;
+    }
+    return toward;
+  };
+  // Common layer ratios: darker than the seed, unless black or contrast limits
+  // require a small lightening correction.
+  const surface = (amount: number) => ensure(mix(seed,"#000000",amount),[ink],4.5,opposite);
+  const card=surface(.18), inner=surface(.29), hover=surface(.34), selected=surface(.38);
+  const field=surface(.24), overlay=surface(.18);
+  const end=surface(.13);
+  const surfaces=[seed,end,card,inner,hover,selected,field,overlay];
+  const accent=ensure(mix(seed,ink,.65),surfaces,4.5,ink);
+  const border=ensure(mix(seed,ink,.45),surfaces,3,ink);
+  const muted=ensure(mix(seed,ink,.72),surfaces,4.5,ink);
+  const buttonInk=contrast(accent,"#ffffff")>=4.5?"#ffffff":"#000000";
+  return {light,variables:{
+    "--custom-theme-color":seed,"--custom-end":end,"--custom-card":card,
+    "--custom-inner":inner,"--custom-hover":hover,"--custom-selected":selected,
+    "--custom-field":field,"--custom-overlay":overlay,"--custom-ink":ink,
+    "--custom-muted":muted,"--custom-accent":accent,"--custom-border":border,
+    "--custom-button-ink":buttonInk
+  }};
+}
