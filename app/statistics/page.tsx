@@ -359,7 +359,7 @@ export default function StatisticsPage() {
               )}
             </section>}
           </>
-        ))
+        ))}
       </main>
     </>
   );
