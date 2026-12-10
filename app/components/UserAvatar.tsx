@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import PhotoViewer from "./PhotoViewer";
+import dynamic from "next/dynamic";
+const PhotoViewer = dynamic(() => import("./PhotoViewer"), { ssr: false });
 import { UserRound } from "lucide-react";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 
