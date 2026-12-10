@@ -37,15 +37,20 @@ async function deleteCommentsByUser(adminDb: Firestore, uid: string) {
   }
 
   for (const { runRef, comments } of grouped.values()) {
-    const runSnapshot = await runRef.get();
     for (let i = 0; i < comments.length; i += 400) {
-      const batch = adminDb.batch();
-      comments.slice(i, i + 400).forEach(comment => batch.delete(comment.ref));
-      if (runSnapshot.exists && i === 0) {
-        const currentCount = Number(runSnapshot.data()?.commentCount) || 0;
-        batch.update(runRef, { commentCount: Math.max(0, currentCount - comments.length) });
-      }
-      await batch.commit();
+      const chunk = comments.slice(i, i + 400);
+      await adminDb.runTransaction(async tx => {
+        const [runSnapshot, ...currentComments] = await Promise.all([
+          tx.get(runRef),
+          ...chunk.map(comment => tx.get(comment.ref)),
+        ]);
+        const existing = currentComments.filter(comment => comment.exists && comment.data()?.uid === uid);
+        for (const comment of existing) tx.delete(comment.ref);
+        if (runSnapshot.exists && existing.length) {
+          const currentCount = Number(runSnapshot.data()?.commentCount) || 0;
+          tx.update(runRef, { commentCount: Math.max(0, currentCount - existing.length) });
+        }
+      });
     }
   }
   return snapshot.size;
