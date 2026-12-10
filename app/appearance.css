@@ -61,7 +61,8 @@ html[data-weather="snow"]{--page-color:#356477;--page-color-end:#365373;--hierar
 html[data-weather="snow-night"]{--page-color:#304c66;--page-color-end:#202a48;--hierarchy-card:#2d4058;--hierarchy-accent:#d2eaff;}
 html[data-weather="storm"]{--page-color:#48265e;--page-color-end:#29203e;--hierarchy-card:#392747;--hierarchy-accent:#e0b5ff;}
 html:is([data-theme="auto"],[data-theme="weather"]) :is(.site-navbar-inner,.site-sidebar-panel,.run-form-panel,.activity-edit-form,.social-modal,.route-detail-modal){background:var(--overlay-surface)!important;border-color:var(--hierarchy-line)!important;}
-html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-grid>.site-sidebar-item{background:var(--ui-bg-soft)!important;border-color:var(--hierarchy-line)!important;}
+html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-panel :is(.site-sidebar-profile,.site-sidebar-profile-icon,.site-sidebar-icon-button,.site-sidebar-grid>.site-sidebar-item){background:var(--ui-bg-soft)!important;border-color:var(--hierarchy-line)!important;color:var(--hierarchy-text)!important;}
+html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-panel :is(.site-sidebar-profile,.site-sidebar-icon-button,.site-sidebar-grid>.site-sidebar-item):hover{background:var(--ui-bg-hover)!important;}
 html:is([data-theme="auto"],[data-theme="weather"]) .site-sidebar-grid>.site-sidebar-item.is-active{background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
 
 .appearance-settings { color: var(--ui-text); }
@@ -558,3 +559,20 @@ html body .container .progress-section-title > .training-plan-icon {color:var(--
 .appearance-preset[data-preview="custom"] .appearance-preview > svg {color:inherit;}
 .appearance-preset[data-preview="custom"][aria-expanded="true"] {outline:2px solid var(--hierarchy-accent);outline-offset:1px;}
 .appearance-editor:not([hidden]) {margin-top:.55rem;border:1px solid var(--ui-border-strong);border-radius:13px;background:var(--ui-bg-soft);}
+
+/* Content cards use the same surface regardless of their section. */
+html body .container :is(.progress-point-summary,.route-card) {
+  background:var(--hierarchy-card)!important;
+  border:1px solid var(--hierarchy-line)!important;
+  color:var(--hierarchy-text);
+  box-shadow:none!important;
+}
+html body .container .progress-point-summary .activity-point-summary {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body .container .route-card .route-elevation-profile {
+  background:var(--control-surface)!important;
+  border-color:var(--hierarchy-line)!important;
+}
