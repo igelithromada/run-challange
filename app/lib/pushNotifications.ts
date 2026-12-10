@@ -80,3 +80,15 @@ async function getPushStatus(channel: "chat" | "admin-usage") {
   const status = await response.json();
   return { enabled: status.enabled === true && Notification.permission === 'granted', ready: status.ready === true && Boolean(VAPID_PUBLIC_KEY) };
 }
+
+export async function testAdminUsagePush(){
+  const user=auth.currentUser;
+  const registration=await navigator.serviceWorker.getRegistration("/sw.js");
+  const subscription=await registration?.pushManager.getSubscription();
+  if(!user||!subscription)throw new Error("Nejdřív povol upozornění na tomto zařízení.");
+  const token=await user.getIdToken();
+  if(auth.currentUser?.uid!==user.uid)throw new Error("Přihlášení se změnilo.");
+  const response=await fetch("/api/notifications/subscribe",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({channel:"admin-usage",action:"test",endpoint:subscription.endpoint}),signal:AbortSignal.timeout(12000)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Test se nepodařilo odeslat.");
+}
