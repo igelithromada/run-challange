@@ -22,6 +22,7 @@ const Row = require('../app/components/ResultsPersonRow').default;
 const { default: Card, RecordMetrics } = require('../app/components/RecordCard');
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
+const {customPalette}=require('../app/lib/appearance');
 const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n');
 
 test('mobile record and summary layouts across themes', async () => {
@@ -416,17 +417,17 @@ test('dark navigation is neutral and custom white and kids use light backgrounds
     assert.equal(await background('.site-sidebar-profile'), 'rgb(40, 40, 40)');
     assert.equal(await background('.site-sidebar-item.is-active'), 'rgb(62, 62, 62)');
 
-    await page.evaluate(() => {
+    await page.evaluate(variables => {
       const root = document.documentElement;
       root.dataset.theme = 'white';
       root.dataset.appearance = 'custom';
       root.setAttribute('data-solid-theme', '');
-      root.style.setProperty('--custom-theme-color', '#FFFFFF');
-    });
+      for(const [key,value] of Object.entries(variables))root.style.setProperty(key,value);
+    },customPalette('#FFFFFF').variables);
     assert.equal(await background('body'), 'rgb(255, 255, 255)');
-    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(23, 33, 43)');
-    await page.evaluate(() => { document.documentElement.style.setProperty('--custom-theme-color', '#f8f8f8'); });
-    assert.equal(await background('body'), 'rgb(252, 252, 252)');
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)');
+    await page.evaluate(variables => {for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);},customPalette('#f8f8f8').variables);
+    assert.equal(await background('body'), 'rgb(248, 248, 248)');
     await page.evaluate(() => { document.documentElement.dataset.appearance = 'kids'; });
     assert.equal(await background('body'), 'rgb(255, 240, 247)');
     assert.equal(await background('.tile'), 'rgb(249, 237, 250)');
@@ -465,17 +466,17 @@ test('custom palette keeps readable page ink at both gradient endpoints', async 
     await page.addStyleTag({content:css});
     for (const color of ['#000000','#ffffff','#ff0000','#00ff00','#0000ff','#777777','#767676','#808080','#ffff00','#36d1dc','#a820e0','#ff8800']) {
       const mode = isLightCustomColor(color) ? 'white' : 'custom';
-      const ratios = await page.evaluate(({color,mode}) => {
+      const ratios = await page.evaluate(({color,mode,variables}) => {
         const root = document.documentElement;
         root.dataset.theme=mode;
-        root.style.setProperty('--custom-theme-color',color);
+        for(const [key,value] of Object.entries(variables))root.style.setProperty(key,value);
         const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         const rgba=value=>{context.clearRect(0,0,1,1);context.fillStyle=value;context.fillRect(0,0,1,1);return [...context.getImageData(0,0,1,1).data];};
         const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
         const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
         const style=getComputedStyle(root), ink=rgba(getComputedStyle(document.body).color);
         return ['--page-color','--page-color-end'].map(token=>ratio(ink,rgba(style.getPropertyValue(token).trim())));
-      },{color,mode});
+      },{color,mode,variables:customPalette(color).variables});
       for (const ratio of ratios) assert.ok(ratio>=4.5-0.01,color+' / '+ratio);
     }
   } finally { await browser.close(); }
@@ -488,12 +489,12 @@ test('all appearance modes retain readable social control ink and distinguishabl
     await page.setContent('<html data-theme="white" data-appearance="light"><body><main class="container"><article class="tile activity-card-modern"><div class="activity-social-actions">'+['','has-likes','is-liked','has-comments','has-photos'].map((state,i)=>'<button class="activity-social-button '+state+'" aria-label="Akce '+i+'"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2L14 14" stroke="currentColor"/></svg><span>3</span></button>').join('')+'</div></article></main></body></html>');
     await page.addStyleTag({content:css});
     for(const appearance of ['light','custom','kids','dark','default','auto','weather','custom-dark']){
-      const results=await page.evaluate(appearance=>{
+      const results=await page.evaluate(({appearance,variables})=>{
         document.documentElement.dataset.appearance=appearance==='custom-dark'?'custom':appearance;
         document.documentElement.dataset.theme=['light','custom','kids'].includes(appearance)?'white':appearance==='custom-dark'?'custom':appearance;
         if(appearance==='auto')document.documentElement.dataset.autoPeriod='odpoledne';else delete document.documentElement.dataset.autoPeriod;
         if(appearance==='weather')document.documentElement.dataset.weather='rain';else delete document.documentElement.dataset.weather;
-        document.documentElement.style.setProperty('--custom-theme-color',appearance==='custom-dark'?'#251047':'#ffff00');
+        for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);
         const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         const rgb=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];};
         const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
@@ -502,7 +503,7 @@ test('all appearance modes retain readable social control ink and distinguishabl
           const style=getComputedStyle(button),bg=rgb(style.backgroundColor),border=rgb(style.borderTopColor);
           return {state:button.className,ink:ratio(rgb(style.color),bg),icon:ratio(rgb(getComputedStyle(button.querySelector('svg')).color),bg),border:ratio(border,bg),width:parseFloat(style.borderTopWidth)};
         });
-      },appearance);
+      },{appearance,variables:customPalette(appearance==='custom-dark'?'#251047':'#ffff00').variables});
       for(const row of results){
         assert.ok(row.ink>=4.5,JSON.stringify({appearance,...row}));
         assert.ok(row.icon>=3,JSON.stringify({appearance,...row}));
