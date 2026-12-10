@@ -412,38 +412,46 @@ html[data-theme="white"] .running-rules-tables h4[data-point-tone="distance"] sv
 html[data-theme="white"] .running-rules-tables h4[data-point-tone="consistency"] svg {color:#69469a;}
 html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {color:var(--hierarchy-danger);border-color:var(--hierarchy-danger);}
 
-/* Accessible social controls on light surfaces. */
+/* Social controls share layout and state colors; light mode supplies the palette. */
+html[data-theme="white"] {
+  --social-like-ink:#a62946;
+  --social-like-bg:#fce8ee;
+  --social-like-border:#ad5267;
+  --social-comment-ink:#086477;
+  --social-comment-bg:#e2f2f5;
+  --social-comment-border:#518391;
+  --social-photo-ink:#63408d;
+  --social-photo-bg:#eee7f8;
+  --social-photo-border:#8467a5;
+}
 html[data-theme="white"] .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button) {
-  border:1px solid var(--ui-border-strong)!important;
-  background:var(--ui-bg-soft)!important;
-  color:var(--hierarchy-text)!important;
+  border:1px solid var(--social-state-border,var(--ui-border-strong))!important;
+  background:var(--social-state-bg,var(--ui-bg-soft))!important;
+  color:var(--social-state-ink,var(--hierarchy-text))!important;
 }
 html[data-theme="white"] .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button):hover {
-  background:var(--ui-bg-hover)!important;
-  border-color:var(--hierarchy-accent)!important;
-}
-html[data-theme="white"] .activity-card-modern .activity-social-button:not(.has-likes):not(.has-comments):not(.has-photos):not(.is-liked) svg {
-  color:var(--hierarchy-text)!important;stroke:currentColor!important;
+  background:var(--social-state-bg,var(--ui-bg-hover))!important;
+  border-color:var(--social-state-border,var(--hierarchy-accent))!important;
 }
 html[data-theme="white"] .activity-card-modern .activity-social-button:is(.has-likes,.is-liked) {
-  color:#a62946!important;background:#fce8ee!important;border-color:#ad5267!important;
+  --social-state-ink:var(--social-like-ink);
+  --social-state-bg:var(--social-like-bg);
+  --social-state-border:var(--social-like-border);
 }
-html[data-theme="white"] .activity-card-modern .activity-social-button:is(.has-likes,.is-liked) svg {
-  color:#a62946!important;stroke:currentColor!important;
-}
-html[data-theme="white"] .activity-card-modern .activity-social-button.is-liked svg {fill:#a62946!important;}
 html[data-theme="white"] .activity-card-modern .activity-social-button.has-comments {
-  color:#086477!important;background:#e2f2f5!important;border-color:#518391!important;
-}
-html[data-theme="white"] .activity-card-modern .activity-social-button.has-comments svg {
-  color:#086477!important;stroke:currentColor!important;
+  --social-state-ink:var(--social-comment-ink);
+  --social-state-bg:var(--social-comment-bg);
+  --social-state-border:var(--social-comment-border);
 }
 html[data-theme="white"] .activity-card-modern .activity-social-button.has-photos {
-  color:#63408d!important;background:#eee7f8!important;border-color:#8467a5!important;
+  --social-state-ink:var(--social-photo-ink);
+  --social-state-bg:var(--social-photo-bg);
+  --social-state-border:var(--social-photo-border);
 }
-html[data-theme="white"] .activity-card-modern .activity-social-button.has-photos svg {
-  color:#63408d!important;stroke:currentColor!important;
+html[data-theme="white"] .activity-card-modern .activity-social-button svg {
+  color:var(--social-state-ink,var(--hierarchy-text))!important;stroke:currentColor!important;
 }
+html[data-theme="white"] .activity-card-modern .activity-social-button.is-liked svg {fill:var(--social-like-ink)!important;}
 html[data-theme="white"] .activity-card-modern .activity-social-button:focus-visible {
   outline:2px solid var(--hierarchy-accent);outline-offset:2px;
 }
