@@ -23,7 +23,9 @@ body:has(>.floating-chat) .app-content-layer{padding-bottom:calc(80px + env(safe
 .chat-reply-preview,.chat-selected-reply{border-inline-start:3px solid var(--hierarchy-accent);padding:.4rem .65rem;margin:.4rem 0;background:var(--ui-bg-soft);border-radius:5px;}.chat-reply-preview{display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;}.chat-selected-reply>div{flex:1;min-width:0;}.chat-selected-reply p{margin:.2rem 0;font-size:.8rem;overflow-wrap:anywhere;}
 
 .chat-message.has-records {
-  width: min(100%, 520px);
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
   box-sizing: border-box;
 }
 
@@ -131,3 +133,5 @@ dialog.chat-activity-picker[open] {
   gap: .5rem;
 }
 dialog.chat-activity-picker::backdrop { background: rgb(0 0 0 / 58%); }
+
+.chat-compose textarea::placeholder {color:var(--hierarchy-muted)!important;opacity:1;}
