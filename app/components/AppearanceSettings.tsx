@@ -3,9 +3,9 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
-import { Check, ChevronDown, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
+import { Check, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import {readWeatherEffects,saveWeatherEffects} from "./WeatherEffects";
-import type { Appearance, Theme } from "../lib/appearance";
+import { isLightCustomColor, type Appearance, type Theme } from "../lib/appearance";
 
 type Props = {
   appearance: Appearance;
@@ -20,6 +20,7 @@ const schemes = [
   { theme: "auto", label: "Podle času", Icon: Clock3 },
   { theme: "weather", label: "Podle počasí", Icon: CloudSun },
   { theme: "kids", label: "Dětský", Icon: Rabbit },
+  { theme: "custom", label: "Vlastní barva", Icon: Palette },
 ] as const;
 
 export default function AppearanceSettings({ appearance, disabled, onSave }: Props) {
@@ -50,6 +51,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
   }
 
   function select(theme: Theme) {
+    if (theme === "custom") { setDraft(current => current === null ? appearance.customColor : null); return; }
     setDraft(null);
     if (theme !== appearance.theme) void onSave({ ...appearance, theme });
   }
@@ -64,8 +66,9 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
       <div className="appearance-presets" role="group" aria-label="Barevné schéma">
         {schemes.map(({ theme, label, Icon }) => (
           <button key={theme} type="button" className="appearance-preset" data-preview={theme}
-            aria-pressed={appearance.theme === theme} disabled={disabled} onClick={() => select(theme)}>
-            <span className="appearance-preview" aria-hidden="true"><Icon size={19} /></span>
+            aria-pressed={appearance.theme === theme} aria-expanded={theme === "custom" ? draft !== null : undefined}
+            aria-controls={theme === "custom" ? id + "-color" : undefined} disabled={disabled} onClick={() => select(theme)}>
+            <span className="appearance-preview" aria-hidden="true" style={theme === "custom" ? { background: previewColor, color: isLightCustomColor(previewColor) ? "#17212b" : "#ffffff" } : undefined}><Icon size={19} /></span>
             <span>{label}</span>
             {appearance.theme === theme && <Check className="appearance-check" size={15} aria-hidden="true" />}
           </button>
@@ -74,17 +77,6 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
 
       {automatic && <p className="appearance-automatic-status" role="status">{automaticStatus || "Zjišťuji aktuální podmínky…"}<br/>{appearance.theme==="auto"?"Barvy se mění během dne od svítání až po noc.":"Barvy odpovídají aktuálnímu počasí v Dolní Lhotě."}</p>}
 
-      <div className="appearance-custom" data-active={appearance.theme === "custom"}>
-        <button type="button" className="appearance-custom-trigger" aria-expanded={draft !== null}
-          aria-controls={id + "-color"} disabled={disabled}
-          onClick={() => setDraft(draft === null ? appearance.customColor : null)}>
-          <span className="appearance-swatch" aria-hidden="true" style={{ backgroundColor: previewColor }} />
-          <span className="appearance-custom-copy">
-            <strong>Vlastní barva</strong>
-            {appearance.theme === "custom" && <small>Aktivní · {appearance.customColor.toUpperCase()}</small>}
-          </span>
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
         <div id={id + "-color"} hidden={draft === null} className="appearance-editor">
           {draft !== null && (
             <>
@@ -105,7 +97,6 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
             </>
           )}
         </div>
-      </div>
 
       <label className="appearance-background">
         <span>
