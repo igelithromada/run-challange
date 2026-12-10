@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {Timestamp,type Firestore,type Transaction} from "firebase-admin/firestore";
+import {FieldValue,Timestamp,type Firestore,type Transaction} from "firebase-admin/firestore";
 import {collectCloudinaryPublicIds,cloudinaryPublicIdFromUrl,deleteCloudinaryImages,isUserCloudinaryPublicId} from "./cloudinaryAdmin";
 
 export function retireMedia(db:Firestore,tx:Transaction,uid:string,previous:unknown[],next:unknown[]){
@@ -62,7 +62,7 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
  const refs=ids.map(id=>db.collection("mediaUploads").doc(createHash("sha256").update(id).digest("hex")));
  const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
  const changes=snapshots.flatMap((snap,index)=>{
-  if(!snap.exists)return [];
+  if(!snap.exists){if(next.has(ids[index])&&/\/m2-[0-9a-f-]{36}$/.test(ids[index]))throw new Error("MEDIA_UNAVAILABLE");return [];}
   const data=snap.data()!;
   const adding=next.has(ids[index]);
   if(adding&&(data.uid!==uid||data.state==="deleting"||data.state==="deleted"))throw new Error("MEDIA_UNAVAILABLE");
@@ -70,11 +70,11 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
   const owners=new Set<string>(Array.isArray(data.references)?data.references.filter((v:unknown)=>typeof v==="string"):[]);
   if(adding)owners.add(reference);else owners.delete(reference);
   const references=[...owners];
-  return [{ref:snap.ref,references,state:references.length?"attached":"detached"}];
+  return [{ref:snap.ref,references,state:references.length?"attached":"detached",managed:data.lifecycleVersion===2}];
  });
  return ()=>{
   for(const change of changes){
-   tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)});
+   tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),...(change.managed?{cleanupAfter:change.references.length?FieldValue.delete():Timestamp.fromMillis(Date.now()+7*86400000),reviewAfter:FieldValue.delete()}:{reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)})});
   }
  };
 }
@@ -84,14 +84,14 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
  * Legacy and unverified uploads remain in the read-only inventory. A tombstone
  * prevents delayed clients from reattaching a destroyed asset. */
 export async function cleanTrackedMedia(db:Firestore, destroy=deleteCloudinaryImages){
- const due=await db.collection("mediaUploads").where("reviewAfter","<=",Timestamp.now()).orderBy("reviewAfter").limit(20).get();
+ const due=await db.collection("mediaUploads").where("cleanupAfter","<=",Timestamp.now()).orderBy("cleanupAfter").limit(20).get();
  const reserved: {ref:FirebaseFirestore.DocumentReference;publicId:string}[]=[];
  for(const item of due.docs){
   const publicId=await db.runTransaction(async tx=>{
    const snap=await tx.get(item.ref),d=snap.data();
-   if(!d||d.lifecycleVersion!==2||!Array.isArray(d.references)||d.references.length||!["pending","detached","deleting"].includes(d.state)||typeof d.uid!=="string"||typeof d.publicId!=="string"||!isUserCloudinaryPublicId(d.publicId,d.uid)||d.reviewAfter?.toMillis()>Date.now())return null;
+   if(!d||d.lifecycleVersion!==2||!Array.isArray(d.references)||d.references.length||!["pending","detached","deleting"].includes(d.state)||typeof d.uid!=="string"||typeof d.publicId!=="string"||!isUserCloudinaryPublicId(d.publicId,d.uid)||!d.cleanupAfter||d.cleanupAfter.toMillis()>Date.now())return null;
    // A concurrent save must read this same document, so one transaction wins.
-   tx.update(item.ref,{state:"deleting",reviewAfter:Timestamp.fromMillis(Date.now()+3600000)});
+   tx.update(item.ref,{state:"deleting",cleanupAfter:Timestamp.fromMillis(Date.now()+3600000)});
    return d.publicId as string;
   });
   if(publicId)reserved.push({ref:item.ref,publicId});
@@ -102,8 +102,8 @@ export async function cleanTrackedMedia(db:Firestore, destroy=deleteCloudinaryIm
   await db.runTransaction(async tx=>{
    const snap=await tx.get(item.ref);
    if(snap.data()?.state!=="deleting")return;
-   if(result.failed.includes(item.publicId))tx.update(item.ref,{reviewAfter:Timestamp.fromMillis(Date.now()+86400000)});
-   else tx.update(item.ref,{state:"deleted",deletedAt:Timestamp.now(),reviewAfter:Timestamp.fromMillis(Date.now()+100*365*86400000)});
+   if(result.failed.includes(item.publicId))tx.update(item.ref,{cleanupAfter:Timestamp.fromMillis(Date.now()+86400000)});
+   else tx.update(item.ref,{state:"deleted",deletedAt:Timestamp.now(),cleanupAfter:FieldValue.delete()});
   });
  }
  return {deleted:result.deleted,pending:result.failed.length};
