@@ -127,12 +127,9 @@ export function visiblePeople(
   const words = normalizeName(search).split(/\s+/).filter(Boolean);
   const filtered = words.length ? people.filter((p) => { const name = normalizeName(p.name); return words.every(word => name.includes(word)); }) : people;
   return alpha
-    ? [...filtered].sort(
-        (a, b) =>
-          RESULT_ALPHABET.indexOf(resultLetter(a.name)) -
-            RESULT_ALPHABET.indexOf(resultLetter(b.name)) ||
-          a.name.localeCompare(b.name, "cs"),
-      )
+    ? filtered.map(person => ({ person, letter: RESULT_ALPHABET.indexOf(resultLetter(person.name)) }))
+        .sort((a, b) => a.letter - b.letter || nameCollator.compare(a.person.name, b.person.name))
+        .map(item => item.person)
     : filtered;
 }
 export function formatResultDuration(minutes: number) {
