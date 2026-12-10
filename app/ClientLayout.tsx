@@ -131,7 +131,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
             theme: "default",
             customColor: "#36D1DC",
             gradientEnabled: true,
-            hapticsEnabled: true
+            hapticsEnabled: true,
+            trainerNotifications: { enabled: true, today: true, tomorrow: true, todayTime: "07:00", tomorrowTime: "18:00" },
+            socialNotifications: { likes: true, comments: true, teams: true, challenges: true, chat: true }
           });
           await mergePublicProfile(user.uid, {
             nickname: defaultNickname,
