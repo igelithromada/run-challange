@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Camera } from "lucide-react";
-import { activityThumbnailUrl } from "../lib/imageUrl";
+import PhotoThumbnailImage from "./PhotoThumbnailImage";
 
 function Thumbnail({ url, index, count, onOpen }: { url: string; index: number; count: number; onOpen: (index: number) => void }) {
-  const [failedUrl, setFailedUrl] = useState("");
-  const thumbnail = activityThumbnailUrl(url);
   return <button type="button" className="activity-gallery-thumb" onClick={() => onOpen(index)} aria-label={`Otevřít fotografii ${index + 1} z ${count}`}>
-    {thumbnail && thumbnail !== failedUrl
-      ? <img src={thumbnail} alt="" loading="lazy" decoding="async" fetchPriority="low" draggable={false} onError={() => setFailedUrl(thumbnail)} />
-      : <span className="activity-gallery-placeholder"><Camera size={23} aria-hidden="true" /><small>Zobrazit fotografii</small></span>}
+    <PhotoThumbnailImage url={url} fallback={<span className="activity-gallery-placeholder"><Camera size={23} aria-hidden="true"/><small>Zobrazit fotografii</small></span>}/>
   </button>;
 }
 
