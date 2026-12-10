@@ -67,7 +67,7 @@ service cloud.firestore {
         || (signedIn()
           && request.auth.uid == userId
           && request.resource.data.keys().hasOnly(["nickname", "avatarUrl", "activityType"])));
-      allow update: if isAdmin()
+      allow update: if avatarUnchanged() && (isAdmin()
         || (signedIn()
           && request.auth.uid == userId
           && request.resource.data.diff(resource.data).affectedKeys()
