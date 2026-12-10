@@ -479,16 +479,19 @@ test('custom palette keeps readable page ink at both gradient endpoints', async 
   } finally { await browser.close(); }
 });
 
-test('light social controls retain readable ink and distinguishable borders', async () => {
+test('all appearance modes retain readable social control ink and distinguishable borders', async () => {
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
   try {
     const page=await browser.newPage({viewport:{width:360,height:800}});
     await page.setContent('<html data-theme="white" data-appearance="light"><body><main class="container"><article class="tile activity-card-modern"><div class="activity-social-actions">'+['','has-likes','is-liked','has-comments','has-photos'].map((state,i)=>'<button class="activity-social-button '+state+'" aria-label="Akce '+i+'"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2L14 14" stroke="currentColor"/></svg><span>3</span></button>').join('')+'</div></article></main></body></html>');
     await page.addStyleTag({content:css});
-    for(const appearance of ['light','custom','kids']){
+    for(const appearance of ['light','custom','kids','dark','default','auto','weather','custom-dark']){
       const results=await page.evaluate(appearance=>{
-        document.documentElement.dataset.appearance=appearance;
-        document.documentElement.style.setProperty('--custom-theme-color','#ffff00');
+        document.documentElement.dataset.appearance=appearance==='custom-dark'?'custom':appearance;
+        document.documentElement.dataset.theme=['light','custom','kids'].includes(appearance)?'white':appearance==='custom-dark'?'custom':appearance;
+        if(appearance==='auto')document.documentElement.dataset.autoPeriod='odpoledne';else delete document.documentElement.dataset.autoPeriod;
+        if(appearance==='weather')document.documentElement.dataset.weather='rain';else delete document.documentElement.dataset.weather;
+        document.documentElement.style.setProperty('--custom-theme-color',appearance==='custom-dark'?'#251047':'#ffff00');
         const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         const rgb=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];};
         const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
