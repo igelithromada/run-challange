@@ -1,51 +1,16 @@
 "use client";
 import { useMemo } from "react";
-import RecordCard, { RecordMetrics } from "./RecordCard";
-import Metric from "./Metric";
-import { Gauge, ListChecks, MapPin, Users } from "lucide-react";
-import { isStrengthActivity } from "../lib/activity";
-import { activityMetrics, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
-import { ActivityTypeIcon } from "./ActivityTypeSelector";
-import { formatResultDuration } from "../lib/results";
+import RecordCard from "./RecordCard";
+import ResultMetrics from "./ResultMetrics";
+import { activityMetrics } from "../lib/activityMetrics";
 import type { ActivityType, RunData } from "../types";
-export default function ResultsSummary({
-  runs,
-  type,
-  mine,
-}: {
-  runs: RunData[];
-  type: ActivityType;
-  mine: boolean;
+
+export default function ResultsSummary({ runs, type, mine }: {
+  runs: RunData[]; type: ActivityType; mine: boolean;
 }) {
-  const strength = isStrengthActivity(type);
   const totals = useMemo(() => activityMetrics(runs), [runs]);
-  const count = useMemo(() => mine ? 0 : new Set(runs.map(run => run.uid)).size, [runs, mine]);
-  const distance = {
-    icon: strength ? <ActivityTypeIcon type={type}/> : <MapPin/>,
-    label: strength ? "Celkem opakování" : "Vzdálenost",
-    tone: strength ? "repetitions" as const : "distance" as const,
-    value: strength ? formatMetricNumber(totals.repetitions, 0) : formatMetricNumber(totals.km),
-    unit: strength ? undefined : "km",
-  };
-  const pace = {
-    icon: <Gauge/>,
-    label: "Průměrné tempo",
-    tone: "pace" as const,
-    value: totals.pace > 0 ? formatCompactActivityTime(totals.pace) : "—",
-    unit: totals.pace > 0 ? "/km" : undefined,
-  };
-  return (
-    <RecordCard
-      className="results-overview"
-      aria-label={mine ? "Souhrn mých výsledků" : "Souhrn všech výsledků"}
-    >
-      <RecordMetrics layout="summary">
-        <Metric {...distance}/>
-        {!strength && <Metric {...pace}/>}
-        <Metric label="Čas" tone="time" value={strength && totals.minutes === 0 ? "—" : formatResultDuration(totals.minutes)}/>
-        <Metric icon={<ListChecks/>} label="Aktivity" tone="count" value={totals.count}/>
-        {!mine && <Metric icon={<Users/>} label="Účastníci" tone="count" value={count}/>}
-      </RecordMetrics>
-    </RecordCard>
-  );
+  const count = useMemo(() => mine ? undefined : new Set(runs.map(run => run.uid)).size, [runs, mine]);
+  return <RecordCard className="results-overview" aria-label={mine ? "Souhrn mých výsledků" : "Souhrn všech výsledků"}>
+    <ResultMetrics totals={totals} type={type} summary participants={count}/>
+  </RecordCard>;
 }
