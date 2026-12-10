@@ -6,12 +6,16 @@ async function store<T>(mode:IDBTransactionMode, action:(s:IDBObjectStore)=>IDBR
  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
   const r=indexedDB.open("lhota-outbox",1);
   r.onupgradeneeded=()=>r.result.createObjectStore("activities",{keyPath:"id"});
-  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+  let blocked=false;
+  r.onblocked=()=>{blocked=true;reject(new Error("Úložiště aktivit je zablokované jinou kartou."));};
+  r.onsuccess=()=>{if(blocked){r.result.close();return;}r.result.onversionchange=()=>r.result.close();resolve(r.result);};r.onerror=()=>reject(r.error);
  });
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction("activities",mode), request=action(tx.objectStore("activities"));
-  tx.oncomplete=()=>{db.close();resolve(request.result);};
-  tx.onabort=tx.onerror=()=>{db.close();reject(tx.error);};
+  try {
+   const tx=db.transaction("activities",mode), request=action(tx.objectStore("activities"));
+   tx.oncomplete=()=>{db.close();resolve(request.result);};
+   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||request.error||new Error("Uložení aktivity se nezdařilo."));};
+  } catch(error){db.close();reject(error);}
  });
 }
 export async function putQueuedActivity(job:QueuedActivity){
