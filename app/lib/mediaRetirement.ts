@@ -43,6 +43,8 @@ export async function reviewDueMedia(db:Firestore){
  const batch=db.batch();
  for(const doc of due){
   const found=references.has(doc.data().publicId);
+  // The legacy inventory must never postpone a managed deletion retry.
+  if(doc.data().lifecycleVersion===2)continue;
   batch.update(doc.ref,{lastReviewedAt:now,reviewStatus:found?"referenced":complete?"review":"incomplete",reviewAfter:Timestamp.fromMillis(Date.now()+(found?30:7)*86400000)},{lastUpdateTime:doc.updateTime});
  }
  await batch.commit();
