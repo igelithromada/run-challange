@@ -87,7 +87,7 @@ let lastWeatherSuccess = 0;
 export function applyVillageWeather(result: WeatherResponse) {
   if (currentAppearance.theme !== "weather" || !result.current || result.error) return false;
   const age = Date.now() - Date.parse(result.observedAt || result.fetchedAt || "");
-  if (!Number.isFinite(age) || age < -5 * 60_000 || age > 60 * 60_000) return false;
+  if (!Number.isFinite(age) || age < -5 * 60_000 || age >= 60 * 60_000) return false;
   const hour = appearanceHour(new Date());
   const palette = weatherPalette(result.current, hour);
   if (!palette) return false;
@@ -95,7 +95,7 @@ export function applyVillageWeather(result: WeatherResponse) {
   root.dataset.weather = palette;
   const night = result.current.isDay !== undefined ? !result.current.isDay : hour < 6 || hour >= 20;
   root.dataset.appearanceStatus = [result.current.weatherCondition?.description?.text, night ? "noc" : "den", "Dolní Lhota"].filter(Boolean).join(" · ");
-  lastWeatherSuccess = Date.now();
+  lastWeatherSuccess = Date.parse(result.observedAt || result.fetchedAt || "");
   return true;
 }
 
