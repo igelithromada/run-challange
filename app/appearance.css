@@ -2,8 +2,8 @@
 :root {
   color-scheme: dark;
   --page-color: #194652;
-  --page-color-end: #273259;
-  --main-gradient: linear-gradient(180deg, var(--page-color), var(--page-color-end));
+  --page-color-end: #22264f;
+  --main-gradient: linear-gradient(180deg, var(--page-color) 0%, var(--page-color-end) 100%);
   --theme-accent: var(--hierarchy-accent);
   --overlay-surface: color-mix(in srgb, var(--page-color) 25%, #111b26);
 }
@@ -42,12 +42,12 @@ html[data-theme="weather"], html[data-auto-period], html[data-weather] {
   --ui-bg-hover:color-mix(in srgb, var(--hierarchy-card) 72%, var(--hierarchy-accent));
   --card-border:1px solid var(--hierarchy-line);
 }
-html[data-theme="weather"]{--page-color:#505963;--page-color-end:#333a42;--hierarchy-card:#3d4650;--hierarchy-accent:#e1e8f0;}
+html[data-theme="weather"]{--page-color:#505963;--page-color-end:#252c3b;--hierarchy-card:#3d4650;--hierarchy-accent:#e1e8f0;}
 html[data-auto-period="noc"]{--page-color:#10182d;--page-color-end:#30204b;--hierarchy-card:#202b45;--hierarchy-accent:#b6baff;}
 html[data-auto-period="svitani"]{--page-color:#81432c;--page-color-end:#653754;--hierarchy-card:#492d38;--hierarchy-accent:#ffd0a1;}
 html[data-auto-period="rano"]{--page-color:#175a74;--page-color-end:#1b7180;--hierarchy-card:#204756;--hierarchy-accent:#a5ebff;}
-html[data-auto-period="odpoledne"]{--page-color:#356426;--page-color-end:#214b46;--hierarchy-card:#304b2a;--hierarchy-accent:#d6f1a0;}
-html[data-auto-period="soumrak"]{--page-color:#77334d;--page-color-end:#372651;--hierarchy-card:#49283f;--hierarchy-accent:#ffc1d9;}
+html[data-auto-period="odpoledne"]{--page-color:#356426;--page-color-end:#16434e;--hierarchy-card:#304b2a;--hierarchy-accent:#d6f1a0;}
+html[data-auto-period="soumrak"]{--page-color:#77334d;--page-color-end:#252044;--hierarchy-card:#49283f;--hierarchy-accent:#ffc1d9;}
 html[data-weather="clear"]{--page-color:#805512;--page-color-end:#6c3e17;--hierarchy-card:#503b1b;--hierarchy-accent:#ffe19a;}
 html[data-weather="partly"]{--page-color:#225a83;--page-color-end:#705322;--hierarchy-card:#30475b;--hierarchy-accent:#ffde9e;}
 html[data-weather="partly-night"]{--page-color:#35316a;--page-color-end:#192842;--hierarchy-card:#302c51;--hierarchy-accent:#c8c0ff;}
@@ -576,3 +576,10 @@ html body .container .route-card .route-elevation-profile {
   background:var(--control-surface)!important;
   border-color:var(--hierarchy-line)!important;
 }
+
+/* A miniature comparison uses the active palette and remains readable in every theme. */
+.appearance-gradient-examples {display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin-top:.4rem;font-size:.72rem;color:var(--hierarchy-muted);}
+.appearance-gradient-examples > span {display:flex;align-items:center;gap:.3rem;}
+.appearance-gradient-sample {display:block;width:34px;height:20px;border:1px solid var(--hierarchy-line);border-radius:5px;background:var(--page-color);}
+.appearance-gradient-sample.is-blended {background:linear-gradient(180deg,var(--page-color),var(--page-color-end));}
+html:not([data-solid-theme]) body {background-attachment:fixed;}
