@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Gauge } from "lucide-react";
 import { auth } from "../lib/firebase";
-import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush} from "../lib/pushNotifications";
+import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush,testAdminUsagePush} from "../lib/pushNotifications";
 type UsageView=ServiceUsage & {emailConfigured?:boolean;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
 import { FIRESTORE_LIMITS, type ServiceUsage } from "../lib/serviceUsage";
 
@@ -44,6 +44,7 @@ export default function AdminUsage() {
     catch(e){setPushMessage(e instanceof Error?e.message:"Nastavení se nepodařilo změnit.");}
     finally{setPushBusy(false);}
   }
+  async function sendTest(){setPushBusy(true);setPushMessage("");try{await testAdminUsagePush();setPushMessage("Push služba přijala test. Ověř oznámení na svém zařízení.");}catch(e){setPushMessage(e instanceof Error?e.message:"Test se nezdařil.");}finally{setPushBusy(false);}}
   const requestInFlight=useRef(false);
   async function fetchUsage() {
     const user = auth.currentUser;
@@ -101,7 +102,7 @@ export default function AdminUsage() {
         </> : data && <p>Údaje se nepodařilo načíst. Celkovou spotřebu najdeš v účtu.</p>}
         <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Otevřít Cloudinary</a>
       </section>
-      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><p>Poslední automatická kontrola: {data?.lastScheduledCheck?new Date(data.lastScheduledCheck).toLocaleString("cs-CZ"):"Dosud nepotvrzena"}</p><p>Poslední odeslané push upozornění: {data?.lastPushAt?new Date(data.lastPushAt).toLocaleString("cs-CZ"):"Dosud nepotvrzeno"}</p><p>Poslední e-mail: {data?.lastEmailAt?new Date(data.lastEmailAt).toLocaleString("cs-CZ"):"Dosud nepotvrzen"}</p><p>Push na tomto zařízení: {push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Stav neověřen"}</p><button type="button" className="run-secondary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout upozornění na tomto zařízení":"Povolit upozornění na limity"}</button>{pushMessage&&<p role="alert">{pushMessage}</p>}<small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
+      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><p>Poslední automatická kontrola: {data?.lastScheduledCheck?new Date(data.lastScheduledCheck).toLocaleString("cs-CZ"):"Dosud nepotvrzena"}</p><p>Poslední odeslané push upozornění: {data?.lastPushAt?new Date(data.lastPushAt).toLocaleString("cs-CZ"):"Dosud nepotvrzeno"}</p><p>Poslední e-mail: {data?.lastEmailAt?new Date(data.lastEmailAt).toLocaleString("cs-CZ"):"Dosud nepotvrzen"}</p><p>Push na tomto zařízení: {push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Stav neověřen"}</p><button type="button" className="run-secondary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout upozornění na tomto zařízení":"Povolit upozornění na limity"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Odeslat zkušební upozornění</button>}{pushMessage&&<p role="status">{pushMessage}</p>}<small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
       <section>
         <h3>Vercel a přihlášení</h3>
         <p>Tyto služby nejsou zahrnuty do vlastního e-mailového monitoringu.</p>
