@@ -1025,3 +1025,12 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .gallery-thumbnail-caption {display:flex;flex-direction:column;gap:.08rem;min-width:0;overflow-wrap:anywhere;font-size:.75rem;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--hierarchy-text);}
 .gallery-thumbnail-caption small {font-size:.7rem;color:var(--hierarchy-muted);}
 .gallery-thumbnail:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;border-radius:var(--card-radius);}
+
+/* Personal ranking card: shared layout and theme tokens. */
+.results-my-ranking h2 {display:flex;align-items:center;gap:.5rem;font-size:1rem;margin:0;}
+.results-my-ranking h2 svg {color:var(--icon-award);}
+.results-my-position {display:grid;gap:.25rem;text-align:center;padding:1rem .25rem;}
+.results-my-position strong {font-size:1.65rem;color:var(--hierarchy-text);}
+.results-my-position small {color:var(--hierarchy-muted);}
+.results-my-gap {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--hierarchy-line);font-size:.85rem;}
+.results-my-gap strong {text-align:right;}
