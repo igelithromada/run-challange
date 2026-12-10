@@ -81,6 +81,24 @@ export default function useThemeLoader() {
 }
 
 let lastWeatherCheck = 0;
+let lastWeatherSuccess = 0;
+
+/** Reuse the successful village forecast loaded by the weather page. Never use GPS forecasts. */
+export function applyVillageWeather(result: WeatherResponse) {
+  if (currentAppearance.theme !== "weather" || !result.current || result.error) return false;
+  const age = Date.now() - Date.parse(result.observedAt || result.fetchedAt || "");
+  if (!Number.isFinite(age) || age < -5 * 60_000 || age > 60 * 60_000) return false;
+  const hour = appearanceHour(new Date());
+  const palette = weatherPalette(result.current, hour);
+  if (!palette) return false;
+  const root = document.documentElement;
+  root.dataset.weather = palette;
+  const night = result.current.isDay !== undefined ? !result.current.isDay : hour < 6 || hour >= 20;
+  root.dataset.appearanceStatus = [result.current.weatherCondition?.description?.text, night ? "noc" : "den", "Dolní Lhota"].filter(Boolean).join(" · ");
+  lastWeatherSuccess = Date.now();
+  return true;
+}
+
 
 export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   currentAppearance = appearance;
@@ -104,6 +122,7 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
     weatherRequest?.abort();
     weatherRequest = undefined;
     lastWeatherCheck = 0;
+    lastWeatherSuccess = 0;
     delete root.dataset.weather;
     return;
   }
@@ -112,23 +131,17 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   const controller = new AbortController();
   weatherRequest = controller;
   lastWeatherCheck = Date.now();
-  const timeout = window.setTimeout(() => controller.abort(), 8_000);
+  const timeout = window.setTimeout(() => controller.abort(), 12_000);
   void (async () => {
     try {
-      const response = await fetch("/api/weather", { signal: controller.signal });
+      const response = await fetch("/api/weather", { cache: "no-cache", signal: controller.signal });
       if (!response.ok) throw new Error("Počasí není dostupné");
-      const { current, observedAt }: WeatherResponse = await response.json();
+      const result: WeatherResponse = await response.json();
       if (controller.signal.aborted || currentAppearance.theme !== "weather") return;
-      const age = observedAt ? Date.now() - Date.parse(observedAt) : Infinity;
-      const weatherHour = appearanceHour(new Date());
-      const palette = current && Number.isFinite(age) && age >= -5 * 60_000 && age <= 45 * 60_000 && weatherPalette(current, weatherHour);
-      if (!palette) throw new Error("Počasí není aktuální");
-      root.dataset.weather = palette;
-      const description = current?.weatherCondition?.description?.text;
-      const night = current?.isDay !== undefined ? !current.isDay : weatherHour < 6 || weatherHour >= 20;
-      root.dataset.appearanceStatus = [description, night ? "noc" : "den", "Dolní Lhota"].filter(Boolean).join(" · ");
+      if (!applyVillageWeather(result)) throw new Error("Počasí není aktuální");
     } catch {
       if (weatherRequest !== controller || currentAppearance.theme !== "weather") return;
+      if (root.dataset.weather && Date.now() - lastWeatherSuccess < 60 * 60_000) return;
       delete root.dataset.weather;
       root.dataset.appearanceStatus = "Počasí není dostupné · vzhled podle času";
     } finally {
