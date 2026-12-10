@@ -48,3 +48,24 @@ export async function reviewDueMedia(db:Firestore){
  await batch.commit();
  return {reviewed:due.length,reads:reads+Math.max(1,queues[0].size)+Math.max(1,queues[1].size),complete};
 }
+
+
+/** New uploads have an explicit lifecycle. Existing untracked images remain
+ * eligible only for conservative manual review. Read all lifecycle documents
+ * before writing anything so concurrent attachment/retirement conflicts retry. */
+export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,urls:unknown[]){
+ const ids=collectCloudinaryPublicIds(urls.filter((v):v is string=>typeof v==="string"),uid);
+ const refs=ids.map(id=>db.collection("mediaUploads").doc(createHash("sha256").update(id).digest("hex")));
+ const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+ for(const snap of snapshots){
+  if(!snap.exists)continue;
+  const data=snap.data()!;
+  if(data.uid!==uid||data.state==="deleting"||data.state==="deleted")throw new Error("MEDIA_UNAVAILABLE");
+ }
+ return ()=>{
+  for(const snap of snapshots){
+   if(!snap.exists)continue;
+   tx.update(snap.ref,{state:"attached",attachedAt:Timestamp.now()});
+  }
+ };
+}
