@@ -1,3 +1,6 @@
+import webpush from "web-push";
+import {chatPushReady} from "./chatPush";
+import {isValidPushSubscription} from "./validation";
 import {createHash} from "node:crypto";
 import type {Firestore} from "firebase-admin/firestore";
 import {collectServiceUsage} from "./serviceUsageServer";
@@ -26,6 +29,28 @@ export async function checkUsageAlerts(db:Firestore){
  const signature=JSON.stringify({warnings:warnings.map(w=>[w.name,w.level]),missing});
  const shouldSend=configured&&(warnings.length>0||missing)&&(previous?.sentDay!==day||previous?.sentSignature!==signature);
  let sent=false;
+ let pushSent=0;
+ let pushFailed=0;
+ const alertNeeded=warnings.length>0||missing;
+ if(alertNeeded&&chatPushReady()&&(previous?.pushDay!==day||previous?.pushSignature!==signature)){
+  const admins=await db.collection("users").where("role","==","admin").get();
+  for(const admin of admins.docs){
+   if(admin.data().blocked||admin.data().deleting)continue;
+   const devices=await db.collection("chatPushDevices").where("uid","==",admin.id).limit(10).get();
+   for(const device of devices.docs){
+    const subscription=device.data().subscription;
+    if(!isValidPushSubscription(subscription))continue;
+    try{
+     await webpush.sendNotification(subscription,JSON.stringify({title:"Spotřeba služeb – administrace",body:warnings.length?warnings.map(w=>w.name+" "+Math.round(w.percent)+" %").join(" · "):"Některé metriky nejsou dostupné.",tag:"admin-usage",url:"/admin"}),{vapidDetails:{subject:process.env.VAPID_SUBJECT!.trim(),publicKey:process.env.VAPID_PUBLIC_KEY!.trim(),privateKey:process.env.VAPID_PRIVATE_KEY!.trim()},TTL:86400,timeout:4000,topic:"admin-usage"});
+     pushSent++;
+    }catch(error){
+     if(error instanceof webpush.WebPushError&&(error.statusCode===404||error.statusCode===410))await device.ref.delete({lastUpdateTime:device.updateTime}).catch(()=>{});
+     else pushFailed++;
+    }
+   }
+  }
+  if(pushSent&&!pushFailed)await ref.set({pushDay:day,pushSignature:signature,lastPushAt:data.checkedAt},{merge:true});
+ }
  if(shouldSend){
   const key=createHash("sha256").update(day+signature).digest("hex");
   const lines=warnings.map(w=>w.name+": "+w.percent.toFixed(1)+" %");
@@ -35,5 +60,5 @@ export async function checkUsageAlerts(db:Firestore){
   sent=true;
  }
  await ref.set({checkedAt:data.checkedAt,configured,missing,warnings,...(sent?{sentDay:day,sentSignature:signature,lastSentAt:data.checkedAt}:{})},{merge:true});
- return {configured,sent,warnings:warnings.length,missing};
+ return {configured,sent,pushSent,pushFailed,warnings:warnings.length,missing};
 }
