@@ -112,3 +112,22 @@ export async function getCloudinaryUsage() {
   if (!response.ok) throw new Error(`Cloudinary Usage HTTP ${response.status}`);
   return response.json();
 }
+
+
+/** Read-only inventory, bounded to a single provider page per admin request. */
+export async function listApplicationAssets(cursor?: string) {
+  requireCloudinaryCredentials();
+  const url = new URL(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/resources/image/upload`);
+  url.searchParams.set("prefix","dolni-lhota/users/");
+  url.searchParams.set("max_results","100");
+  if(cursor)url.searchParams.set("next_cursor",cursor);
+  const basic = Buffer.from(`${API_KEY}:${API_SECRET}`).toString("base64");
+  const response=await fetch(url,{headers:{Authorization:`Basic ${basic}`},cache:"no-store",signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error("Inventuru obrázků se nepodařilo načíst.");
+  const data=await response.json();
+  if(!Array.isArray(data.resources))throw new Error("Neplatná odpověď úložiště.");
+  return {
+    assets:data.resources.filter((asset:{public_id?:unknown})=>typeof asset.public_id==="string"&&asset.public_id.startsWith("dolni-lhota/users/")).map((asset:{public_id:string;created_at?:string;bytes?:number})=>({publicId:asset.public_id,createdAt:asset.created_at||"",bytes:Number.isFinite(asset.bytes)?asset.bytes:0})),
+    nextCursor:typeof data.next_cursor==="string"?data.next_cursor:null
+  };
+}
