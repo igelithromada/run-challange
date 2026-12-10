@@ -465,3 +465,66 @@ html[data-theme="white"][data-appearance="light"] {--hierarchy-line:#879aa8;}
 html[data-theme="white"][data-appearance="light"] .container .activity-card-modern {
   border-color:var(--ui-border-strong)!important;
 }
+
+/* Shared light UI: controls, filters and surfaces that formerly inherited dark-only colors.
+   Keep intentional dark photo viewers, map overlays and destructive actions unchanged. */
+html[data-theme="white"][data-appearance="light"] {
+  --ui-info:#176591;
+  --ui-success:#176b43;
+  --ui-danger:#a62f3c;
+  --ui-warning:#825511;
+  --ui-accent:#086b7b;
+  --border-color:var(--ui-border-strong);
+  --ui-focus-ring:0 0 0 3px #086b7b40;
+}
+html[data-theme="white"] :is(.settings-choice,.settings-notification-row,.profile-email-row,.my-record-tile,.trainer-day-readonly,.activity-recorder,.activity-recorder-metrics>div,.team-detail-header,.progress-record-grid,.participant-sort) {
+  background:var(--ui-bg-soft)!important;
+  border-color:var(--ui-border)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] :is(.settings-segmented button,.activity-type-selector button,.activity-quick-filters button,.activity-quick-filter-button,.progress-type-switch button,.participant-sort-button,.teams-tabs button,.routes-filter-toolbar button,.routes-sort-toolbar button,.results-main-tabs button,.weather-location-selector button,.trainer-days button,.team-edit-button,.team-edit-name button,.social-comment-icon-button,.social-modal-close,.activity-edit-actions button) {
+  background:var(--ui-bg-soft)!important;
+  border:1px solid var(--ui-border-strong)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] :is(.settings-segmented,.activity-type-selector,.activity-quick-filters,.progress-type-switch,.teams-tabs,.routes-filter-toolbar,.routes-sort-toolbar,.results-main-tabs,.weather-location-selector,.trainer-days) button:is(.active,[aria-selected="true"],[aria-pressed="true"]),
+html[data-theme="white"] :is(.activity-quick-filter-button,.participant-sort-button).active {
+  background:var(--hierarchy-selected)!important;
+  border-color:var(--hierarchy-accent)!important;
+  color:var(--hierarchy-text)!important;
+  box-shadow:inset 0 -2px 0 var(--hierarchy-accent)!important;
+}
+html[data-theme="white"] :is(.settings-segmented button,.activity-type-selector button,.activity-quick-filter-button,.participant-sort-button,.teams-tabs button,.social-comment-icon-button,.social-modal-close):hover:not(:disabled):not(.active):not([aria-selected="true"]):not([aria-pressed="true"]) {
+  border-color:var(--hierarchy-accent)!important;
+}
+html[data-theme="white"] :is(.results-podium-item,.trainer-week-summary>div) {
+  background:var(--card-background)!important;
+  border-color:var(--ui-border)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] .results-podium-item.rank-1 {border-color:#9c741e!important;}
+html[data-theme="white"] .results-podium-item.rank-2 {border-color:#778592!important;}
+html[data-theme="white"] .results-podium-item.rank-3 {border-color:#9b6036!important;}
+html[data-theme="white"] :is(.participants-alpha,.participants-alpha-fixed) {
+  background:var(--overlay-surface)!important;
+  border-color:var(--ui-border-strong)!important;
+  color:var(--hierarchy-text)!important;
+}
+html[data-theme="white"] :is(.participants-alpha,.participants-alpha-fixed) button {color:var(--hierarchy-text)!important;}
+html[data-theme="white"] :is(.participants-alpha,.participants-alpha-fixed) button.active {color:var(--hierarchy-accent)!important;}
+html[data-theme="white"] :is(.activity-avatar,.team-detail-avatar,.team-avatar,.notification-avatar) {background:var(--ui-bg-hover);color:var(--hierarchy-text);}
+html[data-theme="white"] .notification-avatar[data-notification-type="social_like"] {color:#a62946;}
+html[data-theme="white"] .weather-card .weather-rain-combo>svg:first-child {color:#536f86!important;stroke:#536f86!important;}
+html[data-theme="white"] .weather-rain-combo .weather-rain-drops {color:#1768a6!important;}
+html[data-theme="white"] .weather-visual-wrap {color:var(--hierarchy-text);}
+html[data-theme="white"] .route-elevation-profile {color:#176b43;}
+html[data-theme="white"] :is(.run-form-panel,.activity-edit-form,.social-modal,.notification-panel,.trainer-day-modal,.route-detail-modal) {border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] :is(.run-form-panel,.activity-edit-form,.professional-form,.admin-route-form,.admin-registration-form) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select):not([role=switch]) {
+  border-color:var(--ui-border-strong)!important;
+}
+html[data-theme="white"] .activity-card-modern .activity-description {border-color:var(--hierarchy-line)!important;}
+html[data-theme="white"] :is(.chat-delete,.chat-reply-button) {color:var(--hierarchy-muted);}
+html[data-theme="white"] .chat-compose .chat-attach-record {border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] .site-sidebar-panel .sidebar-close:hover {background:var(--ui-bg-hover)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"][data-appearance="light"] :is(.site-navbar-inner,.site-sidebar-panel,.settings-page .tile,.home-activity-badge) {border-color:var(--ui-border)!important;}
+html[data-theme="white"] :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
