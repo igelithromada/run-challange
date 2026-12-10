@@ -10,7 +10,7 @@ function base64UrlToUint8Array(value: string) {
   return Uint8Array.from([...raw].map(char => char.charCodeAt(0)));
 }
 
-async function registerPush(channel: 'trainer' | 'chat') {
+async function registerPush(channel: 'trainer' | 'chat' | 'admin-usage') {
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
     throw new Error("Tento prohlížeč nepodporuje systémové push notifikace.");
   }
@@ -36,7 +36,7 @@ async function registerPush(channel: 'trainer' | 'chat') {
   return subscription;
 }
 
-async function removePush(channel: 'trainer' | 'chat') {
+async function removePush(channel: 'trainer' | 'chat' | 'admin-usage') {
   const user = auth.currentUser;
   if (!user || !("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration("/sw.js");
@@ -59,7 +59,11 @@ export const removeTrainerPush = () => removePush('trainer');
 export const registerChatPush = () => registerPush('chat');
 export const removeChatPush = () => removePush('chat');
 
-export async function getChatPushStatus() {
+export const registerAdminUsagePush = () => registerPush("admin-usage");
+export const removeAdminUsagePush = () => removePush("admin-usage");
+export const getChatPushStatus = () => getPushStatus("chat");
+export const getAdminUsagePushStatus = () => getPushStatus("admin-usage");
+async function getPushStatus(channel: "chat" | "admin-usage") {
   const user = auth.currentUser;
   if (!user || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
     return { enabled: false, ready: false };
@@ -70,7 +74,7 @@ export async function getChatPushStatus() {
     method: "POST",
     cache: "no-store",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-    body: JSON.stringify({ channel: 'chat', action: 'status', endpoint: subscription?.endpoint }),
+    body: JSON.stringify({ channel, action: 'status', endpoint: subscription?.endpoint }),
   });
   if (!response.ok) throw new Error("Stav upozornění se nepodařilo načíst.");
   const status = await response.json();
