@@ -1,3 +1,4 @@
+import { retireMedia } from "../../../lib/mediaRetirement";
 import { challengeToday, latestChallengeStart } from "../../../lib/challengeDates";
 import { challengeKindFor } from "../../../lib/challengeMeasurement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
@@ -135,6 +136,7 @@ export async function POST(request:Request){
         const nameKey=String(data.nameKey||"");
         const nameRef=nameKey ? adminDb.collection("challengeNames").doc(nameKey) : null;
         const nameSnap=nameRef ? await tx.get(nameRef) : null;
+        retireMedia(adminDb,tx,uid,[data.avatarUrl],[]);
         tx.update(ref,{deleting:true});
         if(nameRef && nameSnap?.data()?.challengeId===challengeId) tx.delete(nameRef);
       });
@@ -168,6 +170,7 @@ export async function POST(request:Request){
           if(oldKey) tx.delete(adminDb.collection("challengeNames").doc(oldKey));
           tx.create(adminDb.collection("challengeNames").doc(newKey),{challengeId,createdAt:Timestamp.now()});
         }
+        retireMedia(adminDb,tx,uid,[data.avatarUrl],[image.avatarUrl]);
         tx.update(ref,{state:nextStart===today?"active":"planned",name:nextName,nameKey:newKey,description:nextDescription,kind:nextKind,activityType:nextType,goal:nextGoal,startDate:nextStart,endDate:nextEnd,startMonth:startMonth(nextStart),avatarUrl:image.avatarUrl,avatarPublicId:image.avatarPublicId});
       });
       try { await reconcileChallengesForUser(adminDb,uid); }
