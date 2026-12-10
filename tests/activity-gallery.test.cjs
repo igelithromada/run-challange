@@ -19,7 +19,8 @@ test("an existing large transform cannot override the final thumbnail dimensions
  assert.match(value,/w_2000\/f_auto,q_auto:eco,c_limit,w_640,h_720\/v123\/users\/a.jpg$/);
 });
 const hooks={...React,useCallback:fn=>fn,useEffect:()=>{},useRef:()=>({current:null}),useState:value=>[value,()=>{}]};
-const Gallery=load("app/components/ActivityGallery.tsx",{"react":hooks,"../lib/imageUrl":helper}).default;
+const PhotoThumbnailImage=load("app/components/PhotoThumbnailImage.tsx",{"../lib/imageUrl":helper});
+const Gallery=load("app/components/ActivityGallery.tsx",{"react":hooks,"./PhotoThumbnailImage":PhotoThumbnailImage}).default;
 test("clicking a later thumbnail retains its actual photo index",()=>{
  const opened=[],tree=Gallery({images:urls,onOpen:index=>opened.push(index)});
  const thumbnails=tree.props.children.props.children;
@@ -43,4 +44,9 @@ test('avatar thumbnail and enlargement apply the stored crop before resizing', (
   for (const width of [128, 1600]) {
     assert.equal(helper.cloudinaryImageUrl(original, width), original.replace('/v1/', '/f_auto,q_auto,w_' + width + ',c_limit/v1/'));
   }
+});
+
+test("shared thumbnails omit unsupported original sources and retain fallback",()=>{
+ const html=renderToStaticMarkup(React.createElement(PhotoThumbnailImage.default,{url:"https://example.test/large.jpg",fallback:React.createElement("span",null,"Náhradní náhled")}));
+ assert.match(html,/Náhradní náhled/);assert.doesNotMatch(html,/<img|large\.jpg/);
 });
