@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Gauge } from "lucide-react";
 import { auth } from "../lib/firebase";
+import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush} from "../lib/pushNotifications";
+type UsageView=ServiceUsage & {emailConfigured?:boolean;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
 import { FIRESTORE_LIMITS, type ServiceUsage } from "../lib/serviceUsage";
 
 const format = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
@@ -28,10 +30,20 @@ function Meter({ title, used, limit }: { title: string; used: number | null; lim
 }
 
 export default function AdminUsage() {
-  const [data, setData] = useState<(ServiceUsage & {emailConfigured?:boolean}) | null>(null);
+  const [data, setData] = useState<UsageView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [push,setPush]=useState<{enabled:boolean;ready:boolean}|null>(null);
+  const [pushBusy,setPushBusy]=useState(false);
+  const [pushMessage,setPushMessage]=useState("");
+  async function refreshPush(){try{setPush(await getAdminUsagePushStatus());}catch{setPush(null);}}
+  async function togglePush(){
+    setPushBusy(true);setPushMessage("");
+    try{if(push?.enabled)await removeAdminUsagePush();else await registerAdminUsagePush();await refreshPush();}
+    catch(e){setPushMessage(e instanceof Error?e.message:"Nastavení se nepodařilo změnit.");}
+    finally{setPushBusy(false);}
+  }
   const requestInFlight=useRef(false);
   async function fetchUsage() {
     const user = auth.currentUser;
@@ -45,7 +57,7 @@ export default function AdminUsage() {
         headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
       });
       if (!response.ok) throw new Error("Usage unavailable");
-      const next: ServiceUsage & {emailConfigured?:boolean} = await response.json();
+      const next: UsageView = await response.json();
       if (auth.currentUser?.uid === user.uid) setData(next);
     } catch {
       if (auth.currentUser?.uid === user.uid) setError("Spotřebu se nepodařilo načíst.");
@@ -55,7 +67,7 @@ export default function AdminUsage() {
     }
   }
 
-  useEffect(()=>{void fetchUsage();},[]);
+  useEffect(()=>{void fetchUsage();void refreshPush();},[]);
   const ratios=data?[...(data.firestore?[["Čtení",data.firestore.reads,FIRESTORE_LIMITS.reads],["Zápisy",data.firestore.writes,FIRESTORE_LIMITS.writes],["Smazání",data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[["Cloudinary",data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
   const warnings=ratios.filter(([,used,max])=>typeof used==="number"&&typeof max==="number"&&used/max>=.7).map(([name,used,max])=>`${name} ${Math.round(Number(used)/Number(max)*100)} %`);
   return <details className="tile admin-usage" onToggle={event => {
@@ -89,7 +101,7 @@ export default function AdminUsage() {
         </> : data && <p>Údaje se nepodařilo načíst. Celkovou spotřebu najdeš v účtu.</p>}
         <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Otevřít Cloudinary</a>
       </section>
-      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
+      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><p>Poslední automatická kontrola: {data?.lastScheduledCheck?new Date(data.lastScheduledCheck).toLocaleString("cs-CZ"):"Dosud nepotvrzena"}</p><p>Poslední odeslané push upozornění: {data?.lastPushAt?new Date(data.lastPushAt).toLocaleString("cs-CZ"):"Dosud nepotvrzeno"}</p><p>Poslední e-mail: {data?.lastEmailAt?new Date(data.lastEmailAt).toLocaleString("cs-CZ"):"Dosud nepotvrzen"}</p><p>Push na tomto zařízení: {push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Stav neověřen"}</p><button type="button" className="run-secondary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout upozornění na tomto zařízení":"Povolit upozornění na limity"}</button>{pushMessage&&<p role="alert">{pushMessage}</p>}<small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
       <section>
         <h3>Vercel a přihlášení</h3>
         <p>Tyto služby nejsou zahrnuty do vlastního e-mailového monitoringu.</p>
