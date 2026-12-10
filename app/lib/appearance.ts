@@ -23,10 +23,20 @@ export function appearanceHour(date: Date) {
   return Number(appearanceClock.format(date));
 }
 
-export function isLightCustomColor(color: string) {
+export function colorLuminance(color: string) {
   const channels = [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16) / 255);
   const [r, g, b] = channels.map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
-  return .2126 * r + .7152 * g + .0722 * b >= LIGHT_SURFACE_LUMINANCE;
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+export function isLightCustomColor(color: string) {
+  return colorLuminance(color) >= LIGHT_SURFACE_LUMINANCE;
+}
+
+/** Preserve the usual dark ink on bright swatches, but use black near the contrast boundary. */
+export function customPreviewInk(color: string) {
+  const luminance = colorLuminance(color);
+  if (!isLightCustomColor(color)) return "#ffffff";
+  return (luminance + .05) / (colorLuminance("#17212b") + .05) >= 4.5 ? "#17212b" : "#000000";
 }
 
 export const TIME_PERIODS = [
