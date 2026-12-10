@@ -414,18 +414,19 @@ html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {co
 
 /* Social controls share layout and state colors; light mode supplies the palette. */
 html[data-theme="white"] {
+  --social-neutral-border:#657684;
   --social-like-ink:#a62946;
   --social-like-bg:#fce8ee;
-  --social-like-border:#ad5267;
+  --social-like-border:#a04459;
   --social-comment-ink:#086477;
   --social-comment-bg:#e2f2f5;
-  --social-comment-border:#518391;
+  --social-comment-border:#396e7c;
   --social-photo-ink:#63408d;
   --social-photo-bg:#eee7f8;
-  --social-photo-border:#8467a5;
+  --social-photo-border:#735494;
 }
 html[data-theme="white"] .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button) {
-  border:1px solid var(--social-state-border,var(--ui-border-strong))!important;
+  border:1px solid var(--social-state-border,var(--social-neutral-border))!important;
   background:var(--social-state-bg,var(--ui-bg-soft))!important;
   color:var(--social-state-ink,var(--hierarchy-text))!important;
 }
