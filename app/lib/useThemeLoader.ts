@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import { getUserProfile } from "./services/users";
 import type { UserData } from "../types";
-import { DEFAULT_APPEARANCE, THEME_CACHE_KEY, appearanceHour, isLightCustomColor, normalizeAppearance, timeAppearanceLabel, timePeriod, weatherPalette, type Appearance } from "./appearance";
+import { DEFAULT_APPEARANCE, THEME_CACHE_KEY, appearanceHour, customPalette, normalizeAppearance, timeAppearanceLabel, timePeriod, weatherPalette, type Appearance } from "./appearance";
 
 import type { WeatherResponse } from "./weather";
 
@@ -107,7 +107,8 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   const { theme, customColor, gradientEnabled } = appearance;
   const root = document.documentElement;
   const switchedMode = root.dataset.appearance !== theme;
-  const light = theme === "light" || theme === "kids" || (theme === "custom" && isLightCustomColor(customColor));
+  const palette = customPalette(customColor);
+  const light = theme === "light" || theme === "kids" || (theme === "custom" && palette.light);
   root.dataset.theme = light ? "white" : theme;
   root.dataset.appearance = theme;
   root.toggleAttribute("data-solid-theme", !gradientEnabled);
@@ -117,8 +118,10 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   if (theme === "auto") root.dataset.appearanceStatus = `${timeAppearanceLabel(hour)} · čas v Dolní Lhotě`;
   else if (theme !== "weather") delete root.dataset.appearanceStatus;
   else if (switchedMode || !root.dataset.appearanceStatus) root.dataset.appearanceStatus = "Načítám počasí pro Dolní Lhotu…";
-  if (theme === "custom") root.style.setProperty("--custom-theme-color", customColor);
-  else root.style.removeProperty("--custom-theme-color");
+  for (const [key,value] of Object.entries(palette.variables)) {
+    if(theme === "custom") root.style.setProperty(key,value);
+    else root.style.removeProperty(key);
+  }
 
   if (theme !== "weather") {
     weatherRequest?.abort();
@@ -163,12 +166,13 @@ export function previewCustomAppearance(color: string) {
   if (!/^#[0-9a-f]{6}$/i.test(color)) return;
   previewActive = true;
   const root = document.documentElement;
-  root.dataset.theme = isLightCustomColor(color) ? "white" : "custom";
+  const palette=customPalette(color);
+  root.dataset.theme = palette.light ? "white" : "custom";
   root.dataset.appearance = "custom";
   delete root.dataset.autoPeriod;
   delete root.dataset.weather;
   delete root.dataset.appearanceStatus;
-  root.style.setProperty("--custom-theme-color", color);
+  for(const [key,value] of Object.entries(palette.variables)) root.style.setProperty(key,value);
 }
 export function clearCustomPreview() {
   if (!previewActive) return;
