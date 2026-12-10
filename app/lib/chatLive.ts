@@ -14,13 +14,17 @@ export function useChatLive(uid: string) {
     if (!uid) return;
     let unsubscribe: (() => void) | undefined;
     let revision: string | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let disposed=false;
 
     function disconnect() {
+      if(retry){clearTimeout(retry);retry=undefined;}
       unsubscribe?.();
       unsubscribe = undefined;
     }
 
     function updateConnection() {
+      if(disposed)return;
       if (document.visibilityState !== "visible" || auth.currentUser?.uid !== uid) {
         disconnect();
         return;
@@ -34,13 +38,14 @@ export function useChatLive(uid: string) {
         if (next === revision) return;
         revision = next;
         window.dispatchEvent(new Event(CHAT_CHANGED));
-      }, disconnect);
+      }, ()=>{disconnect();if(!disposed&&document.visibilityState==="visible")retry=setTimeout(updateConnection,10000);});
     }
 
     updateConnection();
     document.addEventListener("visibilitychange", updateConnection);
     window.addEventListener("online", updateConnection);
     return () => {
+      disposed=true;
       disconnect();
       document.removeEventListener("visibilitychange", updateConnection);
       window.removeEventListener("online", updateConnection);

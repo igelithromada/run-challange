@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),Modu
 function load(file,dependencies={},globals={}) {
   const filename=path.resolve(file),module={exports:{}},req=Module.createRequire(filename);
   const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  vm.runInNewContext(code,{module,exports:module.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name.startsWith('.'))for(const ext of ['.ts','.tsx']){const source=path.resolve(path.dirname(filename),name+ext);if(fs.existsSync(source))return load(source,dependencies,globals);}return req(name);},console,Date,Map,Set,...globals},{filename});return module.exports;
+  vm.runInNewContext(code,{module,exports:module.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name.startsWith('.'))for(const ext of ['.ts','.tsx']){const source=path.resolve(path.dirname(filename),name+ext);if(fs.existsSync(source))return load(source,dependencies,globals);}return req(name);},console,Date,Map,Set,process:{env:{}},...globals},{filename});return module.exports;
 }
 const gestures=load('app/lib/avatarGesture.ts'),{avatarCrop}=load('app/lib/avatarCrop.ts');
 test('pinch zoom preserves the image under the fingers, clamps zoom, and one finger pans without zooming',()=>{

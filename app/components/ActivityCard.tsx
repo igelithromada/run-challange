@@ -33,6 +33,7 @@ async function socialRequest(runId: string, init?: RequestInit, view?: "likes" |
   const user = auth.currentUser;
   if (!user) throw new Error("Pro sociální funkce se musíš přihlásit.");
   const token = await user.getIdToken();
+  if(auth.currentUser?.uid!==user.uid)throw new Error("Přihlášení se změnilo.");
   const response = await fetch(`/api/runs/social?runId=${encodeURIComponent(runId)}${view ? "&view=" + view : ""}`, {
     ...init,
     headers: {
@@ -42,6 +43,7 @@ async function socialRequest(runId: string, init?: RequestInit, view?: "likes" |
     },
   });
   const result = await response.json().catch(() => ({}));
+  if(auth.currentUser?.uid!==user.uid)throw new Error("Přihlášení se změnilo.");
   if (!response.ok) throw new Error(result.error || "Operaci se nepodařilo provést.");
   return result;
 }
@@ -125,6 +127,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   const loadSocial = async (mode: "likes" | "comments") => {
     if (socialLoading) return;
     setSocialOpen(mode);
+    if(mode==="likes")setLikeUsers([]);else setComments([]);
     setSocialLoading(true);
     setSocialError("");
     try {

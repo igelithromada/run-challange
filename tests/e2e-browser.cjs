@@ -9,12 +9,14 @@ const {mkdirSync}=require('node:fs');
 const base='http://127.0.0.1:3100';
 const email='browser@example.test',password='Browser-test-123';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let db;
 async function seed(){
  assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
- const app=initializeApp({projectId:'demo-run-challenge'}),auth=getAuth(app),db=getFirestore(app);
+ const app=initializeApp({projectId:'demo-run-challenge'}),auth=getAuth(app);db=getFirestore(app);
  const users=[['me','Radek Test'],['a','Adam Test'],['b','Čeněk Test'],['c','Veronika s dlouhou přezdívkou'],['d','Chalupa Test']];
  for(const [uid,nickname] of users){await auth.createUser({uid,email:uid==='me'?email:uid+'@example.test',password});await db.doc('users/'+uid).set({nickname,role:'user',blocked:false,defaultActivity:'běh'});await db.doc('publicProfiles/'+uid).set({nickname,avatarUrl:'',activityType:'běh'});}
+ await db.doc('chatMeta/community').set({enabled:true,revision:'initial'});
  const date=new Date();date.setHours(0,0,0,0); // current calendar day, never future
  const runs=[['me','běh',5,30,0],['a','běh',8,56,0],['b','běh',3,12,0],['c','běh',10,65,0],['d','běh',2,14,0],['me','chůze',4,60,0],['me','dřepy',0,2,30],['me','kliky',0,1,15]];
  for(const [i,[uid,type,km,minuty,repetitions]] of runs.entries())await db.doc('runs/e2e-'+i).set({uid,nickname:users.find(u=>u[0]===uid)[1],type,activityType:type,km,minuty,repetitions,timestamp:Timestamp.fromDate(date),createdAt:Timestamp.fromDate(date),description:'Testovací záznam',likeCount:0,commentCount:0,teamIds:[]});
@@ -23,7 +25,7 @@ async function ready(server){for(let i=0;i<180;i++){if(server.exitCode!==null)th
 async function stable(page){await page.waitForFunction(()=>document.querySelector('.results-overview')&&document.querySelector('.results-person'));await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
 async function geometry(page){return page.evaluate(()=>{const main=document.querySelector('main'),card=document.querySelector('.results-overview'),grid=card?.querySelector('.app-metric-grid');const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,w:r.width}};return {main:rect(main),card:rect(card),grid:rect(grid),overflow:document.documentElement.scrollWidth>innerWidth};});}
 function compare(a,b,label){for(const k of ['main','card','grid'])for(const p of ['x','w'])assert.ok(Math.abs(a[k][p]-b[k][p])<2,label+' '+k+' '+p+': '+JSON.stringify([a,b]));assert.equal(b.overflow,false,label);}
-test('real app: login, results sorting, independent filters and responsive geometry',{timeout:240000},async()=>{
+test('real app: results, social interactions, chat and navigation',{timeout:480000},async()=>{
  await seed();mkdirSync('test-artifacts',{recursive:true});const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3100'],{stdio:'inherit',env:{...process.env,NEXT_PUBLIC_FIREBASE_E2E:'1'}});
  let browser;
  try{await ready(server);browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:393,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});await page.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
@@ -40,5 +42,40 @@ test('real app: login, results sorting, independent filters and responsive geome
  for(const sport of ['Chůze','Dřepy','Kliky','Běh']){await button(sport).click();await stable(page);assert.equal((await geometry(page)).overflow,false,sport+' '+width);}
  }
  await page.screenshot({path:'test-artifacts/results-browser.png',fullPage:true});
+ console.log('AUDIT: results interactions passed');
+ const second=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
+ await second.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
+ await second.goto(base+'/login');await second.getByLabel('E-mail',{exact:true}).fill('a@example.test');await second.getByLabel('Heslo',{exact:true}).fill(password);await second.getByRole('button',{name:'Přihlásit',exact:true}).click();await second.waitForURL(base+'/',{timeout:30000});
+ const errors=[];for(const p of [page,second])p.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/');const card=page.locator('#run-e2e-1');await card.waitFor({timeout:30000});
+ const like=card.getByRole('button',{name:/^To se mi líbí/});await like.click();
+ await page.waitForFunction(()=>document.querySelector('#run-e2e-1 .activity-social-button')?.getAttribute('aria-pressed')==='true');
+ async function until(fn,label){for(let i=0;i<60;i++){if(await fn())return;await sleep(250);}throw Error(label);}
+ await until(async()=>{const r=(await db.doc('runs/e2e-1').get()).data();return r.likeCount===1&&r.likedBy.includes('me');},'like not persisted');
+ const ownerCard=second.locator('#run-e2e-1');await ownerCard.getByRole('button',{name:'To se mi líbí · 1',exact:true}).waitFor();
+ await card.locator('.activity-social-button').first().click({delay:750});await page.locator('.social-user-list').getByText('Radek Test',{exact:true}).waitFor();await page.locator('.social-modal').getByRole('button',{name:'Zavřít',exact:true}).click();
+ await card.getByRole('button',{name:/^Zrušit To se mi líbí/}).click();await until(async()=>(await db.doc('runs/e2e-1').get()).data().likeCount===0,'unlike not persisted');
+ await ownerCard.getByRole('button',{name:'To se mi líbí · 0',exact:true}).waitFor();
+ await card.getByRole('button',{name:/^Komentáře/}).click();await page.getByLabel('Nový komentář').fill('Skvělý běh, test!');await page.getByRole('button',{name:'Odeslat komentář'}).click();await page.locator('.social-comment').getByText('Skvělý běh, test!',{exact:true}).waitFor();
+ await ownerCard.getByRole('button',{name:'Komentáře · 1',exact:true}).click();await second.locator('.social-comment').getByText('Skvělý běh, test!',{exact:true}).waitFor();assert.equal(await second.getByRole('button',{name:'Smazat komentář'}).count(),0);
+ await page.getByRole('button',{name:'Upravit komentář'}).click();await page.getByLabel('Upravit text komentáře').fill('Upravený komentář');await page.locator('.social-comment-edit').getByRole('button',{name:'Uložit',exact:true}).click();await page.locator('.social-comment').getByText('Upravený komentář',{exact:true}).waitFor();
+ await second.locator('.social-modal').getByRole('button',{name:'Zavřít',exact:true}).click();await ownerCard.getByRole('button',{name:'Komentáře · 1',exact:true}).click();await second.locator('.social-comment').getByText('Upravený komentář',{exact:true}).waitFor();
+ await page.screenshot({path:'test-artifacts/comments-browser.png'});page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Smazat komentář'}).click();await page.getByText('Zatím tu není žádný komentář.',{exact:true}).waitFor();await until(async()=>(await db.doc('runs/e2e-1').get()).data().commentCount===0,'comment count not cleared');
+ console.log('AUDIT: likes, unlike, long press, comment create/edit/delete and cross-account visibility passed');
+ await page.goto(base+'/chat');await second.goto(base+'/chat');await page.getByLabel('Zpráva do společného chatu').waitFor();await second.getByLabel('Zpráva do společného chatu').waitFor();
+ await page.getByLabel('Zpráva do společného chatu').fill('Ahoj z testu chatu');await page.getByRole('button',{name:'Odeslat zprávu'}).click();
+ const received=second.locator('.chat-message').filter({hasText:'Ahoj z testu chatu'});await received.waitFor({timeout:30000});assert.equal(await received.getByRole('button',{name:'Odstranit zprávu'}).count(),0);
+ await received.getByRole('button',{name:'Odpovědět'}).click();await second.getByLabel('Zpráva do společného chatu').fill('Odpověď z druhého účtu');await second.getByRole('button',{name:'Odeslat zprávu'}).click();
+ const reply=page.locator('.chat-message').filter({hasText:'Odpověď z druhého účtu'});await reply.waitFor({timeout:30000});await reply.locator('blockquote').getByText('Ahoj z testu chatu',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Připojit záznam',exact:true}).click();await page.locator('.chat-record-option').first().getByRole('button').click();await page.getByRole('button',{name:'Odeslat zprávu'}).click();await second.locator('.chat-message.has-records').first().waitFor({timeout:30000});
+ await page.screenshot({path:'test-artifacts/chat-browser.png'});await page.locator('.chat-message').filter({has:page.getByText('Ahoj z testu chatu',{exact:true})}).filter({has:page.getByRole('button',{name:'Odstranit zprávu'})}).first().getByRole('button',{name:'Odstranit zprávu'}).click();await second.getByText('Zpráva byla odstraněna.',{exact:true}).waitFor({timeout:30000});
+ console.log('AUDIT: live chat, reply, shared record, deletion and ownership passed');
+ await page.setViewportSize({width:320,height:780});
+ for(const path of ['/myruns','/progress','/teams','/challenges','/gallery','/trainer','/routes','/weather','/profile','/settings','/about','/participants']){
+  await page.goto(base+path);await page.locator('main').first().waitFor();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
+  await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);
+ }
+ assert.deepEqual(errors,[],'uncaught browser errors');
  }finally{if(browser)await browser.close();server.kill('SIGTERM');}
 });
