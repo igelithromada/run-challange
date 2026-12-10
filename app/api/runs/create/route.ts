@@ -1,3 +1,4 @@
+import {attachTrackedMedia} from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { RUN_POINTS, parseRunningPointsConfig } from "../../../lib/runningPointsConfig";
 import { createHash } from "node:crypto";
@@ -78,6 +79,8 @@ export async function POST(request: Request) {
       const rules = settings.exists ? parseRunningPointsConfig(settings.data()) : RUN_POINTS;
       if (!rules) throw new Error("Neplatné nastavení aktivit.");
       if (!type || !rules.activeTypes.includes(type)) return "disabled";
+      const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,safeData.imageUrls);
+      attach();
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
       tx.create(ref, { ...safeData, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
