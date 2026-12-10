@@ -20,10 +20,10 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
     constructor(value = now) { super(value); }
   }
   const auth = {
-    requireAdmin: async request => { if (!request.headers.has("x-admin")) throw new Error("deny"); },
+    requireAdmin: async request => { if (!request.headers.has("x-admin")) throw new Error("deny"); return {decoded:{uid:"admin"},adminDb:{collection:()=>({doc:()=>({get:async()=>({data:()=>({})})}),where:()=>({limit:()=>({get:async()=>({empty:true})})})})}}; },
     authErrorResponse: () => ({ status: 403, message: "Nemáš oprávnění správce." }),
   };
-  vm.runInNewContext(code, {
+  const context = {
     module: mod, exports: mod.exports, URL, Date: Clock, AbortSignal,
     fetch: async url => {
       requests++;
@@ -34,6 +34,12 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
     },
     require(dep) {
       if (dep.endsWith("/apiAuth")) return auth;
+      if (dep.endsWith("/usageAlerts")) return {usageEmailConfigured:()=>false};
+      if (dep.endsWith("/serviceUsageServer")) {
+        const filename=path.resolve("app/lib/serviceUsageServer.ts"), local={exports:{}};
+        vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{...context,module:local,exports:local.exports});
+        return local.exports;
+      }
       if (dep.endsWith("/cloudinaryAdmin")) return {
         getCloudinaryUsage: async () => ({ credits: { usage: 6.5, limit: 25 }, storage: { usage: 2000 } }),
       };
@@ -43,7 +49,8 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
       if (dep.endsWith("/serviceUsage")) return req(dep + ".ts");
       return req(dep);
     },
-  });
+  };
+  vm.runInNewContext(code,context);
   const url = "https://example.test/api/admin/usage";
   const authorized = () => new Request(url, { headers: { "x-admin": "yes" } });
   assert.equal((await mod.exports.GET(new Request(url))).status, 403);
