@@ -190,6 +190,8 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     try {
       submissionIdRef.current ||= crypto.randomUUID();
       saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      const duration = parsedDuration;
+      const submissionId = submissionIdRef.current;
       const queueOffline = async () => {
         if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
         const uploaded: UploadedPhoto[] = [];
@@ -198,7 +200,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           if (!photo) break;
           uploaded.push(photo);
         }
-        await putQueuedActivity({id:submissionIdRef.current,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:parsedDuration/60,tempo:strength?"0":(parsedDuration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
+        await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
         reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se po připojení.","info");
       };
       if (!navigator.onLine) { await queueOffline(); return; }
