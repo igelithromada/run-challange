@@ -12,6 +12,7 @@ import { ChatAvailability, useChatLive } from "./lib/chatLive";
 import FloatingChat from "./components/FloatingChat";
 import AppToast from "./components/AppToast";
 import WeatherEffects from "./components/WeatherEffects";
+import NotificationPermissionOffer from "./components/NotificationPermissionOffer";
 import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
 import { removeChatPush } from "./lib/pushNotifications";
 
@@ -199,6 +200,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         <NetworkStatus />
         <AppToast />
         <ActivityOutbox />
+        <NotificationPermissionOffer key={chatUid} uid={chatUid} chatEnabled={chatEnabled}/>
         <ChatAvailability.Provider value={chatEnabled}>
           {children}
           {chatEnabled && <FloatingChat/>}
