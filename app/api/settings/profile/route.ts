@@ -1,4 +1,4 @@
-import { retireMedia } from "../../../lib/mediaRetirement";
+import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { cloudinaryPublicIdFromUrl, isUserCloudinaryPublicId } from "../../../lib/cloudinaryAdmin";
@@ -52,6 +52,8 @@ export async function POST(request: Request) {
         publicPatch.avatarUrl = avatarUrl;
       }
 
+      const attach = await attachTrackedMedia(adminDb,tx,decoded.uid,[avatarUrl]);
+      attach();
       if(avatarUrl) retireMedia(adminDb,tx,decoded.uid,[userData.avatarUrl,publicData.avatarUrl],[avatarUrl]);
       tx.set(userRef, userPatch, { merge: true });
       tx.set(publicRef, {
