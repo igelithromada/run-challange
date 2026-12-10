@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
 import { Check, ChevronDown, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
+import {readWeatherEffects,saveWeatherEffects} from "./WeatherEffects";
 import type { Appearance, Theme } from "../lib/appearance";
 
 type Props = {
@@ -22,6 +23,8 @@ const schemes = [
 ] as const;
 
 export default function AppearanceSettings({ appearance, disabled, onSave }: Props) {
+  const [effects,setEffects]=useState(true);
+  useEffect(()=>{setEffects(readWeatherEffects());},[]);
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
   const [automaticStatus, setAutomaticStatus] = useState("");
@@ -112,6 +115,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
         <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
       </label>
+      {appearance.theme==="weather"&&<label className="appearance-background"><span><strong>Animace počasí</strong><small>Jemné efekty na tomto zařízení.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
       <Link href="/settings/logo" className="appearance-logo-link">
         Návrhy loga <ChevronRight size={18} aria-hidden="true" />
       </Link>

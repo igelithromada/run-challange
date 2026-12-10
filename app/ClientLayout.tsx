@@ -11,6 +11,7 @@ import { getUserProfile, mergeUserProfile } from "./lib/services/users";
 import { ChatAvailability, useChatLive } from "./lib/chatLive";
 import FloatingChat from "./components/FloatingChat";
 import AppToast from "./components/AppToast";
+import WeatherEffects from "./components/WeatherEffects";
 import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
 import { removeChatPush } from "./lib/pushNotifications";
 
@@ -191,6 +192,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <WeatherEffects/>
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />

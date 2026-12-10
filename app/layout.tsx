@@ -4,6 +4,7 @@ import "./visual-hierarchy.css";
 import "./chat.css";
 import "./appearance.css";
 import "./icon-palette.css";
+import "./weather-effects.css";
 import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, LIGHT_SURFACE_LUMINANCE, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";

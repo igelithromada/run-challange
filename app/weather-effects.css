@@ -1,0 +1,17 @@
+/* Decorative, compositor-friendly motion. No pointer capture or layout changes. */
+.weather-effects{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict;}
+.weather-effects span{position:absolute;pointer-events:none;}
+.weather-particle{left:var(--x);width:var(--size);height:var(--size);animation-delay:var(--delay);animation-duration:var(--duration);animation-iteration-count:infinite;}
+.weather-particle.snow{top:-12px;background:#fff;border-radius:50%;opacity:.48;animation-name:weather-snow;animation-timing-function:linear;}
+.weather-particle.rain{top:-24px;width:1px;height:14px;background:linear-gradient(transparent,#b6ddff);opacity:.34;animation-name:weather-rain;animation-timing-function:linear;}
+.weather-particle.star{top:var(--y);border-radius:50%;background:#e8edff;animation-name:weather-twinkle;animation-timing-function:ease-in-out;}
+.weather-effect-glow{top:-22vw;right:-20vw;width:85vw;height:85vw;max-width:620px;max-height:620px;background:radial-gradient(circle,#ffe1a044,transparent 68%);animation:weather-glow 14s ease-in-out infinite alternate;}
+.weather-effect-cloud{top:calc(10% + var(--i)*24%);left:-55vw;width:58vw;height:24vw;border-radius:50%;background:radial-gradient(ellipse,#dceaff16,transparent 70%);animation:weather-cloud 46s linear infinite;animation-delay:calc(var(--i)*-15s);}
+[data-effect="fog"] .weather-effect-cloud{width:100vw;height:38vw;background:radial-gradient(ellipse,#e1f3ed20,transparent 72%);animation-duration:65s;}
+.weather-effect-storm{inset:0;background:radial-gradient(ellipse at 70% 0%,#d1b3ff18,transparent 65%);animation:weather-glow 18s ease-in-out infinite alternate;}
+@keyframes weather-snow{to{transform:translate3d(var(--drift),calc(100dvh + 24px),0);}}
+@keyframes weather-rain{to{transform:translate3d(-18px,calc(100dvh + 48px),0);}}
+@keyframes weather-twinkle{0%,100%{opacity:.12}50%{opacity:.55}}
+@keyframes weather-glow{from{opacity:.35}to{opacity:.85}}
+@keyframes weather-cloud{to{transform:translate3d(170vw,0,0);}}
+@media(prefers-reduced-motion:reduce){.weather-effects{display:none!important;}}
