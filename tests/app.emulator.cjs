@@ -30,7 +30,7 @@ const call=async(handler,body={},method='POST',user='u')=>{
  return {status:response.status,body:await response.json()};
 };
 const skip=!process.env.FIRESTORE_EMULATOR_HOST;
-const image='https://res.cloudinary.com/demo/image/upload/v1/dolni-lhota/users/u/p.jpg';
+const image=`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME || 'dvb4jm8cw'}/image/upload/v1/dolni-lhota/users/u/p.jpg`;
 async function clean(){for(const name of ['runs','teams','users','publicProfiles','challenges','notifications','rateLimits'])await db.recursiveDelete(db.collection(name));}
 after(async()=>{if(!skip)await clean();await db.terminate();await deleteApp(app);});
 test('activities: deduplicated create, timestamp edit, same-type totals, type change, concurrency and deletion', {skip},async()=>{
