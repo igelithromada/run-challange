@@ -28,15 +28,19 @@ function database():Promise<IDBDatabase> {
     if(typeof indexedDB==="undefined"){reject(new Error("Úložiště fotografií není dostupné."));return;}
     const request=indexedDB.open("lhota-activity-drafts",1);
     request.onupgradeneeded=()=>request.result.createObjectStore("photos");
-    request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+    let blocked=false;
+    request.onblocked=()=>{blocked=true;reject(new Error("Úložiště fotografií je zablokované jinou kartou."));};
+    request.onsuccess=()=>{if(blocked){request.result.close();return;}request.result.onversionchange=()=>request.result.close();resolve(request.result);};request.onerror=()=>reject(request.error);
   });
 }
 export async function draftPhotos(uid:string,type:ActivityType,files?:File[]|null):Promise<File[]> {
   const db=await database(), id=key("photos",uid,type);
   return new Promise((resolve,reject)=>{
+    try {
     const tx=db.transaction("photos",files===undefined?"readonly":"readwrite"),store=tx.objectStore("photos");
     const request=files===undefined?store.get(id):files===null?store.delete(id):store.put(files.map(file=>({blob:file,name:file.name,lastModified:file.lastModified})),id);
     tx.oncomplete=()=>{db.close();resolve(files===undefined?(Array.isArray(request.result)?request.result.filter(value=>value?.blob&&typeof value.name==="string").map(value=>new File([value.blob],value.name,{type:value.blob.type,lastModified:value.lastModified})):[]):files||[]);};
-    tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error);};
+    tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error||new Error("Záloha fotografií se nezdařila."));};
+    } catch(error){db.close();reject(error);}
   });
 }
