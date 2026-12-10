@@ -101,7 +101,8 @@ export default function AppearanceSettings({ appearance, disabled, onSave }: Pro
       <label className="appearance-background">
         <span>
           <strong>Barevný přechod</strong>
-          <small>{canBlend ? "Plynulý přechod mezi barvami pozadí." : "Tento režim má jednobarevné pozadí."}</small>
+          <small>{canBlend ? "Zapnuto: pozadí postupně mění odstín shora dolů. Vypnuto: pozadí má všude stejnou barvu." : "Tento režim má jednobarevné pozadí."}</small>
+          {canBlend && <span className="appearance-gradient-examples" aria-hidden="true"><span><i className="appearance-gradient-sample is-blended"/>Přechod</span><span><i className="appearance-gradient-sample"/>Jedna barva</span></span>}
         </span>
         <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
