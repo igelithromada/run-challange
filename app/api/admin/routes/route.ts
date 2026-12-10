@@ -135,7 +135,7 @@ export async function PUT(request: Request) {
     const { decoded, adminDb } = await requireAdmin(request);
     const form = await request.formData();
     const id = clean(form.get("id"), 128);
-    if (!id) return NextResponse.json({ error: "Chybí ID trasy." }, { status: 400 });
+    if (!id||id.includes("/")||id==="."||id==="..") return NextResponse.json({ error: "Neplatné ID trasy." }, { status: 400 });
     const name = clean(form.get("name"), 120);
     const description = clean(form.get("description"), 500);
     if (!name) return NextResponse.json({ error: "Chybí název trasy." }, { status: 400 });
@@ -176,11 +176,10 @@ export async function DELETE(request: Request) {
     const { decoded, adminDb } = await requireAdmin(request);
     const body = await request.json().catch(() => ({}));
     const id = clean(body?.id, 128);
-    const action = body?.action === "activate" || body?.action === "deactivate" || body?.action === "delete"
-      ? body.action
-      : "delete";
+    const action=body?.action;
+    if(!["activate","deactivate","delete"].includes(action))return NextResponse.json({error:"Neplatná operace."},{status:400});
 
-    if (!id) return NextResponse.json({ error: "Chybí ID trasy." }, { status: 400 });
+    if (!id||id.includes("/")||id==="."||id==="..") return NextResponse.json({ error: "Neplatné ID trasy." }, { status: 400 });
 
     const ref = adminDb.collection("recommendedRoutes").doc(id);
     const snapshot = await ref.get();

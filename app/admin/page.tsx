@@ -33,7 +33,7 @@ export default function AdminPage() {
   const [registrationCodeBusy, setRegistrationCodeBusy] = useState(false);
   const [registrationCodeMessage, setRegistrationCodeMessage] = useState("");
   const router = useRouter();
-  const filteredUsers = useMemo(() => { const q = search.trim().toLocaleLowerCase("cs"); return users.filter(u => (userFilter === "all" || (userFilter === "blocked" ? u.blocked : userFilter === "admin" ? u.role === "admin" : !u.blocked)) && (!q || `${u.nickname} ${u.email}`.toLocaleLowerCase("cs").includes(q))); }, [users, search, userFilter]);
+  const filteredUsers = useMemo(() => { const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("cs"); const q = normalize(search.trim()); return users.filter(u => (userFilter === "all" || (userFilter === "blocked" ? u.blocked : userFilter === "admin" ? u.role === "admin" : !u.blocked)) && (!q || normalize(`${u.nickname} ${u.email}`).includes(q))); }, [users, search, userFilter]);
 
   useEffect(() => {
     if (error) showAppToast(error, "error");
@@ -172,7 +172,7 @@ export default function AdminPage() {
 
   const handleDeleteData = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet zde nemaž."); return; }
-    if (!window.confirm(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Tato akce je nevratná.`)) return;
+    if (!window.confirm(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`)) return;
 
     setBusy(true); setError("");
     try {
@@ -192,6 +192,7 @@ export default function AdminPage() {
 
       setUsers(prev => prev.map(x => x.id === u.id ? { ...x, blocked: true } : x));
       setSelectedUser(prev => prev?.id === u.id ? { ...prev, blocked: true } : prev);
+      if(Array.isArray(result.cleanupWarnings)&&result.cleanupWarnings.length)setError(result.cleanupWarnings.join(" "));else showAppToast("Aktivity byly smazány, účet je zablokován.","success");
     } catch (e) {
       console.error(e);
       setError(e instanceof Error ? e.message : "Data se nepodařilo kompletně smazat.");

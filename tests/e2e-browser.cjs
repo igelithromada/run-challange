@@ -14,9 +14,10 @@ async function seed(){
  assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
  const app=initializeApp({projectId:'demo-run-challenge'}),auth=getAuth(app);db=getFirestore(app);
- const users=[['me','Radek Test'],['a','Adam Test'],['b','Čeněk Test'],['c','Veronika s dlouhou přezdívkou'],['d','Chalupa Test']];
- for(const [uid,nickname] of users){await auth.createUser({uid,email:uid==='me'?email:uid+'@example.test',password});await db.doc('users/'+uid).set({nickname,role:'user',blocked:false,defaultActivity:'běh'});await db.doc('publicProfiles/'+uid).set({nickname,avatarUrl:'',activityType:'běh'});}
+ const users=[['me','Radek Test'],['a','Adam Test'],['b','Čeněk Test'],['c','Veronika s dlouhou přezdívkou'],['d','Chalupa Test'],['admin','Správce Test']];
+ for(const [uid,nickname] of users){await auth.createUser({uid,email:uid==='me'?email:uid+'@example.test',password});await db.doc('users/'+uid).set({nickname,role:uid==='admin'?'admin':'user',email:uid==='me'?email:uid+'@example.test',blocked:false,defaultActivity:'běh'});await db.doc('publicProfiles/'+uid).set({nickname,avatarUrl:'',activityType:'běh'});}
  await db.doc('chatMeta/community').set({enabled:true,revision:'initial'});
+ for(const [id,name,distance] of [['short','Krátká testovací','900 m'],['long','Dlouhá testovací','12 km']])await db.doc('recommendedRoutes/'+id).set({name,distance,description:'Testovací trasa',gpxUrl:'https://example.test/'+id+'.gpx',createdAt:Timestamp.now()});
  const date=new Date();date.setHours(0,0,0,0); // current calendar day, never future
  const runs=[['me','běh',5,30,0],['a','běh',8,56,0],['b','běh',3,12,0],['c','běh',10,65,0],['d','běh',2,14,0],['me','chůze',4,60,0],['me','dřepy',0,2,30],['me','kliky',0,1,15]];
  for(const [i,[uid,type,km,minuty,repetitions]] of runs.entries())await db.doc('runs/e2e-'+i).set({uid,nickname:users.find(u=>u[0]===uid)[1],type,activityType:type,km,minuty,repetitions,timestamp:Timestamp.fromDate(date),createdAt:Timestamp.fromDate(date),description:'Testovací záznam',likeCount:0,commentCount:0,teamIds:[]});
@@ -25,7 +26,7 @@ async function ready(server){for(let i=0;i<180;i++){if(server.exitCode!==null)th
 async function stable(page){await page.waitForFunction(()=>document.querySelector('.results-overview')&&document.querySelector('.results-person'));await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
 async function geometry(page){return page.evaluate(()=>{const main=document.querySelector('main'),card=document.querySelector('.results-overview'),grid=card?.querySelector('.app-metric-grid');const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,w:r.width}};return {main:rect(main),card:rect(card),grid:rect(grid),overflow:document.documentElement.scrollWidth>innerWidth};});}
 function compare(a,b,label){for(const k of ['main','card','grid'])for(const p of ['x','w'])assert.ok(Math.abs(a[k][p]-b[k][p])<2,label+' '+k+' '+p+': '+JSON.stringify([a,b]));assert.equal(b.overflow,false,label);}
-test('real app: results, social interactions, chat and navigation',{timeout:480000},async()=>{
+test('real app: results, social interactions, chat and navigation',{timeout:720000},async()=>{
  await seed();mkdirSync('test-artifacts',{recursive:true});const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3100'],{stdio:'inherit',env:{...process.env,NEXT_PUBLIC_FIREBASE_E2E:'1'}});
  let browser;
  try{await ready(server);browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:393,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});await page.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
@@ -76,6 +77,30 @@ test('real app: results, social interactions, chat and navigation',{timeout:4800
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
   await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);
  }
+ // Separate admin account: no privileges given to the normal test users.
+ const admin=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
+ await admin.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
+ await admin.goto(base+'/login');await admin.getByLabel('E-mail',{exact:true}).fill('admin@example.test');await admin.getByLabel('Heslo',{exact:true}).fill(password);await admin.getByRole('button',{name:'Přihlásit',exact:true}).click();await admin.waitForURL(base+'/');
+ await admin.goto(base+'/admin');await admin.locator('.admin-user-row').first().waitFor();
+ await admin.getByPlaceholder('Jméno nebo e-mail').fill('cenek');await admin.locator('.admin-user-row').filter({hasText:'Čeněk Test'}).click();admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Zablokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===true,'admin block failed');
+ admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odblokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===false,'admin unblock failed');
+ admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Přidat jako admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role==='admin','admin promotion failed');
+ admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odebrat roli admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role!=='admin','admin demotion failed');await admin.getByRole('button',{name:'Zpět na seznam'}).click();
+ await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
+ await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
+ // Real backend scoring after changing rules; compare with the authoritative record.
+ await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.locator('.activity-run-points').waitFor({timeout:30000});assert.match(await scoreCard.locator('.activity-run-points').innerText(),/5[0-9]/);
+ await page.goto(base+'/settings');const appearance=page.locator('.appearance-settings');await appearance.waitFor();
+ for(const [theme,label] of [['light','Světlý'],['dark','Tmavý'],['default','Výchozí'],['auto','Podle času'],['weather','Podle počasí'],['kids','Dětský']]){
+  await appearance.getByRole('button',{name:label,exact:true}).click();await until(async()=>(await db.doc('users/me').get()).data().theme===theme,'theme not saved '+theme);await page.waitForFunction(t=>document.documentElement.dataset.appearance===t,theme);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,theme);await page.screenshot({path:'test-artifacts/theme-'+theme+'.png',fullPage:true});
+ }
+ await appearance.getByRole('button',{name:/^Vlastní barva/}).click();await appearance.getByLabel('Kód barvy').fill('#FFFFFF');await appearance.getByRole('button',{name:'Použít barvu'}).click();await until(async()=>(await db.doc('users/me').get()).data().customColor.toUpperCase()==='#FFFFFF','custom color not saved');
+ await page.reload();await appearance.getByRole('switch',{name:'Barevný přechod'}).waitFor();await page.waitForFunction(()=>document.documentElement.dataset.appearance==='custom');const gradient=appearance.getByRole('switch',{name:'Barevný přechod'});await gradient.uncheck();await until(async()=>(await db.doc('users/me').get()).data().gradientEnabled===false,'gradient not saved');
+ await page.goto(base+'/routes');await page.locator('.route-card').first().waitFor();await page.getByRole('button',{name:'Nejkratší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Krátká testovací/);await page.getByRole('button',{name:'Nejdelší'}).click();assert.match(await page.locator('.route-card').first().innerText(),/Dlouhá testovací/);await page.getByRole('button',{name:'Otevřít podrobnosti trasy Dlouhá testovací'}).click();await page.getByRole('dialog',{name:'Dlouhá testovací'}).waitFor();await page.getByRole('button',{name:'Zavřít podrobnosti'}).click();
+ await admin.goto(base+'/routes');const route=admin.locator('.route-card').filter({hasText:'Krátká testovací'});await route.getByRole('button',{name:'Upravit',exact:true}).click();await admin.getByLabel('Název trasy',{exact:true}).fill('Upravená testovací');await admin.getByRole('button',{name:'Uložit změny'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().name==='Upravená testovací','route edit failed');
+ const updated=admin.locator('.route-card').filter({hasText:'Upravená testovací'});admin.once('dialog',d=>d.accept());await updated.getByRole('button',{name:'Deaktivovat'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===true,'route deactivate failed');await page.reload();await page.locator('.route-card').first().waitFor();assert.equal(await page.locator('.route-card').filter({hasText:'Upravená testovací'}).count(),0);
+ admin.once('dialog',d=>d.accept());await admin.locator('.routes-disabled-row').filter({hasText:'Upravená testovací'}).getByRole('button',{name:'Aktivovat'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===false,'route activate failed');
+ console.log('AUDIT: admin permissions, scoring settings, themes, route sorting, edit and visibility passed');
  assert.deepEqual(errors,[],'uncaught browser errors');
  }finally{if(browser)await browser.close();server.kill('SIGTERM');}
 });

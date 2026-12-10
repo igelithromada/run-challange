@@ -62,7 +62,8 @@ export default function RoutesPage() {
       const token = await currentUser.getIdToken();
       const response = await fetch("/api/admin/routes", { headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json().catch(() => ({}));
-      if (response.ok) setAdminRoutes(Array.isArray(result.routes) ? result.routes : []);
+      if(!response.ok)throw new Error(result.error||"Správu tras se nepodařilo načíst.");
+      setAdminRoutes(Array.isArray(result.routes) ? result.routes : []);
     } catch (e) {
       showAppToast(e instanceof Error ? e.message : "Trasy se nepodařilo načíst.", "error");
     }
@@ -91,6 +92,7 @@ export default function RoutesPage() {
   };
 
   const saveRoute = async () => {
+    if(routeBusy)return;
     if (!routeName.trim()) { showAppToast("Zadej název trasy.", "error"); return; }
     if (!editingRouteId && !routeFile) { showAppToast("Vyber GPX soubor.", "error"); return; }
     setRouteBusy(true);
@@ -123,6 +125,7 @@ export default function RoutesPage() {
   };
 
   const changeRouteState = async (id: string, name: string, action: "activate" | "deactivate" | "delete") => {
+    if(routeBusy)return;
     const message =
       action === "deactivate"
         ? `Deaktivovat trasu „${name}“? Přestane se zobrazovat uživatelům, ale později ji můžeš znovu aktivovat.`
@@ -130,7 +133,7 @@ export default function RoutesPage() {
           ? `Opravdu trvale smazat trasu „${name}“? Tuto akci už nepůjde vrátit.`
           : `Znovu aktivovat trasu „${name}“?`;
     if (!window.confirm(message)) return;
-
+    setRouteBusy(true);
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Nejsi přihlášen.");
@@ -158,7 +161,7 @@ export default function RoutesPage() {
       );
     } catch (e) {
       showAppToast(e instanceof Error ? e.message : "Stav trasy se nepodařilo změnit.", "error");
-    }
+    }finally{setRouteBusy(false);}
   };
 
   const visibleRoutes = allGroups
@@ -195,9 +198,9 @@ export default function RoutesPage() {
               </div>
             </div>
             <div className="admin-route-form">
-              <input id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} />
-              <input type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" />
-              <textarea value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} />
+              <input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} />
+              <input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" />
+              <textarea aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} />
               <div className="admin-route-form-actions">
                 <button type="button" className="admin-action-button" onClick={() => void saveRoute()} disabled={routeBusy}>
                   <Upload size={18}/>{routeBusy ? "Ukládám…" : editingRouteId ? "Uložit změny" : "Přidat trasu"}
@@ -223,23 +226,23 @@ export default function RoutesPage() {
           .routes-disabled-row strong{display:block;overflow-wrap:anywhere}
           .routes-disabled-row small{display:block;margin-top:.15rem;opacity:.65}
           .routes-disabled-actions{display:flex;gap:.4rem;flex:0 0 auto}
-          .routes-disabled-actions button{min-height:40px;padding:.45rem .65rem;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.1);color:white;font-weight:700;cursor:pointer}
+          .routes-disabled-actions button{min-height:44px;padding:.45rem .65rem;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.1);color:inherit;font-weight:700;cursor:pointer}
           .routes-disabled-actions .danger{background:rgba(150,60,70,.28);border-color:rgba(255,130,140,.25)}
-          .route-admin-actions button{flex:1;min-height:44px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.1);color:white;font-weight:700;cursor:pointer}
+          .route-admin-actions button{flex:1;min-height:44px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.1);color:inherit;font-weight:700;cursor:pointer}
           .route-admin-actions .danger{background:rgba(150,60,70,.28);border-color:rgba(255,130,140,.25)}
-          .route-admin-add{width:100%;min-height:50px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.13);color:white;font-size:1rem;font-weight:800;cursor:pointer}
+          .route-admin-add{width:100%;min-height:50px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.13);color:inherit;font-size:1rem;font-weight:800;cursor:pointer}
           .route-map-preview-button{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;border-radius:16px;overflow:hidden}
           .route-card-main-button{display:flex;width:100%;box-sizing:border-box;cursor:pointer;border:0;background:transparent;color:inherit;padding:0;text-align:left;font:inherit}
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
-          .route-map-preview-button:focus-visible{outline:2px solid rgba(255,255,255,.9);outline-offset:3px}
+          .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           .route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
-          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:linear-gradient(180deg,rgba(40,62,73,.98),rgba(28,44,54,.99));color:white}
+          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:var(--card-bg, Canvas);color:var(--text-color, CanvasText)}
           .route-detail-modal[open]{display:grid}
           .route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
           .route-detail-header span{font-size:.72rem;opacity:.7}
           .route-detail-header h2{margin:.15rem 0;font-size:1.45rem}
           .route-detail-header p{margin:0;opacity:.75}
-          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.12);color:white;font-size:1.8rem;line-height:1;cursor:pointer}
+          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.12);color:inherit;font-size:1.8rem;line-height:1;cursor:pointer}
           .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow:auto;max-height:4.2rem}
           .route-detail-map{min-height:0;display:flex}
           .route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
@@ -278,9 +281,9 @@ export default function RoutesPage() {
                     <strong>{route.name}</strong>
                   </div>
                   <div className="routes-disabled-actions">
-                    <button type="button" onClick={() => startEditRoute(route)}>Upravit</button>
-                    <button type="button" onClick={() => void changeRouteState(route.id, route.name, "activate")}>Aktivovat</button>
-                    <button type="button" className="danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
+                    <button type="button" disabled={routeBusy} onClick={() => startEditRoute(route)}>Upravit</button>
+                    <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(route.id, route.name, "activate")}>Aktivovat</button>
+                    <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
                   </div>
                 </div>
               ))}
@@ -333,9 +336,9 @@ export default function RoutesPage() {
                 return (
                   <>
                     <div className="route-admin-actions">
-                      <button type="button" onClick={() => startEditRoute(managed)}>Upravit</button>
-                      <button type="button" onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
-                      <button type="button" className="danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
+                      <button type="button" disabled={routeBusy} onClick={() => startEditRoute(managed)}>Upravit</button>
+                      <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
+                      <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
                     </div>
                   </>
                 );
@@ -353,7 +356,7 @@ export default function RoutesPage() {
             } }}>
               <div className="route-detail-header">
                 <div>
-                  <h2>{selectedRoute.route.name}</h2>
+                  <h2>{selectedRoute.route.name}</h2><p>{selectedRoute.route.distance}</p>
                 </div>
                 <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti">×</button>
               </div>

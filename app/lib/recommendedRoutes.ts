@@ -26,6 +26,7 @@ export async function getRecommendedRouteGroups(signal?: AbortSignal): Promise<R
         description: typeof item.description === "string" ? item.description : "",
         mapUrl: typeof item.mapUrl === "string" ? item.mapUrl : `https://mapy.com/fnc/v1/gpx?url=${encodeURIComponent(item.gpxUrl)}`,
         gpxUrl: item.gpxUrl,
+        laps: typeof item.laps==="number"&&Number.isInteger(item.laps)&&item.laps>0?item.laps:undefined,
       };
       group.routes.push(route);
       groups.set(groupId, group);
