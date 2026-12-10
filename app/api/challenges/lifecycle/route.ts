@@ -1,3 +1,4 @@
+import {checkUsageAlerts} from "../../../lib/usageAlerts";
 import {reviewDueMedia} from "../../../lib/mediaRetirement";
 import { finishActivityJob, finishPhotoCleanup } from "../../../lib/activityMaintenance";
 import { notifyChallengeState } from "../../../lib/notifications/community";
@@ -15,6 +16,7 @@ export async function GET(request:Request){
     if(!secret || auth!==`Bearer ${secret}`) return NextResponse.json({error:"Unauthorized"},{status:401});
 
     const {adminDb}=getAdminServices();
+    const usageAlert=await checkUsageAlerts(adminDb).catch(error=>{console.warn("Usage alert failed",error);return null;});
     for (const [collection, finish] of [["activityJobs", finishActivityJob], ["photoCleanup", finishPhotoCleanup]] as const) {
       const jobs = await adminDb.collection(collection).orderBy("queuedAt").limit(25).get();
       for (const job of jobs.docs) await finish(adminDb, job.id);
@@ -32,7 +34,7 @@ export async function GET(request:Request){
     const pending = await adminDb.collection("challenges").where("notificationPending", "==", true).get();
     for (const doc of pending.docs) await notifyChallengeState(adminDb, doc.id);
     const mediaReview=await reviewDueMedia(adminDb).catch(error=>{console.warn("Media review deferred",error);return null;});
-    return NextResponse.json({ok:true,processed,mediaReview});
+    return NextResponse.json({ok:true,processed,mediaReview,usageAlert});
   }catch(error){
     console.error("GET /api/challenges/lifecycle:",error);
     return NextResponse.json({error:"Životní cyklus výzev se nepodařilo zpracovat."},{status:500});
