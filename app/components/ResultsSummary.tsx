@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import RecordCard, { RecordMetrics } from "./RecordCard";
 import Metric from "./Metric";
 import { Gauge, ListChecks, MapPin, Users } from "lucide-react";
@@ -17,8 +18,8 @@ export default function ResultsSummary({
   mine: boolean;
 }) {
   const strength = isStrengthActivity(type);
-  const totals = activityMetrics(runs),
-    count = new Set(runs.map((run) => run.uid)).size;
+  const totals = useMemo(() => activityMetrics(runs), [runs]);
+  const count = useMemo(() => mine ? 0 : new Set(runs.map(run => run.uid)).size, [runs, mine]);
   const distance = {
     icon: strength ? <ActivityTypeIcon type={type}/> : <MapPin/>,
     label: strength ? "Celkem opakování" : "Vzdálenost",
