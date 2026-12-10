@@ -65,7 +65,7 @@ export async function POST(request:Request){
           return !d.data()?.deleting && (state==="planned" || state==="active") && String(d.data()?.endDate || "") >= today;
         }).length;
         if(activeOrPlannedCount>=5)throw new Error("CHALLENGE_CREATE_LIMIT");
-        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl],challenge.path);
         attach();
         tx.set(userRef,{challengeCreatedAt:Timestamp.now()},{merge:true});
         tx.create(nameRef,{challengeId:challenge.id,createdAt:Timestamp.now()});
@@ -138,6 +138,8 @@ export async function POST(request:Request){
         const nameKey=String(data.nameKey||"");
         const nameRef=nameKey ? adminDb.collection("challengeNames").doc(nameKey) : null;
         const nameSnap=nameRef ? await tx.get(nameRef) : null;
+        const detach=await attachTrackedMedia(adminDb,tx,uid,[],ref.path,[data.avatarUrl]);
+        detach();
         retireMedia(adminDb,tx,uid,[data.avatarUrl],[]);
         tx.update(ref,{deleting:true});
         if(nameRef && nameSnap?.data()?.challengeId===challengeId) tx.delete(nameRef);
@@ -165,7 +167,7 @@ export async function POST(request:Request){
         const data=snap.data()||{};
         if(data.createdBy!==uid)throw new Error("NOT_OWNER");
         if(data.deleting || data.state!=="planned" || String(data.startDate||"")<=challengeToday())throw new Error("CHALLENGE_LOCKED");
-        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl]);
+        const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl],ref.path,[data.avatarUrl]);
         const newKey=key(nextName), oldKey=data.nameKey;
         if(newKey!==oldKey){
           const nameSnap=await tx.get(adminDb.collection("challengeNames").doc(newKey));
