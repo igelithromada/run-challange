@@ -214,3 +214,24 @@ test('activity feed keeps newest first and fresh records override paged copies',
 });
 
 test('recommended route distances sort in consistent kilometres',()=>{const {parseDistanceKm}=require('../app/lib/routes.ts');for(const [v,n] of [['900 m',.9],['12 km',12],['2,5 km',2.5],['~ 3.2 km',3.2],['—',null],['GPX',null]])assert.equal(parseDistanceKm(v),n,v);});
+
+test('live custom color preview is temporary and restores the committed theme', () => {
+  const { document, values } = appearanceDocument();
+  const theme = loadIsolated('app/lib/useThemeLoader.ts', { './firebase': {}, './services/users': {}, 'firebase/auth': {} }, { document });
+  theme.applyAppearance({theme:'default',customColor:'#36D1DC',gradientEnabled:true});
+  theme.previewCustomAppearance('#BEF417');
+  assert.equal(document.documentElement.dataset.appearance,'custom');
+  assert.equal(document.documentElement.dataset.theme,'white');
+  assert.equal(values['--custom-theme-color'],'#BEF417');
+  theme.previewCustomAppearance('#251047');
+  assert.equal(document.documentElement.dataset.theme,'custom');
+  theme.previewCustomAppearance('#bad');
+  assert.equal(values['--custom-theme-color'],'#251047');
+  theme.clearCustomPreview();
+  assert.equal(document.documentElement.dataset.appearance,'default');
+  theme.previewCustomAppearance('#BEF417');
+  theme.applyAppearance({theme:'custom',customColor:'#BEF417',gradientEnabled:true});
+  theme.clearCustomPreview();
+  assert.equal(document.documentElement.dataset.appearance,'custom');
+  assert.equal(values['--custom-theme-color'],'#BEF417');
+});
