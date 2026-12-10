@@ -35,10 +35,10 @@
   font-weight: 650;
 }
 
-.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 .professional-form select,
 .professional-form textarea,
-.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 .teams-create-form select,
 .challenges-create .professional-input,
 .challenges-create select {
@@ -74,10 +74,10 @@
   opacity: 1;
 }
 
-.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
+.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
 .professional-form select:focus,
 .professional-form textarea:focus,
-.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus,
+.teams-create-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
 .teams-create-form select:focus,
 .challenges-create .professional-input:focus,
 .challenges-create select:focus {
@@ -575,8 +575,7 @@
   gap: .2rem;
 }
 .settings-section-heading { margin-bottom: .65rem !important; }
-.professional-form { gap: var(--space-3); }
-.professional-form input:not([type="checkbox"]):not([type="radio"]),
+.professional-form input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 .professional-form select { min-height: 48px; padding: .7rem .85rem; }
 .professional-form textarea { min-height: 88px; }
 .teams-create-form { gap: .65rem !important; margin-top: .65rem !important; }
@@ -958,7 +957,7 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
   gap: 1rem;
   min-width: 0;
 }
-.entry-form-fields input:not([type="file"]),
+.entry-form-fields input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 .entry-form-fields select,
 .entry-form-fields textarea {
   background: #f5f7f9;
