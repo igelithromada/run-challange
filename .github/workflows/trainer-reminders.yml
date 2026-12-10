@@ -1,0 +1,21 @@
+name: Trainer reminders
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: trainer-reminders
+  cancel-in-progress: false
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send scheduled reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET is missing"; exit 1; }
+          curl --fail --silent --show-error --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://run-challange.vercel.app/api/notifications/trainer
