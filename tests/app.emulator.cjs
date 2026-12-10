@@ -36,7 +36,8 @@ after(async()=>{if(!skip)await clean();await db.terminate();await deleteApp(app)
 test('activities: deduplicated create, timestamp edit, same-type totals, type change, concurrency and deletion', {skip},async()=>{
  await clean();
  await db.doc('teams/t').set({name:'Tým',stats:{runningKm:0,runningActivities:0,walkingKm:0,walkingActivities:0}});
- await db.doc('teams/t/members/u').set({userId:'u',active:true});
+ await db.doc('teams/t/members/u').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
+ await db.doc('teams/t/membershipHistory/h').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
  const run={uid:'u',km:5,minuty:30,type:'běh',timestamp:'2026-11-16T10:00:00Z'};
  const first=await call(create,{run,submissionId:'draft-0000001'});assert.equal(first.status,200,JSON.stringify(first.body));const id=first.body.id;
  assert.equal((await call(create,{run,submissionId:'draft-0000001'})).body.id,id);
@@ -53,6 +54,10 @@ test('activities: deduplicated create, timestamp edit, same-type totals, type ch
  assert.equal((await stats()).walkingKm,(await db.doc('runs/'+id).get()).data().km);
  // A failed previous synchronization can be safely repeated.
  await db.doc('runs/'+id).update({km:9});await syncRunTeamContributions(db,id);await syncRunTeamContributions(db,id);
+ assert.equal((await stats()).walkingKm,9);assert.equal((await stats()).walkingActivities,1);
+ assert.equal((await call(update,{id,updates:{...edit,type:'chůze',km:9,timestamp:'2026-11-14T10:00:00Z'}},'PATCH')).status,200);
+ assert.equal((await stats()).walkingKm,0);assert.equal((await stats()).walkingActivities,0);
+ assert.equal((await call(update,{id,updates:{...edit,type:'chůze',km:9,timestamp:'2026-11-16T10:00:00Z'}},'PATCH')).status,200);
  assert.equal((await stats()).walkingKm,9);assert.equal((await stats()).walkingActivities,1);
  assert.equal((await call(update,{id,updates:edit},'PATCH','other')).status,403);
  assert.equal((await call(remove,{runId:id},'DELETE','other')).status,403);

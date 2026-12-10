@@ -344,3 +344,7 @@ html[data-theme="white"] body .site-sidebar-panel > .site-sidebar-profile.is-act
 .site-sidebar-item:has(> .lucide-map) {--nav-icon-color:var(--icon-distance);}
 .site-sidebar-item > .sidebar-weather-symbol {width:1.375rem !important;height:1.375rem !important;flex:0 0 1.375rem !important;}
 .site-sidebar-item > .sidebar-weather-symbol > svg {width:100%;height:100%;}
+
+/* Preset labels must remain readable even on narrow devices or larger fonts. */
+.appearance-preset>span:not(.appearance-preview){min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.appearance-custom-copy{min-width:0;overflow-wrap:anywhere;}

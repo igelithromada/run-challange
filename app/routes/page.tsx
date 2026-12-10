@@ -213,7 +213,7 @@ export default function RoutesPage() {
 
         <style>{`
           .routes-sort-toolbar{display:flex;align-items:center;justify-content:center;gap:.45rem;margin:0 0 1rem;flex-wrap:wrap}
-          .routes-sort-toolbar button{min-height:40px;padding:.45rem .8rem;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.08);color:inherit;font-weight:700;cursor:pointer}
+          .routes-sort-toolbar button{min-height:40px;padding:.45rem .8rem;border:1px solid var(--ui-border);border-radius:var(--control-radius,12px);background:var(--ui-bg-soft);color:var(--ui-text);font-weight:700;cursor:pointer}
           .routes-sort-toolbar button.active{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38)}
           .routes-admin-toolbar{display:flex;justify-content:center;margin:0 0 1rem}
           .routes-admin-form-panel{margin-bottom:1rem}
@@ -236,7 +236,7 @@ export default function RoutesPage() {
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
           .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           .route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
-          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:var(--card-bg, Canvas);color:var(--text-color, CanvasText)}
+          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
           .route-detail-modal[open]{display:grid}
           .route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
           .route-detail-header span{font-size:.72rem;opacity:.7}
