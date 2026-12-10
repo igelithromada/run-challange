@@ -886,8 +886,25 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .unified-person-row .activity-avatar { width:40px; height:40px; }.unified-rank { text-align:center; font-size:.8rem; }.unified-person-main,.unified-person-value { display:flex; flex-direction:column; gap:.2rem; min-width:0; }
 .unified-person-main strong { overflow-wrap:anywhere; }.unified-person-main small,.unified-person-value small { font-size:.7rem; color:var(--ui-muted); }.unified-person-value { text-align:right; max-width:100px; }.unified-person-value strong { font-size:.85rem; }.unified-person-row.is-mine { background:var(--ui-bg-soft); }.unified-person-row.is-podium .unified-rank { color:var(--ui-text); }
 .results-letter-heading { scroll-margin-top:90px; margin:1.25rem 0 .25rem; font-size:1rem; }
-.results-alphabet { display:flex; flex-wrap:wrap; gap:.3rem; padding:.4rem 0; margin:.25rem 0; }
-.results-alphabet button { flex:0 0 auto; min-width:44px; min-height:44px; padding:.4rem; border:1px solid var(--ui-border); border-radius:var(--control-radius); background:var(--ui-bg); color:var(--ui-text); font-size:.8rem; font-weight:650; cursor:pointer; }.results-alphabet button:disabled { opacity:.25; }.results-alphabet button[aria-current] { background:var(--ui-bg-soft); }
+/* Alphabet navigation: one layout and theme-token based states. */
+.container.unified-results .results-alphabet {
+  display:flex; position:static; width:100%; min-width:0; max-height:none;
+  box-sizing:border-box; touch-action:auto; flex-wrap:nowrap; gap:.3rem;
+  padding:.4rem 0 .65rem; margin:.25rem 0; overflow-x:auto;
+  overscroll-behavior-inline:contain; scrollbar-width:thin;
+}
+.container.unified-results .results-alphabet button {
+  flex:0 0 auto; min-width:44px; min-height:44px; padding:.4rem;
+  border:1px solid var(--ui-border); border-radius:var(--control-radius);
+  background:var(--ui-bg); color:var(--ui-text); font-size:.8rem; font-weight:650; cursor:pointer;
+}
+.container.unified-results .results-alphabet button:enabled {
+  background:var(--hierarchy-selected); border-color:var(--hierarchy-accent); color:var(--hierarchy-text);
+}
+.container.unified-results .results-alphabet button:disabled {opacity:.45;cursor:default;}
+.container.unified-results .results-alphabet button[aria-current] {
+  background:var(--hierarchy-selected);box-shadow:inset 0 -3px 0 var(--hierarchy-accent);
+}
 .unified-person-row.is-podium { border:1px solid var(--ui-border); border-radius:14px; padding:.8rem .6rem; margin:.5rem 0; background:var(--ui-bg-soft); }
 .unified-person-row.rank-1 { border-color:rgba(255,215,90,.6); }.unified-person-row.rank-2 { border-color:rgba(180,190,205,.6); }.unified-person-row.rank-3 { border-color:rgba(205,127,50,.6); }
 
@@ -1000,3 +1017,11 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .professional-form :is(input[type="checkbox"],input[type="radio"]) {width:1.15rem;height:1.15rem;min-height:0;flex:0 0 auto;accent-color:var(--hierarchy-accent);}
 .professional-form-field > span,.professional-form-label {flex-wrap:wrap;overflow-wrap:anywhere;}
 .professional-form-file:focus-within {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+
+/* Gallery captions outside photographs; shared theme ink, no photo overlay. */
+.gallery-thumbnail {display:flex;flex-direction:column;align-items:stretch;width:100%;gap:.32rem;min-width:0;padding:0;border:0;background:transparent;color:var(--hierarchy-text);font:inherit;cursor:pointer;text-align:center;}
+.gallery-thumbnail-image {display:grid;place-items:center;position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;border:1px solid var(--hierarchy-line);border-radius:var(--card-radius);background:var(--ui-bg-soft);box-sizing:border-box;}
+.gallery-thumbnail-image img {display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;}
+.gallery-thumbnail-caption {display:flex;flex-direction:column;gap:.08rem;min-width:0;overflow-wrap:anywhere;font-size:.75rem;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--hierarchy-text);}
+.gallery-thumbnail-caption small {font-size:.7rem;color:var(--hierarchy-muted);}
+.gallery-thumbnail:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;border-radius:var(--card-radius);}
