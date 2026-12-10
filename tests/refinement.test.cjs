@@ -84,6 +84,12 @@ test('chat keeps a draft and sends its text with the selected record', async () 
  let tree = render();
  textarea(tree).props.ref.current = field;
  textarea(tree).props.onChange({ target: { value: 'Pěkný výkon! @' } });
+ tree = render();
+ assert.equal(textarea(tree).props.value, 'Pěkný výkon! @');
+ assert.equal(find(tree, node => node.type === 'dialog'), undefined);
+ textarea(tree).props.onChange({ target: { value: 'Pěkný výkon! ' } });
+ tree = render();
+ find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Připojit záznam').props.onClick();
  render();
  await new Promise(resolve => setImmediate(resolve));
  tree = render();
