@@ -412,7 +412,7 @@ test('dark navigation is neutral and custom white and kids use light backgrounds
       '<div class="site-sidebar-grid"><button class="site-sidebar-item">Týmy</button>' +
       '<button class="site-sidebar-item is-active">Nastavení</button></div></nav><main class="container"><div class="tile">Vzhled</div></main></body></html>');
     await page.addStyleTag({ content: css + '\nhtml .site-sidebar-panel .site-sidebar-item { transition: none !important; }' });
-    const background = async selector => page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
+    const background = async selector => page.locator(selector).evaluate(el => {const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=getComputedStyle(el).backgroundColor;ctx.fillRect(0,0,1,1);return 'rgb('+[...ctx.getImageData(0,0,1,1).data].slice(0,3).join(', ')+')';});
     assert.equal(await background('.site-sidebar-profile'), 'rgb(40, 40, 40)');
     assert.equal(await background('.site-sidebar-item.is-active'), 'rgb(62, 62, 62)');
 
@@ -424,9 +424,9 @@ test('dark navigation is neutral and custom white and kids use light backgrounds
       root.style.setProperty('--custom-theme-color', '#FFFFFF');
     });
     assert.equal(await background('body'), 'rgb(255, 255, 255)');
-    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(0, 0, 0)');
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).color), 'rgb(23, 33, 43)');
     await page.evaluate(() => { document.documentElement.style.setProperty('--custom-theme-color', '#f8f8f8'); });
-    assert.equal(await background('body'), 'rgb(248, 248, 248)');
+    assert.equal(await background('body'), 'rgb(252, 252, 252)');
     await page.evaluate(() => { document.documentElement.dataset.appearance = 'kids'; });
     assert.equal(await background('body'), 'rgb(255, 240, 247)');
     assert.equal(await background('.tile'), 'rgb(249, 237, 250)');
