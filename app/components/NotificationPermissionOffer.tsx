@@ -5,6 +5,8 @@ import {getUserProfile} from "../lib/services/users";
 import {getChatPushStatus,registerChatPush,registerTrainerPush} from "../lib/pushNotifications";
 import {showAppToast} from "./AppToast";
 const key=(uid:string)=>"lhota-notification-offer-v1:"+uid;
+const usageKey=(uid:string)=>"lhota-notification-usage-v1:"+uid;
+const OFFER_DELAY_MS=5*60_000;
 export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:string;chatEnabled:boolean}){
  const [offer,setOffer]=useState(false),[busy,setBusy]=useState(false);
  const [channels,setChannels]=useState({chat:false,trainer:false});
@@ -12,7 +14,19 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
   let active=true;setOffer(false);
   if(!uid||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="default")return;
   try{if(localStorage.getItem(key(uid)))return;}catch{}
-  void (async()=>{
+  let elapsed=0;
+  try{elapsed=Math.min(OFFER_DELAY_MS,Math.max(0,Number(localStorage.getItem(usageKey(uid)))||0));}catch{}
+  let last=performance.now(), visible=!document.hidden, checking=false;
+  const saveUsage=()=>{try{localStorage.setItem(usageKey(uid),String(elapsed));}catch{}};
+  const tick=()=>{
+    const now=performance.now();
+    if(visible)elapsed=Math.min(OFFER_DELAY_MS,elapsed+Math.min(now-last,5000));
+    last=now;visible=!document.hidden;
+    if(active&&visible&&elapsed>=OFFER_DELAY_MS&&!checking&&Notification.permission==="default"){
+      checking=true;saveUsage();void check();
+    }
+  };
+  async function check(){
    try{
     const user=auth.currentUser;if(!user||user.uid!==uid)return;
     const token=await user.getIdToken();
@@ -24,8 +38,13 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
     const next={chat:chatEnabled&&chat.ready&&profile.socialNotifications?.chat!==false,trainer:profile.trainerNotifications?.enabled===true&&delivery?.deliveryReady===true};
     setChannels(next);setOffer(next.chat||next.trainer);
    }catch{}
-  })();
-  return()=>{active=false;};
+  }
+  const timer=window.setInterval(tick,2000);
+  const onVisibility=()=>{tick();saveUsage();};
+  document.addEventListener("visibilitychange",onVisibility);
+  window.addEventListener("pagehide",saveUsage);
+  tick();
+  return()=>{active=false;tick();saveUsage();window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("pagehide",saveUsage);};
  },[uid,chatEnabled]);
  function dismiss(){try{localStorage.setItem(key(uid),"seen");}catch{}setOffer(false);}
  async function allow(){
