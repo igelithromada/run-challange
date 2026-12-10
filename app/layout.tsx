@@ -5,7 +5,7 @@ import "./chat.css";
 import "./appearance.css";
 import "./icon-palette.css";
 import "./weather-effects.css";
-import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, LIGHT_SURFACE_LUMINANCE, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
+import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, customPalette, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
 import ClientLayout from "./ClientLayout";
@@ -41,11 +41,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           if(!${JSON.stringify(THEMES)}.includes(t))t="default";
           var r=document.documentElement;
           var color=/^#[0-9a-f]{6}$/i.test(s.customColor)?s.customColor:${JSON.stringify(DEFAULT_COLOR)};
-          var rgb=[1,3,5].map(function(i){
-            var c=parseInt(color.slice(i,i+2),16)/255;
-            return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
-          });
-          var lightColor=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>=${LIGHT_SURFACE_LUMINANCE};
+          var palette=(${customPalette.toString()})(color);
+          var lightColor=palette.light;
           r.dataset.theme=t==="light"||t==="kids"||(t==="custom"&&lightColor)?"white":t;
           r.dataset.appearance=t;
           r.toggleAttribute("data-solid-theme",s.gradientEnabled===false);
@@ -53,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             var hour=Number(new Intl.DateTimeFormat("cs-CZ",{timeZone:${JSON.stringify(APPEARANCE_TIME_ZONE)},hour:"numeric",hourCycle:"h23"}).format(new Date()));
             r.dataset.autoPeriod=${JSON.stringify(TIME_PERIODS)}.find(function(p){return hour<p[0]})[1];
           }
-          if(t==="custom")r.style.setProperty("--custom-theme-color",color);
+          if(t==="custom")Object.entries(palette.variables).forEach(function(pair){r.style.setProperty(pair[0],pair[1]);});
         }catch(e){}})();` }} />
       </head>
       <body><ClientLayout>{children}</ClientLayout></body>
