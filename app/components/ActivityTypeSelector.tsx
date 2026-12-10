@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Footprints } from "lucide-react";
 import { ACTIVITY_TYPES, activityLabel, recordActivityType } from "../lib/activity";
 import type { ActivityType } from "../types";
@@ -48,7 +48,10 @@ export default function ActivityTypeSelector({
   history?: readonly { type?: string; activityType?: string }[];
 }) {
   const { rules } = useRunningPointsRules();
-  const available = ACTIVITY_TYPES.filter(type => rules?.activeTypes.includes(type) || history?.some(run => recordActivityType(run) === type));
+  const available = useMemo(() => {
+    const historicalTypes = new Set(history?.map(recordActivityType));
+    return ACTIVITY_TYPES.filter(type => rules?.activeTypes.includes(type) || historicalTypes.has(type));
+  }, [rules, history]);
   const first = available[0];
   const valid = available.includes(value);
   useEffect(() => {
@@ -78,7 +81,7 @@ export default function ActivityTypeSelector({
       observer.disconnect();
       row.removeEventListener("scroll", sync);
     };
-  }, [available.join('|')]);
+  }, [available]);
 
   return (
     <div className="activity-picker">
