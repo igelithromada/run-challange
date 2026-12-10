@@ -13,7 +13,8 @@ import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
 import { createRun } from "../lib/services/runs";
 
-import ActivityRecorder from "./ActivityRecorder";
+import dynamic from "next/dynamic";
+const ActivityRecorder = dynamic(() => import("./ActivityRecorder"), { ssr: false, loading: () => <p role="status">Načítám GPS měření…</p> });
 
 
 const localDateTime = () => {
