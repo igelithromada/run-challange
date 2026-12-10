@@ -34,6 +34,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Vlastní účet zde nemaž." }, { status: 400 });
     }
 
+    const userRef = adminDb.collection("users").doc(uid);
+    const exists = await adminDb.runTransaction(async tx => {
+      const target = await tx.get(userRef);
+      if (!target.exists) return false;
+      tx.update(userRef, { blocked: true });
+      return true;
+    });
+    if (!exists) return NextResponse.json({ error: "Uživatel neexistuje." }, { status: 404 });
     const runsSnapshot = await adminDb.collection("runs").where("uid", "==", uid).get();
 
     const imageUrls: string[] = [];
@@ -61,7 +69,6 @@ export async function POST(request: Request) {
     const refs = runsSnapshot.docs.map((item) => item.ref);
     // Block writes before cleanup and use the same idempotent bookkeeping
     // as individual activity deletion. No collection-group index is needed.
-    await adminDb.collection("users").doc(uid).set({blocked:true},{merge:true});
     for(const ref of refs){
       await ref.update({deleting:true});
       await syncRunTeamContributions(adminDb,ref.id);
