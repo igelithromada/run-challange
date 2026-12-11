@@ -5,10 +5,10 @@ export function fitPhotoDimensions(width: number, height: number, maxEdge = 1920
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-export async function preparePhoto(file: File, kind: "activity" | "cover" = "activity"): Promise<File> {
+export async function preparePhoto(file: File, kind: "activity" | "cover" | "avatar" = "activity"): Promise<File> {
   if (!file.size) throw new Error("Vybraná fotografie je prázdná.");
-  const maxEdge = kind === "cover" ? 960 : 1920;
-  const maxBytes = kind === "cover" ? 350000 : 1400000;
+  const maxEdge = kind === "avatar" ? 512 : kind === "cover" ? 960 : 1920;
+  const maxBytes = kind === "avatar" ? 150000 : kind === "cover" ? 350000 : 1400000;
   let source: ImageBitmap | HTMLImageElement;
   let dispose = () => {};
   try {
@@ -30,7 +30,7 @@ export async function preparePhoto(file: File, kind: "activity" | "cover" = "act
       const quality = attempt === 0 ? .84 : attempt === 1 ? .74 : .65;
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Fotografii se nepodařilo zmenšit.")), "image/jpeg", quality));
       if (blob.size <= maxBytes) return new File([blob], `${file.name.replace(/\.[^.]*$/, "") || "fotografie"}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
-      if (attempt >= 1) dimensions = fitPhotoDimensions(dimensions.width, dimensions.height, Math.max(640, Math.round(Math.max(dimensions.width, dimensions.height) * .8)));
+      if (attempt >= 1) dimensions = fitPhotoDimensions(dimensions.width, dimensions.height, Math.max(kind === "avatar" ? 128 : 320, Math.round(Math.max(dimensions.width, dimensions.height) * .8)));
     }
     throw new Error("Fotografii se nepodařilo připravit. Zkus ji vybrat znovu.");
   } finally { dispose(); }
