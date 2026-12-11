@@ -51,7 +51,7 @@ export async function DELETE(request:Request){
   // Recheck existence and age independently of the client snapshot. Bound provider calls.
   for(let page=0;page<10;page++){
    const inventory=await listApplicationAssets(cursor);
-   found=inventory.assets.find(a=>a.publicId===publicId);
+   found=inventory.assets.find((a:{publicId:string;createdAt:string})=>a.publicId===publicId);
    if(found||!inventory.nextCursor)break;
    cursor=inventory.nextCursor;
   }
