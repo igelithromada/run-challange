@@ -1,5 +1,7 @@
 "use client";
 
+import { Activity, ChevronDown } from "lucide-react";
+import FormField from "./FormField";
 import { useState, type FormEvent } from "react";
 import { auth } from "../lib/firebase";
 import { MAX_DAILY_BONUS, parseRunningPointsConfig, RUN_POINT_FIELDS, type RunningPointsConfig } from "../lib/runningPointsConfig";
@@ -49,41 +51,31 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
     }
   }
 
-  return <form className="running-points-admin-form" onSubmit={save}>
-    <p>Změny přepočítají body i úrovně ze všech dosavadních aktivit.</p>
-    <fieldset disabled={saving}>
-      <legend>Aktivity dostupné pro nové záznamy</legend>
-      <p>Vypnutou aktivitu lze kdykoli obnovit. Zadané záznamy i jejich body zůstávají v historii.</p>
-      {ACTIVITY_TYPES.map(type => <label key={type} className="settings-field"><span><input type="checkbox" name="activeTypes" value={type} defaultChecked={rules.activeTypes.includes(type)}/> {activityLabel(type)}</span></label>)}
+  return <form className="professional-form admin-points-form" onSubmit={save}>
+    <small>Změny přepočítají dosavadní body a úrovně.</small>
+    <fieldset disabled={saving} className="admin-points-group">
+      <legend>Dostupné aktivity</legend>
+      <div className="admin-activity-options">{ACTIVITY_TYPES.map(type=><label key={type} className="settings-notification-row"><span>{activityLabel(type)}</span><input type="checkbox" role="switch" name="activeTypes" value={type} defaultChecked={rules.activeTypes.includes(type)}/></label>)}</div>
+      <small>Vypnuté aktivity zůstávají v historii.</small>
     </fieldset>
-    <fieldset disabled={saving}>
-      <legend>Výpočet bodů a úrovní</legend>
-      <div className="running-points-admin-grid">
-        {RUN_POINT_FIELDS.map(({ key, label, min, max, step }) =>
-          <label key={key} className="settings-field">{label}
-            <input className="settings-input" type="number" name={key} required min={min} max={max} step={step} defaultValue={rules[key]}/>
-          </label>)}
-      </div>
+    {([{title:"Body za vzdálenost",fields:RUN_POINT_FIELDS.slice(0,4)},{title:"Neaktivita",fields:RUN_POINT_FIELDS.slice(4,6)},{title:"Úrovně",fields:RUN_POINT_FIELDS.slice(6)}]).map(group=><fieldset key={group.title} disabled={saving} className="admin-points-group">
+      <legend>{group.title}</legend>
+      <div className="admin-point-fields">{group.fields.map(({key,label,min,max,step})=><FormField key={key} label={label} className="admin-point-field"><input type="number" name={key} required min={min} max={max} step={step} defaultValue={rules[key]}/></FormField>)}</div>
+    </fieldset>)}
+    <fieldset disabled={saving} className="admin-points-group">
+      <legend>Bonus za pravidelnost</legend>
+      <small>První den bez bonusu.</small>
+      <div className="admin-point-days">{rules.weeklyBonuses.slice(1).map((bonus,index)=><FormField key={index} label={`${index+2}. den`}><input type="number" name={`day-${index+1}`} required min={0} max={MAX_DAILY_BONUS} step={1} defaultValue={bonus}/></FormField>)}</div>
     </fieldset>
-    <fieldset disabled={saving}>
-      <legend>Bonus podle pořadí aktivního dne</legend>
-      <p>První den je vždy bez bonusu. Nulou můžeš vypnout bonus i pro další den.</p>
-      <div className="running-points-admin-grid">
-        {rules.weeklyBonuses.slice(1).map((bonus, index) =>
-          <label key={index} className="settings-field">{index + 2}. den
-            <input className="settings-input" type="number" name={`day-${index + 1}`} required min={0} max={MAX_DAILY_BONUS} step={1} defaultValue={bonus}/>
-          </label>)}
-      </div>
-    </fieldset>
-    <button type="submit" className="run-primary-button" disabled={saving}>{saving ? "Ukládám…" : "Uložit nastavení"}</button>
+    <button type="submit" className="run-primary-button" disabled={saving}>{saving?"Ukládám…":"Uložit nastavení"}</button>
     {message && <p role={failed ? "alert" : "status"}>{message}</p>}
   </form>;
 }
 
 export default function AdminRunningPointsSettings() {
   const { rules, error } = useRunningPointsRules();
-  return <details className="tile running-points-rules running-points-rules-admin">
-    <summary>Aktivity a bodování</summary>
+  return <details className="tile admin-panel admin-points admin-disclosure">
+    <summary><Activity size={21}/><span>Aktivity a bodování</span><ChevronDown size={16}/></summary>
     {rules ? <>
       <SettingsForm rules={rules}/>
       <RunningPointsRules rules={rules} detailed/>
