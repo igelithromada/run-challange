@@ -127,7 +127,7 @@ export async function listApplicationAssets(cursor?: string) {
   const data=await response.json();
   if(!Array.isArray(data.resources))throw new Error("Neplatná odpověď úložiště.");
   return {
-    assets:data.resources.filter((asset:{public_id?:unknown})=>typeof asset.public_id==="string"&&asset.public_id.startsWith("dolni-lhota/users/")).map((asset:{public_id:string;created_at?:string;bytes?:number})=>({publicId:asset.public_id,createdAt:asset.created_at||"",bytes:Number.isFinite(asset.bytes)?asset.bytes:0})),
+    assets:data.resources.filter((asset:{public_id?:unknown})=>typeof asset.public_id==="string"&&asset.public_id.startsWith("dolni-lhota/users/")).map((asset:{public_id:string;created_at?:string;bytes?:number;secure_url?:string})=>({publicId:asset.public_id,createdAt:asset.created_at||"",bytes:Number.isFinite(asset.bytes)?asset.bytes:0,url:cloudinaryPublicIdFromUrl(asset.secure_url)===asset.public_id?asset.secure_url:""})),
     nextCursor:typeof data.next_cursor==="string"?data.next_cursor:null
   };
 }
