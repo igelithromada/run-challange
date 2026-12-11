@@ -1,7 +1,7 @@
 import {requireAdmin,authErrorResponse} from "../../../lib/apiAuth";
 import {listApplicationAssets,deleteCloudinaryImages} from "../../../lib/cloudinaryAdmin";
 import {createHash} from "node:crypto";
-import type {Firestore} from "firebase-admin/firestore";
+import {FieldValue,Timestamp,type Firestore} from "firebase-admin/firestore";
 import {buildMediaReferences,classifyMedia} from "../../../lib/mediaAuditReferences";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
@@ -27,8 +27,7 @@ async function findReferences(adminDb:Firestore){
  return buildMediaReferences(snapshots.flatMap(snapshot=>snapshot.docs.map(doc=>({path:doc.ref.path,data:doc.data()}))));
 }
 
-// Deliberate, single-file deletion of older legacy candidates only. Never delete
-// a managed upload, a currently referenced file, or an arbitrary external asset.
+// Confirmed single-file deletion, independent of automatic grace periods.
 export async function DELETE(request:Request){
  try{
   const {adminDb}=await requireAdmin(request);
@@ -36,7 +35,7 @@ export async function DELETE(request:Request){
   const publicId=typeof body?.publicId==="string"?body.publicId:"";
   if(body?.confirmed!==true||!/^dolni-lhota\/users\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(publicId)||publicId.length>255)return Response.json({error:"Neplatná fotografie nebo chybějící potvrzení."},{status:400,headers});
   const registry=await adminDb.collection("mediaUploads").doc(createHash("sha256").update(publicId).digest("hex")).get();
-  if(registry.exists)return Response.json({error:"Evidovaný obrázek spravuje automatický úklid."},{status:409,headers});
+
   let cursor:string|undefined, found:{createdAt:string}|undefined;
   // Recheck existence and age independently of the client snapshot. Bound provider calls.
   for(let page=0;page<10;page++){
@@ -45,11 +44,19 @@ export async function DELETE(request:Request){
    if(found||!inventory.nextCursor)break;
    cursor=inventory.nextCursor;
   }
-  if(!found||!(Date.parse(found.createdAt)<Date.now()-30*86400000))return Response.json({error:"Soubor nebyl potvrzen jako starší kandidát."},{status:409,headers});
+  if(!found||!Number.isFinite(Date.parse(found.createdAt)))return Response.json({error:"Soubor nebyl potvrzen v inventuře."},{status:409,headers});
   const refs=(await findReferences(adminDb)).get(publicId)||[];
   if(!classifyMedia(refs,found.createdAt,false).canDelete)return Response.json({error:"Fotografie má stále aktivní nebo chráněný historický odkaz."},{status:409,headers});
+  // Reserve the registry before the remote operation to block concurrent server attachments.
+  const reserved=await adminDb.runTransaction(async tx=>{
+   const snap=await tx.get(registry.ref);const data=snap.data();
+   if(data&&(data.state==="deleting"||data.state==="deleted"||!Array.isArray(data.references)||data.references.length))return false;
+   tx.set(registry.ref,{publicId,uid:publicId.split("/")[2],lifecycleVersion:2,references:[],state:"deleting",cleanupAfter:Timestamp.fromMillis(Date.now()+3600000)},{merge:true});return true;
+  });
+  if(!reserved)return Response.json({error:"Fotografie má evidovanou vazbu nebo se právě maže."},{status:409,headers});
   const result=await deleteCloudinaryImages([publicId]);
   if(result.failed.length)return Response.json({error:"Cloudinary odstranění nepotvrdil."},{status:502,headers});
+  await registry.ref.update({state:"deleted",deletedAt:Timestamp.now(),cleanupAfter:FieldValue.delete(),reviewAfter:FieldValue.delete()});
   return Response.json({ok:true},{headers});
  }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Fotografii se nepodařilo odstranit."},{status:auth?.status??500,headers});}
 }
