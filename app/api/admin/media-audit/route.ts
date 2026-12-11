@@ -2,6 +2,7 @@ import {requireAdmin,authErrorResponse} from "../../../lib/apiAuth";
 import {listApplicationAssets,deleteCloudinaryImages} from "../../../lib/cloudinaryAdmin";
 import {createHash} from "node:crypto";
 import {FieldValue,Timestamp,type Firestore} from "firebase-admin/firestore";
+import {photoSizeStatus,type PhotoKind} from "../../../lib/photoLimits";
 import {buildMediaReferences,classifyMedia} from "../../../lib/mediaAuditReferences";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
@@ -15,7 +16,12 @@ export async function GET(request:Request){
   const registry=await Promise.all(inventory.assets.map((asset:{publicId:string})=>adminDb.collection("mediaUploads").doc(createHash("sha256").update(asset.publicId).digest("hex")).get()));
   const assets=inventory.assets.map((asset:{publicId:string;createdAt:string;bytes:number},i:number)=>{
    const refs=references.get(asset.publicId)||[];
-   return {...asset,...classifyMedia(refs,asset.createdAt,registry[i].exists),references:refs};
+   const data=registry[i].data();
+   const kinds:PhotoKind[]=refs.filter(r=>r.active).map(r=>r.kind==="Profilová fotografie"?"avatar":r.kind==="Avatar týmu"||r.kind==="Avatar výzvy"?"cover":"activity");
+   if(data?.kind==="avatar"||data?.kind==="cover"||data?.kind==="activity")kinds.push(data.kind);
+   const classification=classifyMedia(refs,asset.createdAt,registry[i].exists);
+   const blocked=!!data&&(data.state==="deleting"||data.state==="deleted"||(Array.isArray(data.references)&&data.references.length>0));
+   return {...asset,...classification,...photoSizeStatus(asset.bytes,kinds),canDelete:classification.canDelete&&!blocked,deleteReason:blocked?"Soubor má evidovanou vazbu nebo se maže.":classification.deleteReason,references:refs};
   });
   return Response.json({assets,nextCursor:inventory.nextCursor,readOnly:false,notice:"Využití a ochranná lhůta jsou oddělené. Místní koncepty nejsou zahrnuty."},{headers});
  }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Inventuru se nepodařilo dokončit."},{status:auth?.status??500,headers});}
@@ -50,7 +56,7 @@ export async function DELETE(request:Request){
   // Reserve the registry before the remote operation to block concurrent server attachments.
   const reserved=await adminDb.runTransaction(async tx=>{
    const snap=await tx.get(registry.ref);const data=snap.data();
-   if(data&&(data.state==="deleting"||data.state==="deleted"||!Array.isArray(data.references)||data.references.length))return false;
+   if(data&&(data.state==="deleting"||data.state==="deleted"||(Array.isArray(data.references)&&data.references.length)||(!Array.isArray(data.references)&&data.lifecycleVersion===2)))return false;
    tx.set(registry.ref,{publicId,uid:publicId.split("/")[2],lifecycleVersion:2,references:[],state:"deleting",cleanupAfter:Timestamp.fromMillis(Date.now()+3600000)},{merge:true});return true;
   });
   if(!reserved)return Response.json({error:"Fotografie má evidovanou vazbu nebo se právě maže."},{status:409,headers});
