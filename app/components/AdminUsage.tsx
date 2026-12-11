@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Gauge } from "lucide-react";
+import { Gauge, ChevronDown, RefreshCw, Bell, AlertCircle, Database, Cloud, ExternalLink } from "lucide-react";
 import { auth } from "../lib/firebase";
 import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush,testAdminUsagePush} from "../lib/pushNotifications";
 type UsageView=ServiceUsage & {emailConfigured?:boolean;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
@@ -19,13 +19,14 @@ const monitoringStatus = {
 } as const;
 
 function Meter({ title, used, limit }: { title: string; used: number | null; limit: number }) {
-  if (used === null) return <p>{title} · údaj není dostupný</p>;
+  if (used === null || !Number.isFinite(used) || !Number.isFinite(limit) || limit<=0) return <div className="admin-usage-meter"><div><strong>{title}</strong><small>Nedostupné</small></div><div className="admin-meter-track"/></div>;
   const fraction = used / limit;
   const tone = fraction >= .95 ? "#dc4141" : fraction >= .85 ? "#dc9a25" : fraction >= .7 ? "#c2a126" : "#279967";
   return <div className="admin-usage-meter">
-    <div><strong>{title}</strong><span>{format.format(used)} / {format.format(limit)} · {format.format(fraction * 100)} %</span></div>
+    <div><strong>{title}</strong><strong style={{color:tone}}>{format.format(fraction*100)} %</strong></div>
     <div role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(fraction*100))} aria-valuetext={format.format(fraction*100)+" %"} style={{height:9,borderRadius:8,background:"var(--ui-bg-soft)",border:"1px solid var(--ui-border)",overflow:"hidden"}}><div style={{height:"100%",width:Math.max(0,Math.min(100,fraction*100))+"%",background:tone,borderRadius:8}}/></div>
     {fraction >= .95 ? <small>Kritická hranice</small> : fraction >= .85 ? <small>Zvýšené riziko</small> : fraction >= .7 ? <small>Včasné upozornění</small> : <small>V normě · zbývá {format.format(Math.max(0,limit-used))}</small>}
+    <small>{format.format(used)} / {format.format(limit)}</small>
   </div>;
 }
 
@@ -69,46 +70,38 @@ export default function AdminUsage() {
   }
 
   useEffect(()=>{void fetchUsage();void refreshPush();},[]);
-  const ratios=data?[...(data.firestore?[["Čtení",data.firestore.reads,FIRESTORE_LIMITS.reads],["Zápisy",data.firestore.writes,FIRESTORE_LIMITS.writes],["Smazání",data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[["Cloudinary",data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
-  const warnings=ratios.filter(([,used,max])=>typeof used==="number"&&typeof max==="number"&&used/max>=.7).map(([name,used,max])=>`${name} ${Math.round(Number(used)/Number(max)*100)} %`);
-  return <details className="tile admin-usage" onToggle={event => {
-    if (event.currentTarget.open && !data && !error) void fetchUsage();
-  }}>
-    <summary><Gauge size={20} aria-hidden="true" /> <span>Spotřeba služeb <small className="admin-attention-note">{busy?"Ověřuji…":error||((data?.firestoreIssue||data&&!data.cloudinary)?"Neúplné údaje":warnings.length?warnings.join(" · "):data?"Pod sledovanými limity":"")}</small></span></summary>
-    <div className="admin-usage-body" aria-busy={busy}>
-      <div className="admin-usage-actions">
-        {data && <small>Načteno {new Date(data.checkedAt).toLocaleString("cs-CZ")}</small>}
-        <button type="button" className="run-secondary-button" disabled={busy} onClick={() => void fetchUsage()}>{busy ? "Načítám…" : "Obnovit údaje"}</button>
+  const ratios=data?[...(data.firestore?[[data.firestore.reads,FIRESTORE_LIMITS.reads],[data.firestore.writes,FIRESTORE_LIMITS.writes],[data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[[data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
+  const valid=ratios.filter(([used,max])=>typeof used==="number"&&typeof max==="number"&&max>0).map(([used,max])=>Number(used)/Number(max));
+  const peak=Math.max(0,...valid), incomplete=!!error||!data||!!data.firestoreIssue||valid.length<4;
+  const status=busy?"Načítám…":peak>=.95?"Kritická spotřeba":peak>=.85?"Zvýšené riziko":peak>=.7?"Blíží se limit":incomplete?"Neúplné údaje":"V normě";
+  const tone=peak>=.95?"danger":peak>=.7||incomplete?"warning":"success";
+  const timestamp=(value?:string|null)=>value?new Date(value).toLocaleString("cs-CZ"):"Dosud nepotvrzeno";
+  return <>
+    <section className="tile admin-usage admin-panel" aria-busy={busy}>
+      <div className="admin-section-heading"><Gauge size={21}/><div><h2>Spotřeba služeb</h2><span className={`admin-health ${tone}`}>{status}</span></div><button type="button" className="ui-icon-button" aria-label="Obnovit spotřebu" title="Obnovit spotřebu" disabled={busy} onClick={()=>void fetchUsage()}><RefreshCw size={18}/></button></div>
+      {error&&<p role="status" className="admin-inline-warning"><AlertCircle size={16}/>{error}</p>}
+      <div className="admin-service-overview">
+        <div className="admin-service"><h3><Database size={16}/>Firestore</h3>{data?.firestore?<><Meter title="Čtení" used={data.firestore.reads} limit={FIRESTORE_LIMITS.reads}/><Meter title="Zápisy" used={data.firestore.writes} limit={FIRESTORE_LIMITS.writes}/><Meter title="Mazání" used={data.firestore.deletes} limit={FIRESTORE_LIMITS.deletes}/></>:<p className="admin-inline-warning"><AlertCircle size={16}/>{busy?"Načítám…":"Údaje nedostupné"}</p>}</div>
+        <div className="admin-service"><h3><Cloud size={16}/>Cloudinary</h3><Meter title="Kredity" used={data?.cloudinary?.credits??null} limit={data?.cloudinary?.limit??0}/></div>
       </div>
-      {error && <p role="status">{error}</p>}
-      <section>
-        <h3>Firestore</h3>
-        {data?.firestore ? <>
-          <small>Od {new Date(data.firestore.since).toLocaleString("cs-CZ")} · Metriky se mohou zpozdit a lišit od účtované spotřeby.</small>
-          <Meter title="Čtení" used={data.firestore.reads} limit={FIRESTORE_LIMITS.reads} />
-          <Meter title="Zápisy" used={data.firestore.writes} limit={FIRESTORE_LIMITS.writes} />
-          <Meter title="Smazání" used={data.firestore.deletes} limit={FIRESTORE_LIMITS.deletes} />
-        </> : data && !data.firestoreIssue && <p>Údaje se nepodařilo načíst.</p>}
-        {data?.firestoreIssue && <p>{monitoringStatus[data.firestoreIssue]}</p>}
-        {data?.firestoreIssue === "api_disabled" && <p><a href={monitoringApi} target="_blank" rel="noreferrer">Otevřít Cloud Monitoring API</a></p>}
-        <a href={firebase + "/firestore/usage"} target="_blank" rel="noreferrer">Otevřít spotřebu ve Firebase</a>
-      </section>
-      <section>
-        <h3>Cloudinary</h3>
-        {data?.cloudinary ? <>
-          <Meter title="Kredity" used={data.cloudinary.credits} limit={data.cloudinary.limit} />
-          {data.cloudinary.storage !== null && <p>Úložiště {format.format(data.cloudinary.storage / 1e9)} GB</p>}
-          {data.cloudinary.bandwidth !== null && <p>Přenos {format.format(data.cloudinary.bandwidth / 1e9)} GB</p>}
-        </> : data && <p>Údaje se nepodařilo načíst. Celkovou spotřebu najdeš v účtu.</p>}
-        <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Otevřít Cloudinary</a>
-      </section>
-      <section><h3>Automatická upozornění</h3><p>Kontrola serverem jednou denně. Hranice 70 %, 85 % a 95 %. Při zvýšené spotřebě nebo nedostupných metrikách nejvýše jedno upozornění denně pro stejný stav.</p><p role="status">{data?.emailConfigured?"E-mail je nakonfigurován; doručení zatím nemusí být ověřeno.":data?"E-mail není nakonfigurován.":"Stav e-mailu se načítá."}</p><p>Poslední automatická kontrola: {data?.lastScheduledCheck?new Date(data.lastScheduledCheck).toLocaleString("cs-CZ"):"Dosud nepotvrzena"}</p><p>Poslední odeslané push upozornění: {data?.lastPushAt?new Date(data.lastPushAt).toLocaleString("cs-CZ"):"Dosud nepotvrzeno"}</p><p>Poslední e-mail: {data?.lastEmailAt?new Date(data.lastEmailAt).toLocaleString("cs-CZ"):"Dosud nepotvrzen"}</p><p>Push na tomto zařízení: {push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Stav neověřen"}</p><button type="button" className="run-secondary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout upozornění na tomto zařízení":"Povolit upozornění na limity"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Odeslat zkušební upozornění</button>}{pushMessage&&<p role="status">{pushMessage}</p>}<small>Denní kontrola nezachytí každou krátkodobou špičku.</small></section>
-      <section>
-        <h3>Vercel a přihlášení</h3>
-        <p>Tyto služby nejsou zahrnuty do vlastního e-mailového monitoringu.</p>
-        <p><a href="https://vercel.com/radeks-projects-ddd77e55/~/usage" target="_blank" rel="noreferrer">Spotřeba Vercelu</a></p>
-        <p><a href={firebase + "/authentication/users"} target="_blank" rel="noreferrer">Firebase Authentication</a></p>
-      </section>
-    </div>
-  </details>;
+      <details className="admin-disclosure"><summary>Podrobnosti spotřeby <ChevronDown size={16}/></summary><div className="admin-detail-content">
+        {data&&<small>Načteno {timestamp(data.checkedAt)}</small>}
+        {data?.firestore&&<small>Firestore od {timestamp(data.firestore.since)}. Metriky mohou mít zpoždění.</small>}
+        {data?.firestoreIssue&&<p className="admin-inline-warning"><AlertCircle size={16}/>{monitoringStatus[data.firestoreIssue]}</p>}
+        {data?.firestoreIssue==="api_disabled"&&<a href={monitoringApi} target="_blank" rel="noreferrer">Otevřít Cloud Monitoring API</a>}
+        {data?.cloudinary&&<div className="admin-status-rows"><div><span>Úložiště</span><strong>{data.cloudinary.storage===null?"—":format.format(data.cloudinary.storage/1e9)+" GB"}</strong></div><div><span>Přenos</span><strong>{data.cloudinary.bandwidth===null?"—":format.format(data.cloudinary.bandwidth/1e9)+" GB"}</strong></div></div>}
+        <a href={firebase+"/firestore/usage"} target="_blank" rel="noreferrer">Spotřeba Firebase <ExternalLink size={14}/></a>
+        <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Spotřeba Cloudinary <ExternalLink size={14}/></a>
+        <a href="https://vercel.com/radeks-projects-ddd77e55/~/usage" target="_blank" rel="noreferrer">Spotřeba Vercelu <ExternalLink size={14}/></a>
+        <a href={firebase+"/authentication/users"} target="_blank" rel="noreferrer">Firebase Authentication <ExternalLink size={14}/></a>
+        <small>Vercel a přihlášení nejsou zahrnuty do vlastního monitoringu limitů.</small>
+      </div></details>
+    </section>
+    <section className="tile admin-panel"><div className="admin-section-heading"><Bell size={21}/><div><h2>Automatická upozornění</h2><span>Kontrola jednou denně · 70 / 85 / 95 %</span></div></div>
+      <div className="admin-status-rows"><div><span>Push na tomto zařízení</span><strong>{push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Neověřeno"}</strong></div><div><span>E-mail</span><strong>{data?data.emailConfigured?"Nakonfigurován":"Nenakonfigurován":"Neověřeno"}</strong></div><div><span>Poslední kontrola</span><strong>{timestamp(data?.lastScheduledCheck)}</strong></div></div>
+      <div className="admin-panel-actions"><button type="button" className="run-primary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout push":"Povolit push"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Zkušební upozornění</button>}</div>
+      {pushMessage&&<p role="status">{pushMessage}</p>}
+      <details className="admin-disclosure"><summary>Historie a pravidla <ChevronDown size={16}/></summary><div className="admin-detail-content"><div className="admin-status-rows"><div><span>Poslední push</span><strong>{timestamp(data?.lastPushAt)}</strong></div><div><span>Poslední e-mail</span><strong>{timestamp(data?.lastEmailAt)}</strong></div></div><small>Při zvýšené spotřebě nebo nedostupnosti metrik nejvýše jedno upozornění denně pro stejný stav. Denní kontrola nezachytí každou krátkodobou špičku.</small></div></details>
+    </section>
+  </>;
 }
