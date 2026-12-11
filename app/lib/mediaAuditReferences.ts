@@ -51,7 +51,7 @@ export function buildMediaReferences(documents:{path:string;data:Data}[]){
    const queue=collection==="photoCleanup"||collection==="mediaRetirement"||collection==="mediaUploads";
    const knownMetadata=(!sub&&["users","publicProfiles","teams","challenges"].includes(collection)&&field==="avatarPublicId")||(!sub&&collection==="runs"&&["imagePublicIds","imageUrl"].includes(field));
    const kind=queue?"Evidence úklidu":knownMetadata?"Starý identifikátor":"Historický nebo jiný odkaz";
-   walk(value,field,kind,title,false,!queue&&!knownMetadata,when);
+   walk(value,field,kind,title,false,!queue,when);
   }
  }
  return index;
