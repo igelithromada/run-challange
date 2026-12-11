@@ -1,3 +1,4 @@
+import {PHOTO_LIMITS,type PhotoKind} from "./photoLimits";
 /** Resize on the device before upload; the server only receives the smaller photo. */
 export function fitPhotoDimensions(width: number, height: number, maxEdge = 1920) {
   if (!(width > 0 && height > 0)) throw new Error("Fotografii se nepodařilo načíst.");
@@ -5,10 +6,9 @@ export function fitPhotoDimensions(width: number, height: number, maxEdge = 1920
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-export async function preparePhoto(file: File, kind: "activity" | "cover" | "avatar" = "activity"): Promise<File> {
+export async function preparePhoto(file: File, kind: PhotoKind = "activity"): Promise<File> {
   if (!file.size) throw new Error("Vybraná fotografie je prázdná.");
-  const maxEdge = kind === "avatar" ? 512 : kind === "cover" ? 960 : 1920;
-  const maxBytes = kind === "avatar" ? 150000 : kind === "cover" ? 350000 : 1400000;
+  const {edge:maxEdge,bytes:maxBytes}=PHOTO_LIMITS[kind];
   let source: ImageBitmap | HTMLImageElement;
   let dispose = () => {};
   try {
