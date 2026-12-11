@@ -3,6 +3,7 @@ import {chatPushReady} from "./chatPush";
 import {isValidPushSubscription} from "./validation";
 import {createHash} from "node:crypto";
 import type {Firestore} from "firebase-admin/firestore";
+import {PHOTO_LIMITS,photoKind} from "./photoLimits";
 import {collectServiceUsage} from "./serviceUsageServer";
 import {FIRESTORE_LIMITS,type ServiceUsage} from "./serviceUsage";
 
@@ -61,4 +62,44 @@ export async function checkUsageAlerts(db:Firestore){
  }
  await ref.set({checkedAt:data.checkedAt,configured,missing,warnings,...(sent?{sentDay:day,sentSignature:signature,lastSentAt:data.checkedAt}:{})},{merge:true});
  return {configured,sent,pushSent,pushFailed,warnings:warnings.length,missing};
+}
+
+
+/** Inspect newly uploaded registry entries, not the entire Cloudinary inventory.
+ * Cursor advances only after successful delivery (or a batch with no violations).
+ * Older untyped uploads are inspected manually in the inventory. */
+export async function checkPhotoSizeAlerts(db:Firestore){
+ const ref=db.collection("appSettings").doc("photoSizeAlertStatus");
+ const previous=(await ref.get()).data();
+ const cutoff=previous?.cursorAt;
+ let query=db.collection("mediaUploads").orderBy("uploadedAt").orderBy("__name__").limit(100);
+ if(cutoff&&typeof previous?.cursorId==="string")query=query.startAfter(cutoff,previous.cursorId);
+ const snapshot=await query.get();
+ if(snapshot.empty)return {checked:0,oversized:0};
+ const oversized=snapshot.docs.filter(doc=>{
+  const d=doc.data();return typeof d.bytes==="number"&&d.bytes>PHOTO_LIMITS[photoKind(d.kind)].bytes&&d.state!=="deleted";
+ });
+ const last=snapshot.docs[snapshot.docs.length-1];
+ let sent=0,failed=0;
+ if(oversized.length){
+  if(!chatPushReady())return {checked:snapshot.size,oversized:oversized.length,pending:true};
+  const admins=await db.collection("users").where("role","==","admin").get();
+  for(const admin of admins.docs){
+   if(admin.data().blocked||admin.data().deleting)continue;
+   const devices=await db.collection("adminUsagePushDevices").where("uid","==",admin.id).limit(10).get();
+   for(const device of devices.docs){
+    const subscription=device.data().subscription;if(!isValidPushSubscription(subscription))continue;
+    try{
+     await webpush.sendNotification(subscription,JSON.stringify({title:"Nadlimitní fotografie",body:oversized.length+" nových souborů překračuje limit komprese. Zkontroluj inventuru obrázků.",tag:"admin-photo-size",url:"/admin"}),{vapidDetails:{subject:process.env.VAPID_SUBJECT!.trim(),publicKey:process.env.VAPID_PUBLIC_KEY!.trim(),privateKey:process.env.VAPID_PRIVATE_KEY!.trim()},TTL:86400,timeout:4000,topic:"admin-photo-size"});
+     sent++;
+    }catch(error){
+     if(error instanceof webpush.WebPushError&&(error.statusCode===404||error.statusCode===410))await device.ref.delete({lastUpdateTime:device.updateTime}).catch(()=>{});
+     else failed++;
+    }
+   }
+  }
+  if(!sent||failed)return {checked:snapshot.size,oversized:oversized.length,pending:true};
+ }
+ await ref.set({cursorAt:last.data().uploadedAt,cursorId:last.id,checkedAt:new Date().toISOString(),...(sent?{lastPushAt:new Date().toISOString()}:{} )},{merge:true});
+ return {checked:snapshot.size,oversized:oversized.length,sent};
 }
