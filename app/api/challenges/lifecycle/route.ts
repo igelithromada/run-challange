@@ -1,4 +1,4 @@
-import {checkUsageAlerts} from "../../../lib/usageAlerts";
+import {checkUsageAlerts,checkPhotoSizeAlerts} from "../../../lib/usageAlerts";
 import {reviewDueMedia,cleanTrackedMedia} from "../../../lib/mediaRetirement";
 import { finishActivityJob, finishPhotoCleanup } from "../../../lib/activityMaintenance";
 import { notifyChallengeState } from "../../../lib/notifications/community";
@@ -16,6 +16,7 @@ export async function GET(request:Request){
     if(!secret || auth!==`Bearer ${secret}`) return NextResponse.json({error:"Unauthorized"},{status:401});
 
     const {adminDb}=getAdminServices();
+    const photoSizeAlert=await checkPhotoSizeAlerts(adminDb).catch(error=>{console.warn("Photo size alert failed",error);return null;});
     const usageAlert=await checkUsageAlerts(adminDb).catch(error=>{console.warn("Usage alert failed",error);return null;});
     for (const [collection, finish] of [["activityJobs", finishActivityJob], ["photoCleanup", finishPhotoCleanup]] as const) {
       const jobs = await adminDb.collection(collection).orderBy("queuedAt").limit(25).get();
@@ -35,7 +36,7 @@ export async function GET(request:Request){
     for (const doc of pending.docs) await notifyChallengeState(adminDb, doc.id);
     const mediaCleanup=await cleanTrackedMedia(adminDb).catch(error=>{console.warn("Media cleanup deferred",error);return null;});
     const mediaReview=await reviewDueMedia(adminDb).catch(error=>{console.warn("Media review deferred",error);return null;});
-    return NextResponse.json({ok:true,processed,mediaReview,mediaCleanup,usageAlert});
+    return NextResponse.json({ok:true,processed,mediaReview,mediaCleanup,usageAlert,photoSizeAlert});
   }catch(error){
     console.error("GET /api/challenges/lifecycle:",error);
     return NextResponse.json({error:"Životní cyklus výzev se nepodařilo zpracovat."},{status:500});
