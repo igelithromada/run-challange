@@ -8,7 +8,7 @@ import { isUserCloudinaryPublicId, userCloudinaryPrefix } from "../../../lib/clo
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 1400000;
 const CLOUDINARY_TIMEOUT_MS = 15_000;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -45,6 +45,8 @@ export async function POST(request: Request) {
 
     const form = await request.formData();
     const file = form.get("file");
+    const kind = form.get("kind");
+    const maxBytes = kind === "avatar" ? 150000 : kind === "cover" ? 350000 : MAX_FILE_SIZE;
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Chybí obrázek." }, { status: 400 });
@@ -52,8 +54,8 @@ export async function POST(request: Request) {
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json({ error: "Povolené jsou pouze JPG, PNG a WebP." }, { status: 400 });
     }
-    if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "Obrázek může mít maximálně 5 MB." }, { status: 413 });
+    if (file.size <= 0 || file.size > maxBytes) {
+      return NextResponse.json({ error: "Fotografie překračuje limit po komprimaci." }, { status: 413 });
     }
     if (!(await hasValidImageSignature(file))) {
       return NextResponse.json({ error: "Soubor neodpovídá povolenému typu obrázku." }, { status: 400 });
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
     const expectedId = `${folder}/${assetName}`;
     const inventoryId = crypto.createHash("sha256").update(expectedId).digest("hex");
     // Record the intended asset before any external write, even if upload times out.
-    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),lifecycleVersion:2,state:"pending",references:[],cleanupAfter:Timestamp.fromMillis(Date.now()+30*86400000)});
+    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),lifecycleVersion:2,state:"pending",references:[],cleanupAfter:Timestamp.fromMillis(Date.now()+3*86400000)});
     const params = { folder, timestamp, public_id: assetName, overwrite: "false" };
     const signature = signUpload(params, apiSecret);
 
