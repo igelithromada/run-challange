@@ -1,3 +1,4 @@
+import {PHOTO_LIMITS,photoKind} from "../../../lib/photoLimits";
 import { Timestamp } from "firebase-admin/firestore";
 import { cloudinaryPublicIdFromUrl } from "../../../lib/cloudinaryAdmin";
 import { NextResponse } from "next/server";
@@ -8,7 +9,6 @@ import { isUserCloudinaryPublicId, userCloudinaryPrefix } from "../../../lib/clo
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_FILE_SIZE = 1400000;
 const CLOUDINARY_TIMEOUT_MS = 15_000;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -45,8 +45,8 @@ export async function POST(request: Request) {
 
     const form = await request.formData();
     const file = form.get("file");
-    const kind = form.get("kind");
-    const maxBytes = kind === "avatar" ? 150000 : kind === "cover" ? 350000 : MAX_FILE_SIZE;
+    const kind = photoKind(form.get("kind"));
+    const maxBytes = PHOTO_LIMITS[kind].bytes;
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Chybí obrázek." }, { status: 400 });
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const expectedId = `${folder}/${assetName}`;
     const inventoryId = crypto.createHash("sha256").update(expectedId).digest("hex");
     // Record the intended asset before any external write, even if upload times out.
-    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),lifecycleVersion:2,state:"pending",references:[],cleanupAfter:Timestamp.fromMillis(Date.now()+3*86400000)});
+    await adminDb.collection("mediaUploads").doc(inventoryId).create({publicId:expectedId,uid:decoded.uid,createdAt:Timestamp.now(),kind,lifecycleVersion:2,state:"pending",references:[],cleanupAfter:Timestamp.fromMillis(Date.now()+3*86400000)});
     const params = { folder, timestamp, public_id: assetName, overwrite: "false" };
     const signature = signUpload(params, apiSecret);
 
@@ -114,6 +114,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Nahraný obrázek má neplatné údaje." }, { status: 502 });
     }
 
+    await adminDb.collection("mediaUploads").doc(inventoryId).update({bytes:typeof result.bytes==="number"?result.bytes:file.size,uploadedAt:Timestamp.now()});
     return NextResponse.json({
       ok: true,
       secureUrl,
