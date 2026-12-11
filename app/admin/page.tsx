@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw } from "lucide-react";
+import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
@@ -22,6 +22,7 @@ import { showAppToast } from "../components/AppToast";
 type AdminUser = { id: string; nickname: string; email: string; role?: string; blocked?: boolean; avatarUrl?: string };
 
 export default function AdminPage() {
+  const [section,setSection]=useState<"overview"|"services"|"users"|"settings">("overview");
   const [menuVisible, setMenuVisible] = useState(false);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [search,setSearch] = useState("");
@@ -210,15 +211,22 @@ export default function AdminPage() {
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
       <main className="container admin-page">
         <header className="admin-header">
-          <span className="admin-eyebrow">SPRÁVA APLIKACE</span>
-          <h1>Administrace</h1>
-          <p>Uživatelé, role, přístupy a aktivita na jednom místě.</p>
+          <h1>Správa aplikace</h1>
         </header>
 
 
 
-        <div hidden={!!selectedUser} className="admin-attention"><h2 className="admin-group-heading">Vyžaduje pozornost</h2><AdminFeedback/><AdminUsage/><AdminMediaAudit/></div>
-        {!selectedUser ? (
+        {!selectedUser && <nav className="admin-section-nav" aria-label="Sekce administrace">
+          {([{id:"overview",label:"Přehled",Icon:MessageSquare},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
+        </nav>}
+        {!selectedUser && <div hidden={section!=="overview"} className="admin-section-stack">
+          <section className="tile admin-overview"><div className="admin-section-heading"><Users size={20}/><div><h2>Uživatelé</h2><span>Stav účtů</span></div></div><RecordMetrics><Metric label="Celkem" value={loading?"—":users.length}/><Metric label="Aktivní" value={loading?"—":users.filter(u=>!u.blocked).length}/><Metric label="Blokovaní" value={loading?"—":users.filter(u=>u.blocked).length}/></RecordMetrics><button type="button" className="run-secondary-button" onClick={()=>setSection("users")}>Spravovat uživatele</button></section>
+          <AdminFeedback/>
+          <AdminChatSettings/>
+        </div>}
+        {!selectedUser && <div hidden={section!=="overview"&&section!=="services"} className="admin-section-stack"><AdminUsage/></div>}
+        {!selectedUser && section==="services" && <AdminMediaAudit/>}
+        {!selectedUser ? (section==="users" ? (
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
             <RecordMetrics><Metric icon={<Users/>} tone="count" label="Celkem" value={loading&&!users.length?"—":users.length}/><Metric icon={<UserCheck/>} tone="count" label="Aktivní" value={loading&&!users.length?"—":users.filter(u=>!u.blocked).length}/><Metric icon={<Ban/>} tone="count" label="Blokovaní" value={loading&&!users.length?"—":users.filter(u=>u.blocked).length}/></RecordMetrics>
@@ -237,7 +245,7 @@ export default function AdminPage() {
               </div>
             )}
           </section>
-        ) : (
+        ) : null) : (
           <section className="tile admin-detail">
             <button type="button" className="ui-icon-button admin-back-button" disabled={busy} onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
             <div className="admin-detail-heading">
@@ -256,11 +264,10 @@ export default function AdminPage() {
               <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat účet a všechna data</button>
             </div>
 
-            <p className="admin-muted admin-note">Úplné smazání používá Firebase Admin a Cloudinary API. Odstraní přihlášení, profil, aktivity i fotografie uživatele. Pokud Cloudinary odmítne mazání, účet se z bezpečnostních důvodů nesmaže.</p>
+            <p className="admin-muted admin-note">Smazání účtu odstraní přihlášení, profil a aktivity. Fotografie jsou zařazeny k bezpečnému úklidu úložiště.</p>
           </section>
         )}
-        {!selectedUser && <><h2 className="admin-group-heading">Nastavení aplikace</h2>
-        <AdminChatSettings/>
+        {!selectedUser && section==="settings" && <>
         <AdminRunningPointsSettings/>
 
 
@@ -268,7 +275,7 @@ export default function AdminPage() {
           <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
           <div className="professional-form admin-registration-form">
             <FormField label="Registrační kód"><input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" /></FormField>
-            <button type="button" className="admin-action-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
+            <button type="button" className="run-primary-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
           </div>
           {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
         </section>
