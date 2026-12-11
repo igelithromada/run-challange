@@ -7,8 +7,9 @@ export async function uploadPhoto(file: File, kind: "activity" | "cover" | "avat
   const user = auth.currentUser;
   if (!user) throw new Error("Nejsi přihlášen.");
   const form = new FormData();
-  // The avatar cropper already exports a bounded JPEG.
-  form.append("file", kind === "avatar" ? file : await preparePhoto(file, kind));
+  // All paths, including cropped avatars, enforce a final byte budget.
+  form.append("file", await preparePhoto(file, kind));
+  form.append("kind",kind);
   const token = await user.getIdToken();
   if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo. Vyber fotografii znovu.");
   const response = await fetch("/api/media/upload", {
