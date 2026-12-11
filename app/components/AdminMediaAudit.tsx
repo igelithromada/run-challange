@@ -7,10 +7,10 @@ import Metric from "./Metric";
 import GalleryThumbnail from "./GalleryThumbnail";
 import PhotoViewer from "./PhotoViewer";
 import type {MediaReference} from "../lib/mediaAuditReferences";
-type Asset={url?:string;publicId:string;bytes:number;createdAt:string;status:"referenced"|"review"|"historical";references:MediaReference[];canDelete:boolean;deleteReason:string|null};
+type Asset={url?:string;publicId:string;bytes:number;sizeLimit:number;oversized:boolean;sizeKind:string;createdAt:string;status:"referenced"|"review"|"historical";references:MediaReference[];canDelete:boolean;deleteReason:string|null};
 export default function AdminMediaAudit(){
  const [assets,setAssets]=useState<Asset[]>([]),[cursor,setCursor]=useState<string|null>(null),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [filter,setFilter]=useState<"review"|"all"|"historical"|"referenced">("review"),[opened,setOpened]=useState<string|null>(null),[deleting,setDeleting]=useState(false);
+ const [filter,setFilter]=useState<"review"|"all"|"historical"|"referenced"|"oversized">("review"),[opened,setOpened]=useState<string|null>(null),[deleting,setDeleting]=useState(false);
  const request=useRef<AbortController|null>(null);
  useEffect(()=>()=>request.current?.abort(),[]);
  const scan=async(append:boolean)=>{
@@ -31,7 +31,9 @@ export default function AdminMediaAudit(){
  };
  const review=assets.filter(a=>a.status==="review");
  const size=(n:number)=>new Intl.NumberFormat("cs-CZ",{maximumFractionDigits:2}).format(n/1048576)+" MB";
- const displayed=assets.filter(a=>filter==="all"||a.status===filter);
+ const oversized=assets.filter(a=>a.oversized);
+ const displayed=assets.filter(a=>filter==="all"||(filter==="oversized"?a.oversized:a.status===filter));
+ const sizeWarning=(a:Asset)=>a.oversized?<small className="admin-inline-warning" style={{fontWeight:700}}>Nad limit · {Math.round(a.bytes/a.sizeLimit*10)/10}× · max. {a.sizeLimit/1000} kB{a.sizeKind==="unknown"?" (obecný limit)":""}</small>:null;
  const current=displayed.find(a=>a.publicId===opened);
  const label=(a:Asset)=>a.status==="referenced"?"Používaná":a.status==="historical"?"Historický odkaz":"Bez aktivní vazby";
  const activeUses=(a:Asset)=>[...new Set((a.references||[]).filter(r=>r.active).map(r=>r.kind+" · "+r.label))];
@@ -52,17 +54,17 @@ export default function AdminMediaAudit(){
   {!loaded&&<button type="button" className="run-primary-button" disabled={busy} onClick={()=>void scan(false)}>{busy?"Kontroluji…":"Spustit inventuru"}</button>}
   {error&&<p role="alert" className="admin-inline-warning">{error}</p>}
   {loaded&&<>
-   <RecordMetrics><Metric label="Prověřeno" value={assets.length}/><Metric label="Bez vazby" value={review.length}/><Metric label="Objem" value={size(review.reduce((s,a)=>s+(Number(a.bytes)||0),0))}/></RecordMetrics>
-   <div className="admin-panel-actions">{([{id:"review",label:"Bez vazby"},{id:"historical",label:"Historické"},{id:"referenced",label:"Používané"},{id:"all",label:"Všechny"}] as const).map(item=><button key={item.id} type="button" className={`tile-button ${filter===item.id?"active":""}`} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} ({item.id==="all"?assets.length:assets.filter(a=>a.status===item.id).length})</button>)}</div>
+   <RecordMetrics><Metric label="Prověřeno" value={assets.length}/><Metric label="Bez vazby" value={review.length}/><Metric label="Nadlimitní" value={oversized.length}/></RecordMetrics>
+   <div className="admin-panel-actions">{([{id:"review",label:"Bez vazby"},{id:"historical",label:"Historické"},{id:"referenced",label:"Používané"},{id:"all",label:"Všechny"},{id:"oversized",label:"Nadlimitní"}] as const).map(item=><button key={item.id} type="button" className={`tile-button ${filter===item.id?"active":""}`} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} ({item.id==="all"?assets.length:item.id==="oversized"?oversized.length:assets.filter(a=>a.status===item.id).length})</button>)}</div>
    {!displayed.length&&<p className="admin-muted">Žádné obrázky v této skupině.</p>}
    <div className="admin-media-grid">{displayed.map(a=><article key={a.publicId} className="admin-media-item">
      {a.url?<GalleryThumbnail url={a.url} date={Number.isFinite(Date.parse(a.createdAt))?new Date(a.createdAt):null} onOpen={()=>setOpened(a.publicId)}/>:<div className="admin-media-placeholder"><Camera size={24}/><small>Náhled nedostupný</small></div>}
-     <div className="admin-media-meta"><small>{label(a)}</small><strong>{size(a.bytes)}</strong></div>{activeUses(a).length>0&&<small style={{overflowWrap:"anywhere"}}>{activeUses(a)[0]}{activeUses(a).length>1?` (+${activeUses(a).length-1})`:""}</small>}{a.status!=="referenced"&&a.deleteReason&&<small className="admin-muted">{a.deleteReason}</small>}
+     <div className="admin-media-meta"><small>{label(a)}</small><strong>{size(a.bytes)}</strong></div>{sizeWarning(a)}{activeUses(a).length>0&&<small style={{overflowWrap:"anywhere"}}>{activeUses(a)[0]}{activeUses(a).length>1?` (+${activeUses(a).length-1})`:""}</small>}{a.status!=="referenced"&&a.deleteReason&&<small className="admin-muted">{a.deleteReason}</small>}
      {a.canDelete&&<button type="button" className="run-danger-button" disabled={busy||deleting} onClick={()=>void remove(a)}><Trash2 size={16}/> Smazat</button>}
    </article>)}</div>
    {cursor&&<button type="button" className="run-secondary-button" disabled={busy||deleting} onClick={()=>void scan(true)}>Načíst dalších 100</button>}
   </>}
-  <details className="admin-disclosure"><summary>Jak kontrola funguje <ChevronDown size={16}/></summary><div className="admin-detail-content"><small>Skutečné použití je oddělené od historických odkazů a ochranné lhůty. Místní koncepty a neznámé podkolekce nejsou zahrnuty. Ručně lze odstranit pouze neevidované soubory starší 30 dní bez aktivní nebo chráněné vazby.</small>{cursor&&<small>Další stránky inventury zatím nebyly načteny.</small>}</div></details>
-  {current?.url&&<PhotoViewer url={current.url} onClose={()=>setOpened(null)} onMove={direction=>{const i=displayed.findIndex(a=>a.publicId===opened);setOpened(displayed[(i+direction+displayed.length)%displayed.length]?.publicId||null);}} onDelete={current.canDelete?()=>void remove(current):undefined} deleting={deleting} footer={<><strong>{label(current)} · {size(current.bytes)}</strong><div className="admin-photo-uses">{(current.references||[]).some(r=>r.active)?<strong>Aktivní využití</strong>:<strong>Žádné nalezené aktivní využití</strong>}{(current.references||[]).filter(r=>r.active).map((r,i)=><div key={i}><strong>{r.kind}</strong><span>{r.label}</span>{r.date&&<small>{new Date(r.date).toLocaleString("cs-CZ")}</small>}</div>)}{current.deleteReason&&<small>{current.deleteReason}</small>}<details><summary>Technické odkazy ({(current.references||[]).length})</summary>{(current.references||[]).map((r,i)=><div key={i}><strong>{r.kind} · {r.label}</strong><small style={{overflowWrap:"anywhere"}}>{r.path} · {r.field}</small></div>)}<small style={{overflowWrap:"anywhere"}}>{current.publicId}</small></details></div>{error&&<small role="alert">{error}</small>}</>}/>}
+  <details className="admin-disclosure"><summary>Jak kontrola funguje <ChevronDown size={16}/></summary><div className="admin-detail-content"><small>Skutečné použití je oddělené od historických odkazů a ochranné lhůty. Místní koncepty a neznámé podkolekce nejsou zahrnuty. Ručně lze odstranit soubory bez aktivní nebo chráněné vazby ihned po potvrzení. Nadlimitní používané soubory se nemažou. Automatická lhůta nových evidovaných souborů je 3 dny, po odpojení 1 den.</small>{cursor&&<small>Další stránky inventury zatím nebyly načteny.</small>}</div></details>
+  {current?.url&&<PhotoViewer url={current.url} onClose={()=>setOpened(null)} onMove={direction=>{const i=displayed.findIndex(a=>a.publicId===opened);setOpened(displayed[(i+direction+displayed.length)%displayed.length]?.publicId||null);}} onDelete={current.canDelete?()=>void remove(current):undefined} deleting={deleting} footer={<><strong>{label(current)} · {size(current.bytes)}</strong>{sizeWarning(current)}<div className="admin-photo-uses">{(current.references||[]).some(r=>r.active)?<strong>Aktivní využití</strong>:<strong>Žádné nalezené aktivní využití</strong>}{(current.references||[]).filter(r=>r.active).map((r,i)=><div key={i}><strong>{r.kind}</strong><span>{r.label}</span>{r.date&&<small>{new Date(r.date).toLocaleString("cs-CZ")}</small>}</div>)}{current.deleteReason&&<small>{current.deleteReason}</small>}<details><summary>Technické odkazy ({(current.references||[]).length})</summary>{(current.references||[]).map((r,i)=><div key={i}><strong>{r.kind} · {r.label}</strong><small style={{overflowWrap:"anywhere"}}>{r.path} · {r.field}</small></div>)}<small style={{overflowWrap:"anywhere"}}>{current.publicId}</small></details></div>{error&&<small role="alert">{error}</small>}</>}/>}
  </section>;
 }
