@@ -805,3 +805,73 @@ html body .container.unified-results .results-person-open {min-width:0;}
 .team-participation-progress::-webkit-progress-bar{background:var(--ui-bg-soft);border-radius:999px;}
 .team-participation-progress::-webkit-progress-value{background:var(--hierarchy-success);border-radius:999px;}
 .team-participation-progress::-moz-progress-bar{background:var(--hierarchy-success);border-radius:999px;}
+
+
+/* Administration uses the same theme tokens, form fields and control variants
+   as the rest of the application. Scope all compact layouts to this screen. */
+.admin-page .admin-header {margin:0;padding:0 .2rem;}
+.admin-page .admin-header h1 {font-size:1.35rem;margin:0;}
+.admin-page .admin-section-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;}
+.admin-page .admin-section-nav .tile-button {min-width:0;width:100%;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.3rem;padding:.45rem .15rem;font-size:.73rem;line-height:1.2;white-space:normal;}
+.admin-page .admin-section-nav .tile-button.active {outline:2px solid var(--hierarchy-accent);outline-offset:-2px;}
+.admin-page .admin-section-stack:not([hidden]) {display:grid;gap:.75rem;min-width:0;}
+.admin-page .admin-section-stack[hidden] {display:none!important;}
+.admin-page :is(.admin-panel,.admin-overview) {display:grid;gap:.75rem;min-width:0;}
+.admin-page .admin-section-heading {display:flex;align-items:center;gap:.65rem;margin:0;min-width:0;}
+.admin-page .admin-section-heading>svg {flex:0 0 auto;}
+.admin-page .admin-section-heading>div {flex:1;min-width:0;}
+.admin-page .admin-section-heading h2 {margin:0;font-size:1.05rem;line-height:1.25;}
+.admin-page .admin-section-heading span {font-size:.77rem;line-height:1.35;overflow-wrap:anywhere;}
+.admin-page .admin-section-heading .ui-icon-button {flex:0 0 auto;}
+.admin-page .admin-health {font-weight:700;}
+.admin-page .admin-health.success {color:#35b67e;}
+.admin-page .admin-health.warning {color:var(--hierarchy-text);font-weight:700;}
+.admin-page .admin-health.danger {color:#e15b5b;}
+.admin-page .admin-inline-warning {display:flex;align-items:flex-start;gap:.45rem;margin:0;font-size:.83rem;line-height:1.45;overflow-wrap:anywhere;}
+.admin-page .admin-inline-warning svg {flex:none;margin-top:.15rem;}
+.admin-page .admin-service-overview {display:grid;gap:.6rem;}
+.admin-page .admin-service {display:grid;gap:.5rem;padding:.7rem 0;border-top:1px solid var(--hierarchy-line);}
+.admin-page .admin-service h3 {display:flex;align-items:center;gap:.4rem;font-size:.88rem;margin:0;}
+.admin-page .admin-usage-meter {display:grid;gap:.22rem;margin:0;}
+.admin-page .admin-usage-meter>div:first-child {font-size:.82rem;}
+.admin-page .admin-usage-meter>small {font-size:.73rem;line-height:1.25;}
+.admin-page .admin-meter-track {height:8px;border-radius:8px;border:1px solid var(--hierarchy-line);background:var(--ui-bg-soft);}
+.admin-page .admin-disclosure>summary {display:flex;align-items:center;gap:.5rem;list-style:none;cursor:pointer;min-height:40px;font-size:.84rem;font-weight:700;}
+.admin-page .admin-disclosure>summary::-webkit-details-marker {display:none;}
+.admin-page .admin-disclosure>summary>svg:last-child {margin-left:auto;flex:none;}
+.admin-page .admin-disclosure[open]>summary>svg:last-child {transform:rotate(180deg);}
+.admin-page .admin-disclosure:not(.tile) {border-top:1px solid var(--hierarchy-line);}
+.admin-page .admin-detail-content {display:grid;gap:.6rem;padding:.4rem 0;}
+.admin-page .admin-detail-content>a {display:flex;align-items:center;justify-content:space-between;gap:.4rem;color:inherit;text-decoration:underline;font-size:.8rem;min-height:30px;}
+.admin-page .admin-detail-content small {font-size:.75rem;line-height:1.45;overflow-wrap:anywhere;}
+.admin-page .admin-status-rows {display:grid;gap:0;}
+.admin-page .admin-status-rows>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid var(--hierarchy-line);font-size:.78rem;}
+.admin-page .admin-status-rows>div:last-child {border-bottom:0;}
+.admin-page .admin-status-rows strong {text-align:right;overflow-wrap:anywhere;}
+.admin-page .admin-panel-actions {display:flex;flex-wrap:wrap;gap:.45rem;}
+.admin-page .admin-panel-actions>button {flex:1 1 125px;min-width:0;min-height:42px;width:auto;white-space:normal;line-height:1.2;}
+.admin-page .admin-overview>.run-secondary-button {width:100%;}
+.admin-page .admin-media-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;}
+.admin-page .admin-media-item {min-width:0;display:grid;align-content:start;gap:.3rem;}
+.admin-page .admin-media-item .gallery-thumbnail {width:100%;min-width:0;}
+.admin-page .admin-media-item .gallery-thumbnail-image,.admin-page .admin-media-placeholder {aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.4rem;}
+.admin-page .admin-media-item .gallery-thumbnail-image img {width:100%;height:100%;object-fit:contain;}
+.admin-page .admin-media-meta {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.25rem;font-size:.72rem;}
+.admin-page .admin-media-item .run-danger-button {width:100%;min-height:40px;padding:.4rem;font-size:.78rem;}
+.admin-page .admin-points>summary {font-size:1.05rem;min-height:38px;}
+.admin-page .admin-points-form {display:grid;gap:.7rem;padding-top:.45rem;}
+.admin-page .admin-points-form fieldset {margin:0;min-width:0;border:0;border-top:1px solid var(--hierarchy-line);padding:.55rem 0 0;display:grid;gap:.45rem;}
+.admin-page .admin-points-form legend {font-size:.88rem;font-weight:700;padding-right:.6rem;}
+.admin-page .admin-points-form small {font-size:.75rem;line-height:1.35;}
+.admin-page .admin-activity-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;}
+.admin-page .admin-activity-options .settings-notification-row {margin:0;min-width:0;font-size:.8rem;}
+.admin-page .admin-point-fields {display:grid;gap:0;}
+.admin-page .admin-point-field {display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,96px);align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--hierarchy-line);font-size:.8rem;}
+.admin-page .admin-point-field:last-child {border-bottom:0;}
+.admin-page .admin-point-field input,.admin-page .admin-point-days input {min-height:42px!important;min-width:0;text-align:right;padding:.45rem .55rem!important;}
+.admin-page .admin-point-days {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;}
+.admin-page .admin-point-days label {min-width:0;font-size:.78rem;}
+.admin-page .admin-point-days input {width:100%;box-sizing:border-box;}
+.admin-page .admin-points-form .run-primary-button {width:100%;}
+@media(max-width:350px){.admin-page .admin-section-nav .tile-button{font-size:.65rem}.admin-page .admin-activity-options{grid-template-columns:1fr}}
+@media(min-width:720px){.admin-page .admin-service-overview{grid-template-columns:1fr 1fr}.admin-page .admin-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
