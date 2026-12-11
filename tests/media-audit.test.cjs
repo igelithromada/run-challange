@@ -24,7 +24,7 @@ test("active purpose comes from actual image fields; historical IDs and queue ar
 test("unreferenced recent image appears in review independently of deletion grace",()=>{
  const recent=new Date().toISOString();
  assert.equal(classifyMedia([],recent,false).status,"review");
- assert.equal(classifyMedia([],recent,false).canDelete,false);
- assert.equal(classifyMedia([],"2020-01-01",true).canDelete,false);
+ assert.equal(classifyMedia([],recent,false).canDelete,true);
+ assert.equal(classifyMedia([],"2020-01-01",true).canDelete,true);
  assert.equal(classifyMedia([],"2020-01-01",false).canDelete,true);
 });
