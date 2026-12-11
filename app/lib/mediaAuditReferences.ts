@@ -56,10 +56,9 @@ export function buildMediaReferences(documents:{path:string;data:Data}[]){
  }
  return index;
 }
-export function classifyMedia(references:MediaReference[],createdAt:string,registered:boolean,now=Date.now()){
+export function classifyMedia(references:MediaReference[],createdAt:string,registered:boolean,_now=Date.now()){
  const active=references.some(r=>r.active);
  const protectedReference=references.some(r=>r.protect);
- const created=Date.parse(createdAt);
- const eligible=Number.isFinite(created)&&created<now-30*86400000;
- return {status:active?"referenced":protectedReference?"historical":"review",canDelete:!active&&!protectedReference&&!registered&&eligible,deleteReason:active?"Fotografie se používá.":protectedReference?"Zůstává historický nebo neověřený odkaz.":registered?"Soubor je v evidenci automatického úklidu.":!eligible?"Ochranná lhůta 30 dní od nahrání.":null};
+ const eligible=Number.isFinite(Date.parse(createdAt));
+ return {status:active?"referenced":protectedReference?"historical":"review",canDelete:!active&&!protectedReference&&eligible,deleteReason:active?"Fotografie se používá.":protectedReference?"Zůstává historický nebo neověřený odkaz.":!eligible?"Datum nahrání nebylo ověřeno.":registered?"Evidovaný soubor · lze odstranit ručně.":null};
 }
