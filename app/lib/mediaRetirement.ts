@@ -74,7 +74,7 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
  });
  return ()=>{
   for(const change of changes){
-   tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),...(change.managed?{cleanupAfter:change.references.length?FieldValue.delete():Timestamp.fromMillis(Date.now()+7*86400000),reviewAfter:FieldValue.delete()}:{reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)})});
+   tx.update(change.ref,{references:change.references,state:change.state,updatedAt:Timestamp.now(),...(change.managed?{cleanupAfter:change.references.length?FieldValue.delete():Timestamp.fromMillis(Date.now()+86400000),reviewAfter:FieldValue.delete()}:{reviewAfter:Timestamp.fromMillis(Date.now()+(change.references.length?30:1)*86400000)})});
   }
  };
 }
