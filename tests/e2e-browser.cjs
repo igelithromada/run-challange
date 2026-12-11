@@ -89,15 +89,29 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await admin.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  await admin.goto(base+'/login');await admin.getByLabel('E-mail',{exact:true}).fill('admin@example.test');await admin.getByLabel('Heslo',{exact:true}).fill(password);await admin.getByRole('button',{name:'Přihlásit',exact:true}).click();await admin.waitForURL(base+'/');
  admin.on('pageerror',e=>errors.push(e.message));
+ await stage('admin-overview-and-services',async()=>{
+ await admin.goto(base+'/admin');const nav=admin.getByRole('navigation',{name:'Sekce administrace'});await nav.waitFor();
+ await admin.locator('.admin-usage').waitFor();
+ assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),false,'usage details must start closed');
+ assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'admin overview overflow');
+ await nav.getByRole('button',{name:'Služby',exact:true}).click();
+ await admin.getByRole('heading',{name:'Kontrola obrázků'}).waitFor();
+ await admin.locator('.admin-usage .admin-disclosure summary').click();
+ assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),true);
+ await admin.screenshot({path:'test-artifacts/admin-services.png',fullPage:true});
+ await admin.setViewportSize({width:320,height:780});
+ assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'admin services overflow');
+ await admin.setViewportSize({width:360,height:800});
+ });
  await stage('admin-users',async()=>{
- await admin.goto(base+'/admin');await admin.locator('.admin-user-row').first().waitFor();
+ await admin.goto(base+'/admin');await admin.getByRole('navigation',{name:'Sekce administrace'}).getByRole('button',{name:'Uživatelé',exact:true}).click();await admin.locator('.admin-user-row').first().waitFor();
  await admin.getByPlaceholder('Jméno nebo e-mail').fill('cenek');await admin.locator('.admin-user-row').filter({hasText:'Čeněk Test'}).click();admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Zablokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===true,'admin block failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odblokovat uživatele'}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===false,'admin unblock failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Přidat jako admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role==='admin','admin promotion failed');
  admin.once('dialog',d=>d.accept());await admin.getByRole('button',{name:'Odebrat roli admin'}).click();await until(async()=>(await db.doc('users/b').get()).data().role!=='admin','admin demotion failed');await admin.getByRole('button',{name:'Zpět na seznam'}).click();
  });
  await stage('admin-scoring',async()=>{
- await admin.goto(base+'/admin');await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
+ await admin.goto(base+'/admin');await admin.getByRole('navigation',{name:'Sekce administrace'}).getByRole('button',{name:'Nastavení',exact:true}).click();await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
  await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
  // Real backend scoring after changing rules; compare with the authoritative record.
  await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54 bodů');
