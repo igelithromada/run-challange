@@ -315,9 +315,9 @@ export default function SettingsPage() {
 
   const socialNotificationSection = (
     <section id="notifications" className="tile settings-notification-section">
-      <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění během používání aplikace.</p></div></div>
+      <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění.</p></div></div>
       {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row">
-        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Pro doručování mimo aplikaci je nutné povolení tohoto zařízení.</small></span>
+        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Pro upozornění mimo aplikaci povol oznámení v telefonu.</small></span>
         <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()}>Povolit upozornění</button>
       </div>}
       {chatEnabled && <>
@@ -337,7 +337,7 @@ export default function SettingsPage() {
       </label>
       </>}
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Upozorni mě, když někdo označí můj záznam.</small></span>
+        <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Když někdo dá tvé aktivitě srdíčko.</small></span>
         <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
@@ -370,7 +370,7 @@ export default function SettingsPage() {
         </section>
 
         <section className="tile settings-notification-section">
-          <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Zapni jen ty typy upozornění, které chceš dostávat, a nastav jejich čas.</p></div></div>
+          <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Vyber připomínky a nastav čas.</p></div></div>
           {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Čas i výběr si můžeš uložit. Odesílání na pozadí zatím není potvrzené."}</p>}
           <div className="settings-notification-row settings-trainer-day-row">
             <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Ranní upozornění, pokud máš na dnešek naplánovaný trénink.</small></span>
@@ -387,9 +387,9 @@ export default function SettingsPage() {
         {socialNotificationSection}
 
         <section className="tile">
-          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Haptická odezva</h2><p>Velmi jemné krátké zavibrování při kliknutí a přepnutí ovládacích prvků.</p></div></div>
+          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Haptická odezva</h2><p>Krátké vibrace při ovládání.</p></div></div>
           <label className="settings-animation-toggle">
-            <span><strong>Haptická odezva</strong><small>Telefon krátce zavibruje při interakci. Nastavení se uloží i pro příště.</small></span>
+            <span><strong>Haptická odezva</strong><small>Telefon při klepnutí krátce zavibruje.</small></span>
             <input type="checkbox" disabled={saving||!appearanceReady} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
           </label>
         </section>
