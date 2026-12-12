@@ -885,3 +885,18 @@ html body .container.unified-results .results-person-open {min-width:0;}
 
 .team-performance > .team-period-tabs { align-self: center; width: min(100%, 22rem); margin-block: 0; }
  .team-performance > .team-participation { align-self: stretch; }
+
+/* Shared result filters and readable help, without changing notification placement. */
+.container .results-ranking-tabs {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}
+.container .results-ranking-tabs button {min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;}
+.container .results-context-row {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0;}
+.container .results-context-row .results-context {flex:1;min-width:0;margin:.45rem 0;font-size:.81rem;overflow-wrap:anywhere;}
+.container .results-refresh-button {flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;align-self:center;}
+.container .results-filter-actions button {min-height:44px;}
+.container .team-period-tabs button {line-height:1.25;white-space:normal;}
+.container .team-rules-copy dl {display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:0;}
+.container .team-rules-copy dt {font-size:.88rem;font-weight:700;color:var(--hierarchy-text);padding:.65rem 0 .2rem;}
+.container .team-rules-copy dd {margin:0;padding:0 0 .65rem;border-bottom:1px solid var(--hierarchy-line);font-size:.85rem;line-height:1.5;color:var(--hierarchy-muted);}
+.container .team-rules-copy p {font-size:.85rem;line-height:1.5;margin:.65rem 0 0;}
+.container .professional-form-field > span small,.container .professional-form-label small {font-size:.78rem;}
+html body .site-navbar-button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:1px;}
