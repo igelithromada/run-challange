@@ -722,7 +722,8 @@
 
 /* Navigace: všechny položky mají stejný rozměr napříč skupinami. */
 .site-sidebar-panel {
-  --sidebar-tile-height: 5.25rem;
+  --sidebar-tile-height: 6rem;
+  --sidebar-uniform-height: max(var(--sidebar-tile-height), var(--sidebar-measured-height, 0px));
   display: flex !important;
   flex-direction: column;
   height: auto !important;
@@ -747,7 +748,7 @@
 .site-sidebar-section { flex: 0 0 auto; }
 .site-sidebar-section .site-sidebar-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: minmax(var(--sidebar-tile-height), 1fr);
+  grid-auto-rows: var(--sidebar-uniform-height);
   align-items: stretch;
   gap: .5rem !important;
   overflow: visible;
@@ -755,8 +756,8 @@
 .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {
   box-sizing: border-box;
   width: 100%;
-  height: auto !important;
-  min-height: var(--sidebar-tile-height) !important;
+  height: var(--sidebar-uniform-height) !important;
+  min-height: var(--sidebar-uniform-height) !important;
   max-height: none;
   aspect-ratio: auto !important;
   margin: 0 !important;
@@ -778,7 +779,7 @@
   overflow-wrap: anywhere;
 }
 @media (max-height: 620px) {
-  .site-sidebar-panel { --sidebar-tile-height: 4.75rem; }
+  .site-sidebar-panel { --sidebar-tile-height: 6rem; }
 }
 
 
