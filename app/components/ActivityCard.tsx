@@ -282,7 +282,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
             disabled={socialBusy}
             aria-pressed={liked}
             aria-label={liked ? `Zrušit To se mi líbí · ${likeCount}` : `To se mi líbí · ${likeCount}`}
-            title="Dlouze podrž pro zobrazení, kdo lajknul"
+            title="Podrž pro zobrazení reakcí"
           >
             <Heart size={20} fill={liked ? "currentColor" : "none"} /><span>{likeCount}</span>
           </button>
@@ -312,7 +312,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
                   </div>
                   {likesTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 reakcí.</p>}
                 </>
-              ) : <p className="social-modal-empty">Zatím nikdo nelajknul tento záznam.</p>
+              ) : <p className="social-modal-empty">Zatím žádné reakce.</p>
             ) : (
               <>
                 <div className="social-comment-list">
@@ -335,7 +335,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
 
                       </div>
                     </article>
-                  )) : <p className="social-modal-empty">Zatím tu není žádný komentář.</p>}
+                  )) : <p className="social-modal-empty">Zatím žádné komentáře.</p>}
                 </div>
                 {commentsTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 komentářů.</p>}
                 <div className="social-comment-form">
