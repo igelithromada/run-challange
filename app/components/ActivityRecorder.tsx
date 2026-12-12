@@ -392,13 +392,13 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
             }
             resolve();
           }, () => { if (active && !runningRef.current) setInitialGpsState("off"); resolve(); },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }));
+          { enableHighAccuracy: false, maximumAge: 15000, timeout: 5000 }));
         } else if (active) setInitialGpsState("ready");
       } catch { if (active) setInitialGpsState("ready"); }
       finally { checking = false; }
     };
     void check();
-    const timer = window.setInterval(() => void check(), 6000);
+    const timer = window.setInterval(() => void check(), 30000);
     const resume = () => void check();
     window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
     return () => {
@@ -421,6 +421,8 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     if(!running) return;
 
     const watchdog=window.setInterval(()=>{
+      if (!runningRef.current || document.hidden || acquiringFixRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+      if (watchIdRef.current !== null && !gpsUnavailableRef.current && lastGpsSuccessAtRef.current !== null && Date.now() - lastGpsSuccessAtRef.current < 8000) return;
       navigator.geolocation.getCurrentPosition(
         pos=>{
           if(!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
