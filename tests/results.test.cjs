@@ -102,3 +102,21 @@ test('community report prints team places and results without treating teams as 
  assert.match(html, /<td>1<\/td><th scope="row">Tým &lt;Alfa&gt;<\/th><td>18 km<\/td>/);
  assert.match(html, /<td>2<\/td><th scope="row">Beta<\/th><td>12 km<\/td>/);
 });
+
+
+test('Prague calendar boundaries are exact in winter, summer and both DST transitions',()=>{
+ const {pragueMidnight}=load('app/lib/calendarDates.ts');
+ for(const [day,start,end,hours] of [
+  ['2026-01-15','2026-01-14T23:00:00.000Z','2026-01-15T23:00:00.000Z',24],
+  ['2026-07-15','2026-07-14T22:00:00.000Z','2026-07-15T22:00:00.000Z',24],
+  ['2026-03-29','2026-03-28T23:00:00.000Z','2026-03-29T22:00:00.000Z',23],
+  ['2026-10-25','2026-10-24T22:00:00.000Z','2026-10-25T23:00:00.000Z',25],
+ ]){
+  assert.equal(pragueMidnight(day).toISOString(),start);
+  assert.equal(pragueMidnight(day,true).toISOString(),end);
+  assert.equal((+pragueMidnight(day,true)-+pragueMidnight(day))/3600000,hours);
+  const items=[-1,0,hours*3600000-1,hours*3600000].map((delta,i)=>({...run('a',1,5),id:String(i),timestamp:new Date(Date.parse(start)+delta)}));
+  assert.deepEqual(Array.from(api.resultRuns(items,'běh',day,day),x=>x.id),['1','2']);
+ }
+ assert.ok(Number.isNaN(+pragueMidnight('2026-02-30')));
+});
