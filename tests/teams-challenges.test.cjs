@@ -429,3 +429,51 @@ test('challenge list queries one state and batches only the caller’s visible m
   assert.equal(membershipBatches.length, 3);
   assert.equal((await call(read, { ...request, filters: { ...filters, state: 'unknown' } })).status, 400);
 });
+
+
+test('shared activity refresh skips the roster for nonmembers and only recalculates the affected member', async () => {
+  db = new DB({
+    'challenges/c': {...challenge('sharedDistance'), sharedProgress: 10, participantCount: 2},
+    'challenges/c/participants/u': {userId:'u', active:true, joinedAt:tsAt(-2), result:4},
+    'challenges/c/participants/v': {userId:'v', active:true, joinedAt:tsAt(-2), result:6},
+    'runs/a': {uid:'u', type:'běh', km:5, timestamp:tsAt(-1)},
+    'runs/b': {uid:'v', type:'běh', km:99, timestamp:tsAt(-1)},
+  });
+  const reads=[];
+  const collection=db.collection.bind(db);
+  db.collection=name=>{const q=collection(name);if(name==='runs'){const where=q.where.bind(q);q.where=(...args)=>{reads.push(args);return where(...args);};}return q;};
+  await scoring.reconcileChallengesForUser(db,'stranger',true);
+  assert.equal(reads.length,0);
+  assert.equal(db.store.get('challenges/c').sharedProgress,10);
+  await scoring.reconcileChallengesForUser(db,'u',true);
+  assert.deepEqual(reads,[['uid','==','u']]);
+  assert.equal(db.store.get('challenges/c/participants/u').result,5);
+  assert.equal(db.store.get('challenges/c/participants/v').result,6);
+  assert.equal(db.store.get('challenges/c').sharedProgress,11);
+});
+
+test('team results group sports in one read and calculate weighted pace, period boundaries and member totals', async()=>{
+  const read=require('../app/api/community/read/route.ts');
+  const at=new Timestamp(Date.parse('2026-11-16T12:00:00Z'));
+  db=new DB({
+    'teams/t':{name:'Tým'},'teams/t/members/u':{active:true,userId:'u'},
+    'teams/t/activityContributions/a':{userId:'u',type:'běh',km:2,minutes:20,timestamp:at},
+    'teams/t/activityContributions/b':{userId:'v',type:'běh',km:3,minutes:15,timestamp:at},
+    'teams/t/activityContributions/c':{userId:'u',type:'kliky',repetitions:40,minutes:4,timestamp:at},
+    'teams/t/activityContributions/old':{userId:'u',type:'běh',km:999,timestamp:new Timestamp(Date.parse('2026-11-14T12:00:00Z'))},
+    'teams/t/activityContributions/future':{userId:'u',type:'běh',km:999,timestamp:new Timestamp(Date.parse('2026-11-18T12:00:00Z'))},
+    'teams/hide':{name:'Smazaný',deleting:true}
+  });
+  const filters={activityType:'all',from:'2026-11-16',to:'2026-11-16'};
+  const list=await call(read,{resource:'teamResults',filters});
+  assert.equal(list.status,200);
+  assert.deepEqual(list.body.data.joinedIds,['t']);
+  const run=list.body.data.bySport['běh'][0];
+  assert.equal(run.km,5);assert.equal(run.minutes,35);assert.equal(run.pace,7);assert.equal(run.count,2);
+  assert.equal(list.body.data.bySport['kliky'][0].repetitions,40);
+  assert.equal(list.body.data.bySport['chůze'][0].count,0);
+  const detail=await call(read,{resource:'teamResults',id:'t',filters});
+  assert.equal(detail.status,200);
+  assert.deepEqual(detail.body.data.bySport['běh'][0].memberResults.map(m=>[m.uid,m.km,m.pace]),[['u',2,10],['v',3,5]]);
+  assert.equal((await call(read,{resource:'teamResults',filters:{...filters,from:'2026-11-31'}})).status,400);
+});
