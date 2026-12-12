@@ -165,7 +165,7 @@ export default function ChallengesPage() {
     const controller = new AbortController();
     const { signal } = controller;
     void readCommunity<ChallengeList>("challengeList",undefined,{filters:{activityType:"all",state:filter,monthStart,monthEnd},signal})
-      .then(result => {if (!signal.aborted) {setLists(current => Object.fromEntries([...Object.entries(current).filter(([k])=>k!==listKey).slice(-5),[listKey,result]]));setListTimes(current=>({...current,[listKey]:Date.now()}));}})
+      .then(result => {if (!signal.aborted) {setLists(current => Object.fromEntries([...Object.entries(current).filter(([k])=>k!==listKey).slice(-5),[listKey,result]]));setListTimes(current=>Object.fromEntries([...Object.entries(current).filter(([k])=>k!==listKey).slice(-5),[listKey,Date.now()]]));}})
       .catch(() => {if (!signal.aborted) setFailedKey(listKey);});
     return () => controller.abort();
   }, [failedKey,list,listKey,listTimes,loadAttempt,monthStart,monthEnd,filter,uid]);
