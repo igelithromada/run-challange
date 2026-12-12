@@ -292,13 +292,11 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
               </FormField>
 
-              <FormField label="Celkový čas" hint={strength ? "volitelné" : "minuty a sekundy"} group>
+              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group>
                 <div className="run-form-time-fields">
-                  <label className="run-form-unit-field">
-                    <input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
                   </label>
-                  <label className="run-form-unit-field">
-                    <input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
                   </label>
                 </div>
               </FormField>
