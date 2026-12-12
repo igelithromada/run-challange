@@ -1,5 +1,4 @@
 "use client";
-import TeamRules from "../../components/TeamRules";
 import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
@@ -199,7 +198,6 @@ export default function TeamDetailPage() {
         </RecordCard>
 
         {user && <TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
-        <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
             {editing ? (
