@@ -24,16 +24,16 @@ export function EventFields({draft,field,commonFields=true,now}:{draft:typeof em
  return <>
  {commonFields&&<><FormField label="Název"><input maxLength={60} value={draft.name} onChange={e=>field("name",e.target.value)}/></FormField>
  <FormField label="Typ aktivity" group><ActivityTypeSelector value={draft.type} onChange={v=>field("type",v)}/></FormField></>}
- <FormField label="Datum a čas od"><input type="datetime-local" min={localTime(Math.ceil((now+1000)/60000)*60000)} max={localTime(now+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);const start=Date.parse(e.target.value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
- <FormField label="Datum a čas do"><input type="datetime-local" min={draft.when} value={draft.until} onChange={e=>field("until",e.target.value)}/></FormField>
- {!validEventWindow(draft)&&<p role="status">Konec musí být po začátku (nejvýše 24 hodin).</p>}
- <p>Výkony přihlášených účastníků v tomto termínu se započítají automaticky.</p>
+ <FormField label="Začátek (datum a čas)"><input type="datetime-local" min={localTime(Math.ceil((now+1000)/60000)*60000)} max={localTime(now+90*86400000)} value={draft.when} onChange={e=>{field("when",e.target.value);const start=Date.parse(e.target.value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
+ <FormField label="Konec (datum a čas)"><input type="datetime-local" min={draft.when} value={draft.until} onChange={e=>field("until",e.target.value)}/></FormField>
+ {!validEventWindow(draft)&&<p role="status">Aktivita může trvat nejvýše 24 hodin. Konec musí být po začátku.</p>}
+ <p>Aktivity účastníků v tomto termínu se započítají automaticky.</p>
  {invalidTime && <p role="status" style={{margin:0,fontSize:".85rem"}}>Vyber budoucí datum a čas srazu (nejvýše 90 dní dopředu).</p>}
  <FormField label="Místo srazu"><input maxLength={120} value={draft.place} onChange={e=>field("place",e.target.value)}/></FormField>
  {!isStrengthActivity(draft.type)&&<><FormField label="Plánovaná vzdálenost (km)" hint="volitelné"><input maxLength={20} value={draft.distance} onChange={e=>field("distance",e.target.value)}/></FormField>
  <FormField label="Plánované tempo (min/km)" hint="volitelné"><input placeholder="Např. 6:30" maxLength={20} value={draft.pace} onChange={e=>field("pace",e.target.value)}/></FormField></>}
  {isStrengthActivity(draft.type)&&<FormField label="Plánovaný počet opakování" hint="volitelné"><input type="number" min="1" max="100000" step="1" value={draft.repetitions} onChange={e=>field("repetitions",e.target.value)}/></FormField>}
- {commonFields&&<FormField label="Popis (nepovinné)"><textarea maxLength={300} value={draft.description} onChange={e=>field("description",e.target.value)}/></FormField>}
+ {commonFields&&<FormField label="Popis" hint="volitelné"><textarea maxLength={300} value={draft.description} onChange={e=>field("description",e.target.value)}/></FormField>}
  {(!draft.name.trim()||!draft.place.trim()) && <p role="status" style={{margin:0,fontSize:".85rem"}}>Pro uložení vyplň název a místo srazu.</p>}
  </>;
 }
