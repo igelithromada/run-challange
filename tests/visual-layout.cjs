@@ -576,3 +576,22 @@ test('result sorting controls fill their row and refresh stays compact across ap
   }
  }finally{await browser.close();}
 });
+
+
+test('password reveal and duration controls fit narrow screens with visible labels',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780}});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'"><main class="container"><section class="auth-card"><div class="auth-form"><div class="auth-password-field"><label for="pw">Heslo</label><div class="auth-password-control"><input id="pw" type="password" value="abcdef123"><button class="auth-password-toggle" aria-label="Zobrazit heslo">◉</button></div></div></div></section><section class="entry-form-panel"><div class="professional-form entry-form-fields"><div class="run-form-time-fields"><label class="run-form-unit-field"><span class="duration-unit-label">Minuty</span><input type="number" value="30"></label><label class="run-form-unit-field"><span class="duration-unit-label">Sekundy</span><input type="number" value="15"></label></div></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   const input=await page.locator('#pw').boundingBox(),button=await page.locator('.auth-password-toggle').boundingBox();
+   assert.ok(button.width>=44&&button.height>=44);
+   assert.ok(button.x+button.width<=input.x+input.width+1);
+   assert.ok(await page.locator('#pw').evaluate(e=>parseFloat(getComputedStyle(e).paddingRight)>=50));
+   assert.ok(await page.getByText('Minuty',{exact:true}).isVisible());
+   assert.ok(await page.getByText('Sekundy',{exact:true}).isVisible());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
