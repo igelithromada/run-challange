@@ -124,7 +124,7 @@ export default function UserPage() {
         {!runsState.loading && !filteredRuns.length && <div className="tile activity-empty-state"><strong>Žádné záznamy</strong><p>Tento uživatel zatím nemá pro zvolený typ aktivity žádný záznam.</p></div>}
       </main>
 
-      {showImages && showImages.length>0 && <PhotoViewer url={showImages[currentImageIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
+      {showImages && showImages.length>0 && <PhotoViewer canNavigate={showImages.length>1} url={showImages[currentImageIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
 
     </>
   );
