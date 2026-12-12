@@ -48,12 +48,14 @@ export default function TeamPerformance({id,uid,members,managerId}: {
     ...(amounts.get(member.id)||zero),uid:member.id,name:member.nickname||"Uživatel",avatarUrl:member.avatarUrl||"",rank:0,
   })),strength?"repetitions":metric);
   return <>
-    <RecordCard className="team-performance">
+    <section className="team-performance-controls">
       <h2 className="team-performance-heading">Výkony týmu</h2>
       <ActivityTypeSelector value={type} onChange={setType} ariaLabel="Typ aktivity týmu" types={ACTIVITY_TYPES}/>
       <div className="results-main-tabs team-period-tabs" role="group" aria-label="Období">
         {periods.map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}
       </div>
+    </section>
+    <RecordCard className="team-performance">
       {loading && <p role="status">Načítám výkony týmu…</p>}
       {error && <p role="alert">Výsledky nejsou dostupné. <button type="button" onClick={()=>{setError(false);setRetry(v=>v+1);}}>Zkusit znovu</button></p>}
       {!loading && !error && !entry && <p>Tým nebyl nalezen.</p>}
@@ -69,7 +71,7 @@ export default function TeamPerformance({id,uid,members,managerId}: {
         {people.map(person=><ResultsPersonRow key={person.uid} person={person} type={type} alpha={false} mine={person.uid===uid} winner={false} manager={person.uid===managerId} onOpen={()=>router.push("/user/"+encodeURIComponent(person.uid))}/>)}
         {!people.length && <p>Tým nemá žádné členy.</p>}
       </div>
-      <p className="chart-hint">Pořadí současných členů. Výkony bývalých členů zůstávají v součtu týmu.</p>
+      <p className="chart-hint">Součet týmu zahrnuje i výkony bývalých členů během jejich členství.</p>
     </section> : members && <PeopleList id="clenove" title="Členové" people={members} managerId={managerId} empty="Tým nemá žádné členy."/>}
   </>;
 }
