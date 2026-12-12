@@ -1,6 +1,6 @@
 "use client";
 import TeamRules from "../../components/TeamRules";
-import PeopleList from "../../components/PeopleList";
+import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
 import RecordCard from "../../components/RecordCard";
@@ -198,7 +198,7 @@ export default function TeamDetailPage() {
           <TeamCardContent team={team} detail/>
         </RecordCard>
 
-        {!membersError && <PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId} empty="Tým nemá žádné členy."/>}
+        {user && <TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
         <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
@@ -225,7 +225,7 @@ export default function TeamDetailPage() {
 
         {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
 
-        {isMember && !membersError && (
+        {isMember && !membersError && (!isManager || editing) && (
           <section className={isManager ? "tile team-management-actions" : "team-management-actions"}>
             {isManager ? (
               otherMembers.length ? (
