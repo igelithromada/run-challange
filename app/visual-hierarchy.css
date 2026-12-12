@@ -878,3 +878,6 @@ html body .container.unified-results .results-person-open {min-width:0;}
 .admin-page .admin-points-form .run-primary-button {width:100%;}
 @media(max-width:350px){.admin-page .admin-section-nav .tile-button{font-size:.65rem}.admin-page .admin-activity-options{grid-template-columns:1fr}}
 @media(min-width:720px){.admin-page .admin-service-overview{grid-template-columns:1fr 1fr}.admin-page .admin-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.team-performance > .team-period-tabs { align-self: center; width: min(100%, 22rem); margin-block: 0; }
+ .team-performance > .team-participation { align-self: stretch; }

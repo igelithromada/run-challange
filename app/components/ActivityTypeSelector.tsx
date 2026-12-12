@@ -40,23 +40,26 @@ export default function ActivityTypeSelector({
   ariaLabel = "Typ aktivity",
   disabled = false,
   history,
+  types,
 }: {
   value: ActivityType;
   onChange: (value: ActivityType) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  types?: readonly ActivityType[];
   history?: readonly { type?: string; activityType?: string }[];
 }) {
   const { rules } = useRunningPointsRules();
   const available = useMemo(() => {
+    if (types) return ACTIVITY_TYPES.filter(type => types.includes(type));
     const historicalTypes = new Set(history?.map(recordActivityType));
     return ACTIVITY_TYPES.filter(type => rules?.activeTypes.includes(type) || historicalTypes.has(type));
-  }, [rules, history]);
+  }, [rules, history, types]);
   const first = available[0];
   const valid = available.includes(value);
   useEffect(() => {
-    if (rules && first && !valid && !disabled) onChange(first);
-  }, [rules, first, valid, disabled, onChange]);
+    if ((types || rules) && first && !valid && !disabled) onChange(first);
+  }, [rules, types, first, valid, disabled, onChange]);
   const rowRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

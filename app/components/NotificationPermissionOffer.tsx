@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {createPortal} from "react-dom";
 import {auth} from "../lib/firebase";
 import {getUserProfile} from "../lib/services/users";
 import {getChatPushStatus,registerChatPush,registerTrainerPush} from "../lib/pushNotifications";
@@ -61,5 +62,15 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
   finally{dismiss();setBusy(false);}
  }
  if(!offer)return null;
- return <section className="tile notification-permission-offer" aria-label="Upozornění v telefonu"><strong>Chceš dostávat upozornění i mimo aplikaci?</strong><small>Nové zprávy a dostupné připomínky tréninků můžeš dostávat do lišty telefonu. Volbu kdykoliv změníš v nastavení.</small><div className="appearance-editor-actions"><button type="button" className="run-secondary-button" disabled={busy} onClick={dismiss}>Teď ne</button><button type="button" className="run-primary-button" disabled={busy} onClick={()=>void allow()}>Povolit upozornění</button></div></section>;
+ return createPortal(
+  <section className="tile notification-permission-offer" aria-labelledby="notification-offer-title">
+    <strong id="notification-offer-title">Upozornění v telefonu</strong>
+    <p>{channels.chat && channels.trainer ? "Zprávy z chatu a připomínky tréninků" : channels.chat ? "Zprávy z chatu" : "Připomínky tréninků"} můžeš dostávat i mimo aplikaci. Volbu kdykoli změníš v nastavení.</p>
+    <div className="notification-permission-actions">
+      <button type="button" className="run-secondary-button" disabled={busy} onClick={dismiss}>Teď ne</button>
+      <button type="button" className="run-primary-button" disabled={busy} onClick={()=>void allow()}>Povolit upozornění</button>
+    </div>
+  </section>,
+  document.body,
+ );
 }

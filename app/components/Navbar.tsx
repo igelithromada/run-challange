@@ -177,22 +177,18 @@ function NotificationsBell() {
     };
   }, [load]);
 
-  const notificationRef = useRef<HTMLDivElement>(null);
-  const close = () => { panelOpen.current = false; setOpen(false); bellRef.current?.focus(); };
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const close = () => {
+    dialogRef.current?.close();
+    panelOpen.current = false;
+    setOpen(false);
+    bellRef.current?.focus();
+  };
   useEffect(() => {
-    if (!open) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { panelOpen.current = false; setOpen(false); bellRef.current?.focus(); }
-    };
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !notificationRef.current?.contains(event.target)) { panelOpen.current = false; setOpen(false); }
-    };
-    window.addEventListener("keydown", escape);
-    document.addEventListener("pointerdown", outside);
-    return () => {
-      window.removeEventListener("keydown", escape);
-      document.removeEventListener("pointerdown", outside);
-    };
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => { if (dialog.open) dialog.close(); };
   }, [open]);
 
   const markRead = async (notification?: AppNotification) => {
@@ -210,7 +206,8 @@ function NotificationsBell() {
       });
       if (!response.ok) throw new Error("Upozornění se nepodařilo označit. Zkus to znovu.");
       if (auth.currentUser?.uid !== user.uid) return false;
-      setNotifications(previous => notification ? previous.filter(item => item.id !== notification.id) : []);
+      setNotifications(previous => previous.map(item =>
+        !notification || item.id === notification.id ? { ...item, read: true } : item));
       const count = notification ? Math.max(0, unreadCount - (notification.read ? 0 : 1)) : 0;
       rememberNotificationCount(user.uid, count);
       setUnreadCount(count);
@@ -236,25 +233,35 @@ function NotificationsBell() {
 
   if (!open && unreadCount === 0) return null;
 
-  return <div className="notification-wrap" ref={notificationRef}>
-    <button type="button" ref={bellRef} className="site-navbar-button notification-button" aria-expanded={open} aria-controls="notifications-panel" onClick={() => { panelOpen.current = !open; setOpen(!open); if (!open) void load(); }} aria-label={`Upozornění, ${unreadCount} nepřečtených`}>
+  return <div className="notification-wrap">
+    <button type="button" ref={bellRef} className="site-navbar-button notification-button" aria-haspopup="dialog" aria-expanded={open} aria-controls="notifications-panel" onClick={() => { panelOpen.current = !open; setOpen(!open); if (!open) void load(); }} aria-label={`Upozornění, ${unreadCount} nepřečtených`}>
       <Bell size={21} strokeWidth={2.2} aria-hidden="true" />
       {unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
-    {open && <>
-      <section id="notifications-panel" className="notification-panel" aria-label="Upozornění" aria-busy={busy || loading}>
-        <header className="notification-panel-header"><div><strong>Upozornění</strong><small>{unreadCount ? `${unreadCount} nepřečtených` : "Všechno přečteno"}</small></div><button type="button" className="ui-icon-button" onClick={close} aria-label="Zavřít upozornění"><X size={18}/></button></header>
-        {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}>Označit vše jako přečtené</button>}
-        {error && <div className="notification-error" role="alert">{error}<button type="button" disabled={busy || loading} onClick={() => void load()}>Zkusit znovu</button></div>}
-        <div className="notification-list">
-          {notifications.length ? notifications.map(notification => <button type="button" key={notification.id} className={`notification-item ${notification.read ? "" : "is-unread"}`} disabled={busy} onClick={() => void openNotification(notification)}>
-            <span className="notification-avatar" data-notification-type={notification.type}>{notification.actorAvatarUrl ? <img src={cloudinaryImageUrl(notification.actorAvatarUrl, 64)} alt="" loading="lazy" decoding="async" /> : notification.teamId ? <Users size={18} /> : notification.challengeId ? <Flag size={18} /> : notification.type === "social_like" ? <Heart size={18} /> : <MessageCircle size={18} />}</span>
-            <span className="notification-copy"><strong>{notification.title}</strong><span>{notification.body}</span>{notification.createdAt && <time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</time>}</span>
-            {!notification.read && <i aria-hidden="true" />}
-          </button>) : <p className="notification-empty">{loading ? "Načítám upozornění…" : error ? "" : "Zatím žádná upozornění."}</p>}
-        </div>
-        <button type="button" className="notification-settings" onClick={() => { close(); router.push("/settings#notifications"); }}><Settings size={16} /> Nastavení upozornění</button>
-      </section>
-    </>}
+    {open && <dialog ref={dialogRef} id="notifications-panel" className="notification-panel"
+      aria-labelledby="notification-panel-title" aria-busy={busy || loading}
+      onCancel={event => { event.preventDefault(); close(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      <header className="notification-panel-header">
+        <div><h2 id="notification-panel-title">Upozornění</h2><small>{unreadCount ? `${unreadCount} nepřečtených` : "Všechno přečteno"}</small></div>
+        <button type="button" className="ui-icon-button" onClick={close} aria-label="Zavřít upozornění"><X size={18}/></button>
+      </header>
+      {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}>Označit vše jako přečtené</button>}
+      {error && <div className="notification-error" role="alert">{error}<button type="button" disabled={busy || loading} onClick={() => void load()}>Zkusit znovu</button></div>}
+      <div className="notification-list">
+        {notifications.length ? [false, true].map(read => {
+          const items = notifications.filter(notification => notification.read === read);
+          if (!items.length) return null;
+          return <section key={String(read)} aria-label={read ? "Přečtené" : "Nepřečtené"}>
+            <h3 className="notification-group-title">{read ? "Přečtené" : "Nepřečtené"}</h3>
+            {items.map(notification => <button type="button" key={notification.id} className={`notification-item${read ? "" : " is-unread"}`} disabled={busy} onClick={() => void openNotification(notification)}>
+              <span className="notification-avatar" data-notification-type={notification.type}>{notification.actorAvatarUrl ? <img src={cloudinaryImageUrl(notification.actorAvatarUrl, 64)} alt="" loading="lazy" decoding="async" /> : notification.teamId ? <Users size={18} /> : notification.challengeId ? <Flag size={18} /> : notification.type === "social_like" ? <Heart size={18} /> : <MessageCircle size={18} />}</span>
+              <span className="notification-copy"><strong>{notification.title}</strong><span>{notification.body}</span>{notification.createdAt && <time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</time>}</span>
+            </button>)}
+          </section>;
+        }) : !error && <p className="notification-empty">{loading ? "Načítám upozornění…" : "Zatím žádná upozornění."}</p>}
+      </div>
+      <button type="button" className="notification-settings" onClick={() => { close(); router.push("/settings#notifications"); }}><Settings size={16} /> Nastavení upozornění</button>
+    </dialog>}
   </div>;
 }

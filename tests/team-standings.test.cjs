@@ -14,7 +14,7 @@ test('member ranking amounts use the selected period and keep repetitions separa
   const walks = [{userId:'a', type:'chůze', km:5, timestamp:new Date('2026-12-09')}];
   const summary = teamSummary([...rows, ...walks], members, 'month', now);
   assert.deepEqual(summary.memberAmounts, [
-    {userId:'a', km:35, squats:0, pushups:50},
-    {userId:'b', km:0, squats:0, pushups:0},
+    {userId:'a', amounts:{'běh':30,'chůze':5,'dřepy':0,'kliky':50}},
+    {userId:'b', amounts:{'běh':0,'chůze':0,'dřepy':0,'kliky':0}},
   ]);
 });

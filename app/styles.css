@@ -4463,32 +4463,6 @@ html[data-theme="white"] .route-map-minimal .maplibregl-canvas {
    Audit 2026-11-14 – sjednocení vzhledu, notifikací, tras a počasí
    ================================================================ */
 
-/* 1–2: notifikace musí být čitelné a nesmí se rozpadat do úzkého sloupce */
-.notification-panel {
-  position: fixed !important;
-  top: 72px !important;
-  right: 12px !important;
-  left: auto !important;
-  width: min(390px, calc(100vw - 24px)) !important;
-  max-width: calc(100vw - 24px) !important;
-  max-height: calc(100vh - 88px) !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
-}
-.notification-list { max-height: calc(100vh - 150px) !important; overflow-x: hidden !important; }
-.notification-item { min-width: 0 !important; box-sizing: border-box !important; }
-.notification-copy { flex: 1 1 auto !important; min-width: 0 !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
-.notification-copy span, .notification-copy strong { overflow-wrap:anywhere !important; }
-@media (max-width: 600px) {
-  .notification-panel {
-    left: 12px !important;
-    right: 12px !important;
-    width: auto !important;
-    max-width: none !important;
-    top: 70px !important;
-  }
-}
-
 /* 4–5: na stránce tras je titul už jen ve vrchním panelu a zůstává pouze řazení */
 .routes-header { display:none !important; }
 .routes-filter-toolbar { display:none !important; }

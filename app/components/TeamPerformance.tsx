@@ -9,9 +9,9 @@ import { challengeUnit } from "../lib/challengeMeasurement";
 import { formatResultDuration } from "../lib/results";
 import RecordCard, { RecordMetrics } from "./RecordCard";
 import Metric from "./Metric";
-import { ActivityTypeIcon } from "./ActivityTypeSelector";
+import ActivityTypeSelector, { ActivityTypeIcon } from "./ActivityTypeSelector";
 import PeopleList from "./PeopleList";
-import type { ChallengeData, PublicProfileData } from "../types";
+import type { ActivityType, ChallengeData, PublicProfileData } from "../types";
 import type { Period, TeamSummary } from "../lib/teams/standings";
 
 type TeamChallengeResult = Pick<ChallengeData, "id" | "name" | "kind" | "state"> & {
@@ -22,8 +22,7 @@ type TeamChallengeResult = Pick<ChallengeData, "id" | "name" | "kind" | "state">
 type Entry = TeamSummary & { id: string; name: string; challenges: TeamChallengeResult[] };
 
 const periods = [["week", "Týden"], ["month", "Měsíc"], ["all", "Celkem"]] as const;
-const rankingOptions = [["km", "Běh a chůze"], ["squats", "Dřepy"], ["pushups", "Kliky"]] as const;
-type RankingMetric = typeof rankingOptions[number][0];
+
 
 export default function TeamPerformance({ id, uid, members, managerId }: {
   id: string;
@@ -32,7 +31,7 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
   managerId?: string;
 }) {
   const [period, setPeriod] = useState<Period>("month");
-  const [rankingMetric, setRankingMetric] = useState<RankingMetric>("km");
+  const [rankingMetric, setRankingMetric] = useState<ActivityType>("běh");
   const [data, setData] = useState<Entry | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -61,13 +60,15 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
   }, [id, uid, period, retry]);
 
   const stats = !loading && !error ? data : null;
-  const amounts = new Map(stats?.memberAmounts.map(member => [member.userId, member[rankingMetric]]));
+  const sports = stats ? ACTIVITY_TYPES.filter(type => stats.sports[type].count > 0) : [];
+  const selectedSport = sports.includes(rankingMetric) ? rankingMetric : sports[0];
+  const amounts = new Map(stats?.memberAmounts.map(member => [member.userId, selectedSport ? member.amounts[selectedSport] : 0]));
   const memberAmount = (id: string) => amounts.get(id) ?? 0;
   const ordered = [...(members || [])].sort((a, b) => memberAmount(b.id) - memberAmount(a.id) ||
     (a.nickname || "").localeCompare(b.nickname || "", "cs") || a.id.localeCompare(b.id));
-  const unit = rankingMetric === "km" ? "km" : "opak.";
+  const unit = selectedSport && isStrengthActivity(selectedSport) ? "opak." : "km";
   let rank = 0;
-  const results = stats ? Object.fromEntries(ordered.map((member, index) => {
+  const results = selectedSport ? Object.fromEntries(ordered.map((member, index) => {
     const amount = memberAmount(member.id);
     if (index === 0 || amount !== memberAmount(ordered[index - 1].id)) rank = index + 1;
     return [member.id, { rank, label: `${formatMetricNumber(amount)} ${unit}` }];
@@ -77,7 +78,7 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
   return <>
     <RecordCard className="team-performance">
       <h2 className="team-performance-heading">Společně v pohybu</h2>
-      <div className="results-main-tabs" role="group" aria-label="Období">
+      <div className="results-main-tabs team-period-tabs" role="group" aria-label="Období">
         {periods.map(([value, label]) => (
           <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>
         ))}
@@ -86,23 +87,21 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
       {error && <p role="alert">Výsledky nejsou dostupné. <button onClick={() => setRetry(value => value + 1)}>Zkusit znovu</button></p>}
       {!loading && !error && !stats && <p>Tým nebyl nalezen.</p>}
       {stats && <>
-        <RecordMetrics layout="summary">
-          {ACTIVITY_TYPES.map(type => (
+        {sports.length ? <RecordMetrics layout="summary">
+          {sports.map(type => (
             <Metric key={type} icon={<ActivityTypeIcon type={type}/>} label={activityLabel(type)}
               tone={isStrengthActivity(type) ? "repetitions" : "distance"} value={formatMetricNumber(stats.sports[type].amount)}
               unit={isStrengthActivity(type) ? "opakování" : "km"}/>
           ))}
-        </RecordMetrics>
-        <RecordMetrics layout="summary">
           <Metric label="Aktivity" tone="count" value={stats.count}/>
           <Metric label="Celkový čas" tone="time" value={formatResultDuration(stats.minutes)}/>
-        </RecordMetrics>
-        <div className="team-participation">
+        </RecordMetrics> : <p>V tomto období tým nemá žádné započtené aktivity z výzev.</p>}
+        {sports.length > 0 && <div className="team-participation">
           <div className="team-performance-row"><span>Aktivní členové</span><strong>{stats.active} z {stats.memberCount}</strong></div>
           <progress className="team-participation-progress" aria-label="Zapojení současných členů"
             value={stats.active} max={Math.max(1, stats.memberCount)}/>
-        </div>
-        {stats.undated > 0 && <p className="chart-hint">Příspěvky bez dohledatelného data jsou pouze v celkovém souhrnu. Čas některých starších záznamů nemusí být dostupný.</p>}
+        </div>}
+
         <div>
           <div className="team-performance-row"><h3>Týmové výzvy</h3><strong>{challenges.length}</strong></div>
           {challenges.length === 0 ? <p>V tomto období tým nemá žádnou výzvu.</p> :
@@ -120,13 +119,9 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
         </div>
       </>}
     </RecordCard>
-    {members && <PeopleList id="clenove" title={stats ? "Pořadí členů" : "Členové"} people={ordered} managerId={managerId}
-      results={results} empty="Tým nemá žádné členy." controls={stats && (
-        <div className="results-main-tabs" role="group" aria-label="Měřítko pořadí členů">
-          {rankingOptions.map(([metric, label]) => (
-            <button key={metric} type="button" aria-pressed={metric === rankingMetric} onClick={() => setRankingMetric(metric)}>{label}</button>
-          ))}
-        </div>
+    {members && <PeopleList id="clenove" title={selectedSport ? "Pořadí členů" : "Členové"} people={ordered} managerId={managerId}
+      results={results} empty="Tým nemá žádné členy." controls={selectedSport && (
+        <ActivityTypeSelector value={selectedSport} onChange={setRankingMetric} types={sports} ariaLabel="Typ aktivity pro pořadí členů" />
       )}/>}
   </>;
 }

@@ -528,3 +528,30 @@ test('foreground weather overlay does not intercept clicks', async()=>{
     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).zIndex),'0');
   } finally {await browser.close();}
 });
+
+test('notification surfaces fit narrow and short mobile viewports', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage();
+    for (const [width, height] of [[320, 420], [393, 770]]) {
+      await page.setViewportSize({ width, height });
+      for (const theme of ['white', 'dark', 'custom']) {
+        await page.setContent(`<html data-theme="${theme}"><body>
+          <section class="tile notification-permission-offer"><strong>Upozornění v telefonu</strong><p>Zprávy a připomínky můžeš dostávat i mimo aplikaci.</p><div class="notification-permission-actions"><button>Teď ne</button><button>Povolit upozornění</button></div></section>
+          <dialog class="notification-panel"><header class="notification-panel-header"><h2>Upozornění</h2><button>Zavřít</button></header><div class="notification-list">${'<button class="notification-item">Delší text upozornění na nový příspěvek</button>'.repeat(20)}</div><button class="notification-settings">Nastavení upozornění</button></dialog>
+        </body></html>`);
+        await page.addStyleTag({ content: css });
+        const inside = async selector => {
+          const box = await page.locator(selector).boundingBox();
+          assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `${selector} · ${width} · ${theme}`);
+        };
+        await inside('.notification-permission-offer');
+        await inside('.notification-permission-actions button:last-child');
+        await page.locator('dialog').evaluate(dialog => dialog.showModal());
+        await inside('.notification-panel');
+        await inside('.notification-settings');
+        assert.equal(await page.locator('.notification-list').evaluate(list => list.scrollHeight > list.clientHeight), true);
+      }
+    }
+  } finally { await browser.close(); }
+});

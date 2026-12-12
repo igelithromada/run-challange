@@ -610,25 +610,34 @@
 
 /* Upozornění: kompaktní panel s vlastním posunem a stále dostupným nastavením. */
 .notification-panel {
-  display: flex;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(430px, calc(100% - 24px));
+  max-height: min(620px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow: hidden;
   flex-direction: column;
-  max-height: min(620px, calc(100dvh - 88px - env(safe-area-inset-bottom))) !important;
   border: 1px solid var(--ui-border);
   border-radius:var(--card-radius);
   background: var(--overlay-surface);
   color: var(--ui-text);
   box-shadow: 0 12px 35px rgba(0,0,0,.25);
 }
+.notification-panel[open] { display: flex; }
+.notification-panel::backdrop { background: rgb(0 0 0 / .55); }
 .notification-panel-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem .8rem; }
 .notification-panel-header > div { display: grid; gap: .1rem; }
+.notification-panel-header h2 { margin: 0; font-size: 1.08rem; }
 .notification-panel-header small { color: var(--ui-muted); font-size: .72rem; }
 .notification-panel-header button { min-width: 44px; min-height: 44px; }
-.notification-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; max-height: none !important; }
+.notification-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-x: hidden; }
 .notification-item { display: flex; align-items: flex-start; gap: .6rem; width: 100%; padding: .75rem; text-align: left; color: inherit; border: 0; border-top: 1px solid var(--ui-border); background: transparent; cursor: pointer; }
-.notification-item.is-unread { background: rgba(255,255,255,.06); }
+.notification-item.is-unread { background: var(--ui-bg-soft); border-inline-start: 3px solid var(--hierarchy-accent); }
 .notification-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; background: var(--ui-bg-soft); overflow: hidden; }
 .notification-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.notification-copy { display: grid; gap: .2rem; }
+.notification-copy { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.notification-group-title { margin: 0; padding: .55rem .8rem; color: var(--ui-muted); font-size: .75rem; background: var(--ui-bg-soft); }
 .notification-copy strong { font-size: .84rem; line-height: 1.35; }
 .notification-copy > span { font-size: .78rem; line-height: 1.4; }
 .notification-copy time { font-size: .68rem; color: var(--ui-muted); }
@@ -636,6 +645,26 @@
 .notification-settings { display: flex; align-items: center; justify-content: center; gap: .45rem; border-top: 1px solid var(--ui-border); flex-shrink: 0; }
 .notification-error { padding: .65rem .8rem; font-size: .8rem; }
 .notification-error button { display: block; width: 100%; margin-top: .4rem; border-radius: 10px; }
+.notification-permission-offer {
+  position: fixed;
+  z-index: 1200;
+  inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: auto;
+  max-width: 430px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  margin: 0 auto;
+  padding: .85rem;
+  background: var(--overlay-surface) !important;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--card-radius);
+  box-shadow: 0 8px 32px rgb(0 0 0 / .25);
+}
+.notification-permission-offer p { margin: .4rem 0 .75rem; }
+.notification-permission-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.notification-permission-actions button { flex: 1 1 auto; min-height: 44px; white-space: normal; }
 .notification-empty { padding: .8rem; text-align: center; font-size: .85rem; }
 .notification-item:disabled, .notification-mark-all:disabled { opacity: .6; cursor: wait; }
 #notifications { scroll-margin-top: 85px; }

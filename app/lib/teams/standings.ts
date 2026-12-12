@@ -16,7 +16,7 @@ export function teamSummary(rows:TeamActivity[],members:TeamPeriodMember[],perio
  const current=new Set(members.filter(m=>m.active===true).map(m=>m.userId));
  const sports=Object.fromEntries(ACTIVITY_TYPES.map(t=>[t,{amount:0,count:0,minutes:0}])) as Record<ActivityType,{amount:number;count:number;minutes:number}>;
  const memberAmounts = new Map([...current].map(userId => [userId, {
-  userId, km: 0, squats: 0, pushups: 0,
+  userId, amounts: Object.fromEntries(ACTIVITY_TYPES.map(type => [type, 0])) as Record<ActivityType, number>,
  }]));
  const individuals=new Set<string>();
  let count=0,minutes=0,undated=0;
@@ -28,11 +28,7 @@ export function teamSummary(rows:TeamActivity[],members:TeamPeriodMember[],perio
   sports[type].amount+=amount;sports[type].count++;sports[type].minutes+=time;count++;minutes+=time;
   if(amount>0)individuals.add(row.userId);
   const member = memberAmounts.get(row.userId);
-  if (member) {
-   if (type === "dřepy") member.squats += amount;
-   else if (type === "kliky") member.pushups += amount;
-   else member.km += amount;
-  }
+  if (member) member.amounts[type] += amount;
  }
  return {sports,count,minutes,undated,memberAmounts: [...memberAmounts.values()], memberCount:current.size,active:[...individuals].filter(id=>current.has(id)).length};
 }

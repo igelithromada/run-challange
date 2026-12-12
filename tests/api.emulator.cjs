@@ -93,14 +93,22 @@ test('real Firestore transactions: concurrent creation, switching and deletion',
     const standings = (await competition.get()).data().teamStandings;
     assert.deepEqual(standings.map(({id,result,rank})=>[id,result,rank]), [['rival',8,1],[first,5,2]]);
     assert.equal((await competition.collection('participants').get()).size, 0);
+    await team.collection('activityContributions').doc('outside-challenges').set({
+      userId:'never-signed-up', type:'chůze', km:100, timestamp:now,
+    });
+    await db.collection('challenges').doc('overlapping-competition').set({
+      ...(await competition.get()).data(), name:'Souběžná výzva',
+    });
     const result = await statistics.GET(new Request(`https://example.test/api?id=${first}&period=all`));
     assert.equal(result.status, 200);
     const { data } = await result.json();
-    assert.deepEqual(data.challenges.map(challenge=>challenge.id), [competitionId]);
+    assert.deepEqual(new Set(data.challenges.map(challenge=>challenge.id)), new Set([competitionId, 'overlapping-competition']));
     assert.equal(data.challenges[0].result, 5);
     assert.equal(data.challenges[0].rank, 2);
-    assert.equal(data.memberAmounts.find(member=>member.userId==='never-signed-up').km, 5);
+    assert.equal(data.memberAmounts.find(member=>member.userId==='never-signed-up').amounts['běh'], 5);
     assert.equal(data.sports['běh'].amount, 5);
+    assert.equal(data.sports['chůze'].count, 0);
+    assert.equal(data.count, 1);
   } finally {
     for(const collection of ['teams','teamNames','users','challenges','challengeNames','runs'])await db.recursiveDelete(db.collection(collection));
     await db.terminate();await deleteApp(app);

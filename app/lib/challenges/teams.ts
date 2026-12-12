@@ -1,4 +1,4 @@
-import { Timestamp, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { Timestamp, type DocumentReference, type Firestore, type Transaction, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import type { ChallengeData, TeamChallengeEntry } from "../../types";
 import { activityAmount, recordActivityType } from "../activity";
 import { parseActivityDate } from "../runData";
@@ -14,6 +14,43 @@ export function rankTeams(entries: TeamChallengeEntry[]): TeamChallengeEntry[] {
   });
 }
 
+export async function teamChallengeRuns(db: Firestore, challenge: ChallengeData, now: Date, tx?: Transaction) {
+  const entries = (challenge.teamStandings || []).map(entry => ({
+    entry,
+    joinedAt: parseActivityDate(entry.joinedAt)?.getTime() ?? Infinity,
+  })).sort((a, b) => a.joinedAt - b.joinedAt || a.entry.id.localeCompare(b.entry.id));
+  const contributions = await Promise.all(entries.map(async ({ entry, joinedAt }) => {
+    if (!Number.isFinite(joinedAt)) return null;
+    const team = db.collection("teams").doc(entry.id);
+    const parent = await (tx ? tx.get(team) : team.get());
+    if (!parent.exists || parent.data()?.deleting) return null;
+    const query = team.collection("activityContributions")
+      .where("timestamp", ">=", new Date(joinedAt))
+      .select("timestamp", "type", "km", "repetitions", "userId", "minutes");
+    const runs = await (tx ? tx.get(query) : query.get());
+    return { name: String(parent.data()?.name || entry.name), runs: runs.docs };
+  }));
+
+  const counted = new Set<string>();
+  return entries.map(({ entry, joinedAt }, index) => {
+    const team = contributions[index];
+    const runs: QueryDocumentSnapshot[] = [];
+    if (!team) return { entry, runs, available: false };
+    for (const run of team.runs) {
+      if (counted.has(run.id)) continue;
+      const data = run.data();
+      if (recordActivityType(data) !== challenge.activityType) continue;
+      const date = parseActivityDate(data.timestamp);
+      if (!date || +date < joinedAt || +date > +now) continue;
+      const day = teamDay(date);
+      if (day < challenge.startDate || day > challenge.endDate) continue;
+      counted.add(run.id);
+      runs.push(run);
+    }
+    return { entry: { ...entry, name: team.name }, runs, available: true };
+  });
+}
+
 export async function reconcileTeamChallenge(db: Firestore, ref: DocumentReference) {
   await db.runTransaction(async tx => {
     const snapshot = await tx.get(ref);
@@ -23,39 +60,11 @@ export async function reconcileTeamChallenge(db: Firestore, ref: DocumentReferen
     const today = teamDay(now);
     if (today < challenge.startDate) return;
 
-    const entries = (challenge.teamStandings || []).map(entry => ({
-      entry,
-      joinedAt: parseActivityDate(entry.joinedAt)?.getTime() ?? Infinity,
-    })).sort((a, b) => a.joinedAt - b.joinedAt || a.entry.id.localeCompare(b.entry.id));
-    const contributions = await Promise.all(entries.map(async ({ entry, joinedAt }) => {
-      if (!Number.isFinite(joinedAt)) return null;
-      const team = db.collection("teams").doc(entry.id);
-      const parent = await tx.get(team);
-      if (!parent.exists || parent.data()?.deleting) return null;
-      const runs = await tx.get(team.collection("activityContributions")
-        .where("timestamp", ">=", new Date(joinedAt))
-        .select("timestamp", "type", "km", "repetitions"));
-      return { name: String(parent.data()?.name || entry.name), runs: runs.docs };
-    }));
-
-    const counted = new Set<string>();
-    const teamStandings = rankTeams(entries.map(({ entry, joinedAt }, index) => {
-      const team = contributions[index];
-      if (!team) return entry;
-      let result = 0;
-      for (const run of team.runs) {
-        if (counted.has(run.id)) continue;
-        const data = run.data();
-        if (recordActivityType(data) !== challenge.activityType) continue;
-        const date = parseActivityDate(data.timestamp);
-        if (!date || +date < joinedAt || +date > +now) continue;
-        const day = teamDay(date);
-        if (day < challenge.startDate || day > challenge.endDate) continue;
-        counted.add(run.id);
-        result += activityAmount(data);
-      }
-      return { ...entry, name: team.name, result: Number(result.toFixed(2)) };
-    }));
+    const teams = await teamChallengeRuns(db, challenge, now, tx);
+    const teamStandings = rankTeams(teams.map(({entry, runs, available}) => ({
+      ...entry,
+      result: available ? Number(runs.reduce((sum, run) => sum + activityAmount(run.data()), 0).toFixed(2)) : entry.result,
+    })));
 
     const completed = today > challenge.endDate;
     const nextState = completed ? "completed" : "active";
