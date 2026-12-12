@@ -56,7 +56,7 @@ async function calculateParticipantResult(adminDb:Firestore, challenge:any, part
   return {result,targetReachedAt};
 }
 
-export async function reconcileChallengesForUser(adminDb:any, userId:string) {
+export async function reconcileChallengesForUser(adminDb:any, userId:string, activityOnly=false) {
   const today=pragueDate(new Date());
   const lifecycle=await adminDb.collection("challenges").where("state","in",["planned","active"]).get();
   for(const challengeDoc of lifecycle.docs){
@@ -83,12 +83,17 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string) {
         // Reading runs inside the transaction prevents an older calculation
         // overwriting a result after an activity or membership changes.
         const calculated=await calculateParticipantResult(adminDb,current,{...member.data(),userId:memberId},tx);
-        tx.set(memberRef,calculated,{merge:true});
+        const previous=member.data();
+        const millis=(value:any)=>value?.toMillis ? value.toMillis() : value == null ? null : new Date(value).getTime();
+        if(Number(previous?.result||0)!==calculated.result || millis(previous?.targetReachedAt)!==millis(calculated.targetReachedAt)) tx.set(memberRef,calculated,{merge:true});
       });
     };
     if(challenge.kind==="sharedDistance"||challenge.kind==="sharedRepetitions"){
-      const members=await challengeDoc.ref.collection("participants").where("active","==",true).get();
-      for(const member of members.docs)await recalculate(member.id);
+      if(activityOnly) await recalculate(userId);
+      else {
+        const members=await challengeDoc.ref.collection("participants").where("active","==",true).get();
+        for(const member of members.docs)await recalculate(member.id);
+      }
       await adminDb.runTransaction(async (tx:any) => {
         const [currentChallenge,members]=await Promise.all([
           tx.get(challengeDoc.ref),
@@ -97,7 +102,7 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string) {
         const current=currentChallenge.data();
         if(!current || current.deleting || current.state!=="active")return;
         const shared=members.docs.reduce((sum:number,p:any)=>sum+Number(p.data().result||0),0);
-        tx.update(challengeDoc.ref,{sharedProgress:shared,participantCount:members.size});
+        if(Number(current.sharedProgress||0)!==shared || current.participantCount!==members.size) tx.update(challengeDoc.ref,{sharedProgress:shared,participantCount:members.size});
       });
     }else{
       await recalculate(userId);
