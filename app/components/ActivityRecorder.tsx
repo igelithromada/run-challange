@@ -573,12 +573,12 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     </div>
 
     {(running || elapsed===0) && <p className="activity-recorder-help">
-      Nech aplikaci při měření otevřenou. Po ručním zamčení telefonu nebo přepnutí do jiné aplikace může část trasy chybět.
+      Při měření nech aplikaci otevřenou a displej zapnutý. Jinak může část trasy chybět.
     </p>}
     {(requestingLocation || running && (!paused || gpsUnavailable)) && !backgrounded && screenStatus!=="idle" && <>
       <small className="activity-recorder-gps" role="status">
-        {screenStatus==="held" ? "Udržování displeje zapnuto." :
-          screenStatus==="requesting" ? "Zapínám udržování displeje…" :
+        {screenStatus==="held" ? "Displej zůstává zapnutý." :
+          screenStatus==="requesting" ? "Zapínám ochranu proti zhasnutí…" :
           screenStatus==="unsupported" ? "Prohlížeč neumí udržet displej zapnutý. Prodluž čas zhasnutí v nastavení telefonu." :
           "Udržování displeje se nezapnulo. Zkontroluj úsporný režim nebo prodluž čas zhasnutí displeje."}
       </small>
