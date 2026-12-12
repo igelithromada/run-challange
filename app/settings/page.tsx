@@ -151,8 +151,8 @@ export default function SettingsPage() {
       setHapticsEnabledState(enabled);
       setHapticsEnabled(enabled);
       try { localStorage.setItem("dolni-lhota-haptics-v1", enabled ? "true" : "false"); } catch {}
-      flash(enabled ? "Haptická odezva zapnuta" : "Haptická odezva vypnuta");
-    }, "Nastavení haptiky se nepodařilo uložit.");
+      flash(enabled ? "Vibrace zapnuty" : "Vibrace vypnuty");
+    }, "Nastavení vibrací se nepodařilo uložit.");
   }
 
   function handleDefaultActivityChange(value: ActivityType) {
@@ -341,7 +341,7 @@ export default function SettingsPage() {
         <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Komentáře</span><small>Upozorni mě, když někdo okomentuje můj záznam.</small></span>
+        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Komentáře</span><small>Když někdo okomentuje tvůj záznam.</small></span>
         <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.comments} onChange={e => void updateSocialNotifications({ comments: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
@@ -373,12 +373,12 @@ export default function SettingsPage() {
           <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Vyber připomínky a nastav čas.</p></div></div>
           {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Čas i výběr si můžeš uložit. Odesílání na pozadí zatím není potvrzené."}</p>}
           <div className="settings-notification-row settings-trainer-day-row">
-            <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Ranní upozornění, pokud máš na dnešek naplánovaný trénink.</small></span>
+            <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Připomínka dnešního tréninku.</small></span>
             <select aria-label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={e => void updateTrainerDay("today", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
             <input type="checkbox" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na dnešní plán" />
           </div>
           <div className="settings-notification-row settings-trainer-day-row">
-            <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Večerní upozornění na trénink naplánovaný na další den.</small></span>
+            <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Připomínka zítřejšího tréninku.</small></span>
             <select aria-label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={e => void updateTrainerDay("tomorrow", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
             <input type="checkbox" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na zítřejší plán" />
           </div>
@@ -387,9 +387,9 @@ export default function SettingsPage() {
         {socialNotificationSection}
 
         <section className="tile">
-          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Haptická odezva</h2><p>Krátké vibrace při ovládání.</p></div></div>
+          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Vibrace při ovládání</h2></div></div>
           <label className="settings-animation-toggle">
-            <span><strong>Haptická odezva</strong><small>Telefon při klepnutí krátce zavibruje.</small></span>
+            <span><strong>Krátké vibrace</strong><small>Telefon při klepnutí krátce zavibruje.</small></span>
             <input type="checkbox" disabled={saving||!appearanceReady} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
           </label>
         </section>
