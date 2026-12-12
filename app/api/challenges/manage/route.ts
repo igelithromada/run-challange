@@ -4,7 +4,7 @@ import { challengeKindFor, sharedChallenge } from "../../../lib/challengeMeasure
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
-import { requireUser } from "../../../lib/apiAuth";
+import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { normalizeName, normalizeDescription, isChallengeKind, isValidChallengeGoal, isValidDateOnly, normalizeActivityType, isActivityType } from "../../../lib/validation";
 import { getActiveTeamMemberships } from "../../../lib/teams/server";
 import { rankTeams } from "../../../lib/challenges/teams";
@@ -133,7 +133,7 @@ export async function POST(request:Request){
           });
           const joinedAt=Timestamp.now();
           if (notification) tx.create(adminDb.collection("notifications").doc(), notification);
-          tx.set(member,{userId:uid,joinedAt,active:true,leftAt:null,result:0,stateNotified:{active:data.state==="active"}},{merge:true});
+          tx.set(member,{userId:uid,joinedAt,active:true,leftAt:null,result:0,targetReachedAt:null,stateNotified:{active:data.state==="active"}},{merge:true});
           tx.update(ref,{participantCount:FieldValue.increment(1)});
         }else{
           const existing=await tx.get(member);
@@ -217,6 +217,8 @@ export async function POST(request:Request){
 
     return NextResponse.json({error:"Operace výzvy zatím není dostupná."},{status:400});
   }catch(error){
+    const authError=authErrorResponse(error);
+    if(authError)return NextResponse.json({error:authError.message},{status:authError.status});
     const m=error instanceof Error?error.message:"";
     const map:any={CHALLENGE_MULTIPLE_TEAMS:["Nejdřív si v sekci Týmy ponech jedno členství.",409],CHALLENGE_TEAM_MEMBERSHIP:["Pro přihlášení do týmové výzvy musíš být členem týmu.",403],CHALLENGE_TEAM_LEAVE:["Tým je přihlášený do konce výzvy.",409],CHALLENGE_INVALID_GOAL:["Výzva má neplatný typ nebo cíl.",400],UNAUTHORIZED:["Nejsi přihlášen.",401],CHALLENGE_NAME_TAKEN:["Výzva s tímto názvem už existuje.",409],CHALLENGE_CREATE_LIMIT:["Můžeš vytvořit nejvýše 5 aktivních nebo plánovaných výzev.",409],CHALLENGE_NOT_FOUND:["Výzva nebyla nalezena.",404],CHALLENGE_LOCKED:["Tato výzva je uzamčená.",409],INVALID_CHALLENGE_IMAGE:["Obrázek výzvy není platný.",400],NOT_OWNER:["Tuto výzvu může upravovat nebo mazat jen její autor.",403]};
     const [msg,status]=map[m]||["Operaci výzvy se nepodařilo dokončit.",500];
