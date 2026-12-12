@@ -23,7 +23,7 @@ export type NavigationItem = {
 };
 
 export const NAVIGATION_ITEMS: NavigationItem[] = [
-  { id: "myrun", label: "Moje aktivity", route: "/myruns", group: "activity", Icon: ListChecks },
+  { id: "myrun", label: "Moje záznamy", route: "/myruns", group: "activity", Icon: ListChecks },
   { id: "gallery", label: "Moje galerie", route: "/gallery", group: "tools", Icon: Camera },
   { id: "progress", label: "Můj pokrok", route: "/progress", group: "activity", Icon: TrendingUp },
   { id: "trainer", label: "Tréninkový plán", route: "/trainer", group: "activity", Icon: CalendarDays },
@@ -32,7 +32,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { id: "challenges", label: "Výzvy a akce", route: "/challenges", group: "community", Icon: Target },
 
   { id: "statistics", label: "Výsledky", route: "/statistics", group: "community", Icon: Trophy },
-  { id: "weather", label: "Počasí pro běh", route: "/weather", group: "tools", Icon: CloudSun },
+  { id: "weather", label: "Počasí", route: "/weather", group: "tools", Icon: CloudSun },
   { id: "routes", label: "Doporučené trasy", route: "/routes", group: "tools", Icon: Map },
 
   { id: "settings", label: "Nastavení", route: "/settings", group: "system", Icon: SlidersHorizontal },
