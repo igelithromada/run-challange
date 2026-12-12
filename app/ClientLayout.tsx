@@ -6,7 +6,7 @@ import useThemeLoader from "./lib/useThemeLoader";
 import ActivityOutbox from "./components/ActivityOutbox";
 import NetworkStatus from "./components/NetworkStatus";
 import { setHapticsEnabled, triggerHaptic } from "./lib/haptics";
-import { mergePublicProfile } from "./lib/services/publicProfiles";
+import { getPublicProfile, mergePublicProfile } from "./lib/services/publicProfiles";
 import { getUserProfile, mergeUserProfile } from "./lib/services/users";
 import { ChatAvailability, useChatLive } from "./lib/chatLive";
 import FloatingChat from "./components/FloatingChat";
@@ -122,6 +122,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
       try {
         const profile = await getUserProfile(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
         const defaultNickname = user.email?.split("@")[0] || "uživatel";
 
         if (!profile) {
@@ -136,6 +137,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
             trainerNotifications: { enabled: true, today: true, tomorrow: true, todayTime: "07:00", tomorrowTime: "18:00" },
             socialNotifications: { likes: true, comments: true, teams: true, challenges: true, chat: true }
           });
+          if (auth.currentUser?.uid !== user.uid) return;
           await mergePublicProfile(user.uid, {
             nickname: defaultNickname,
             avatarUrl: "",
@@ -172,12 +174,12 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
           await mergeUserProfile(user.uid, update);
         }
 
-        await mergePublicProfile(user.uid, {
-          nickname: typeof update.nickname === "string"
-            ? update.nickname
-            : (data.nickname || defaultNickname),
-          activityType: (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh",
-        });
+        if (auth.currentUser?.uid !== user.uid) return;
+        const nickname = typeof update.nickname === "string" ? update.nickname : (data.nickname || defaultNickname);
+        const activityType = (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh";
+        const published = await getPublicProfile(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
+        if (published?.nickname !== nickname || published?.activityType !== activityType) await mergePublicProfile(user.uid, {nickname,activityType});
       } catch (error) {
         // Profilová synchronizace nesmí shodit zbytek aplikace.
         // Například při krátkém výpadku Firestore má uživatel stále
