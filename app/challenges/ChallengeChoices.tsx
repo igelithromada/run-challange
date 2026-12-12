@@ -38,12 +38,13 @@ export function ChallengeChoices<T extends string>({ label, choices, value, onCh
   </FormField>;
 }
 
-export function ChallengeGoalChoices({ activityType, value, onChange, disabled, includeShared = false }: {
+export function ChallengeGoalChoices({ activityType, value, onChange, disabled, includeShared = false, teamCompetition = false }: {
   activityType: ActivityType;
   value: ChallengeKind;
   onChange: (value: ChallengeKind) => void;
   disabled?: boolean;
   includeShared?: boolean;
+  teamCompetition?: boolean;
 }) {
   const strength = isStrengthActivity(activityType);
   const choices: Choice<ChallengeKind>[] = [
@@ -52,7 +53,7 @@ export function ChallengeGoalChoices({ activityType, value, onChange, disabled, 
     { value: "activities", label: "Počet aktivit",
       description: "Počítá se každý záznam, i více za den.", Icon: ListChecks },
     { value: "activeDays", label: "Aktivní dny",
-      description: "Den s jednou nebo více aktivitami se počítá jednou.", Icon: CalendarDays },
+      description: teamCompetition ? "Každému členovi se den s aktivitou započte jednou. Dny členů se sčítají." : "Den s jednou nebo více aktivitami se počítá jednou.", Icon: CalendarDays },
   ];
   if (includeShared) choices.push({
     value: "sharedDistance", label: "Společný cíl",

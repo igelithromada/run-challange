@@ -1,6 +1,6 @@
 import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { challengeToday, latestChallengeStart } from "../../../lib/challengeDates";
-import { challengeKindFor } from "../../../lib/challengeMeasurement";
+import { challengeKindFor, sharedChallenge } from "../../../lib/challengeMeasurement";
 import { prepareCommunityNotification } from "../../../lib/notifications/community";
 import { NextResponse } from "next/server";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
@@ -56,7 +56,7 @@ export async function POST(request:Request){
       const goal=teamCompetition ? 0 : Number(body?.goal), startDate=String(body?.startDate||""), endDate=String(body?.endDate||"");
       const image=challengeImage(body,uid);
       if(!name)return NextResponse.json({error:"Zadej název výzvy."},{status:400});
-      if(!isActivityType(body?.activityType)||!isChallengeKind(kind)||challengeKindFor(activityType,kind)!==kind||(teamCompetition ? kind !== challengeKindFor(activityType, "distance") : !isValidChallengeGoal(kind,goal)))return NextResponse.json({error:"Výzva má neplatný typ nebo cíl."},{status:400});
+      if(!isActivityType(body?.activityType)||!isChallengeKind(kind)||challengeKindFor(activityType,kind)!==kind||(teamCompetition ? sharedChallenge(kind) : !isValidChallengeGoal(kind,goal)))return NextResponse.json({error:"Výzva má neplatný typ nebo cíl."},{status:400});
       if(!isValidDateOnly(startDate)||!isValidDateOnly(endDate)||endDate<startDate)return NextResponse.json({error:"Zadej platné datumy výzvy."},{status:400});
       const today=challengeToday();
       if(startDate<today)return NextResponse.json({error:"Výzvu nelze naplánovat do minulosti."},{status:400});
@@ -195,7 +195,7 @@ export async function POST(request:Request){
         if(data.createdBy!==uid)throw new Error("NOT_OWNER");
         if(data.deleting || data.state!=="planned" || String(data.startDate||"")<=challengeToday())throw new Error("CHALLENGE_LOCKED");
         const teamCompetition = data.scope === "teams";
-        if (teamCompetition ? nextKind !== challengeKindFor(nextType, "distance") : !isValidChallengeGoal(nextKind, nextGoal)) {
+        if (teamCompetition ? sharedChallenge(nextKind) : !isValidChallengeGoal(nextKind, nextGoal)) {
           throw new Error("CHALLENGE_INVALID_GOAL");
         }
         const attach=await attachTrackedMedia(adminDb,tx,uid,[image.avatarUrl],ref.path,[data.avatarUrl]);

@@ -51,6 +51,22 @@ export async function teamChallengeRuns(db: Firestore, challenge: ChallengeData,
   });
 }
 
+function teamChallengeResult(kind: ChallengeData["kind"], runs: QueryDocumentSnapshot[]) {
+  if (kind === "activities") return runs.length;
+  if (kind === "activeDays") {
+    const memberDays = new Set<string>();
+    for (const run of runs) {
+      const { userId, timestamp } = run.data();
+      const date = parseActivityDate(timestamp);
+      if (typeof userId === "string" && userId && date) {
+        memberDays.add(JSON.stringify([userId, teamDay(date)]));
+      }
+    }
+    return memberDays.size;
+  }
+  return Number(runs.reduce((sum, run) => sum + activityAmount(run.data()), 0).toFixed(2));
+}
+
 export async function reconcileTeamChallenge(db: Firestore, ref: DocumentReference) {
   await db.runTransaction(async tx => {
     const snapshot = await tx.get(ref);
@@ -63,7 +79,7 @@ export async function reconcileTeamChallenge(db: Firestore, ref: DocumentReferen
     const teams = await teamChallengeRuns(db, challenge, now, tx);
     const teamStandings = rankTeams(teams.map(({entry, runs, available}) => ({
       ...entry,
-      result: available ? Number(runs.reduce((sum, run) => sum + activityAmount(run.data()), 0).toFixed(2)) : entry.result,
+      result: available ? teamChallengeResult(challenge.kind, runs) : entry.result,
     })));
 
     const completed = today > challenge.endDate;

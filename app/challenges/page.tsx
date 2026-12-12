@@ -131,7 +131,7 @@ export default function ChallengesPage() {
     if(!user||creating||!name.trim()||!validChallenge)return;
     setCreating(true);
     try{
-      const data=await request("create",{name,description,kind:challengeKindFor(activityType,sharedGoal ? "sharedDistance" : teamCompetition ? "distance" : kind),activityType,goal:Number(goal),startDate,endDate,...(teamCompetition ? {scope:"teams"} : {}),...await cover.resolve()});
+      const data=await request("create",{name,description,kind:challengeKindFor(activityType,sharedGoal ? "sharedDistance" : kind),activityType,goal:Number(goal),startDate,endDate,...(teamCompetition ? {scope:"teams"} : {}),...await cover.resolve()});
       const createdChallenge = data.challenge as ChallengeData | undefined;
       setName("");setDescription("");setGoal("");setStartDate("");setEndDate("");cover.reset();
       setLists({});
@@ -212,8 +212,8 @@ export default function ChallengesPage() {
             <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
-            {formType === "competition" && <ChallengeGoalChoices activityType={activityType} value={kind}
-              onChange={setKind} disabled={creating} />}
+            {(formType === "competition" || teamCompetition) && <ChallengeGoalChoices activityType={activityType} value={kind}
+              onChange={setKind} disabled={creating} teamCompetition={teamCompetition} />}
             {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
               <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
