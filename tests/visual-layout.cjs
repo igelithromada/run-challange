@@ -626,3 +626,27 @@ test('team member metrics are centered and filters have no enclosing card; help 
   }
  }finally{await browser.close();}
 });
+
+
+test('shared comfort scale keeps labels readable and controls tappable at small widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const person=render(Row,{person:{uid:'u',name:'Dlouhé jméno účastníka',km:123.45,count:32,pace:6.25,minutes:1234,rank:1},type:'běh',mine:true});
+ try {
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container unified-results">'+person+'<p class="chart-hint">Výsledky zahrnují všechny zaznamenané aktivity.</p><div class="results-main-tabs"><button aria-pressed="true">Jednotlivci</button><button>Já</button><button>Týmy</button></div><div class="entry-form-panel"><div class="run-form-heading"><div><h3>Upravit aktivitu</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><label class="professional-form-field"><span>Popis <small>volitelné</small></span><input type="text"></label><button class="run-primary-button">Uložit změny</button></div></div><div class="settings-notification-copy"><small>Připomínka dnešního tréninku.</small></div></main></html>');
+   await page.addStyleTag({content:css});
+   for(const selector of ['.chart-hint','.app-metric-heading','.professional-form-field small','.settings-notification-copy small']){
+    const font=await page.locator(selector).first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+    assert.ok(font>=14,theme+' '+width+' '+selector+' '+font);
+   }
+   for(const selector of ['.results-main-tabs button','.run-primary-button','.run-form-close']){
+    const box=await page.locator(selector).first().boundingBox();assert.ok(box.height>=44,theme+' '+selector);
+   }
+   const value=await page.locator('.app-metric-value').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+   assert.ok(value>=20);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
