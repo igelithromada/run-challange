@@ -1,3 +1,4 @@
+import { invalidateResultLedger } from "../../../lib/resultsLedgerServer";
 import {attachTrackedMedia} from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { RUN_POINTS, parseRunningPointsConfig } from "../../../lib/runningPointsConfig";
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
       attach();
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
+      invalidateResultLedger(adminDb,tx,decoded.uid);
       tx.create(ref, { ...safeData, teamIds: memberTeamIds, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
       return "created";
     });
