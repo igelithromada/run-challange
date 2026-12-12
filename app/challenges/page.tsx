@@ -22,6 +22,7 @@ import ActivityTypeSelector from "../components/ActivityTypeSelector";
 import FormField from "../components/FormField";
 import type { ActivityType, ChallengeData, ChallengeKind, ChallengeList, TeamData } from "../types";
 import styles from "./page.module.css";
+import { ChallengeChoices, ChallengeGoalChoices } from "./ChallengeChoices";
 
 const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
 
@@ -57,6 +58,7 @@ const entryTypes = {
 } as const;
 
 type EntryType = keyof typeof entryTypes;
+const entryChoices = (Object.keys(entryTypes) as EntryType[]).map(value => ({ value, ...entryTypes[value] }));
 
 function monthKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`; }
 
@@ -205,30 +207,13 @@ export default function ChallengesPage() {
       ) : <>
         <ActivityTypeSelector value={activityType} onChange={setActivityType} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy} />
         <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
-            <FormField label="Co chceš vytvořit?" group>
-              <div className={styles.eventTypePicker}>
-                {(Object.keys(entryTypes) as EntryType[]).map(value => {
-                  const {label, description, Icon} = entryTypes[value];
-                  return <button key={value} type="button" className="run-secondary-button" data-event-type={value}
-                    aria-pressed={formType === value} aria-labelledby={`entry-type-${value}`}
-                    aria-describedby={`entry-description-${value}`}
-                    disabled={creating || eventBusy} onClick={() => setFormType(value)}>
-                    <span className={styles.eventTypeLabel}><Icon size={18} aria-hidden="true"/><strong id={`entry-type-${value}`}>{label}</strong></span>
-                    <span id={`entry-description-${value}`} className={styles.eventTypeDescription}>{description}</span>
-                  </button>;
-                })}
-              </div>
-            </FormField>
+            <ChallengeChoices label="Co chceš vytvořit?" choices={entryChoices} value={formType}
+              onChange={setFormType} disabled={creating || eventBusy} />
             <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
-            {formType==="competition"&&<FormField label="Typ cíle">
-              <select value={kind} onChange={e=>setKind(e.target.value as ChallengeKind)}>
-                <option value="distance">{isStrengthActivity(activityType) ? "Počet opakování" : "Vzdálenost"}</option>
-                <option value="activities">Počet aktivit</option>
-                <option value="activeDays">Aktivní dny</option>
-              </select>
-            </FormField>}
+            {formType === "competition" && <ChallengeGoalChoices activityType={activityType} value={kind}
+              onChange={setKind} disabled={creating} />}
             {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
               <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
