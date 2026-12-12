@@ -53,7 +53,7 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
     </div>}
     {!detail && !teams && !shared && joined && personalResult !== undefined && <div className="challenge-shared-progress"><span>Tvůj výsledek: {formatMetricNumber(personalResult,distance?1:0)} / {formatMetricNumber(goal,distance?1:0)} {unit}</span><progress max={goal>0?goal:1} value={Math.min(Math.max(0,personalResult),goal>0?goal:1)} aria-label="Plnění tvého cíle"/></div>}
     <footer className="activity-card-actions record-summary-footer">
-      <span>{joined ? teams ? "Tvůj tým je přihlášený · " : "Účastníš se · " : ""}{kindLabel(challenge.kind)}</span>
+      <span>{joined ? teams ? "Tvůj tým je přihlášený · " : "Účastníš se · " : ""}{kindLabel(challenge.kind)}{!detail && !teams && !shared && !(joined && personalResult!==undefined) ? ` · ${formatMetricNumber(goal,distance?1:0)} ${unit}` : ""}</span>
       {detail ? (authorName && <span>Autor: {authorName}</span>) : <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="record-detail-link" aria-label={`Detail výzvy ${challenge.name}`}>Detail výzvy <ChevronRight size={16} aria-hidden="true" /></Link>}
     </footer>
   </RecordCard>;
