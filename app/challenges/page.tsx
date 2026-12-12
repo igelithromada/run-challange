@@ -1,4 +1,5 @@
 "use client";
+import { isValidDateOnly, isValidChallengeGoal } from "../lib/validation";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
 import { EventCard, EventFields, emptyEvent, localTime, eventEnd, validEventWindow, type EventItem } from "../components/CommunityEvents";
 import EntryFormPanel from "../components/EntryFormPanel";
@@ -91,7 +92,7 @@ export default function ChallengesPage() {
   const today = challengeToday();
   const lastStart = latestChallengeStart(today);
   const earliestEnd = startDate > today ? startDate : today;
-  const validDates = startDate >= today && startDate <= lastStart && endDate >= startDate;
+  const validDates = isValidDateOnly(startDate) && isValidDateOnly(endDate) && startDate >= today && startDate <= lastStart && endDate >= startDate;
   function changeStart(value: string) {
     setStartDate(value);
     if (value && endDate && endDate < value) setEndDate("");
@@ -119,7 +120,7 @@ export default function ChallengesPage() {
     return () => controller.abort();
   }, [formType, showCreate, user]);
 
-  const validChallenge = validDates && (teamCompetition ? memberTeams?.length === 1 : Number(goal) > 0);
+  const validChallenge = validDates && (teamCompetition ? memberTeams?.length === 1 : isValidChallengeGoal(challengeKindFor(activityType,sharedGoal ? "sharedDistance" : kind),goal));
   const request=async(action:string,payload:Record<string,unknown>)=>{
     if(!auth.currentUser)throw new Error("Nejsi přihlášen.");
     const token=await auth.currentUser.getIdToken(true);
@@ -215,7 +216,7 @@ export default function ChallengesPage() {
             {(formType === "competition" || teamCompetition) && <ChallengeGoalChoices activityType={activityType} value={kind}
               onChange={setKind} disabled={creating} />}
             {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
-              <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
+              <input className="professional-input" type="number" min={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} max="100000" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
             <FormField label="Termín výzvy" group>
               <div className="challenge-dates">
@@ -237,7 +238,7 @@ export default function ChallengesPage() {
             </div>
         </EntryFormPanel>
       </>}
-      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>setFilter("current")}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>setFilter("planned")}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>setFilter("completed")}>Dokončené</button></div>
+      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>{setLists({});setFailedKey(null);setFilter("current");}}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>{setLists({});setFailedKey(null);setFilter("planned");}}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>{setLists({});setFailedKey(null);setFilter("completed");}}>Dokončené</button></div>
       {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
