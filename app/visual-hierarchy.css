@@ -922,3 +922,52 @@ html body .route-elevation-profile .route-elevation-header > strong {font-size:1
 html body .route-elevation-profile .route-elevation-axis {font-size:.78rem;color:var(--hierarchy-text);gap:.2rem;}
 html body .route-distance-after-name {font-size:.9rem;font-weight:700;color:var(--hierarchy-text);}
 @media(max-width:350px){html body .route-elevation-profile .route-elevation-axis span:nth-child(even){display:none;}}
+
+
+/* Shared comfort scale: preserve layout and palette, improve legibility. */
+:root {
+ --readable-caption:.875rem;
+ --readable-control:.9375rem;
+ --readable-body:1rem;
+ --readable-metric:1.25rem;
+ --comfortable-target:44px;
+}
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] .app-metric .app-metric-heading {
+ font-size:var(--readable-caption)!important;
+ line-height:1.4;
+}
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] .app-metric strong.app-metric-value {
+ font-size:clamp(var(--readable-metric),4.4vw,1.5rem)!important;
+ line-height:1.3!important;
+}
+html body :is(.container,.activity-awards-dialog) .app-metric-heading > span:not(.app-metric-icon) {
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+html body .container :is(.chart-hint,.results-context-row .results-context,.team-rules-compact p,.run-weather-copy p,.activity-recorder-help,.activity-recorder-gps,.gallery-thumbnail-caption,.gallery-thumbnail-caption small,.settings-notification-copy small,.progress-section-title p,.run-form-heading p,.professional-form-label small,.professional-form-field > span small,.duration-unit-label) {
+ font-size:var(--readable-caption)!important;line-height:1.5;overflow-wrap:anywhere;opacity:1;
+}
+html body .container :is(.run-primary-button,.run-secondary-button,.run-danger-button,.activity-load-more,.results-main-tabs button,.results-filter-actions button,.teams-tabs button,.activity-type-selector > button,.routes-sort-toolbar button,.weather-location-selector button,.run-form-close) {
+ min-height:var(--comfortable-target)!important;font-size:var(--readable-control)!important;
+ line-height:1.35;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;
+}
+html body .container .run-form-close {min-width:var(--comfortable-target);flex-shrink:0;}
+html body .container .run-form-heading > div {min-width:0;overflow-wrap:anywhere;}
+html body .container .professional-form-field > span,html body .container .professional-form-label {font-size:var(--readable-control);line-height:1.4;}
+html body .container :is(.results-person-name strong,.activity-person-name,.team-card-title-row h3) {font-size:var(--readable-body);line-height:1.35;}
+html body .container :is(.results-person-open,.team-performance-controls) {min-width:0;}
+html body .container .results-person-rank {font-size:var(--readable-caption);}
+html body .container .settings-notification-copy small {color:var(--hierarchy-muted);}
+html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer-calendar-day) > span {font-size:.95rem;line-height:1.2;}
+html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer-calendar-day) > small {font-size:.75rem;line-height:1.2;overflow-wrap:anywhere;}
+html body .container .weather-hour-card > small.weather-hour-time {font-size:var(--readable-caption)!important;opacity:1;}
+html body .site-sidebar-section h2 {font-size:var(--readable-caption);line-height:1.4;letter-spacing:.02em;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {font-size:var(--readable-caption);line-height:1.3!important;overflow-wrap:anywhere;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {min-width:0;}
+html body .shared-photo-footer small {font-size:var(--readable-caption);line-height:1.5;opacity:1;}
+html body .shared-photo-toolbar button {min-width:44px;min-height:44px;}
+html body .container .run-form-status {font-size:var(--readable-caption);line-height:1.5;}
+/* No horizontal page scroll; scrollable sport selection remains independent. */
+html body .container .activity-picker .activity-type-selector {min-width:0;overscroll-behavior-inline:contain;}
+@media (prefers-reduced-motion:reduce) {
+ html body .container :is(.run-primary-button,.run-secondary-button,.tile-button,.activity-type-selector button) {transition:none!important;}
+}
