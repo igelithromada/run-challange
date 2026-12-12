@@ -136,7 +136,8 @@ export default function TeamsPage() {
   const currentPage = Math.min(page, Math.max(1, Math.ceil(scopedTeams.length / PAGE_SIZE)));
   const pageTeams = scopedTeams.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasMoreTeams = currentPage * PAGE_SIZE < scopedTeams.length;
-  const waitingForAccount = directoryUid !== uid && !teamsError;
+  const waitingForAccount = (!uid || directoryUid !== uid) && !teamsError;
+  const membershipKnown = !!uid && directoryUid === uid && !teamsError;
 
   return (
     <>
@@ -151,10 +152,10 @@ export default function TeamsPage() {
         </header>
 
         <TeamRules/>
-        {myTeamIds.length > 0 ? (
+        {membershipKnown && (myTeamIds.length > 0 ? (
           <p>{myTeamIds.length > 1 ? "Máš starší členství ve více týmech. Ponech si jeden tým a ostatní opusť v jejich detailu." : "Můžeš být členem jen jednoho týmu."}</p>
         ) : !showCreate ? (
-          <button type="button" disabled={teamsLoading || waitingForAccount || !!teamsError} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
+          <button type="button" disabled={teamsLoading} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
           </button>
         ) : (
@@ -172,7 +173,7 @@ export default function TeamsPage() {
                 </button>
               </div>
           </EntryFormPanel>
-        )}
+        ))}
 
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
           <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>

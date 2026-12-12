@@ -202,7 +202,8 @@ export default function ChallengesPage() {
         <button type="button" className="run-primary-button challenges-create-launch" onClick={() => {resetEvent();setFormType("competition");setShowCreate(true);}}>
           <Plus size={18}/> Vytvořit událost
         </button>
-      ) : (
+      ) : <>
+        <ActivityTypeSelector value={activityType} onChange={setActivityType} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy} />
         <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
             <FormField label="Co chceš vytvořit?" group>
               <div className={styles.eventTypePicker}>
@@ -220,7 +221,6 @@ export default function ChallengesPage() {
             </FormField>
             <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
-            <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
             {formType==="competition"&&<FormField label="Typ cíle">
               <select value={kind} onChange={e=>setKind(e.target.value as ChallengeKind)}>
@@ -250,8 +250,8 @@ export default function ChallengesPage() {
             <div className="professional-form-actions">
             <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":entryTypes[formType].submit}</button>
             </div>
-          </EntryFormPanel>
-      )}
+        </EntryFormPanel>
+      </>}
       <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>setFilter("current")}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>setFilter("planned")}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>setFilter("completed")}>Dokončené</button></div>
       {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
