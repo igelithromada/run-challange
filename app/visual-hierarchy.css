@@ -883,7 +883,8 @@ html body .container.unified-results .results-person-open {min-width:0;}
 @media(max-width:350px){.admin-page .admin-section-nav .tile-button{font-size:.65rem}.admin-page .admin-activity-options{grid-template-columns:1fr}}
 @media(min-width:720px){.admin-page .admin-service-overview{grid-template-columns:1fr 1fr}.admin-page .admin-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-.team-performance > .team-period-tabs { align-self: center; width: min(100%, 22rem); margin-block: 0; }
+.team-performance-controls {display:grid;gap:.65rem;min-width:0;}
+.team-performance-controls > .team-period-tabs {width:100%;margin:0;}
  .team-performance > .team-participation { align-self: stretch; }
 
 /* Shared result filters and readable help, without changing notification placement. */
@@ -900,3 +901,24 @@ html body .container.unified-results .results-person-open {min-width:0;}
 .container .team-rules-copy p {font-size:.85rem;line-height:1.5;margin:.65rem 0 0;}
 .container .professional-form-field > span small,.container .professional-form-label small {font-size:.78rem;}
 html body .site-navbar-button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:1px;}
+
+/* Filters are independent controls, not another card around the buttons. */
+html body .container .results-main-tabs {padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0;gap:.45rem;min-width:0;}
+html body .container :is(.results-overview,.results-person,.team-performance) > [data-metric-layout="summary"] {align-self:stretch;width:100%;min-width:0;max-width:none;box-sizing:border-box;margin-inline:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+html body .container :is(.results-person,.team-performance) {min-width:0;box-sizing:border-box;}
+.container .team-detail-page,.container.team-detail-page {min-width:0;}
+.container.team-detail-page .unified-results {min-width:0;width:100%;box-sizing:border-box;}
+.container .team-rules-compact {min-width:0;max-width:100%;color:var(--hierarchy-text);font-size:.9rem;}
+.container .team-rules-compact summary {cursor:pointer;min-height:44px;line-height:1.4;padding:.6rem 0;box-sizing:border-box;font-weight:650;}
+.container .team-rules-compact > div {border-top:1px solid var(--hierarchy-line);padding:.25rem 0 .4rem;overflow-wrap:anywhere;white-space:normal;}
+.container .team-rules-compact p {margin:.55rem 0;line-height:1.5;color:var(--hierarchy-muted);}
+html body .route-elevation-profile .route-elevation-header {display:grid;gap:.65rem;align-items:stretch;}
+html body .route-elevation-profile .route-elevation-header > strong {font-size:1rem;color:var(--hierarchy-text);}
+.route-profile-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0;min-width:0;}
+.route-profile-stats > div {min-width:0;text-align:center;}
+.route-profile-stats dt {font-size:.88rem;line-height:1.35;color:var(--hierarchy-text);overflow-wrap:anywhere;}
+.route-profile-stats dd {margin:.25rem 0 0;font-size:1.05rem;font-weight:700;color:var(--hierarchy-text);font-variant-numeric:tabular-nums;}
+.route-profile-stats .route-profile-altitude {grid-column:1/-1;border-top:1px solid var(--hierarchy-line);padding-top:.55rem;}
+html body .route-elevation-profile .route-elevation-axis {font-size:.78rem;color:var(--hierarchy-text);gap:.2rem;}
+html body .route-distance-after-name {font-size:.9rem;font-weight:700;color:var(--hierarchy-text);}
+@media(max-width:350px){html body .route-elevation-profile .route-elevation-axis span:nth-child(even){display:none;}}
