@@ -28,8 +28,8 @@ test('photo resizing keeps small pictures and portrait aspect ratios', () => {
 test('GPS and screen wake lock recover from unavailable services, hiding and intentional pause', async () => {
   let hook = 0, now = 1000000, enabled = false, watcher, watches = 0, nextTimer = 0;
   const slots = [], effects = [], timers = new Map(), visibilityListeners = new Set(), locks = [];
-  let requests = 0, rejectWakeLock = true;
-  const document = { visibilityState:'visible', addEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.add(fn);},
+  let requests = 0, locationRequests = 0, rejectWakeLock = true;
+  const document = { visibilityState:'visible', get hidden(){return this.visibilityState==='hidden';}, addEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.add(fn);},
     removeEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.delete(fn);} };
   const changeVisibility = value => {
     document.visibilityState = value;
@@ -55,7 +55,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
     Date: Clock, document,
     window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener() {}, removeEventListener() {} },
     navigator: { wakeLock, permissions: { query: async () => ({ state: 'granted' }) }, geolocation: {
-      getCurrentPosition: (yes, no) => enabled ? yes(position()) : no({ code: 2 }),
+      getCurrentPosition: (yes, no) => {locationRequests++;return enabled ? yes(position()) : no({ code: 2 });},
       watchPosition: (yes, no) => { watcher = { yes, no }; return ++watches; }, clearWatch() {},
     } },
   }).default;
@@ -63,7 +63,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   const tick = async ms => { const timer = [...timers.values()].find(t => t.ms === ms); assert.ok(timer, `timer ${ms}`); timer.fn(); await new Promise(resolve => setImmediate(resolve)); };
   render(); await new Promise(resolve => setImmediate(resolve));
   assert.match(text(render()), /GPS vypnuto/);
-  enabled = true; await tick(6000); assert.match(text(render()), /Připraveno/);
+  enabled = true; await tick(30000); assert.match(text(render()), /Připraveno/);
   button(render(), 'Spustit').props.onClick();
   assert.equal(requests, 1, 'requests the screen lock before the first GPS fix');
   watcher.yes(position());
@@ -76,6 +76,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   await tick(10000);
   assert.match(text(render()), /Udržování displeje zapnuto/);
   assert.match(text(render()), /GPS aktivní/);
+  const beforeWatchdog = locationRequests; await tick(2500); assert.equal(locationRequests,beforeWatchdog,'fresh GPS watch does not trigger a redundant request');
   enabled = false; now += 10000; await tick(2500); assert.match(text(render()), /GPS vypnuto/);
   enabled = true; now += 5000; await tick(2500);
   assert.match(text(render()), /GPS aktivní/); assert.equal(watches, 2, 'restarts the watch after recovery');
@@ -88,7 +89,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   assert.match(text(render()), /Část trasy/);
   assert.match(text(render()), /Udržování displeje zapnuto/);
   const beforePause = requests;
-  button(render(), 'Pozastavit').props.onClick(); render(); await tick(2500); await tick(10000);
+  button(render(), 'Pozastavit').props.onClick(); render(); const pausedRequests=locationRequests; await tick(2500); await tick(10000); assert.equal(locationRequests,pausedRequests,'intentional pause does not request GPS fixes');
   assert.equal(locks.at(-1).released,true);
   assert.equal(requests,beforePause);
   assert.match(text(render()), /Pozastaveno/, 'an intentional pause is preserved');
