@@ -229,7 +229,7 @@ export default function Page() {
         </section>
       </div>
 
-      {showImages && <PhotoViewer url={showImages[currentImgIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImgIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
+      {showImages && <PhotoViewer canNavigate={showImages.length>1} url={showImages[currentImgIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImgIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
 
     </>
   );
