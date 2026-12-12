@@ -103,7 +103,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
           <span className="site-sidebar-profile-icon"><UserRound size={22} aria-hidden="true" /></span>
           <span className="site-sidebar-profile-copy">
             <strong>Můj účet</strong>
-            <small>Profil, heslo a účet</small>
+            <small>Profil a heslo</small>
           </span>
         </button>
 
