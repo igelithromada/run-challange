@@ -16,6 +16,8 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import ActivityTypeSelector from "../components/ActivityTypeSelector";
 import LoadingSkeleton from "../components/LoadingSkeleton";
+import { useCommunityResults } from "../lib/useCommunityResults";
+import { mergeSportMetrics } from "../lib/resultsLedger";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 import { filteredRunsQuery } from "../lib/services/runs";
 import { readCommunity } from "../lib/services/community";
@@ -97,10 +99,13 @@ export default function StatisticsPage() {
       ),
     [startDate, endDate, invalidDates],
   );
+  const individual = useCommunityResults(uid,startDate,endDate,attempt,datesReady&&!invalidDates&&view!=="týmy");
+  const fallback = individual.status==="fallback";
+  const individualPeople = individual.bySport?.[selectedType];
   const state = useSharedFirestoreQuery<RunData>(
     `runs:statistics:${attempt}:${invalidDates ? "invalid" : startDate || "all"}:${endDate || "all"}`,
     query,
-    datesReady && !invalidDates && view!=="týmy",
+    datesReady && !invalidDates && view!=="týmy" && fallback,
   );
   const filtered = useMemo(
     () => resultRuns(state.data, selectedType, startDate, endDate),
@@ -109,7 +114,7 @@ export default function StatisticsPage() {
   useEffect(() => {
     if(view==="týmy" || !datesReady) return;
     let active = true;
-    const ids = [...new Set(filtered.map((run) => run.uid))];
+    const ids = [...new Set(individualPeople?.map(person=>person.uid) ?? filtered.map(run=>run.uid))];
     if (!ids.length) {
       setProfiles({});
       return;
@@ -120,7 +125,7 @@ export default function StatisticsPage() {
     return () => {
       active = false;
     };
-  }, [filtered,view,datesReady]);
+  }, [filtered,individualPeople,view,datesReady,uid]);
   const teamKey = JSON.stringify([uid,startDate,endDate,attempt]);
   useEffect(()=>{
     if(view!=="týmy" || !uid || invalidDates || !datesReady) return;
@@ -133,9 +138,11 @@ export default function StatisticsPage() {
   },[view,uid,invalidDates,datesReady,startDate,endDate,teamKey]);
   const strength = isStrengthActivity(selectedType);
   const effectiveMetric = strength ? "repetitions" : metric === "repetitions" ? "km" : metric;
-  const aggregated = useMemo(() => aggregateResultPeople(filtered, profiles), [filtered, profiles]);
+  const aggregated = useMemo(() => individualPeople ? individualPeople.map(person=>({...person,name:profiles[person.uid]?.nickname?.trim()||person.name,avatarUrl:profiles[person.uid]?.avatarUrl||person.avatarUrl})) : aggregateResultPeople(filtered, profiles), [filtered, profiles,individualPeople]);
   const people = useMemo(() => rankResultPeople(view==="týmy" ? (teamData?.key===teamKey ? teamData.bySport[selectedType] || [] : []) : aggregated, effectiveMetric), [aggregated, effectiveMetric, view, teamData, teamKey, selectedType]);
   const scope = useMemo(() => view === "já" ? filtered.filter((run) => run.uid === uid) : filtered, [view, filtered, uid]);
+  const individualTotals = useMemo(()=>individual.status==="ready" ? mergeSportMetrics(view==="já"?aggregated.filter(p=>p.uid===uid):aggregated,selectedType):undefined,[individual.status,aggregated,view,uid,selectedType]);
+  const historyTypes = useMemo(()=>individual.bySport?ACTIVITY_TYPES.filter(type=>individual.bySport?.[type]?.length).map(type=>({type})):state.data,[individual.bySport,state.data]);
   const filterCount = Number(!!(startDate || endDate));
   const periodLabel =
     startDate || endDate
@@ -190,7 +197,7 @@ export default function StatisticsPage() {
       <main
         className="container statistics-page unified-results"
       >
-        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={state.data} types={view==="týmy" ? ACTIVITY_TYPES : undefined}/>
+        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={historyTypes} types={view==="týmy" ? ACTIVITY_TYPES : undefined}/>
         <div className="results-main-tabs results-scope-tabs" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))"}} role="group" aria-label="Rozsah výsledků">
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
@@ -308,10 +315,11 @@ export default function StatisticsPage() {
           {periodLabel}
           {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
         </p>
+        {view!=="týmy" && individual.status==="ready" && <button type="button" className="run-secondary-button" onClick={()=>setAttempt(v=>v+1)}>Obnovit výsledky</button>}
         {invalidDates && (
           <p role="alert">Datum od nesmí být později než datum do.</p>
         )}
-        {view!=="týmy" && state.error && (
+        {view!=="týmy" && fallback && state.error && (
           <p role="status">
             Výsledky se nepodařilo obnovit.
             {state.data.length
@@ -320,11 +328,11 @@ export default function StatisticsPage() {
             <button className="run-secondary-button" onClick={() => setAttempt(value => value + 1)}>Zkusit znovu</button>
           </p>
         )}
-        {!invalidDates && (view==="týmy" && teamError ? <p role="alert">Výsledky týmů se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>{setTeamError(false);setAttempt(v=>v+1);}}>Zkusit znovu</button></p> : (view==="týmy" ? teamData?.key!==teamKey : state.loading && !state.data.length) ? (
+        {!invalidDates && (view==="týmy" && teamError ? <p role="alert">Výsledky týmů se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>{setTeamError(false);setAttempt(v=>v+1);}}>Zkusit znovu</button></p> : (view==="týmy" ? teamData?.key!==teamKey : (individual.status==="loading" || (fallback && state.loading && !state.data.length))) ? (
           <LoadingSkeleton count={3} />
         ) : (
           <>
-            {view!=="týmy" && <ResultsSummary runs={scope} type={selectedType} mine={view==="já"}/>}
+            {view!=="týmy" && <ResultsSummary runs={scope} type={selectedType} mine={view==="já"} totals={individualTotals} participants={individualTotals?aggregated.length:undefined}/>}
             {search.trim() && (
               <p className="chart-hint">
                 Nalezeno: {visible.length}.{view!=="týmy" && " Souhrn nahoře platí pro celé zvolené období."}
