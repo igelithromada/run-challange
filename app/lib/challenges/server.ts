@@ -65,12 +65,13 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string, act
       await reconcileChallengeState(adminDb,challengeDoc.id);
     }
   }
-  const snapshot=await adminDb.collection("challenges").where("state","==","active").get();
-  for(const challengeDoc of snapshot.docs){
+  // Reuse the lifecycle snapshot. The per-participant transaction rechecks the current state.
+  for(const challengeDoc of lifecycle.docs){
     const challenge=challengeDoc.data()||{};
-    if(challenge.deleting)continue;
+    if(challenge.deleting || String(challenge.startDate||"") > today || String(challenge.endDate||"") < today)continue;
     if(!isActivityType(challenge.activityType))continue;
     if (challenge.scope === "teams") {
+      if(challenge.state==="planned")continue; // Already reconciled above when due.
       await reconcileTeamChallenge(adminDb, challengeDoc.ref);
       continue;
     }
