@@ -971,3 +971,11 @@ html body .container .activity-picker .activity-type-selector {min-width:0;overs
 @media (prefers-reduced-motion:reduce) {
  html body .container :is(.run-primary-button,.run-secondary-button,.tile-button,.activity-type-selector button) {transition:none!important;}
 }
+
+/* Allow menu labels to wrap without clipping; photo controls retain all gestures. */
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {height:auto!important;max-height:none;min-height:var(--sidebar-tile-height)!important;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {min-width:0;white-space:normal;}
+html body .shared-photo-toolbar {flex-wrap:wrap;gap:6px;}
+html body .shared-photo-toolbar button {flex:0 0 44px;width:44px;height:44px;padding:0;box-sizing:border-box;}
+html body .shared-photo-footer {max-height:45dvh;overflow-y:auto;overflow-wrap:anywhere;}
+@media (max-width:350px) {html body .shared-photo-toolbar {gap:4px;padding-inline:8px;}}
