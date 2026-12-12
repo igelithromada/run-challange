@@ -130,7 +130,7 @@ function GalleryContents({ uid }: { uid: string }) {
         {error ? "Zkusit znovu" : "Načíst další záznamy"}
       </button>}
     </div>
-    {photo && <MyGalleryViewer photo={photo} onClose={() => setActive(null)} onMove={move}
+    {photo && <MyGalleryViewer canNavigate={photos.length>1||!!cursor} photo={photo} onClose={() => setActive(null)} onMove={move}
       status={loading ? "Načítám další fotografie…" : error}
       onOpenRun={() => {
         setActive(null);
