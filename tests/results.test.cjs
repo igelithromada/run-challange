@@ -60,11 +60,14 @@ test('filter panel opens, personal/date filters apply, ranking mode switches, an
  let tree=render();assert.equal(findNode(tree,n=>n.props?.id==='results-filters').props.hidden,true);
  findNode(tree,n=>n.type==='button'&&treeText(n).startsWith('Filtry')).props.onClick();tree=render();assert.equal(findNode(tree,n=>n.props?.id==='results-filters').props.hidden,false);
  const input=label=>findNode(findNode(tree,n=>n.type==='label'&&treeText(n)===label),n=>n.type==='input');
- input('Od data').props.onChange({target:{value:'2026-11-16'}});input('Do data').props.onChange({target:{value:'2026-11-16'}});
+ input('Od data').props.onChange({target:{value:'2026-11-16'}});tree=render();input('Do data').props.onChange({target:{value:'2026-11-16'}});tree=render();
+ assert.equal(findNode(tree,n=>typeof n.type==='function'&&n.type.name==='ResultsSummary').props.runs.length,4,'draft dates must not change the active query');
+ findNode(tree,n=>n.type==='button'&&treeText(n)==='Hotovo').props.onClick();tree=render();
  findNode(tree,n=>n.type==='button'&&treeText(n)==='Já').props.onClick();
  tree=render();let summary=findNode(tree,n=>typeof n.type==='function'&&n.type.name==='ResultsSummary');assert.equal(summary.props.mine,true);assert.equal(summary.props.runs.length,2);assert.ok(summary.props.runs.every(r=>r.uid==='a'));
  findNode(tree,n=>n.type==='button'&&treeText(n)==='Jednotlivci').props.onClick();tree=render();findNode(tree,n=>n.type==='button'&&treeText(n)==='Tempo').props.onClick();tree=render();summary=findNode(tree,n=>typeof n.type==='function'&&n.type.name==='ResultsSummary');assert.equal(summary.props.metric,undefined);
- findNode(tree,n=>n.type==='button'&&treeText(n)==='Zrušit filtry').props.onClick();tree=render();summary=findNode(tree,n=>typeof n.type==='function'&&n.type.name==='ResultsSummary');assert.equal(summary.props.mine,false);assert.equal(summary.props.runs.length,4);assert.equal(findNode(tree,n=>n.type==='button'&&treeText(n)==='Tempo').props['aria-pressed'],true);
+ findNode(tree,n=>n.type==='button'&&treeText(n).startsWith('Filtry')).props.onClick();tree=render();
+ findNode(tree,n=>n.type==='button'&&treeText(n)==='Zrušit filtry').props.onClick();tree=render();findNode(tree,n=>n.type==='button'&&treeText(n)==='Hotovo').props.onClick();tree=render();summary=findNode(tree,n=>typeof n.type==='function'&&n.type.name==='ResultsSummary');assert.equal(summary.props.mine,false);assert.equal(summary.props.runs.length,4);assert.equal(findNode(tree,n=>n.type==='button'&&treeText(n)==='Tempo').props['aria-pressed'],true);
 });
 
 test('ranking does not change order or content of summary metrics',()=>{const a=renderResults(),b=renderResults({4:'tempo'});const summary=html=>html.match(/<article[^>]*results-overview[\s\S]*?<\/article>/)[0];assert.equal(summary(a),summary(b));assert.doesNotMatch(a,/PDF celkových výsledků/);});
