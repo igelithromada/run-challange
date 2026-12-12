@@ -3,7 +3,9 @@ import { buildUserResultLedger, selectLedgerSports, ledgerPeople, type SportTota
 import type { RunData } from "../types";
 
 const VERSION=1;
-const MAX_AGE=60*60*1000;
+// Normal API mutations invalidate immediately. A daily rebuild is a repair
+// boundary for exceptional out-of-band administrative changes.
+const MAX_AGE=24*60*60*1000;
 const refFor=(db:Firestore,uid:string)=>db.collection("resultLedgers").doc(uid);
 
 // Source mutation and invalidation are in the same transaction. An interrupted
@@ -18,8 +20,10 @@ function cachedSports(snap:DocumentSnapshot,from:string,to:string,now:number):Sp
      typeof data.builtAt!=="number"||now-data.builtAt>=MAX_AGE||
      typeof data.nextFutureAt!=="number"||data.nextFutureAt<=now)return null;
   try{
-    if(!from&&!to)return JSON.parse(data.totalsJson) as SportTotals;
-    return selectLedgerSports(JSON.parse(data.daysJson) as UserResultLedger["days"],from,to);
+    if(!from&&!to){const totals=JSON.parse(data.totalsJson);return totals&&typeof totals==="object"&&!Array.isArray(totals)?totals as SportTotals:null;}
+    const days=JSON.parse(data.daysJson);
+    if(!Array.isArray(days))return null;
+    return selectLedgerSports(days as UserResultLedger["days"],from,to);
   }catch{return null;}
 }
 
