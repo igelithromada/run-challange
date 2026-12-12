@@ -96,7 +96,7 @@ async function openMeteo(fresh = false, coordinates?: { lat: number; lon: number
       },
       relativeHumidity: c.relative_humidity_2m
     },
-    hourly: h.time.slice(start, start + 24).map((time: number, offset: number) => {
+    hourly: h.time.slice(start, start + 26).map((time: number, offset: number) => {
       const i = start + offset;
       // Open-Meteo's precipitation and weather code describe the preceding hour.
       // The 08:00 accumulation therefore belongs to the visible 07:00–08:00 slot.
