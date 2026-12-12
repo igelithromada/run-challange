@@ -86,6 +86,16 @@ export default function ActivityTypeSelector({
     };
   }, [available]);
 
+  // Restore a previously selected sport without moving the entire page.
+  useEffect(() => {
+    const row = rowRef.current;
+    const selected = row?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if (!row || !selected) return;
+    const outer = row.getBoundingClientRect(), inner = selected.getBoundingClientRect();
+    if (inner.left < outer.left) row.scrollLeft -= outer.left - inner.left;
+    else if (inner.right > outer.right) row.scrollLeft += inner.right - outer.right;
+  }, [value, available]);
+
   return (
     <div className="activity-picker">
     <div ref={rowRef} className="activity-type-selector" role="group" aria-label={ariaLabel}>
