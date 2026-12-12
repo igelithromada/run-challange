@@ -266,10 +266,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           {recoverable ? <Play size={19} aria-hidden="true"/> : <Plus size={19} aria-hidden="true"/>}
           {recoverable ? "Pokračovat v aktivitě" : "Přidat záznam"}
         </button>
-        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v tomto telefonu.</p>}
+        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v telefonu.</p>}
       </div>}
       {showForm && (
-        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`} eyebrow="NOVÁ AKTIVITA"
+        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`}
           busy={saving} onClose={() => {
             setShowForm(false);
             setShowGpsRecorder(false);
@@ -311,7 +311,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               )}
 
               <FormField label="Popis" hint="volitelné">
-                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
