@@ -231,6 +231,8 @@ function NotificationsBell() {
 
 
 
+  if (!open && unreadCount === 0) return null;
+
   return <div className="notification-wrap">
     <button type="button" ref={bellRef} className="site-navbar-button notification-button" aria-haspopup="dialog" aria-expanded={open} aria-controls="notifications-panel" onClick={() => { panelOpen.current = !open; setOpen(!open); if (!open) void load(); }} aria-label={unreadCount ? `Upozornění, ${unreadCount} nepřečtených` : "Upozornění, žádná nepřečtená"}>
       <Bell size={21} strokeWidth={2.2} aria-hidden="true" />
