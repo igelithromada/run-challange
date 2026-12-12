@@ -173,3 +173,32 @@ test('selecting or removing a cover is local and retry reuses the uploaded photo
  assert.equal((await render('owner/team').resolve(image)).avatarUrl, '');
  assert.equal(uploads.length, 1);
 });
+
+test('public profile renders activity cards incrementally, preserves totals and skips unused legacy team reads',()=>{
+ const h=hooks(), runs=Array.from({length:45},(_,i)=>run(String(i),'běh',1));
+ const Card=()=>null, enabled=[];
+ const Page=load('app/user/[id]/page.tsx',{
+   react:h.api,'next/navigation':{useParams:()=>({id:'owner'}),useRouter:()=>({push(){},replace(){}})},
+   'firebase/auth':{onAuthStateChanged:(auth,fn)=>{fn({uid:'viewer'});return()=>{};}},
+   '../../lib/firebase':{auth:{currentUser:{uid:'viewer'}}},
+   '../../lib/services/publicProfiles':{getPublicProfile:async()=>({nickname:'Test'})},
+   '../../lib/services/runs':{userRunsQuery:()=>({})},
+   '../../lib/services/teams':{allTeamsQuery:()=>({})},
+   '../../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:(key,query,active=true)=>{if(key.startsWith('teams:')){enabled.push(active);return {data:[],loading:false,error:null};}return{data:runs,loading:false,error:null};}},
+   '../../lib/useScoringDay':{useScoringDay:()=>1},
+   '../../components/ActivityCard':{__esModule:true,default:Card},
+   '../../components/Navbar':blank,'../../components/Sidebar':blank,'../../components/ActivityLevelButton':blank
+ },{localStorage:memory()}).default;
+ const render=()=>h.render(()=>Page());
+ render();let tree=render();
+ assert.equal(all(tree,n=>n.type===Card).length,30);
+ assert.match(text(tree),/45 aktivit · 45 km/);
+ assert.equal(enabled.at(-1),false);
+ find(tree,n=>n.type==='button'&&text(n).startsWith('Načíst další záznamy')).props.onClick();
+ tree=render();
+ assert.equal(all(tree,n=>n.type===Card).length,45);
+ assert.match(text(tree),/45 aktivit · 45 km/);
+ runs[0].teamId='legacy';
+ render();
+ assert.equal(enabled.at(-1),true);
+});
