@@ -6,6 +6,7 @@ on:
       - main
       - fix-from-working-23e5eed
       - challenge-countdown-20261209
+      - feature/team-challenges
   pull_request:
     branches:
       - main
