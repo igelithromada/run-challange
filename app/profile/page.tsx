@@ -238,7 +238,7 @@ export default function ProfilePage() {
           <UserAvatar name={nickname || email} url={avatarUrl} className="settings-avatar-preview" expandable/>
           <div className="settings-avatar-copy">
             <h3>Profilová fotografie</h3>
-            <p>Vyber obrázek, který se zobrazí u tvých aktivit.</p>
+            <p>Fotografie se zobrazuje u tvých aktivit.</p>
             <label className="avatar-upload-button">
               {avatarBusy ? "Nahrávám obrázek…" : avatarUrl ? "Změnit fotografii" : "Vybrat fotografii"}
               <input
@@ -249,7 +249,7 @@ export default function ProfilePage() {
                 disabled={avatarBusy}
               />
             </label>
-            <small>Před uložením si nastavíš výřez v kruhu.</small>
+            <small>Před uložením uprav výřez.</small>
           </div>
         </section>
 
@@ -258,7 +258,7 @@ export default function ProfilePage() {
             <KeyRound size={22} />
             <div>
               <h2>Změna hesla</h2>
-              <p>Nastav nové heslo minimálně o 6 znacích.</p>
+              <p>Nové heslo musí mít alespoň 6 znaků.</p>
             </div>
           </div>
           <div className="settings-password-grid">
