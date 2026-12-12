@@ -1,6 +1,6 @@
 "use client";
 import TeamRules from "../../components/TeamRules";
-import TeamPerformance from "../../components/TeamPerformance";
+import PeopleList from "../../components/PeopleList";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
 import RecordCard from "../../components/RecordCard";
@@ -198,7 +198,7 @@ export default function TeamDetailPage() {
           <TeamCardContent team={team} detail/>
         </RecordCard>
 
-        {user&&<TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
+        {!membersError && <PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId} empty="Tým nemá žádné členy."/>}
         <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
