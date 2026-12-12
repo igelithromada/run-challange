@@ -4,7 +4,7 @@ import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, FileDown, Trophy } from "lucide-react";
+import { Search, SlidersHorizontal, FileDown, Trophy, RefreshCw } from "lucide-react";
 import useAdminGuard from "../lib/useAdminGuard";
 import { showAppToast } from "../components/AppToast";
 import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
@@ -206,7 +206,7 @@ export default function StatisticsPage() {
         <div
           className="results-main-tabs results-ranking-tabs"
           role="group"
-          aria-label="Hodnocené podle"
+          aria-label="Řazení výsledků"
         >
           {(
             [
@@ -230,7 +230,7 @@ export default function StatisticsPage() {
             <input
               type="search"
               value={search}
-              placeholder={view==="týmy" ? "Najít tým…" : "Najít člověka…"}
+              placeholder={view==="týmy" ? "Najít tým…" : "Najít účastníka…"}
               aria-label={view==="týmy" ? "Hledat tým podle názvu" : "Hledat uživatele podle přezdívky"}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -310,12 +310,12 @@ export default function StatisticsPage() {
           }catch(error){popup.close();showAppToast(error instanceof Error?error.message:"Export se nezdařil.","error");}
           finally{setExporting(false);}
         }}><FileDown size={18}/>{exporting?"Připravuji PDF…":"PDF celkových výsledků"}</button>}
-        <p className="results-context">
+        <div className="results-context-row"><p className="results-context">
           {view === "já" ? "Moje výsledky" : view==="týmy" ? "Výsledky týmů" : "Všichni účastníci"} ·{" "}
           {periodLabel}
           {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
         </p>
-        {view!=="týmy" && individual.status==="ready" && <button type="button" className="run-secondary-button" onClick={()=>setAttempt(v=>v+1)}>Obnovit výsledky</button>}
+        {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div>
         {invalidDates && (
           <p role="alert">Datum od nesmí být později než datum do.</p>
         )}
@@ -354,14 +354,14 @@ export default function StatisticsPage() {
               {myRank ? <>
                 <div className="results-my-position"><strong>{myRankIndex + 1}. místo</strong><small>z {ranked.length} účastníků · {effectiveMetric === "tempo" ? "podle tempa" : effectiveMetric === "repetitions" ? "podle opakování" : "podle kilometrů"}</small></div>
                 {myRankIndex === 0 ? <p>Jsi na prvním místě.</p> : <div className="results-my-gap"><span>Ztráta na první místo</span><strong>{effectiveMetric === "tempo" ? formatCompactActivityTime(gap) + " /km" : formatMetricNumber(gap, effectiveMetric === "repetitions" ? 0 : 2) + (effectiveMetric === "km" ? " km" : " opak.")}</strong></div>}
-              </> : <p>Pro toto období zatím nemáš hodnotitelný výsledek.</p>}
+              </> : <p>V tomto období zatím nemáš výsledek.</p>}
             </RecordCard> : <section
               ref={listRef}
               className="unified-results-list results-compact-list"
               aria-label="Seznam účastníků a výsledků"
             >
               {!visible.length ? (
-                <p>{view==="týmy" ? "Pro tento výběr nebyl nalezen žádný tým." : "Pro tento výběr nebyl nalezen žádný uživatel."}</p>
+                <p>{view==="týmy" ? "Žádný tým neodpovídá výběru." : "Žádný účastník neodpovídá výběru."}</p>
               ) : (
                 rows.map((person, index) => (
                   <React.Fragment key={person.uid}>
