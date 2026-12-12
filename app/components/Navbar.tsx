@@ -41,7 +41,7 @@ export default function Navbar({
   }, []);
 
   return (
-    <header className={`site-navbar ${visible ? "is-visible" : "is-hidden"}`}>
+    <header className={`site-navbar ${visible ? "is-visible" : "is-hidden"}`} onFocusCapture={()=>setVisible(true)}>
       <div className="site-navbar-inner">
         {showHome ? (
           <button type="button" className="site-navbar-button" onClick={onHomeClick} aria-label="Domů">
@@ -231,17 +231,15 @@ function NotificationsBell() {
 
 
 
-  if (!open && unreadCount === 0) return null;
-
   return <div className="notification-wrap">
-    <button type="button" ref={bellRef} className="site-navbar-button notification-button" aria-haspopup="dialog" aria-expanded={open} aria-controls="notifications-panel" onClick={() => { panelOpen.current = !open; setOpen(!open); if (!open) void load(); }} aria-label={`Upozornění, ${unreadCount} nepřečtených`}>
+    <button type="button" ref={bellRef} className="site-navbar-button notification-button" aria-haspopup="dialog" aria-expanded={open} aria-controls="notifications-panel" onClick={() => { panelOpen.current = !open; setOpen(!open); if (!open) void load(); }} aria-label={unreadCount ? `Upozornění, ${unreadCount} nepřečtených` : "Upozornění, žádná nepřečtená"}>
       <Bell size={21} strokeWidth={2.2} aria-hidden="true" />
       {unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
     {open && <dialog ref={dialogRef} id="notifications-panel" className="notification-panel"
       aria-labelledby="notification-panel-title" aria-busy={busy || loading}
       onCancel={event => { event.preventDefault(); close(); }}
-      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      onClick={event => { if (event.target === event.currentTarget) {const bounds=event.currentTarget.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)close();} }}>
       <header className="notification-panel-header">
         <div><h2 id="notification-panel-title">Upozornění</h2><small>{unreadCount ? `${unreadCount} nepřečtených` : "Všechno přečteno"}</small></div>
         <button type="button" className="ui-icon-button" onClick={close} aria-label="Zavřít upozornění"><X size={18}/></button>
