@@ -41,8 +41,10 @@ export async function POST(request: Request) {
           const day = teamDay(date);
           return (!from || day >= from) && (!to || day <= to);
         }).map(run => ({userId:run.userId,type:run.type,activityType:run.activityType,km:run.km,repetitions:run.repetitions,minuty:run.minutes}));
+        const sports = new Map<string, typeof runs>();
+        for (const run of runs) { const sport = recordActivityType(run); const group = sports.get(sport); if (group) group.push(run); else sports.set(sport,[run]); }
         const summarize = (sport: string) => {
-          const selected = runs.filter(run => recordActivityType(run) === sport);
+          const selected = sports.get(sport) || [];
           const totals = {uid:team.id,name:String(team.data()?.name || "Tým"),avatarUrl:String(team.data()?.avatarUrl || ""),rank:0,...activityMetrics(selected)};
           if (!id) return totals;
           const groups = new Map<string, typeof selected>();
