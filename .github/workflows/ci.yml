@@ -44,6 +44,7 @@ jobs:
         run: npm run lint
 
       - name: Regresní testy týmů a výzev
+        if: ${{ !cancelled() }}
         run: npm test
 
       - name: Nastavení Javy pro Firestore emulátor
