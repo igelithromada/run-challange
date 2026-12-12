@@ -12,12 +12,14 @@ export default function ResultsPersonRow({
   mine,
   winner,
   onOpen,
+  team = false,
 }: {
   person: ResultPerson; type?:ActivityType;
   alpha: boolean;
   mine: boolean;
   winner: boolean;
   onOpen: () => void;
+  team?: boolean;
 }) {
   return (
     <RecordCard
@@ -27,7 +29,7 @@ export default function ResultsPersonRow({
         type="button"
         className="results-person-open"
         onClick={onOpen}
-        aria-label={`Profil ${person.name}`}
+        aria-label={`${team ? "Detail týmu" : "Profil"} ${person.name}`}
       >
         <span className="results-person-rank">
           {alpha ? null : <>{winner && <Trophy size={17}/>}<span>{person.rank}.</span></>}
@@ -36,7 +38,7 @@ export default function ResultsPersonRow({
         <span className="results-person-name">
           <strong>
             {person.name}
-            {mine ? " · ty" : ""}
+            {mine ? team ? " · Můj tým" : " · ty" : ""}
           </strong>
         </span>
       </button>
