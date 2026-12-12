@@ -25,18 +25,31 @@ export async function POST(request: Request) {
       const { activityType, from = "", to = "" } = body.filters ?? {};
       if (!isActivityType(activityType) || (from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to)) || (from && to && from > to)) return NextResponse.json({error:"Neplatný filtr."},{status:400});
       const now = new Date();
-      const snapshot = await adminDb.collection("teams").get();
-      const teams = snapshot.docs.filter(doc => !doc.data().deleting);
-      const joinedIds = await getActiveTeamMemberships(adminDb, decoded.uid, teams);
+      if (id && (id.includes("/") || id === "." || id === "..")) return NextResponse.json({error:"Neplatný tým."},{status:400});
+      const teams = (id ? [await adminDb.collection("teams").doc(id).get()] : (await adminDb.collection("teams").get()).docs).filter(doc => doc.exists && !doc.data()?.deleting);
+      const joinedIds = id ? [] : await getActiveTeamMemberships(adminDb, decoded.uid);
       const results = await Promise.all(teams.map(async team => {
-        const contributions = await team.ref.collection("activityContributions").select("timestamp","type","activityType","km","repetitions","minutes").get();
+        let query = team.ref.collection("activityContributions").select("timestamp","type","activityType","km","repetitions","minutes","userId");
+        // Use a conservative UTC window, then apply exact Prague calendar days.
+        if (from) query = query.where("timestamp", ">=", new Date(Date.parse(from + "T00:00:00Z") - 86400000));
+        if (to) query = query.where("timestamp", "<", new Date(Date.parse(to + "T00:00:00Z") + 172800000));
+        const contributions = await query.get();
         const runs = contributions.docs.map(doc => doc.data()).filter(run => {
           const date = parseActivityDate(run.timestamp);
           if (!date || +date > +now || recordActivityType(run) !== activityType) return false;
           const day = teamDay(date);
           return (!from || day >= from) && (!to || day <= to);
         }).map(run => ({...run,minuty:run.minutes}));
-        return {uid:team.id,name:String(team.data().name || "Tým"),avatarUrl:String(team.data().avatarUrl || ""),rank:0,...activityMetrics(runs)};
+        const totals = {uid:team.id,name:String(team.data()?.name || "Tým"),avatarUrl:String(team.data()?.avatarUrl || ""),rank:0,...activityMetrics(runs)};
+        if (!id) return totals;
+        const groups = new Map<string, typeof runs>();
+        for (const run of runs) {
+          if (typeof run.userId !== "string" || !run.userId) continue;
+          const group = groups.get(run.userId) || [];
+          group.push(run);
+          groups.set(run.userId,group);
+        }
+        return {...totals, memberResults:Array.from(groups, ([uid,items])=>({uid,...activityMetrics(items)}))};
       }));
       return reply({results,joinedIds});
     }
