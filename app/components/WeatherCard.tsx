@@ -247,11 +247,11 @@ export default function WeatherCard() {
             </div>;
           })}
         </div>
-      </section> : <p className="weather-message">Aktuální hodinová předpověď není dostupná. Obnov počasí.</p>}
+      </section> : <p className="weather-message">Hodinová předpověď není dostupná. Zkus obnovit počasí.</p>}
 
     </>}
     <div className="weather-refresh-row weather-footer">
-      {current && <div className="weather-footer-copy"><p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p><p className="weather-source">Automatická aktualizace každých {REFRESH_MS / 60000} min</p></div>}
+      {current && <div className="weather-footer-copy"><p className="weather-source">Zdroj: {weather?.source || "Open-Meteo"} · data načtena {weatherTime(weather?.fetchedAt, timeZone)}{usingGps && <> · názvy míst © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></>}</p><p className="weather-source">Automatická aktualizace po {REFRESH_MS / 60000} min</p></div>}
       {refreshStatus && <p className="weather-precipitation-note" role="status">{refreshStatus}</p>}
       {current && error && <p className="weather-refresh-error" role="status">{error} Zobrazuji poslední dostupná data.</p>}
     </div>
