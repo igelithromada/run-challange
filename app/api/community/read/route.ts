@@ -1,3 +1,4 @@
+import { pragueMidnight } from "../../../lib/calendarDates";
 import { activityMetrics } from "../../../lib/activityMetrics";
 import { ACTIVITY_TYPES, recordActivityType } from "../../../lib/activity";
 import { parseActivityDate } from "../../../lib/runData";
@@ -31,9 +32,9 @@ export async function POST(request: Request) {
       const joinedIds = directory ? await getActiveTeamMemberships(adminDb, decoded.uid, directory.docs) : [];
       const results = await Promise.all(teams.map(async team => {
         let query = team.ref.collection("activityContributions").select("timestamp","type","activityType","km","repetitions","minutes","userId");
-        // Conservative UTC bounds also cover the exact Prague dates across DST.
-        if (from) query = query.where("timestamp", ">=", new Date(Date.parse(from + "T00:00:00Z") - 86400000));
-        if (to) query = query.where("timestamp", "<", new Date(Date.parse(to + "T00:00:00Z") + 172800000));
+        // Exact Czech calendar boundaries, including daylight saving changes.
+        if (from) query = query.where("timestamp", ">=", pragueMidnight(from));
+        if (to) query = query.where("timestamp", "<", pragueMidnight(to,true));
         const contributions = await query.get();
         const runs = contributions.docs.map(doc => doc.data()).filter(run => {
           const date = parseActivityDate(run.timestamp);
