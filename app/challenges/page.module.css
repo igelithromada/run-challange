@@ -85,5 +85,5 @@
   }
 }
 
-.goalChoices button { min-height: 4.65rem; }
+.goalChoices button { min-height: 4.65rem; width: 100%; }
 .goalChoices { grid-auto-rows: 1fr; }
