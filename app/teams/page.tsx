@@ -152,9 +152,8 @@ export default function TeamsPage() {
           <p>Najdi lidi se stejným zájmem o pohyb, nebo založ vlastní tým.</p>
         </header>
 
-        <TeamRules/>
         {membershipKnown && (myTeamIds.length > 0 ? (
-          <p>{myTeamIds.length > 1 ? "Máš starší členství ve více týmech. Ponech si jeden tým a ostatní opusť v jejich detailu." : "Můžeš být členem jen jednoho týmu."}</p>
+          myTeamIds.length > 1 ? <p role="status">Ponech si jeden tým a ostatní opusť v jejich detailu.</p> : null
         ) : !showCreate ? (
           <button type="button" disabled={teamsLoading} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
@@ -176,6 +175,7 @@ export default function TeamsPage() {
           </EntryFormPanel>
         ))}
 
+        <TeamRules/>
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
           <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
             Můj tým
