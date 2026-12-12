@@ -25,7 +25,8 @@ export async function teamChallengeRuns(db: Firestore, challenge: ChallengeData,
     const parent = await (tx ? tx.get(team) : team.get());
     if (!parent.exists || parent.data()?.deleting) return null;
     const query = team.collection("activityContributions")
-      .where("timestamp", ">=", new Date(joinedAt))
+      .where("timestamp", ">=", new Date(Math.max(joinedAt, Date.parse(challenge.startDate+"T00:00:00Z")-86400000)))
+      .where("timestamp", "<", new Date(Math.min(+now+1, Date.parse(challenge.endDate+"T00:00:00Z")+172800000)))
       .select("timestamp", "type", "km", "repetitions", "userId", "minutes");
     const runs = await (tx ? tx.get(query) : query.get());
     return { name: String(parent.data()?.name || entry.name), runs: runs.docs };
