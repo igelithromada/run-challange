@@ -317,7 +317,7 @@ export default function StatisticsPage() {
         </p>
         {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div>
         {invalidDates && (
-          <p role="alert">Datum od nesmí být později než datum do.</p>
+          <p role="alert">Začátek období musí být před jeho koncem nebo ve stejný den.</p>
         )}
         {view!=="týmy" && fallback && state.error && (
           <p role="status">
