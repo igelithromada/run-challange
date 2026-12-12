@@ -985,3 +985,10 @@ html body .weather-hour-card .weather-hour-date {font-size:.875rem;line-height:1
 html body .weather-hour-card .weather-hour-date.is-placeholder {visibility:hidden;}
 html body .weather-hour-section .weather-hour-scroll {overscroll-behavior-inline:contain;}
 html body .weather-hour-section .weather-hour-scroll:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+
+html body .weather-hour-card .weather-hour-trend {display:block;width:100%;height:28px;flex-shrink:0;color:var(--hierarchy-accent);overflow:visible;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {flex:0 0 auto;min-height:2.4em;}
+html body .container.chat-page .chat-compose textarea {font-size:1rem;line-height:1.45;}
+html body .container.chat-page :is(.chat-hint,.chat-empty,.chat-error,.chat-record-link) {font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;}
+html body .container.chat-page .chat-record-link {min-height:44px;}
+html body .container .trainer-month-nav .ui-icon-button {min-width:44px;min-height:44px;flex-shrink:0;}
