@@ -1,3 +1,4 @@
+import { invalidateResultLedger } from "../../../lib/resultsLedgerServer";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { NextResponse } from "next/server";
 import { syncRunTeamContributions } from "../../../lib/teams/contributions";
@@ -53,6 +54,7 @@ export async function DELETE(request: Request) {
       if(!current.exists)throw new Error("RUN_NOT_FOUND");
       if(current.data()?.uid!==user.uid && !user.isAdmin)throw new Error("RUN_FORBIDDEN");
       invalidatePointLedger(user.adminDb, tx, current.data()!.uid);
+      invalidateResultLedger(user.adminDb,tx,current.data()!.uid);
       tx.update(runRef,{deleting:true});
       return current.data() || {};
     });
@@ -69,6 +71,7 @@ export async function DELETE(request: Request) {
       retireMedia(user.adminDb,tx,latest.uid,urls,[]);
       tx.set(user.adminDb.collection("activityJobs").doc(runId),activityJob(latest.uid));
       invalidatePointLedger(user.adminDb,tx,latest.uid);
+      invalidateResultLedger(user.adminDb,tx,latest.uid);
       tx.delete(runRef);
     });
     const recalculated=await finishActivityJob(user.adminDb, runId).catch(error=>{console.error("Přepočet čeká na opakování.",error);return false;});
