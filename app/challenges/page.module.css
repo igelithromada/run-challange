@@ -84,3 +84,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.goalChoices button { min-height: 4.65rem; }
+.goalChoices { grid-auto-rows: 1fr; }
