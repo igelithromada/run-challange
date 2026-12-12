@@ -22,11 +22,10 @@ async function deleteRunComments(runRef: DocumentReference) {
 }
 
 async function getAuthorizedUser(request: Request) {
-  const { decoded, adminDb } = await requireUser(request);
-  const profile = await adminDb.collection("users").doc(decoded.uid).get();
+  const { decoded, adminDb, profile } = await requireUser(request);
   return {
     uid: decoded.uid,
-    isAdmin: decoded.admin === true || profile.data()?.role === "admin",
+    isAdmin: decoded.admin === true || profile?.data()?.role === "admin",
     adminDb,
   };
 }
