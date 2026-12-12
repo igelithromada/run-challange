@@ -1,3 +1,4 @@
+import { invalidateResultLedger } from "../../../lib/resultsLedgerServer";
 import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { recordActivityType, validateActivityValues } from "../../../lib/activity";
@@ -63,6 +64,7 @@ export async function PATCH(request:Request){
       if (metricsChanged) {
         tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
         invalidatePointLedger(adminDb, tx, decoded.uid);
+      invalidateResultLedger(adminDb,tx,decoded.uid);
       }
       tx.update(runRef,patch);
     });
