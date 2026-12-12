@@ -207,7 +207,7 @@ export default function MyRunsPage() {
   };
 
   return <>
-    <Navbar title="Moje aktivity" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+    <Navbar title="Moje záznamy" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
     <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
     <div className="container myruns-page">
       <div className="control-caption">Typ aktivity</div>
@@ -221,7 +221,7 @@ export default function MyRunsPage() {
           {(dateFrom || dateTo) && <button className="date-clear" onClick={() => { setDateFrom(""); setDateTo(""); }}>Zrušit filtr</button>}
         </div>
       </details>
-      {invalidDates && <p role="alert">Datum od nesmí být později než datum do.</p>}
+      {invalidDates && <p role="alert">Začátek období musí být před jeho koncem nebo ve stejný den.</p>}
       <div data-metric-layout="summary" className="tile-group activity-summary-grid">
         {strength
           ? <Metric icon={<ActivityTypeIcon type={selectedType}/>} label="Celkem opakování" tone="repetitions" value={summaryUnavailable ?? formatMetricNumber(metrics.repetitions, 0)}/>
@@ -230,7 +230,7 @@ export default function MyRunsPage() {
         {!strength && <Metric label="Prům. tempo" tone="pace" value={summaryUnavailable ?? (avgTempo > 0 ? formatCompactActivityTime(avgTempo) : "—")} unit={!summaryUnavailable && avgTempo > 0 ? "/km" : undefined}/>}
         <Metric icon={<ListChecks/>} label="Počet aktivit" tone="count" value={summaryUnavailable ?? formatMetricNumber(filteredRuns.length, 0)}/>
       </div>
-      <h2 className="centered-title">Moje záznamy</h2>
+      <h2 className="centered-title">Historie aktivit</h2>
 
       <div className="list-container myruns-list">
         {filteredRuns.slice(0, visibleCount).map(run => editingId === run.id ? <EntryFormPanel key={run.id} title="Upravit aktivitu" busy={busy} onClose={()=>{setEditingId(null);setFile(null);setActionError("");}}>
