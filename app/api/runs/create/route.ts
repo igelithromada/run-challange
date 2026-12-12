@@ -41,7 +41,6 @@ export async function POST(request: Request) {
     if (activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
     const submissionId = typeof body.submissionId === "string" ? body.submissionId : "";
     if (submissionId && !/^[a-zA-Z0-9_-]{8,128}$/.test(submissionId)) return NextResponse.json({ error: "Neplatné ID požadavku." }, { status: 400 });
-    const memberTeamIds = await getActiveTeamMemberships(adminDb, decoded.uid);
 
     const profileData = profile?.data() || {};
     const canonicalNickname = typeof profileData.nickname === "string" ? profileData.nickname.trim().slice(0, 80) : "";
@@ -52,7 +51,6 @@ export async function POST(request: Request) {
       ...values, type,
       description: typeof data.description === "string" ? data.description.trim().slice(0, 500) : "",
       timestamp: activityDate,
-      teamIds: memberTeamIds,
       imageUrls: Array.isArray(data.imageUrls)
         ? data.imageUrls
             .filter((x): x is string => typeof x === "string")
@@ -79,11 +77,13 @@ export async function POST(request: Request) {
       const rules = settings.exists ? parseRunningPointsConfig(settings.data()) : RUN_POINTS;
       if (!rules) throw new Error("Neplatné nastavení aktivit.");
       if (!type || !rules.activeTypes.includes(type)) return "disabled";
+      // Membership is only needed for a new submission, not for idempotent retries.
+      const memberTeamIds = await getActiveTeamMemberships(adminDb, decoded.uid, undefined, tx);
       const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,safeData.imageUrls,ref.path);
       attach();
       tx.set(adminDb.collection("activityJobs").doc(ref.id), activityJob(decoded.uid));
       invalidatePointLedger(adminDb, tx, decoded.uid);
-      tx.create(ref, { ...safeData, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
+      tx.create(ref, { ...safeData, teamIds: memberTeamIds, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
       return "created";
     });
     if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });
