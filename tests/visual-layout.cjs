@@ -650,3 +650,26 @@ test('shared comfort scale keeps labels readable and controls tappable at small 
   }
  }finally{await browser.close();}
 });
+
+
+test('menu tiles accommodate enlarged text and photo navigation preserves all original controls',async()=>{
+ const Viewer=require('../app/components/PhotoViewer').default;
+ const props={url:'https://example.test/photo.jpg',onClose:()=>{},onMove:()=>{},onDelete:()=>{}};
+ const photo=render(Viewer,props);
+ assert.match(photo,/Předchozí fotografie/);assert.match(photo,/Další fotografie/);
+ assert.match(photo,/Přiblížit fotografii/);assert.match(photo,/Oddálit fotografii/);assert.match(photo,/Smazat fotografii/);assert.match(photo,/Zavřít fotografii/);
+ assert.doesNotMatch(render(Viewer,{...props,canNavigate:false}),/Další fotografie/);
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:600}});
+  for(const size of [16,20,24]){
+   await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><div class="site-sidebar-overlay"><nav class="site-sidebar-panel"><div class="site-sidebar-groups"><section class="site-sidebar-section"><h2>Moje aktivita</h2><div class="site-sidebar-grid">'+['Tréninkový plán','Doporučené trasy','Moje záznamy'].map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span>'+label+'</span></button>').join('')+'</div></section></div></nav></div></body></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+2)));
+   assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>Math.max(...nodes.map(e=>e.getBoundingClientRect().height))-Math.min(...nodes.map(e=>e.getBoundingClientRect().height))<2));
+  }
+  await page.setContent(photo);await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.equal(await page.locator('.shared-photo-toolbar button').count(),6);
+  assert.ok(await page.locator('.shared-photo-toolbar button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth+1;})));
+ }finally{await browser.close();}
+});
