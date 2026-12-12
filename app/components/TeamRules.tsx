@@ -1,1 +1,14 @@
-export default function TeamRules(){return <details className="running-points-rules tile"><summary>Jak fungují týmy</summary><div className="running-rules-tables"><p>V jednu chvíli můžeš být členem jednoho týmu.</p><table><tbody><tr><th>Aktivity</th><td>Do statistik týmu se přičtou aktivity uskutečněné během členství v týmu, i mimo výzvy.</td></tr><tr><th>Společný výkon</th><td>Běh, chůze, dřepy a kliky mají vlastní součty.</td></tr><tr><th>Týmové výzvy</th><td>Jeden člen přihlásí celý tým. Od přihlášení se do pořadí týmů počítají odpovídající výkony všech členů v termínu výzvy.</td></tr><tr><th>Období</th><td>Tento týden, tento měsíc nebo celá historie.</td></tr><tr><th>Zapojení</th><td>Kolik současných členů má alespoň jednu započtenou aktivitu za období.</td></tr><tr><th>Historie</th><td>Dřívější příspěvky zůstávají i po odchodu člena. Úpravy a smazání záznamů se promítnou do součtů.</td></tr></tbody></table><p>Každá aktivita se do součtu týmu započte jednou, i když se výzvy překrývají. Průměrné tempo je celkový čas dělený celkovou vzdáleností.</p></div></details>;}
+export default function TeamRules(){
+  return <details className="running-points-rules tile">
+    <summary>Jak fungují týmy</summary>
+    <div className="running-rules-tables team-rules-copy">
+      <dl>
+        <dt>Členství</dt><dd>Můžeš být členem jednoho týmu.</dd>
+        <dt>Výsledky</dt><dd>Počítají se všechny aktivity během členství, i mimo výzvy. Každý sport má vlastní součet.</dd>
+        <dt>Týmové výzvy</dt><dd>Jeden člen přihlásí celý tým. Počítají se odpovídající aktivity od přihlášení do konce výzvy.</dd>
+        <dt>Historie</dt><dd>Výkony zůstávají týmu i po odchodu člena. Úpravy a smazání aktivit se promítnou do součtů.</dd>
+      </dl>
+      <p>Každý záznam se počítá jednou. Průměrné tempo = celkový čas ÷ vzdálenost.</p>
+    </div>
+  </details>;
+}
