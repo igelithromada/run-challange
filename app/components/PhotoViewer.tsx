@@ -1,12 +1,12 @@
 "use client";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { X, ZoomIn, ZoomOut, Trash2 } from "lucide-react";
+import { X, ZoomIn, ZoomOut, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import { movePhoto, clampPhoto, type PhotoPoint, type PhotoTransform } from "../lib/photoGesture";
 
-export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMove,footer,onDelete,deleting=false}: {
-  url:string;alt?:string;onClose:()=>void;onMove?:(direction:number)=>void;footer?:ReactNode;onDelete?:()=>void;deleting?:boolean;
+export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMove,footer,onDelete,deleting=false,canNavigate=true}: {
+  url:string;alt?:string;onClose:()=>void;onMove?:(direction:number)=>void;footer?:ReactNode;onDelete?:()=>void;deleting?:boolean;canNavigate?:boolean;
 }) {
   const dialog=useRef<HTMLDialogElement>(null), pane=useRef<HTMLDivElement>(null);
   const pointers=useRef(new Map<number,PhotoPoint>()), swipe=useRef<PhotoPoint|null>(null), pinched=useRef(false);
@@ -19,7 +19,7 @@ export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMov
     if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();if(!deleting)onMove?.(event.key==="ArrowLeft"?-1:1);}
     if(event.key==="+"||event.key==="=")zoom(1.5);if(event.key==="-")zoom(1/1.5);
   }}>
-    <div className="shared-photo-toolbar"><button type="button" onClick={()=>zoom(1.5)} aria-label="Přiblížit fotografii" disabled={transform.zoom>=4}><ZoomIn size={22}/></button><button type="button" onClick={()=>zoom(1/1.5)} aria-label="Oddálit fotografii" disabled={transform.zoom<=1}><ZoomOut size={22}/></button>{onDelete&&<button type="button" onClick={onDelete} disabled={deleting} aria-label="Smazat fotografii"><Trash2 size={22}/></button>}<button type="button" className="shared-photo-close" onClick={onClose} aria-label="Zavřít fotografii"><X size={25}/></button></div>
+    <div className="shared-photo-toolbar">{onMove && canNavigate && <><button type="button" onClick={()=>onMove(-1)} disabled={deleting} aria-label="Předchozí fotografie" title="Předchozí fotografie"><ChevronLeft size={24}/></button><button type="button" onClick={()=>onMove(1)} disabled={deleting} aria-label="Další fotografie" title="Další fotografie"><ChevronRight size={24}/></button></>}<button type="button" onClick={()=>zoom(1.5)} aria-label="Přiblížit fotografii" disabled={transform.zoom>=4}><ZoomIn size={22}/></button><button type="button" onClick={()=>zoom(1/1.5)} aria-label="Oddálit fotografii" disabled={transform.zoom<=1}><ZoomOut size={22}/></button>{onDelete&&<button type="button" onClick={onDelete} disabled={deleting} aria-label="Smazat fotografii"><Trash2 size={22}/></button>}<button type="button" className="shared-photo-close" onClick={onClose} aria-label="Zavřít fotografii"><X size={25}/></button></div>
     <div ref={pane} className="shared-photo-pane" onDoubleClick={()=>update(transform.zoom>1?{zoom:1,x:0,y:0}:{zoom:2,x:0,y:0})} onPointerDown={event=>{
       const rect=event.currentTarget.getBoundingClientRect();const point={x:event.clientX-rect.left-rect.width/2,y:event.clientY-rect.top-rect.height/2};
       event.currentTarget.setPointerCapture(event.pointerId);pointers.current.set(event.pointerId,point);
