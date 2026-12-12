@@ -71,10 +71,10 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   assert.match(text(render()), /Udržování displeje se nezapnulo/);
   rejectWakeLock = false;
   await tick(10000);
-  assert.match(text(render()), /Udržování displeje zapnuto/);
+  assert.match(text(render()), /Displej zůstává zapnutý/);
   await locks.at(-1).release();
   await tick(10000);
-  assert.match(text(render()), /Udržování displeje zapnuto/);
+  assert.match(text(render()), /Displej zůstává zapnutý/);
   assert.match(text(render()), /GPS aktivní/);
   const beforeWatchdog = locationRequests; await tick(2500); assert.equal(locationRequests,beforeWatchdog,'fresh GPS watch does not trigger a redundant request');
   enabled = false; now += 10000; await tick(2500); assert.match(text(render()), /GPS vypnuto/);
@@ -87,7 +87,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   await flush();
   assert.equal(watches,3,'restarts stalled GPS after prolonged hiding');
   assert.match(text(render()), /Část trasy/);
-  assert.match(text(render()), /Udržování displeje zapnuto/);
+  assert.match(text(render()), /Displej zůstává zapnutý/);
   const beforePause = requests;
   button(render(), 'Pozastavit').props.onClick(); render(); const pausedRequests=locationRequests; await tick(2500); await tick(10000); assert.equal(locationRequests,pausedRequests,'intentional pause does not request GPS fixes');
   assert.equal(locks.at(-1).released,true);
@@ -95,7 +95,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   assert.match(text(render()), /Pozastaveno/, 'an intentional pause is preserved');
   button(render(), 'Pokračovat').props.onClick();
   await flush();
-  assert.match(text(render()), /Udržování displeje zapnuto/);
+  assert.match(text(render()), /Displej zůstává zapnutý/);
   button(render(), 'Ukončit').props.onClick();
   assert.equal(locks.at(-1).released,true);
 });
