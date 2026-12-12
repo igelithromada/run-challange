@@ -25,7 +25,7 @@ export default function GalleryPage() {
     <Navbar title="Moje galerie" onMenuClick={() => setMenu(true)} onHomeClick={() => router.push("/")} />
     <Sidebar visible={menu} onClose={() => setMenu(false)} />
     <main className="container my-gallery-page">
-      {uid ? <GalleryContents key={uid} uid={uid} /> : <p role="status">Načítám tvoje fotografie…</p>}
+      {uid ? <GalleryContents key={uid} uid={uid} /> : <p role="status">Načítám fotografie…</p>}
     </main>
   </>;
 }
@@ -57,7 +57,7 @@ function GalleryContents({ uid }: { uid: string }) {
       setCursor(page.next);
       return page;
     } catch {
-      if (generation.current === version) setError("Galerii se nepodařilo načíst. Zkus to znovu.");
+      if (generation.current === version) setError("Galerii se nepodařilo načíst.");
     } finally {
       if (inFlight.current === version) inFlight.current = null;
       if (generation.current === version) setLoading(false);
@@ -119,7 +119,7 @@ function GalleryContents({ uid }: { uid: string }) {
     {error && <p role="alert">{error}</p>}
     {loading && <p role="status">{photos.length ? "Načítám další záznamy…" : "Načítám tvoje fotografie…"}</p>}
     {!loading && !error && !photos.length && (cursor
-      ? <p>V načtených záznamech nejsou žádné fotografie.</p>
+      ? <p>V této části historie nejsou fotografie. Zkus načíst další záznamy.</p>
       : <div className="tile my-gallery-empty">
           <Camera size={30} />
           <p>Zatím nemáš žádné fotografie.</p>
