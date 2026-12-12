@@ -3,7 +3,7 @@ import { isValidDateOnly, isValidChallengeGoal } from "../lib/validation";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
 import { EventCard, EventFields, emptyEvent, localTime, eventEnd, validEventWindow, type EventItem } from "../components/CommunityEvents";
 import EntryFormPanel from "../components/EntryFormPanel";
-import { challengeKindFor } from "../lib/challengeMeasurement";
+import { challengeKindFor, challengeUnit } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
 import CoverField, { useCoverDraft } from "../components/CoverField";
 
@@ -30,14 +30,14 @@ const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec
 const entryTypes = {
   competition: {
     label: "Soutěž jednotlivců",
-    description: "Každý se přihlásí sám a má vlastní výsledek.",
+    description: "Každý se přihlásí sám. Rozhoduje vlastní výkon.",
     submit: "Vytvořit soutěž jednotlivců",
     example: "Např. 50 km za měsíc",
     Icon: Trophy,
   },
   team: {
     label: "Soutěž týmů",
-    description: "Jeden člen přihlásí tým. Výkony členů se sčítají.",
+    description: "Jeden člen přihlásí celý tým. Výkony se sčítají.",
     submit: "Vytvořit soutěž týmů",
     example: "Např. Prosincový běh týmů",
     Icon: Flag,
@@ -51,7 +51,7 @@ const entryTypes = {
   },
   event: {
     label: "Společná aktivita",
-    description: "Domluvíte si místo a čas pro společný sport.",
+    description: "Společný sport na domluveném místě a v čase.",
     submit: "Vytvořit společnou aktivitu",
     example: "Např. Nedělní běh",
     Icon: Users,
@@ -204,28 +204,28 @@ export default function ChallengesPage() {
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container challenges-page">
-      <header className="teams-header"><span className="teams-eyebrow">SOUTĚŽ A MOTIVACE</span><h1>Výzvy a akce</h1><p>Sportuj společně nebo se zapoj do výzvy.</p></header>
+      <header className="teams-header"><span className="teams-eyebrow">SPOLEČNÝ POHYB</span><h1>Výzvy a akce</h1><p>Vyber si výzvu nebo se přidej ke společné aktivitě.</p></header>
       {!showCreate ? (
         <button type="button" className="run-primary-button challenges-create-launch" onClick={() => {resetEvent();setFormType("competition");setShowCreate(true);}}>
           <Plus size={18}/> Vytvořit událost
         </button>
       ) : <>
-        <ActivityTypeSelector value={activityType} onChange={setActivityType} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy} />
         <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
             <ChallengeChoices label="Co chceš vytvořit?" choices={entryChoices} value={formType}
               onChange={setFormType} disabled={creating || eventBusy} />
+            <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy}/></FormField>
             <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
             {(formType === "competition" || teamCompetition) && <ChallengeGoalChoices activityType={activityType} value={kind}
               onChange={setKind} disabled={creating} />}
-            {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
+            {!teamCompetition && <FormField label={`${sharedGoal?"Společný cíl":"Cíl"} (${challengeUnit(challengeKindFor(activityType,sharedGoal?"sharedDistance":kind))})`}>
               <input className="professional-input" type="number" min={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} max="100000" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
             <FormField label="Termín výzvy" group>
               <div className="challenge-dates">
-              <FormField label="Od"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
-              <FormField label="Do"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
+              <FormField label="Začátek"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
+              <FormField label="Konec"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
               </div>
             </FormField>
             </>}
@@ -234,7 +234,7 @@ export default function ChallengesPage() {
               {teamsError ? <p role="alert">Členství v týmu se nepodařilo načíst.</p> :
                 !memberTeams ? <p role="status">Načítám tým…</p> :
                 memberTeams.length === 0 ? <p>Nejdřív se přidej k týmu v sekci Týmy.</p> :
-                memberTeams.length > 1 ? <p>Nejdřív si v sekci Týmy ponech jedno členství.</p> :
+                memberTeams.length > 1 ? <p>V sekci Týmy si nejdřív ponech jeden tým.</p> :
                 <p>Vytvořením přihlásíš celý tým <strong>{memberTeams[0].name}</strong>.</p>}
             </div>}
             <div className="professional-form-actions">
