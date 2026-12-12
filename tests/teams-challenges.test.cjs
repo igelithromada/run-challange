@@ -86,7 +86,7 @@ class Query {
     const docs = [];
     for (const [p, d] of this.db.store) {
       if (!p.startsWith(this.path + '/') || p.split('/').length !== this.path.split('/').length + 1) continue;
-      if (!this.filters.every(([k, op, v]) => op === '==' ? d[k] === v : op === 'in' ? v.includes(d[k]) : op === '>=' ? d[k]?.toDate() >= v : (d[k] || []).includes(v))) continue;
+      if (!this.filters.every(([k, op, v]) => op === '==' ? d[k] === v : op === 'in' ? v.includes(d[k]) : op === '>=' ? d[k]?.toDate() >= v : op === '<' ? d[k]?.toDate() < v : op === 'array-contains' ? Array.isArray(d[k]) && d[k].includes(v) : (()=>{throw new Error('Unsupported query operator: '+op)})())) continue;
       const snap=await new Ref(this.db,p).get();
       docs.push(this.fields?{...snap,data:()=>Object.fromEntries(this.fields.filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]))}:snap);
     }
