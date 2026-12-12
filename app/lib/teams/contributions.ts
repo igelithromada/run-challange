@@ -32,6 +32,7 @@ export async function syncRunTeamContributions(db: Firestore, runId: string) {
       }
       const keep=eligible&&!!current;
       if (!contribution.exists && !keep) return;
+      if (keep && previous && previous.userId === current.uid && previous.type === normalizeActivityType(current.type) && Number(previous.km || 0) === Number(current.km || 0) && Number(previous.repetitions || 0) === Number(current.repetitions || 0) && Number(previous.minutes || 0) === Number(current.minuty || 0) && parseActivityDate(previous.timestamp)?.getTime() === date?.getTime()) return;
       const deltas: Record<string, number> = {};
       const adjust = (type: unknown, km: number, count: number) => {
         const prefix = type === "dřepy" ? "squat" : type === "kliky" ? "pushup" : type === "chůze" ? "walking" : "running";
