@@ -555,3 +555,24 @@ test('notification surfaces fit narrow and short mobile viewports', async () => 
     }
   } finally { await browser.close(); }
 });
+
+
+test('result sorting controls fill their row and refresh stays compact across appearance modes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','custom','kids']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container unified-results"><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button aria-pressed="false">Tempo</button></div><div class="results-context-row"><p class="results-context">Výsledky týmů · 1. 12. 2026 – 31. 12. 2026</p><button class="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky">↻</button></div></main></html>');
+   await page.addStyleTag({content:css});
+   const group=page.locator('.results-ranking-tabs'), buttons=group.locator('button');
+   const a=await buttons.nth(0).boundingBox(),b=await buttons.nth(1).boundingBox(),g=await group.boundingBox();
+   assert.ok(Math.abs(a.width-b.width)<2);
+   assert.ok(a.width+b.width>g.width*.85);
+   assert.ok(a.height>=44&&b.height>=44);
+   const refresh=await page.locator('.results-refresh-button').boundingBox();
+   assert.ok(refresh.width>=44&&refresh.width<=46&&refresh.height>=44);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
