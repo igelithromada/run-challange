@@ -973,9 +973,15 @@ html body .container .activity-picker .activity-type-selector {min-width:0;overs
 }
 
 /* Allow menu labels to wrap without clipping; photo controls retain all gestures. */
-html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {height:auto!important;max-height:none;min-height:var(--sidebar-tile-height)!important;}
-html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {min-width:0;white-space:normal;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {height:var(--sidebar-uniform-height)!important;max-height:none;min-height:var(--sidebar-uniform-height)!important;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {min-width:0;white-space:normal;flex:0 0 auto;}
 html body .shared-photo-toolbar {flex-wrap:wrap;gap:6px;}
 html body .shared-photo-toolbar button {flex:0 0 44px;width:44px;height:44px;padding:0;box-sizing:border-box;}
 html body .shared-photo-footer {max-height:45dvh;overflow-y:auto;overflow-wrap:anywhere;}
 @media (max-width:350px) {html body .shared-photo-toolbar {gap:4px;padding-inline:8px;}}
+
+/* Keep the 24-hour forecast horizontally scrollable and dates easy to distinguish. */
+html body .weather-hour-card .weather-hour-date {font-size:.875rem;line-height:1.35;color:var(--hierarchy-text);font-weight:600;white-space:nowrap;}
+html body .weather-hour-card .weather-hour-date.is-placeholder {visibility:hidden;}
+html body .weather-hour-section .weather-hour-scroll {overscroll-behavior-inline:contain;}
+html body .weather-hour-section .weather-hour-scroll:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
