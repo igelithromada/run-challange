@@ -49,13 +49,14 @@ export default function RouteElevationProfile({
     <div className="route-elevation-profile">
       <div className="route-elevation-header">
         <strong>Výškový profil</strong>
-        <span>
-          {distance.toFixed(1)} km · {Math.round(min)}–{Math.round(max)} m n. m.
-          {gain !== null ? ` · ↑ ${Math.round(gain)} m` : ""}
-        </span>
+        <dl className="route-profile-stats">
+          <div><dt>Vzdálenost</dt><dd>{distance.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})} km</dd></div>
+          <div><dt>Převýšení (stoupání)</dt><dd>{gain !== null ? `+ ${Math.round(gain)} m` : "—"}</dd></div>
+          <div className="route-profile-altitude"><dt>Nadmořská výška</dt><dd>{Math.round(min)}–{Math.round(max)} m n. m.</dd></div>
+        </dl>
       </div>
       <p className="chart-hint">
-        Posouvej prst po profilu a sleduj bod na mapě.
+        Posunem prstu zobrazíš místo na mapě.
       </p>
       <svg
         className="interactive-route-profile"
@@ -143,7 +144,7 @@ export default function RouteElevationProfile({
       </svg>
       <div className="route-elevation-axis" aria-hidden="true">
         {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-          <span key={r}>{(distance * r).toFixed(1)} km</span>
+          <span key={r}>{(distance * r).toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})} km</span>
         ))}
       </div>
       {active && <output className="chart-readout route-profile-readout">
