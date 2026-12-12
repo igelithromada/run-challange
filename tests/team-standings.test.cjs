@@ -7,3 +7,14 @@ test('period metrics preserve past contributions and count current active member
 
 const {memberAt}=require('../app/lib/teams/membershipDates.ts');
 test('team credit uses date of activity, not submission; gaps, leaving and rejoining',()=>{const rows=[{joinedAt:'2026-12-01T10:00:00Z',leaveAt:'2026-12-04T10:00:00Z',active:false},{joinedAt:'2026-12-07T10:00:00Z',active:true}];for(const [date,expected] of [['2026-11-30',false],['2026-12-01T10:00:00Z',true],['2026-12-03',true],['2026-12-04T10:00:00Z',false],['2026-12-06',false],['2026-12-08',true]])assert.equal(memberAt(rows,new Date(date)),expected,date);});
+
+
+test('member ranking amounts use the selected period and keep repetitions separate', () => {
+  const members = ['a', 'b'].map(userId => ({userId, active:true}));
+  const walks = [{userId:'a', type:'chůze', km:5, timestamp:new Date('2026-12-09')}];
+  const summary = teamSummary([...rows, ...walks], members, 'month', now);
+  assert.deepEqual(summary.memberAmounts, [
+    {userId:'a', km:35, squats:0, pushups:50},
+    {userId:'b', km:0, squats:0, pushups:0},
+  ]);
+});

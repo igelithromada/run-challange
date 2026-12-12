@@ -17,6 +17,7 @@ class Timestamp {
   toDate() { return new Date(this.ms); }
 }
 const field = {
+  serverTimestamp: () => Timestamp.now(),
   increment: value => ({ operation: 'increment', value }),
   arrayUnion: (...value) => ({ operation: 'union', value }),
   arrayRemove: (...value) => ({ operation: 'remove', value }),
@@ -107,20 +108,27 @@ const team = (members, type = 'běh') => ({ name: 'Tým', type, memberIds: membe
 const challenge = (kind = 'distance') => ({ name: 'Test', nameKey: 'test', createdBy:'u', kind, activityType:'běh', goal:10, startDate:day(-4), endDate:day(1), state:'active', participantCount:1 });
 const tsAt = days => new Timestamp(Date.now() + days * 86400000);
 
-test('teams: unique names and five-team creation limit', async () => {
-  db=new DB();
-  for(let i=0;i<5;i++)assert.equal((await call(teams,{action:'create',name:'Tým '+i})).status,200);
-  assert.equal((await call(teams,{action:'create',name:'Šestý'})).status,409);
-  assert.equal((await call(teams,{action:'create',name:'Tým 0'})).status,409);
+test('teams: creating a team also uses the single membership slot', async () => {
+  db = new DB();
+  const created = await call(teams, {action:'create', name:'První'});
+  assert.equal(created.status, 200);
+  assert.equal((await call(teams, {action:'create', name:'Druhý'})).status, 409);
+  assert.equal((await call(teams, {action:'create', name:'První'})).status, 409);
+  assert.equal((await call(teams, {action:'delete', teamId:created.body.team.id})).status, 200);
+  assert.equal((await call(teams, {action:'create', name:'Druhý'})).status, 200);
 });
-test('teams: multiple memberships are preserved and leave reads history before writing', async () => {
+test('teams: joining is blocked until the current membership is ended', async () => {
   db=new DB({'teams/a':{name:'A',managerId:'owner',memberCount:1},'teams/b':{name:'B',managerId:'owner',memberCount:0},
     'teams/a/members/u':{userId:'u',active:true},'teams/a/membershipHistory/h':{userId:'u',active:true}});
-  assert.equal((await call(teams,{action:'join',teamId:'b'})).status,200);
+  assert.equal((await call(teams,{action:'join',teamId:'a'})).status,200);
+  assert.equal((await call(teams,{action:'join',teamId:'b'})).status,409);
+  assert.equal(db.store.has('teams/b/members/u'),false);
+  assert.equal((await call(teams,{action:'create',name:'Nový tým'})).status,409);
   assert.equal(db.store.get('teams/a/members/u').active,true);
   assert.equal((await call(teams,{action:'leave',teamId:'a'})).status,200);
   assert.equal(db.store.get('teams/a/members/u').active,false);
   assert.equal(db.store.get('teams/a/membershipHistory/h').active,false);
+  assert.equal((await call(teams,{action:'join',teamId:'b'})).status,200);
   assert.equal(db.store.get('teams/b/members/u').active,true);
 });
 test('teams: transfer management and leave is atomic and index-independent', async () => {
@@ -151,6 +159,43 @@ test('challenges: slash in name is safe, creator joins, duplicate name is reject
   assert.equal(created.status,200);
   assert.equal(db.store.get(`challenges/${created.body.id}/participants/u`).active,true);
   assert.equal((await call(challenges,body)).status,409);
+});
+test('team challenges bind the shared goal to one team and admit its members only', async () => {
+  db = new DB({'teams/t':{name:'Lhota'},'teams/t/members/u':{userId:'u',active:true},
+    'teams/t/members/v':{userId:'v', active:true}});
+  const body = {action:'create', name:'Týmový běh', teamId:'t', kind:'sharedDistance', activityType:'běh',
+    goal:10, startDate:day(1), endDate:day(4)};
+  assert.equal((await call(challenges, {...body, kind:'distance'})).status, 400);
+  const created = await call(challenges, body);
+  assert.equal(created.status, 200);
+  assert.equal(created.body.challenge.teamId, 't');
+  assert.equal(created.body.challenge.teamName, 'Lhota');
+  const challengeId = created.body.id;
+  assert.equal(db.store.get(`challenges/${challengeId}`).teamId, 't');
+  try {
+    uid = 'outsider';
+    assert.equal((await call(challenges, {...body, name:'Cizí tým'})).status, 403);
+    assert.equal((await call(challenges, {action:'join', challengeId})).status, 403);
+    uid = 'v';
+    assert.equal((await call(challenges, {action:'join', challengeId})).status, 200);
+  } finally { uid = 'u'; }
+});
+
+test('team challenge scoring counts records from the team membership window', async () => {
+  db = new DB({
+    'teams/t':{name:'Lhota'},
+    'teams/t/membershipHistory/first':{userId:'u', active:false, joinedAt:tsAt(-3), leaveAt:tsAt(-1.5)},
+    'challenges/c':{...challenge('sharedDistance'), teamId:'t'},
+    'challenges/c/participants/u':{userId:'u',active:true,joinedAt:tsAt(-2.5)},
+    'runs/before-opt-in':{uid:'u',type:'běh',km:10,timestamp:tsAt(-2.8)},
+    'runs/eligible':{uid:'u',type:'běh',km:5,timestamp:tsAt(-2)},
+    'runs/after-leaving':{uid:'u',type:'běh',km:20,timestamp:tsAt(-1)},
+  });
+  await scoring.reconcileChallengesForUser(db,'u');
+  assert.equal(db.store.get('challenges/c').sharedProgress,5);
+  db.store.delete('runs/eligible');
+  await scoring.reconcileChallengesForUser(db,'u');
+  assert.equal(db.store.get('challenges/c').sharedProgress,0);
 });
 test('challenges: membership is idempotent and rejoin resets the scoring boundary', async () => {
   db=new DB({'challenges/c':challenge()});

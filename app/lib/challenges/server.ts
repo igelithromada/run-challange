@@ -1,7 +1,8 @@
+import { memberAt } from "../teams/membershipDates";
 import { activityAmount, recordActivityType } from "../activity";
 import { isActivityType } from "../validation";
 import { notifyChallengeState } from "../notifications/community";
-import { Timestamp, type QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { Timestamp, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const pragueFormatter = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"});
 function pragueDate(value: unknown): string {
@@ -13,12 +14,28 @@ function pragueDate(value: unknown): string {
 
 function inPeriod(date:string,start:string,end:string){return date>=start&&date<=end;}
 
-async function calculateParticipantResult(adminDb:any, challenge:any, participant:any, transaction?:any) {
+async function calculateParticipantResult(adminDb:Firestore, challenge:any, participant:any, transaction?:any) {
   const userId=String(participant.userId||"");
   if(!userId)return {result:0,targetReachedAt:null};
   // Keep legacy string timestamps eligible; project only fields needed for scoring.
   const runsQuery=adminDb.collection("runs").where("uid","==",userId).select("timestamp","type","activityType","km","repetitions","deleting");
-  const runsSnap=transaction ? await transaction.get(runsQuery) : await runsQuery.get();
+  const read = <T>(ref: { get(): Promise<T> }): Promise<T> => transaction ? transaction.get(ref) : ref.get();
+  const runsSnap = await read(runsQuery);
+  let memberships: Parameters<typeof memberAt>[0] | undefined;
+  if (challenge.teamId) {
+    const team = adminDb.collection("teams").doc(challenge.teamId);
+    const parent = await read(team);
+    // A deleted team can no longer accept new results. Preserve the last recorded result.
+    if (!parent.exists || parent.data()?.deleting) {
+      return { result: Number(participant.result || 0), targetReachedAt: participant.targetReachedAt ?? null };
+    }
+    const history = await read(team.collection("membershipHistory").where("userId", "==", userId));
+    memberships = history.docs.map((doc: QueryDocumentSnapshot) => doc.data());
+    if (!memberships.length) {
+      const current = (await read(team.collection("members").doc(userId))).data();
+      memberships = current ? [current] : [];
+    }
+  }
   const joinedAt=participant.joinedAt;
   const joinedMillis=joinedAt?.toMillis ? joinedAt.toMillis() : 0;
   const now=Date.now();
@@ -27,7 +44,9 @@ async function calculateParticipantResult(adminDb:any, challenge:any, participan
     if(data.deleting || recordActivityType(data)!==challenge.activityType)return [];
     const millis=timestamp?.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime();
     if(!Number.isFinite(millis)||millis>now||millis<joinedMillis)return [];
-    const day=pragueDate(new Date(millis));
+    const date = new Date(millis);
+    if (memberships && !memberAt(memberships, date)) return [];
+    const day=pragueDate(date);
     if(!inPeriod(day,challenge.startDate,challenge.endDate))return [];
     return [{id:d.id,data,millis,day,amount:activityAmount(data)}];
   }).sort((a:any,b:any)=>a.millis-b.millis);

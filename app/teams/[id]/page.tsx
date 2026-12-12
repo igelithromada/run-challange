@@ -14,7 +14,6 @@ import { ArrowLeft, Pencil, Save, Trash2 } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
-import PeopleList from "../../components/PeopleList";
 import type { TeamData, PublicProfileData } from "../../types";
 import { getPublicProfiles } from "../../lib/services/publicProfiles";
 import { getTeam, getTeamMemberIds } from "../../lib/services/teams";
@@ -199,7 +198,7 @@ export default function TeamDetailPage() {
           <TeamCardContent team={team} detail/>
         </RecordCard>
 
-        {user&&<TeamPerformance id={id} uid={user.uid}/>}
+        {user&&<TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
         <TeamRules/>
         {isManager && (
           <div className="team-settings-card">
@@ -224,8 +223,7 @@ export default function TeamDetailPage() {
           </div>
         )}
 
-        {membersError?<div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>:<PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId}
-          description="Každý člen má vlastní profil."/>}
+        {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
 
         {isMember && !membersError && (
           <section className={isManager ? "tile team-management-actions" : "team-management-actions"}>

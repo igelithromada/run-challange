@@ -10,7 +10,7 @@ import timingStyles from "./ChallengeCountdown.module.css";
 import { RecordCardHeading } from "./ActivityCardContent";
 import { formatMetricNumber } from "../lib/activityMetrics";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Target, Users, Trophy } from "lucide-react";
+import { CalendarDays, ChevronRight, Target, Users, Trophy, Flag } from "lucide-react";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import type { ChallengeData } from "../types";
@@ -28,15 +28,18 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
   const goal = Number(challenge.goal);
   const total = Number(challenge.sharedProgress || 0);
   const state = challenge.state === "active" ? "Probíhá" : challenge.state === "planned" ? "Plánovaná" : "Dokončená";
-  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={shared?"goal":"competition"}>
+  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={challenge.teamId?"team":shared?"goal":"competition"}>
     <RecordCardHeading title={<Heading>{challenge.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
-        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
+        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : challenge.teamId ? <Flag size={22}/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
       </span>}
       meta={<span className="challenge-state-label">{state}</span>}
     >
-      <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={challenge.activityType} size={16}/>{shared?"Společný cíl":"Soutěž"} · {activityLabel(challenge.activityType)}</small>
+      <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={challenge.activityType} size={16}/>{challenge.teamId?"Týmová výzva":shared?"Společný cíl":"Soutěž"} · {activityLabel(challenge.activityType)}</small>
     </RecordCardHeading>
+    {challenge.teamId && <div className="activity-description">
+      {detail ? <Link href={`/teams/${encodeURIComponent(challenge.teamId)}`}>{challenge.teamName || "Zobrazit tým"}</Link> : challenge.teamName}
+    </div>}
     {challenge.description && <div className={detail ? "activity-description" : "activity-description challenge-summary-description"}>{challenge.description}</div>}
     {detail && <RecordMetrics>
       <Metric icon={<Target size={19}/>} label="Cíl" tone="target" value={formatMetricNumber(goal, distance ? 1 : 0)} unit={unit}/>

@@ -151,8 +151,10 @@ export default function TeamsPage() {
         </header>
 
         <TeamRules/>
-        {!showCreate ? (
-          <button type="button" className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
+        {myTeamIds.length > 0 ? (
+          <p>{myTeamIds.length > 1 ? "Máš starší členství ve více týmech. Ponech si jeden tým a ostatní opusť v jejich detailu." : "Můžeš být členem jen jednoho týmu."}</p>
+        ) : !showCreate ? (
+          <button type="button" disabled={teamsLoading || waitingForAccount || !!teamsError} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
           </button>
         ) : (
@@ -196,7 +198,7 @@ export default function TeamsPage() {
                       <footer className="activity-card-actions record-summary-footer">
                         <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
                       </footer>
-                    {!joined && (
+                    {!joined && myTeamIds.length === 0 && (
                       <button className="team-action-button" disabled={joiningId !== null} onClick={() => void joinTeam(team.id)}>
                         {joiningId === team.id ? "Přihlašuji…" : "Přidat se k týmu"}
                       </button>

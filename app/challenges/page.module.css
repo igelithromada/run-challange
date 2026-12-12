@@ -14,8 +14,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.eventTypePicker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; width:100%; }
+.eventTypePicker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; width:100%; }
 .eventTypePicker button { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.35rem; min-width:0; padding:.6rem .2rem; font-size:clamp(.65rem,2.9vw,.88rem); line-height:1.2; text-align:center; white-space:normal; }
 .eventTypePicker button svg {color:var(--event-color);}
 .eventTypePicker button[aria-pressed="true"] {border-color:var(--event-color);box-shadow:inset 0 -3px 0 var(--event-color);background:var(--hierarchy-selected);}
 .typeHint {font-size:.85rem;color:var(--hierarchy-muted,var(--ui-muted));margin:0;text-align:center;}
+
+@media (min-width: 580px) { .eventTypePicker { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -44,7 +44,7 @@ html[data-theme="white"] {
 [data-sport="dřepy"] {--sport-color:var(--icon-squat);}
 [data-sport="kliky"] {--sport-color:var(--icon-pushup);}
 [data-event-type="competition"] {--event-color:var(--icon-award);}
-[data-event-type="goal"] {--event-color:var(--icon-target);}
+[data-event-type="goal"], [data-event-type="team"] {--event-color:var(--icon-target);}
 [data-event-type="event"] {--event-color:var(--icon-community);}
 
 /* Match the actual symbol, rather than the metric's surrounding label.
