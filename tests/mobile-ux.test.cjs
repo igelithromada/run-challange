@@ -25,18 +25,36 @@ test('photo resizing keeps small pictures and portrait aspect ratios', () => {
   assert.throws(() => api.fitPhotoDimensions(0, 1));
 });
 
-test('GPS detects re-enabling both before starting and after an automatic GPS pause', async () => {
+test('GPS and screen wake lock recover from unavailable services, hiding and intentional pause', async () => {
   let hook = 0, now = 1000000, enabled = false, watcher, watches = 0, nextTimer = 0;
-  const slots = [], effects = [], timers = new Map();
+  const slots = [], effects = [], timers = new Map(), visibilityListeners = new Set(), locks = [];
+  let requests = 0, rejectWakeLock = true;
+  const document = { visibilityState:'visible', addEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.add(fn);},
+    removeEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.delete(fn);} };
+  const changeVisibility = value => {
+    document.visibilityState = value;
+    visibilityListeners.forEach(fn=>fn());
+  };
+  const wakeLock = { async request(type) {
+    requests++;
+    assert.equal(type,'screen');
+    if (rejectWakeLock) throw new Error('Úsporný režim');
+    let onRelease;
+    const lock = {released:false, addEventListener(name,fn){if(name==='release') onRelease=fn;},
+      async release(){this.released=true; onRelease?.();} };
+    locks.push(lock);
+    return lock;
+  }};
+  const flush = () => new Promise(resolve => setImmediate(resolve));
   const hooks = { useState: initial => { const i = hook++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => slots[i] = typeof value === 'function' ? value(slots[i]) : value]; },
     useRef: value => { const i = hook++; return slots[i] || (slots[i] = { current: value }); },
     useEffect: (fn, deps) => { const i = hook++; const previous = slots[i]; if (!previous || deps.some((v, n) => v !== previous.deps[n])) { effects.push(() => { previous?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; }); } } };
   class Clock extends Date { static now() { return now; } }
   const position = () => ({ coords: { latitude: 49, longitude: 18, accuracy: 5 }, timestamp: now });
   const Component = load('app/components/ActivityRecorder.tsx', { react: hooks, './InstallPwaPrompt': () => null }, {
-    Date: Clock, document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
+    Date: Clock, document,
     window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener() {}, removeEventListener() {} },
-    navigator: { permissions: { query: async () => ({ state: 'granted' }) }, geolocation: {
+    navigator: { wakeLock, permissions: { query: async () => ({ state: 'granted' }) }, geolocation: {
       getCurrentPosition: (yes, no) => enabled ? yes(position()) : no({ code: 2 }),
       watchPosition: (yes, no) => { watcher = { yes, no }; return ++watches; }, clearWatch() {},
     } },
@@ -46,13 +64,39 @@ test('GPS detects re-enabling both before starting and after an automatic GPS pa
   render(); await new Promise(resolve => setImmediate(resolve));
   assert.match(text(render()), /GPS vypnuto/);
   enabled = true; await tick(6000); assert.match(text(render()), /Připraveno/);
-  button(render(), 'Spustit').props.onClick(); watcher.yes(position());
+  button(render(), 'Spustit').props.onClick();
+  assert.equal(requests, 1, 'requests the screen lock before the first GPS fix');
+  watcher.yes(position());
+  await flush();
+  assert.match(text(render()), /Udržování displeje se nezapnulo/);
+  rejectWakeLock = false;
+  await tick(10000);
+  assert.match(text(render()), /Udržování displeje zapnuto/);
+  await locks.at(-1).release();
+  await tick(10000);
+  assert.match(text(render()), /Udržování displeje zapnuto/);
   assert.match(text(render()), /GPS aktivní/);
   enabled = false; now += 10000; await tick(2500); assert.match(text(render()), /GPS vypnuto/);
   enabled = true; now += 5000; await tick(2500);
   assert.match(text(render()), /GPS aktivní/); assert.equal(watches, 2, 'restarts the watch after recovery');
-  button(render(), 'Pozastavit').props.onClick(); render(); await tick(2500);
+  changeVisibility('hidden');
+  assert.equal(locks.at(-1).released,true);
+  now += 11000;
+  changeVisibility('visible');
+  await flush();
+  assert.equal(watches,3,'restarts stalled GPS after prolonged hiding');
+  assert.match(text(render()), /Část trasy/);
+  assert.match(text(render()), /Udržování displeje zapnuto/);
+  const beforePause = requests;
+  button(render(), 'Pozastavit').props.onClick(); render(); await tick(2500); await tick(10000);
+  assert.equal(locks.at(-1).released,true);
+  assert.equal(requests,beforePause);
   assert.match(text(render()), /Pozastaveno/, 'an intentional pause is preserved');
+  button(render(), 'Pokračovat').props.onClick();
+  await flush();
+  assert.match(text(render()), /Udržování displeje zapnuto/);
+  button(render(), 'Ukončit').props.onClick();
+  assert.equal(locks.at(-1).released,true);
 });
 
 test('the header hides the notification bell when there are no notifications', () => {

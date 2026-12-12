@@ -8,6 +8,10 @@ import { readRecorderDraft, saveRecorderDraft, clearRecovery } from "../lib/acti
 import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 
+type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
+const SCREEN_RETRY_MS = 10000;
+const GPS_BACKGROUND_GAP_MS = 10000;
+
 type Point = { lat:number; lon:number; accuracy:number; timestamp:number };
 
 const distanceBetween = (a:Point,b:Point) => {
@@ -42,7 +46,10 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const lastPointRef=useRef<Point|null>(null);
   const watchIdRef=useRef<number|null>(null);
   const distanceRef=useRef(0);
-  const [screenAwake,setScreenAwake]=useState(false);
+  const [screenStatus,setScreenStatus]=useState<ScreenStatus>("idle");
+  const keepScreenOnRef=useRef(false);
+  const wakeAttemptRef=useRef<symbol|null>(null);
+  const hiddenAtRef=useRef<number|null>(null);
   const wakeLockRef=useRef<WakeLockSentinel|null>(null);
   const runningRef=useRef(false);
   const pausedRef=useRef(false);
@@ -69,6 +76,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   const reset=()=>{
+    releaseWakeLock();
     clearRecovery("gps",ownerUid,type);setRecoveryWarning("");
     setRunning(false);
     setPaused(false);
@@ -94,21 +102,52 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   const acquireWakeLock=async()=>{
+    if(!keepScreenOnRef.current || wakeLockRef.current || wakeAttemptRef.current) return;
+    if(!navigator.wakeLock?.request){
+      setScreenStatus("unsupported");
+      return;
+    }
+    if(document.visibilityState==="hidden") return;
+
+    const attempt=Symbol();
+    wakeAttemptRef.current=attempt;
+    setScreenStatus(status=>status==="idle" ? "requesting" : status);
     try {
-      if ("wakeLock" in navigator && !wakeLockRef.current) {
-        const lock=await navigator.wakeLock.request("screen");
-        if(!runningRef.current || pausedRef.current || wakeLockRef.current || lock.released){await lock.release();return;}
-        wakeLockRef.current=lock;
-        setScreenAwake(true);
-        lock.addEventListener("release",()=>{if(wakeLockRef.current===lock){wakeLockRef.current=null;setScreenAwake(false);}});
+      const lock=await navigator.wakeLock.request("screen");
+      if(wakeAttemptRef.current!==attempt || !keepScreenOnRef.current || document.visibilityState==="hidden"){
+        if(!lock.released) await lock.release();
+        return;
       }
-    } catch {}
+      if(lock.released){
+        setScreenStatus("unavailable");
+        return;
+      }
+      wakeLockRef.current=lock;
+      lock.addEventListener("release",()=>{
+        if(wakeLockRef.current!==lock) return;
+        wakeLockRef.current=null;
+        setScreenStatus("unavailable");
+      });
+      setScreenStatus("held");
+    } catch {
+      if(wakeAttemptRef.current===attempt) setScreenStatus("unavailable");
+    } finally {
+      if(wakeAttemptRef.current===attempt) wakeAttemptRef.current=null;
+    }
   };
 
-  const releaseWakeLock=()=>{
-    setScreenAwake(false);
-    wakeLockRef.current?.release().catch(()=>{});
+  const keepScreenOn=()=>{
+    keepScreenOnRef.current=true;
+    void acquireWakeLock();
+  };
+
+  const releaseWakeLock=(stop=true)=>{
+    if(stop) keepScreenOnRef.current=false;
+    wakeAttemptRef.current=null;
+    const lock=wakeLockRef.current;
     wakeLockRef.current=null;
+    setScreenStatus(stop ? "idle" : "unavailable");
+    if(lock && !lock.released) void lock.release().catch(()=>{});
   };
 
   const stopGps=()=>{
@@ -134,7 +173,6 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setPaused(true);
     }
     stopGps();
-    releaseWakeLock();
   };
 
   const startGps=(onFirstFix?:()=>void)=>{
@@ -196,6 +234,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
           stopGps();
           setInitialGpsState("off");
           if(runningRef.current)markGpsUnavailable("GPS signál se nepodařilo získat. Zkus GPS znovu.");
+          else releaseWakeLock();
         }
         setRequestingLocation(false);
       },{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
@@ -236,6 +275,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     distanceRef.current=0;
     lastPointRef.current=null;
 
+    keepScreenOn();
     const started=startGps(()=>{
       if(runningRef.current) return;
       startedAtRef.current=Date.now();
@@ -245,10 +285,13 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setRunning(true);
       setGpsUnavailable(false);
       setInitialGpsState("ready");
-      void acquireWakeLock();
     });
 
-    if(!started) setRequestingLocation(false);
+    if(!started){
+      acquiringFixRef.current=false;
+      setRequestingLocation(false);
+      releaseWakeLock();
+    }
   };
 
   const pause=(now: number)=>{
@@ -259,6 +302,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       pausedRef.current=true;
       setElapsed(activeSecondsAt(now));
       setPaused(true);
+      releaseWakeLock();
       persist();
       lastPointRef.current=null;
       return;
@@ -273,7 +317,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     setGpsUnavailable(false);
     setGpsError("");
     lastPointRef.current=null;
-    void acquireWakeLock();
+    keepScreenOn();
   };
 
   const retryGps=()=>{
@@ -287,7 +331,8 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     gpsWatchdogFailuresRef.current=0;
     lastGpsSuccessAtRef.current=null;
     setGpsError("");
-    startGps(()=>{
+    keepScreenOn();
+    const started=startGps(()=>{
       const now=Date.now();
       if(pausedAtRef.current) pausedTotalRef.current+=now-pausedAtRef.current;
       pausedAtRef.current=null;
@@ -299,8 +344,12 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setGpsError("");
       setInitialGpsState("ready");
       lastPointRef.current=null;
-      void acquireWakeLock();
     });
+    if(!started){
+      acquiringFixRef.current=false;
+      setRequestingLocation(false);
+      markGpsUnavailable("GPS se nepodařilo spustit. Zkus GPS znovu.");
+    }
   };
 
   const stop=()=>{
@@ -391,7 +440,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
             setInitialGpsState("ready");
             stopGps();
             startGps();
-            void acquireWakeLock();
+            keepScreenOn();
           }
         },
         err=>{
@@ -424,13 +473,44 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
 
   useEffect(()=>{
     const onVisibility=()=>{
-      const hidden=document.visibilityState==="hidden";
-      if(runningRef.current) setBackgrounded(hidden);
-      if(!hidden && runningRef.current) void acquireWakeLock();
+      if(document.visibilityState==="hidden"){
+        if(!keepScreenOnRef.current && !runningRef.current) return;
+        hiddenAtRef.current ??= Date.now();
+        if(runningRef.current){
+          setBackgrounded(true);
+          persist();
+        }
+        if(keepScreenOnRef.current) releaseWakeLock(false);
+        return;
+      }
+
+      const hiddenAt=hiddenAtRef.current;
+      hiddenAtRef.current=null;
+      setBackgrounded(false);
+      if(hiddenAt!==null && Date.now()-hiddenAt>=GPS_BACKGROUND_GAP_MS && runningRef.current && !pausedRef.current){
+        const fix=lastPointRef.current;
+        if(!fix || Date.now()-fix.timestamp>=GPS_BACKGROUND_GAP_MS){
+          flagGap();
+          stopGps();
+          if(!startGps()) markGpsUnavailable("GPS se po návratu nepodařilo spustit. Zkus GPS znovu.");
+          persist();
+        }
+      }
+      void acquireWakeLock();
     };
     document.addEventListener("visibilitychange",onVisibility);
-    return()=>document.removeEventListener("visibilitychange",onVisibility);
-  },[]);
+    window.addEventListener("pageshow",onVisibility);
+    return()=>{
+      document.removeEventListener("visibilitychange",onVisibility);
+      window.removeEventListener("pageshow",onVisibility);
+    };
+  },[ownerUid,type]);
+
+  useEffect(()=>{
+    if(!running && !requestingLocation) return;
+    const retry=window.setInterval(()=>void acquireWakeLock(),SCREEN_RETRY_MS);
+    return()=>window.clearInterval(retry);
+  },[running,requestingLocation]);
 
   useEffect(()=>{
     const saved=readRecorderDraft(ownerUid,type);
@@ -490,11 +570,19 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     </div>
 
     {(running || elapsed===0) && <p className="activity-recorder-help">
-      Při měření nech telefon odemčený a aplikaci na obrazovce. Po zamčení nebo přepnutí do jiné aplikace může část trasy chybět.
+      Nech aplikaci při měření otevřenou. Po ručním zamčení telefonu nebo přepnutí do jiné aplikace může část trasy chybět.
     </p>}
-    {running && !paused && <small className="activity-recorder-gps" role="status">
-      {screenAwake ? "Displej zůstává při měření rozsvícený." : "Telefon může displej automaticky vypnout."}
-    </small>}
+    {(requestingLocation || running && (!paused || gpsUnavailable)) && !backgrounded && screenStatus!=="idle" && <>
+      <small className="activity-recorder-gps" role="status">
+        {screenStatus==="held" ? "Udržování displeje zapnuto." :
+          screenStatus==="requesting" ? "Zapínám udržování displeje…" :
+          screenStatus==="unsupported" ? "Prohlížeč neumí udržet displej zapnutý. Prodluž čas zhasnutí v nastavení telefonu." :
+          "Udržování displeje se nezapnulo. Zkontroluj úsporný režim nebo prodluž čas zhasnutí displeje."}
+      </small>
+      {screenStatus==="unavailable" && <button type="button" className="run-secondary-button gps-action" onClick={keepScreenOn}>
+        <Smartphone size={17}/> Zkusit udržet displej zapnutý
+      </button>}
+    </>}
 
     <div data-metric-layout="row" className="activity-recorder-metrics">
       <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
