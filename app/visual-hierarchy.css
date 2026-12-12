@@ -406,6 +406,9 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
   margin-bottom: .55rem;
 }
 .challenge-result-entry strong { overflow-wrap: anywhere; }
+.challenge-team-entry > header { margin-bottom: 0; }
+.challenge-team-entry > header > a { overflow-wrap: anywhere; text-decoration: underline; }
+.challenge-team-score { display: grid; justify-items: end; gap: .25rem; text-align: right; }
 .challenge-result-rank { font-variant-numeric: tabular-nums; color: var(--hierarchy-muted); }
 .challenge-result-winner svg { color: light-dark(#886016, #f4c36d); flex-shrink: 0; }
 .challenge-goal-progress { display: grid; gap: .35rem; }

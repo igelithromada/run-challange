@@ -14,7 +14,12 @@ import PeopleList from "./PeopleList";
 import type { ChallengeData, PublicProfileData } from "../types";
 import type { Period, TeamSummary } from "../lib/teams/standings";
 
-type Entry = TeamSummary & { id: string; name: string; challenges: ChallengeData[] };
+type TeamChallengeResult = Pick<ChallengeData, "id" | "name" | "kind" | "state"> & {
+  rank: number;
+  result: number;
+  teamCount: number;
+};
+type Entry = TeamSummary & { id: string; name: string; challenges: TeamChallengeResult[] };
 
 const periods = [["week", "Týden"], ["month", "Měsíc"], ["all", "Celkem"]] as const;
 const rankingOptions = [["km", "Běh a chůze"], ["squats", "Dřepy"], ["pushups", "Kliky"]] as const;
@@ -68,7 +73,6 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
     return [member.id, { rank, label: `${formatMetricNumber(amount)} ${unit}` }];
   })) : undefined;
   const challenges = stats?.challenges || [];
-  const reached = challenges.filter(challenge => Number(challenge.sharedProgress || 0) >= challenge.goal).length;
 
   return <>
     <RecordCard className="team-performance">
@@ -100,14 +104,15 @@ export default function TeamPerformance({ id, uid, members, managerId }: {
         </div>
         {stats.undated > 0 && <p className="chart-hint">Příspěvky bez dohledatelného data jsou pouze v celkovém souhrnu. Čas některých starších záznamů nemusí být dostupný.</p>}
         <div>
-          <div className="team-performance-row"><h3>Týmové výzvy</h3><strong>Splněno {reached} z {challenges.length}</strong></div>
+          <div className="team-performance-row"><h3>Týmové výzvy</h3><strong>{challenges.length}</strong></div>
           {challenges.length === 0 ? <p>V tomto období tým nemá žádnou výzvu.</p> :
             <ul className="team-members-list">
               {challenges.map(challenge => (
                 <li key={challenge.id}>
                   <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="team-performance-row" prefetch={false}>
                     <span>{challenge.name}</span>
-                    <strong>{formatMetricNumber(Number(challenge.sharedProgress || 0))} / {formatMetricNumber(challenge.goal)} {challengeUnit(challenge.kind)}</strong>
+                    <strong>{challenge.state === "planned" ? "Přihlášen" :
+                      `${challenge.rank}. z ${challenge.teamCount} · ${formatMetricNumber(challenge.result)} ${challengeUnit(challenge.kind)}`}</strong>
                   </Link>
                 </li>
               ))}

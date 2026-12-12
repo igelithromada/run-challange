@@ -1,4 +1,4 @@
-import { memberAt } from "../teams/membershipDates";
+import { reconcileTeamChallenge } from "./teams";
 import { activityAmount, recordActivityType } from "../activity";
 import { isActivityType } from "../validation";
 import { notifyChallengeState } from "../notifications/community";
@@ -21,21 +21,6 @@ async function calculateParticipantResult(adminDb:Firestore, challenge:any, part
   const runsQuery=adminDb.collection("runs").where("uid","==",userId).select("timestamp","type","activityType","km","repetitions","deleting");
   const read = <T>(ref: { get(): Promise<T> }): Promise<T> => transaction ? transaction.get(ref) : ref.get();
   const runsSnap = await read(runsQuery);
-  let memberships: Parameters<typeof memberAt>[0] | undefined;
-  if (challenge.teamId) {
-    const team = adminDb.collection("teams").doc(challenge.teamId);
-    const parent = await read(team);
-    // A deleted team can no longer accept new results. Preserve the last recorded result.
-    if (!parent.exists || parent.data()?.deleting) {
-      return { result: Number(participant.result || 0), targetReachedAt: participant.targetReachedAt ?? null };
-    }
-    const history = await read(team.collection("membershipHistory").where("userId", "==", userId));
-    memberships = history.docs.map((doc: QueryDocumentSnapshot) => doc.data());
-    if (!memberships.length) {
-      const current = (await read(team.collection("members").doc(userId))).data();
-      memberships = current ? [current] : [];
-    }
-  }
   const joinedAt=participant.joinedAt;
   const joinedMillis=joinedAt?.toMillis ? joinedAt.toMillis() : 0;
   const now=Date.now();
@@ -45,7 +30,6 @@ async function calculateParticipantResult(adminDb:Firestore, challenge:any, part
     const millis=timestamp?.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime();
     if(!Number.isFinite(millis)||millis>now||millis<joinedMillis)return [];
     const date = new Date(millis);
-    if (memberships && !memberAt(memberships, date)) return [];
     const day=pragueDate(date);
     if(!inPeriod(day,challenge.startDate,challenge.endDate))return [];
     return [{id:d.id,data,millis,day,amount:activityAmount(data)}];
@@ -86,6 +70,10 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string) {
     const challenge=challengeDoc.data()||{};
     if(challenge.deleting)continue;
     if(!isActivityType(challenge.activityType))continue;
+    if (challenge.scope === "teams") {
+      await reconcileTeamChallenge(adminDb, challengeDoc.ref);
+      continue;
+    }
     const recalculate = async (memberId:string) => {
       const memberRef=challengeDoc.ref.collection("participants").doc(memberId);
       await adminDb.runTransaction(async (tx:any) => {
@@ -123,6 +111,10 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
   if(!snap.exists)return;
   const challenge=snap.data()||{};
   if(challenge.deleting)return;
+  if (challenge.scope === "teams") {
+    await reconcileTeamChallenge(adminDb, ref);
+    return;
+  }
   const today=pragueDate(new Date());
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.startDate<=today && challenge.endDate>=today) {

@@ -62,19 +62,44 @@ test('real Firestore transactions: concurrent creation, switching and deletion',
     assert.equal((await shared.get()).data().sharedProgress,7);
 
     const team = db.collection('teams').doc(first);
+    const rival = db.collection('teams').doc('rival');
+    await rival.set({name:'Soupeř'});
+    await rival.collection('members').doc('rival-member').set({active:true});
+    await team.collection('members').doc('representative').set({active:true});
+    await team.collection('members').doc('never-signed-up').set({active:true});
+    const createdCompetition = await call(challenges, {
+      ...body, name:'Týmový závod', scope:'teams',
+    }, 'representative');
+    assert.equal(createdCompetition.status, 200);
+    const {id: competitionId} = await createdCompetition.json();
+    const competition = db.collection('challenges').doc(competitionId);
+    const join = {action:'join', challengeId:competitionId};
+    const enrolment = await Promise.all([
+      call(challenges, join, 'rival-member'),
+      call(challenges, join, 'rival-member'),
+    ]);
+    assert.ok(enrolment.every(response=>response.status===200));
+    assert.equal((await competition.get()).data().participantCount, 2);
+    const today = require('../app/lib/challengeDates.ts').challengeToday();
+    await competition.update({state:'active', startDate:today});
+    const now = Timestamp.now();
     await team.collection('activityContributions').doc('team-run').set({
-      userId:'u', type:'běh', km:5, timestamp:Timestamp.now(),
+      userId:'never-signed-up', type:'běh', km:5, timestamp:now,
     });
-    await db.collection('challenges').doc('team-goal').set({
-      teamId:first, name:'Týmový cíl', kind:'sharedDistance', activityType:'běh', state:'active',
-      startDate:yesterday.toISOString().slice(0,10), endDate:body.endDate, goal:10, sharedProgress:5,
+    await rival.collection('activityContributions').doc('rival-run').set({
+      userId:'rival-member', type:'běh', km:8, timestamp:now,
     });
+    await scoring.reconcileChallengesForUser(db,'never-signed-up');
+    const standings = (await competition.get()).data().teamStandings;
+    assert.deepEqual(standings.map(({id,result,rank})=>[id,result,rank]), [['rival',8,1],[first,5,2]]);
+    assert.equal((await competition.collection('participants').get()).size, 0);
     const result = await statistics.GET(new Request(`https://example.test/api?id=${first}&period=all`));
     assert.equal(result.status, 200);
     const { data } = await result.json();
-    assert.deepEqual(data.challenges.map(challenge=>challenge.id), ['team-goal']);
-    assert.equal(data.challenges[0].sharedProgress, 5);
-    assert.equal(data.memberAmounts.find(member=>member.userId==='u').km, 5);
+    assert.deepEqual(data.challenges.map(challenge=>challenge.id), [competitionId]);
+    assert.equal(data.challenges[0].result, 5);
+    assert.equal(data.challenges[0].rank, 2);
+    assert.equal(data.memberAmounts.find(member=>member.userId==='never-signed-up').km, 5);
     assert.equal(data.sports['běh'].amount, 5);
   } finally {
     for(const collection of ['teams','teamNames','users','challenges','challengeNames','runs'])await db.recursiveDelete(db.collection(collection));

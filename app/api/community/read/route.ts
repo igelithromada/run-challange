@@ -45,7 +45,15 @@ export async function POST(request: Request) {
       const joinedIds: string[] = [];
       const myResults: Record<string,number> = {};
       // Batch the caller's memberships without re-reading the challenge documents.
-      const membershipRefs = visible.map(doc => doc.ref.collection("participants").doc(decoded.uid));
+      const teamChallenges = items.filter(item => item.scope === "teams");
+      if (teamChallenges.length) {
+        const teamIds = await getActiveTeamMemberships(adminDb, decoded.uid);
+        for (const challenge of teamChallenges) {
+          if (challenge.teamIds?.some(id => teamIds.includes(id))) joinedIds.push(challenge.id);
+        }
+      }
+      const membershipRefs = visible.filter(doc => doc.data().scope !== "teams")
+        .map(doc => doc.ref.collection("participants").doc(decoded.uid));
       const batchSize = 200;
       for (let offset = 0; offset < membershipRefs.length; offset += batchSize) {
         const memberships = await adminDb.getAll(...membershipRefs.slice(offset, offset + batchSize));

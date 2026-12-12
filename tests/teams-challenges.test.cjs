@@ -86,7 +86,7 @@ class Query {
     const docs = [];
     for (const [p, d] of this.db.store) {
       if (!p.startsWith(this.path + '/') || p.split('/').length !== this.path.split('/').length + 1) continue;
-      if (!this.filters.every(([k, op, v]) => op === '==' ? d[k] === v : op === 'in' ? v.includes(d[k]) : (d[k] || []).includes(v))) continue;
+      if (!this.filters.every(([k, op, v]) => op === '==' ? d[k] === v : op === 'in' ? v.includes(d[k]) : op === '>=' ? d[k]?.toDate() >= v : (d[k] || []).includes(v))) continue;
       const snap=await new Ref(this.db,p).get();
       docs.push(this.fields?{...snap,data:()=>Object.fromEntries(this.fields.filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]]))}:snap);
     }
@@ -160,42 +160,63 @@ test('challenges: slash in name is safe, creator joins, duplicate name is reject
   assert.equal(db.store.get(`challenges/${created.body.id}/participants/u`).active,true);
   assert.equal((await call(challenges,body)).status,409);
 });
-test('team challenges bind the shared goal to one team and admit its members only', async () => {
-  db = new DB({'teams/t':{name:'Lhota'},'teams/t/members/u':{userId:'u',active:true},
-    'teams/t/members/v':{userId:'v', active:true}});
-  const body = {action:'create', name:'Týmový běh', teamId:'t', kind:'sharedDistance', activityType:'běh',
-    goal:10, startDate:day(1), endDate:day(4)};
-  assert.equal((await call(challenges, {...body, kind:'distance'})).status, 400);
+test('a member enrols their entire team, once, and other teams can join the same competition', async () => {
+  db = new DB({
+    'teams/a':{name:'Lhota'},'teams/a/members/u':{userId:'u',active:true},
+    'teams/a/members/v':{userId:'v', active:true},
+    'teams/b':{name:'Krásné Pole'},'teams/b/members/w':{userId:'w',active:true},
+  });
+  const body = {action:'create', name:'Týmový běh', scope:'teams', kind:'distance', activityType:'běh',
+    startDate:day(1), endDate:day(4)};
+  assert.equal((await call(challenges, {...body, kind:'sharedDistance'})).status, 400);
   const created = await call(challenges, body);
   assert.equal(created.status, 200);
-  assert.equal(created.body.challenge.teamId, 't');
-  assert.equal(created.body.challenge.teamName, 'Lhota');
+  assert.equal(created.body.challenge.scope, 'teams');
+  assert.deepEqual(created.body.challenge.teamIds, ['a']);
   const challengeId = created.body.id;
-  assert.equal(db.store.get(`challenges/${challengeId}`).teamId, 't');
+  const join = {action:'join', challengeId};
   try {
     uid = 'outsider';
-    assert.equal((await call(challenges, {...body, name:'Cizí tým'})).status, 403);
-    assert.equal((await call(challenges, {action:'join', challengeId})).status, 403);
+    assert.equal((await call(challenges, join)).status, 403);
     uid = 'v';
-    assert.equal((await call(challenges, {action:'join', challengeId})).status, 200);
+    const read = require('../app/api/community/read/route.ts');
+    const list = await call(read, {resource:'challengeList', filters:{state:'current', activityType:'all'}});
+    assert.deepEqual(list.body.data.joinedIds, [challengeId]);
+    assert.equal((await call(challenges, join)).status, 200);
+    assert.equal(db.store.get(`challenges/${challengeId}`).participantCount, 1);
+    uid = 'w';
+    assert.equal((await call(challenges, join)).status, 200);
+    assert.equal(db.store.get(`challenges/${challengeId}`).participantCount, 2);
+    assert.equal(db.store.has(`challenges/${challengeId}/participants/w`), false);
   } finally { uid = 'u'; }
 });
 
-test('team challenge scoring counts records from the team membership window', async () => {
+test('team standings score all members with no personal signup, share tied ranks and freeze at completion', async () => {
+  const entry = (id, name, joinedAt) => ({id, name, joinedAt, result:0, rank:1});
   db = new DB({
-    'teams/t':{name:'Lhota'},
-    'teams/t/membershipHistory/first':{userId:'u', active:false, joinedAt:tsAt(-3), leaveAt:tsAt(-1.5)},
-    'challenges/c':{...challenge('sharedDistance'), teamId:'t'},
-    'challenges/c/participants/u':{userId:'u',active:true,joinedAt:tsAt(-2.5)},
-    'runs/before-opt-in':{uid:'u',type:'běh',km:10,timestamp:tsAt(-2.8)},
-    'runs/eligible':{uid:'u',type:'běh',km:5,timestamp:tsAt(-2)},
-    'runs/after-leaving':{uid:'u',type:'běh',km:20,timestamp:tsAt(-1)},
+    'teams/a':{name:'Alfa'},'teams/b':{name:'Beta'},'teams/c':{name:'Gama'},
+    'challenges/c':{...challenge(), scope:'teams', teamIds:['a','b','c'], teamStandings:[
+      entry('a','Alfa',tsAt(-3)), entry('b','Beta',tsAt(-2)), entry('c','Gama',tsAt(-3)),
+    ]},
+    'teams/a/activityContributions/first':{userId:'u',type:'běh',km:5,timestamp:tsAt(-1)},
+    'teams/a/activityContributions/second':{userId:'v',type:'běh',km:7,timestamp:tsAt(-1)},
+    'teams/a/activityContributions/old':{userId:'u',type:'běh',km:40,timestamp:tsAt(-3.5)},
+    'teams/b/activityContributions/second':{userId:'v',type:'běh',km:7,timestamp:tsAt(-1)},
+    'teams/b/activityContributions/third':{userId:'w',type:'běh',km:12,timestamp:tsAt(-1)},
+    'teams/c/activityContributions/walk':{userId:'x',type:'chůze',km:20,timestamp:tsAt(-1)},
   });
+  const standings = () => db.store.get('challenges/c').teamStandings.map(entry => [entry.id, entry.result, entry.rank]);
+  await scoring.reconcileChallengesForUser(db,'v');
+  assert.deepEqual(standings(), [['a',12,1], ['b',12,1], ['c',0,3]]);
+  db.store.delete('teams/a/activityContributions/first');
   await scoring.reconcileChallengesForUser(db,'u');
-  assert.equal(db.store.get('challenges/c').sharedProgress,5);
-  db.store.delete('runs/eligible');
-  await scoring.reconcileChallengesForUser(db,'u');
-  assert.equal(db.store.get('challenges/c').sharedProgress,0);
+  assert.deepEqual(standings(), [['b',12,1], ['a',7,2], ['c',0,3]]);
+  db.store.get('challenges/c').endDate = day(-1);
+  await scoring.reconcileChallengeState(db,'c');
+  assert.equal(db.store.get('challenges/c').state,'completed');
+  db.store.delete('teams/b/activityContributions/third');
+  await scoring.reconcileChallengeState(db,'c');
+  assert.deepEqual(standings(), [['b',12,1], ['a',7,2], ['c',0,3]]);
 });
 test('challenges: membership is idempotent and rejoin resets the scoring boundary', async () => {
   db=new DB({'challenges/c':challenge()});

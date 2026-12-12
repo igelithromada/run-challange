@@ -22,28 +22,26 @@ const dateLabel = (value: string, year = false) => new Date(value + "T12:00:00")
 
 export default function ChallengeSummaryCard({ challenge, joined, authorName, detail = false, participantsHref, personalResult }: Props) {
   const Heading = detail ? "h1" : "h3";
+  const teams = challenge.scope === "teams";
   const shared = sharedChallenge(challenge.kind);
   const distance = quantityChallenge(challenge.kind);
   const unit = challengeUnit(challenge.kind);
   const goal = Number(challenge.goal);
   const total = Number(challenge.sharedProgress || 0);
   const state = challenge.state === "active" ? "Probíhá" : challenge.state === "planned" ? "Plánovaná" : "Dokončená";
-  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={challenge.teamId?"team":shared?"goal":"competition"}>
+  return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={teams?"team":shared?"goal":"competition"}>
     <RecordCardHeading title={<Heading>{challenge.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
-        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : challenge.teamId ? <Flag size={22}/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
+        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : teams ? <Flag size={22}/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
       </span>}
       meta={<span className="challenge-state-label">{state}</span>}
     >
-      <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={challenge.activityType} size={16}/>{challenge.teamId?"Týmová výzva":shared?"Společný cíl":"Soutěž"} · {activityLabel(challenge.activityType)}</small>
+      <small className={`challenge-activity-label activity-kind-label ${typeStyles.label}`}><ActivityTypeIcon type={challenge.activityType} size={16}/>{teams?"Týmová výzva":shared?"Společný cíl":"Soutěž"} · {activityLabel(challenge.activityType)}</small>
     </RecordCardHeading>
-    {challenge.teamId && <div className="activity-description">
-      {detail ? <Link href={`/teams/${encodeURIComponent(challenge.teamId)}`}>{challenge.teamName || "Zobrazit tým"}</Link> : challenge.teamName}
-    </div>}
     {challenge.description && <div className={detail ? "activity-description" : "activity-description challenge-summary-description"}>{challenge.description}</div>}
-    {detail && <RecordMetrics>
-      <Metric icon={<Target size={19}/>} label="Cíl" tone="target" value={formatMetricNumber(goal, distance ? 1 : 0)} unit={unit}/>
-      <Metric icon={<Users size={19}/>} label="Účastníci" tone="count" href={participantsHref} value={Number(challenge.participantCount || 0)}/>
+    {(detail || teams) && <RecordMetrics>
+      {!teams && <Metric icon={<Target size={19}/>} label="Cíl" tone="target" value={formatMetricNumber(goal, distance ? 1 : 0)} unit={unit}/>}
+      <Metric icon={<Users size={19}/>} label={teams ? "Týmy" : "Účastníci"} tone="count" href={participantsHref} value={Number(challenge.participantCount || 0)}/>
     </RecordMetrics>}
     <div className={`activity-metrics ${timingStyles.timing}`} data-metric-layout="row">
       <Metric icon={<CalendarDays/>} label="Termín" tone="time" className={timingStyles.period} value={<span className={timingStyles.dates}><span><small>Od</small> {dateLabel(challenge.startDate, true)}</span><span><small>Do</small> {dateLabel(challenge.endDate, true)}</span></span>}/>
@@ -53,9 +51,9 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
       <span>Společně {total.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} z {goal.toLocaleString("cs-CZ")} {unit}</span>
       <progress max={goal > 0 ? goal : 1} value={Math.min(Math.max(0, total), goal > 0 ? goal : 1)} aria-label="Plnění společného cíle" />
     </div>}
-    {!detail && !shared && joined && personalResult !== undefined && <div className="challenge-shared-progress"><span>Tvůj výsledek: {formatMetricNumber(personalResult,distance?1:0)} / {formatMetricNumber(goal,distance?1:0)} {unit}</span><progress max={goal>0?goal:1} value={Math.min(Math.max(0,personalResult),goal>0?goal:1)} aria-label="Plnění tvého cíle"/></div>}
+    {!detail && !teams && !shared && joined && personalResult !== undefined && <div className="challenge-shared-progress"><span>Tvůj výsledek: {formatMetricNumber(personalResult,distance?1:0)} / {formatMetricNumber(goal,distance?1:0)} {unit}</span><progress max={goal>0?goal:1} value={Math.min(Math.max(0,personalResult),goal>0?goal:1)} aria-label="Plnění tvého cíle"/></div>}
     <footer className="activity-card-actions record-summary-footer">
-      <span>{joined ? "Účastníš se · " : ""}{kindLabel(challenge.kind)}</span>
+      <span>{joined ? teams ? "Tvůj tým je přihlášený · " : "Účastníš se · " : ""}{kindLabel(challenge.kind)}</span>
       {detail ? (authorName && <span>Autor: {authorName}</span>) : <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="record-detail-link" aria-label={`Detail výzvy ${challenge.name}`}>Detail výzvy <ChevronRight size={16} aria-hidden="true" /></Link>}
     </footer>
   </RecordCard>;

@@ -10,8 +10,8 @@ async function summarize(db:Firestore,id:string,period:Period,now:Date){
    ref.get(),
    ref.collection("members").where("active", "==", true).select("userId", "active").get(),
    ref.collection("activityContributions").select("userId", "type", "km", "repetitions", "minutes", "timestamp", "createdAt").get(),
-   db.collection("challenges").where("teamId", "==", id)
-     .select("deleting", "name", "kind", "activityType", "state", "startDate", "endDate", "goal", "sharedProgress").get(),
+   db.collection("challenges").where("teamIds", "array-contains", id)
+     .select("deleting", "scope", "name", "kind", "state", "startDate", "endDate", "teamStandings").get(),
  ]);
  if(!team.exists||team.data()?.deleting)return null;
  const contributions=rows.docs.map(d=>({id:d.id,...d.data()}) as TeamActivity & {id:string});
@@ -21,9 +21,15 @@ async function summarize(db:Firestore,id:string,period:Period,now:Date){
  const summary=teamSummary(contributions,members.docs.map(d=>({...d.data(),userId:d.id}) as TeamPeriodMember),period,now);
  const start = periodStart(period, now);
  const challenges = challengeDocs.docs.flatMap(doc => {
-   const {deleting, ...challenge} = doc.data();
-   if (deleting || String(challenge.endDate) < start) return [];
-   return [{...challenge, id: doc.id} as ChallengeData];
+   const challenge = doc.data() as ChallengeData;
+   const standings = challenge.teamStandings || [];
+   const entry = standings.find(team => team.id === id);
+   if (challenge.scope !== "teams" || challenge.deleting || !entry || challenge.endDate < start) return [];
+   return [{
+     id: doc.id, name: challenge.name, kind: challenge.kind, state: challenge.state,
+     startDate: challenge.startDate, result: entry.result, rank: entry.rank,
+     teamCount: standings.length,
+   }];
  }).sort((a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name, "cs"));
  return {id,name:String(team.data()?.name||"Tým"),...summary,challenges};
 }

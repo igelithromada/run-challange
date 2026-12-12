@@ -87,3 +87,18 @@ test('alphabet contains all letters, unavailable letters are disabled',()=>{
  assert.match(html,/aria-label="Přejít na Č"/);
  assert.match(html,/<button[^>]*disabled[^>]*aria-label="Přejít na Z"/);
 });
+
+test('community report prints team places and results without treating teams as individuals', () => {
+ const report = load('app/lib/resultsReport.ts');
+ const teamChallenge = {
+  id:'team', name:'Běh týmů', kind:'distance', scope:'teams', activityType:'běh', state:'completed',
+  startDate:'2026-11-15', endDate:'2026-11-17', participants:[],
+  teamStandings:[{id:'a',name:'Tým <Alfa>',rank:1,result:18},{id:'b',name:'Beta',rank:2,result:12}],
+ };
+ const html = report.resultsReport([], {}, '', '', new Date('2026-11-20'), {
+  challenges:[teamChallenge], events:[], eventRuns:[],
+ });
+ assert.match(html, /Týmová výzva/);
+ assert.match(html, /<td>1<\/td><th scope="row">Tým &lt;Alfa&gt;<\/th><td>18 km<\/td>/);
+ assert.match(html, /<td>2<\/td><th scope="row">Beta<\/th><td>12 km<\/td>/);
+});

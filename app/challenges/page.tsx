@@ -33,7 +33,8 @@ export default function ChallengesPage() {
   const [formType,setFormType]=useState<"competition"|"goal"|"team"|"event">("competition");
   const [memberTeams, setMemberTeams] = useState<TeamData[] | null>(null);
   const [teamsError, setTeamsError] = useState(false);
-  const sharedGoal = formType === "goal" || formType === "team";
+  const sharedGoal = formType === "goal";
+  const teamCompetition = formType === "team";
   const [eventDraft,setEventDraft]=useState(emptyEvent);
   const [events,setEvents]=useState<EventItem[]>([]);
   const [eventsLoading,setEventsLoading]=useState(true);
@@ -83,7 +84,7 @@ export default function ChallengesPage() {
     return () => controller.abort();
   }, [formType, showCreate, user]);
 
-  const selectedTeamId = memberTeams?.length === 1 ? memberTeams[0].id : "";
+  const validChallenge = validDates && (teamCompetition ? memberTeams?.length === 1 : Number(goal) > 0);
   const request=async(action:string,payload:Record<string,unknown>)=>{
     if(!auth.currentUser)throw new Error("Nejsi přihlášen.");
     const token=await auth.currentUser.getIdToken(true);
@@ -92,10 +93,10 @@ export default function ChallengesPage() {
   };
 
   const create=async()=>{
-    if(!user||creating||!name.trim()||!goal||!validDates||(formType==="team"&&!selectedTeamId))return;
+    if(!user||creating||!name.trim()||!validChallenge)return;
     setCreating(true);
     try{
-      const data=await request("create",{name,description,kind:challengeKindFor(activityType,sharedGoal?"sharedDistance":kind),activityType,goal:Number(goal),startDate,endDate,...(formType==="team"?{teamId:selectedTeamId}:{}),...await cover.resolve()});
+      const data=await request("create",{name,description,kind:challengeKindFor(activityType,sharedGoal ? "sharedDistance" : teamCompetition ? "distance" : kind),activityType,goal:Number(goal),startDate,endDate,...(teamCompetition ? {scope:"teams"} : {}),...await cover.resolve()});
       const createdChallenge = data.challenge as ChallengeData | undefined;
       setName("");setDescription("");setGoal("");setStartDate("");setEndDate("");cover.reset();
       setLists({});
@@ -173,15 +174,15 @@ export default function ChallengesPage() {
             <div className={styles.eventTypePicker} role="group" aria-label="Typ události">
               {([{value:"competition",label:"Soutěž",Icon:Trophy},{value:"goal",label:"Společný cíl",Icon:Target},{value:"team",label:"Týmová výzva",Icon:Flag},{value:"event",label:"Společná aktivita",Icon:Users}] as const).map(({value,label,Icon})=><button key={value} type="button" className="run-secondary-button" data-event-type={value} aria-pressed={formType===value} disabled={creating||eventBusy} onClick={()=>setFormType(value)}><Icon size={22}/><span>{label}</span></button>)}
             </div>
-            <p className={styles.typeHint}>{formType==="competition"?"Každý soutěží sám za sebe.":formType==="goal"?"Výkony všech účastníků se sčítají.":formType==="team"?"Výkony přihlášených členů se sčítají do cíle týmu.":"Domluvte se na společném sportování."}</p>
+            <p className={styles.typeHint}>{formType==="competition"?"Každý soutěží sám za sebe.":formType==="goal"?"Výkony všech účastníků se sčítají.":formType==="team"?"Stačí přihlásit tým jednou. Do pořadí se počítají výkony všech jeho členů.":"Domluvte se na společném sportování."}</p>
             {formType === "team" && (
               teamsError ? <p role="alert">Členství v týmu se nepodařilo načíst.</p> :
               !memberTeams ? <p role="status">Načítám tým…</p> :
               memberTeams.length === 0 ? <p>Nejdřív se přidej k týmu.</p> :
               memberTeams.length > 1 ? <p>Nejdřív si v sekci Týmy ponech jedno členství.</p> :
-              <FormField label="Tým"><input readOnly value={memberTeams[0].name} /></FormField>
+              <FormField label="Přihlašovaný tým"><input readOnly value={memberTeams[0].name} /></FormField>
             )}
-            <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={formType==="event"?"Např. Nedělní běh":sharedGoal?"Např. Společně 500 km":"Např. 50 km za měsíc"} value={name} onChange={e=>setName(e.target.value)}/></FormField>
+            <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={formType==="event"?"Např. Nedělní běh":sharedGoal?"Např. Společně 500 km":teamCompetition?"Např. Prosincový běh týmů":"Např. 50 km za měsíc"} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
@@ -192,9 +193,9 @@ export default function ChallengesPage() {
                 <option value="activeDays">Aktivní dny</option>
               </select>
             </FormField>}
-            <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
+            {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
               <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
-            </FormField>
+            </FormField>}
             <div className="challenge-dates">
               <FormField label="Od"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
               <FormField label="Do"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
@@ -202,7 +203,7 @@ export default function ChallengesPage() {
             </>}
             {formType!=="event"&&<CoverField draft={cover} busy={creating}/>}
             <div className="professional-form-actions">
-            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!goal||Number(goal)<=0||!validDates||(formType==="team"&&!selectedTeamId))} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":"Vytvořit událost"}</button>
+            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":"Vytvořit událost"}</button>
             </div>
           </EntryFormPanel>
       )}
