@@ -5,7 +5,7 @@ import Metric from "./Metric";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wind, Droplets, RefreshCw, MapPin } from "lucide-react";
 import type { WeatherResponse } from "../lib/weather";
-import { precipitationContext, formatPrecipitation, upcomingWeatherHours, weatherIsNight, weatherTime } from "../lib/weather";
+import { precipitationContext, formatPrecipitation, nextForecastHours, weatherIsNight, weatherTime } from "../lib/weather";
 import { auth } from "../lib/firebase";
 import { weatherCoordinates, weatherLocationMoved } from "../lib/weatherLocation";
 import { coordinatesLabel, locationErrorMessage } from "../lib/location";
@@ -195,8 +195,7 @@ export default function WeatherCard() {
   const hourProbability = current?.precipitation?.probability?.percent;
   const hasHourProbability = typeof hourProbability === "number" && Number.isFinite(hourProbability);
   const timeZone = weather?.timeZone?.id || "Europe/Prague";
-  const hours = upcomingWeatherHours(weather?.hourly, now, 24)
-    .filter(item => Date.parse(item.interval?.startTime || "") > now).slice(0, 12);
+  const hours = nextForecastHours(weather?.hourly, now, 24);
   const wind = current?.wind?.speed?.value;
   const windUnit = current?.wind?.speed?.unit === "KILOMETERS_PER_HOUR" ? "km/h" : "m/s";
   const observedTime = Date.parse(weather?.observedAt || "");
@@ -235,11 +234,15 @@ export default function WeatherCard() {
       </div>
       {precipitationExplanation&&<details className="weather-model-note"><summary>{precipitationExplanation.summary}</summary><p>{precipitationExplanation.text}</p></details>}
       {hours.length > 0 ? <section className="weather-hour-section" aria-labelledby="weather-hour-heading">
-        <h3 id="weather-hour-heading">Předpověď po hodinách</h3>
-        <div className="weather-hour-grid weather-hour-scroll" tabIndex={0} role="group" aria-label="Předpověď na 12 hodin, posouvej doleva nebo doprava">
-          {hours.map(item => {
+        <h3 id="weather-hour-heading">Předpověď na 24 hodin</h3>
+        <div className="weather-hour-grid weather-hour-scroll" tabIndex={0} role="group" aria-label={`Předpověď na ${hours.length} hodin, posouvej doleva nebo doprava`}>
+          {hours.map((item,index) => {
+            const dateLabel = (value?: string) => value ? new Date(value).toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",timeZone}) : "";
+            const day = dateLabel(item.interval?.startTime);
+            const showDay = index===0 || day!==dateLabel(hours[index-1].interval?.startTime);
             const period = `${weatherTime(item.interval?.startTime, timeZone)}–${weatherTime(item.interval?.endTime, timeZone)}`;
-            return <div key={item.interval?.startTime} className="weather-hour-card" title={`Předpověď pro ${period}`}>
+            return <div key={item.interval?.startTime} className="weather-hour-card" title={`Předpověď ${day}, ${period}`}>
+              <span className={`weather-hour-date${showDay?"":" is-placeholder"}`} aria-hidden={!showDay}>{day}</span>
               <small className="weather-hour-time">{weatherTime(item.interval?.startTime, timeZone)}</small>
               <div className="weather-hour-main"><WeatherVisual type={item.weatherCondition?.type} size={48} className="weather-hour-icon" night={weatherIsNight(item, item.interval?.startTime || now, timeZone)} /><strong>{temperatureLabel(item.temperature?.degrees)}</strong></div>
               <strong className="weather-hour-amount">{formatPrecipitation(item.precipitation?.amount)}</strong>
