@@ -244,7 +244,7 @@ export default function MyRunsPage() {
           <div className="run-form-actions run-form-actions-single"><button type="button" className="run-primary-button" disabled={busy} onClick={() => handleUpdate(run.id)}>{busy ? "Ukládám…" : "Uložit změny"}</button></div>
         </EntryFormPanel> : <ActivityCard key={run.id} run={run} activityType={selectedType} onEdit={() => handleEdit(run)} onDelete={() => handleDelete(run.id)} onPhotosClick={(images, _fallback, startIndex = 0) => { setCurrentImageIndex(startIndex); setShowImageUrls(images); setShowImageRunId(run.id); }} />)}
       </div>
-      {showImageUrls && showImageUrls.length>0 && <PhotoViewer url={showImageUrls[currentImageIndex]} onClose={()=>{setShowImageUrls(null);setShowImageRunId(null);setCurrentImageIndex(0);}} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImageUrls.length)%showImageUrls.length)} onDelete={()=>void handleDeletePhoto()} deleting={deletingPhoto}/>}
+      {showImageUrls && showImageUrls.length>0 && <PhotoViewer canNavigate={showImageUrls.length>1} url={showImageUrls[currentImageIndex]} onClose={()=>{setShowImageUrls(null);setShowImageRunId(null);setCurrentImageIndex(0);}} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImageUrls.length)%showImageUrls.length)} onDelete={()=>void handleDeletePhoto()} deleting={deletingPhoto}/>}
       {loading && runs.length === 0 && <LoadingSkeleton count={3} />}
       {visibleCount < filteredRuns.length && <button className="activity-load-more" onClick={() => setVisibleCount(count => count + 30)}>Zobrazit další záznamy</button>}
 
