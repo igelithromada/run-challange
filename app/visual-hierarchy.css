@@ -354,6 +354,10 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 .record-summary-card .record-detail-link { color:inherit; text-decoration:none; }
 .record-summary-card .record-detail-link::after { content:""; position:absolute; inset:0; }
 .record-summary-card .team-action-button { position:relative; z-index:1; }
+.container.teams-page .record-summary-card.team-card-joined {
+  border-color: var(--hierarchy-accent) !important;
+  box-shadow: inset 3px 0 0 var(--hierarchy-accent);
+}
 .record-summary-card .challenge-summary-description { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .container .record-summary-card .record-summary-footer {
   justify-content:space-between;padding:.45rem .5rem 0;

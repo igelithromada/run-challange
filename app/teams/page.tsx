@@ -132,7 +132,8 @@ export default function TeamsPage() {
     }
   };
 
-  const scopedTeams = tab === "mine" ? teams.filter(team => myTeamIds.includes(team.id)) : teams;
+  const ownTeams = teams.filter(team => myTeamIds.includes(team.id));
+  const scopedTeams = tab === "mine" ? ownTeams : [...ownTeams, ...teams.filter(team => !myTeamIds.includes(team.id))];
   const currentPage = Math.min(page, Math.max(1, Math.ceil(scopedTeams.length / PAGE_SIZE)));
   const pageTeams = scopedTeams.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasMoreTeams = currentPage * PAGE_SIZE < scopedTeams.length;
@@ -177,7 +178,7 @@ export default function TeamsPage() {
 
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
           <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
-            Moje týmy
+            Můj tým
           </button>
           <button className={tab === "all" ? "active" : ""} onClick={() => chooseTab("all")} role="tab" disabled={waitingForAccount} aria-selected={tab === "all"}>
             Všechny týmy
@@ -194,7 +195,7 @@ export default function TeamsPage() {
               {pageTeams.map(team => {
                 const joined = myTeamIds.includes(team.id);
                 return (
-                  <RecordCard key={team.id} className="record-summary-card">
+                  <RecordCard key={team.id} className={`record-summary-card${tab === "all" && joined ? " team-card-joined" : ""}`}>
                       <TeamCardContent team={team} joined={joined}/>
                       <footer className="activity-card-actions record-summary-footer">
                         <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
