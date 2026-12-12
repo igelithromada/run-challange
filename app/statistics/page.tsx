@@ -51,11 +51,17 @@ export default function StatisticsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const adminAccess=useAdminGuard(false);
   const [exporting,setExporting]=useState(false);
+  const [draftFrom,setDraftFrom]=useState("");
+  const [draftTo,setDraftTo]=useState("");
   const listRef = useRef<HTMLElement>(null);
   const applyDates = (from: string, to: string) => {
     setStartDate(from);
     setEndDate(to);
     try { localStorage.setItem(RESULTS_DATE_FILTER_KEY, JSON.stringify({ from, to })); } catch {}
+  };
+  const closeFilters = () => {
+    applyDates(draftFrom,draftTo);
+    setFiltersOpen(false);
   };
   useEffect(() => {
     try {
@@ -229,7 +235,10 @@ export default function StatisticsPage() {
             className="results-filter-toggle"
             aria-expanded={!!filtersOpen}
             aria-controls="results-filters"
-            onClick={() => setFiltersOpen((value) => !value)}
+            onClick={() => {
+              if(filtersOpen) closeFilters();
+              else {setDraftFrom(startDate);setDraftTo(endDate);setFiltersOpen(true);}
+            }}
           >
             <SlidersHorizontal size={18} />
             Filtry{filterCount > 0 && <span>{filterCount}</span>}
@@ -245,31 +254,31 @@ export default function StatisticsPage() {
             Od data
             <input
               type="date"
-              value={startDate}
-              max={endDate || localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value,value&&endDate&&value>endDate?"":endDate);}}
+              value={filtersOpen ? draftFrom : startDate}
+              max={draftTo || localDateKey(new Date())}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setDraftFrom(value);if(value&&draftTo&&value>draftTo)setDraftTo("");}}
             />
           </label>
           <label>
             Do data
             <input
               type="date"
-              value={endDate}
-              min={startDate || undefined}
+              value={filtersOpen ? draftTo : endDate}
+              min={draftFrom || undefined}
               max={localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value&&startDate&&value<startDate?"":startDate,value);}}
+              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setDraftTo(value);if(value&&draftFrom&&value<draftFrom)setDraftFrom("");}}
             />
           </label>
           <div className="results-filter-actions">
             <button
               type="button"
               onClick={() => {
-                applyDates("", "");
+                setDraftFrom("");setDraftTo("");
               }}
             >
               Zrušit filtry
             </button>
-            <button type="button" onClick={() => setFiltersOpen(false)}>
+            <button type="button" onClick={closeFilters}>
               Hotovo
             </button>
           </div>
