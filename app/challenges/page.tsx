@@ -25,12 +25,45 @@ import styles from "./page.module.css";
 
 const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
 
+const entryTypes = {
+  competition: {
+    label: "Soutěž jednotlivců",
+    description: "Každý se přihlásí sám a má vlastní výsledek.",
+    submit: "Vytvořit soutěž jednotlivců",
+    example: "Např. 50 km za měsíc",
+    Icon: Trophy,
+  },
+  team: {
+    label: "Soutěž týmů",
+    description: "Jeden člen přihlásí tým. Výkony členů se sčítají.",
+    submit: "Vytvořit soutěž týmů",
+    example: "Např. Prosincový běh týmů",
+    Icon: Flag,
+  },
+  goal: {
+    label: "Společný cíl",
+    description: "Všichni přispívají k jednomu cíli.",
+    submit: "Vytvořit společný cíl",
+    example: "Např. Společně 500 km",
+    Icon: Target,
+  },
+  event: {
+    label: "Společná aktivita",
+    description: "Domluvíte si místo a čas pro společný sport.",
+    submit: "Vytvořit společnou aktivitu",
+    example: "Např. Nedělní běh",
+    Icon: Users,
+  },
+} as const;
+
+type EntryType = keyof typeof entryTypes;
+
 function monthKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`; }
 
 export default function ChallengesPage() {
   const router=useRouter();
   const [menuVisible,setMenuVisible]=useState(false);
-  const [formType,setFormType]=useState<"competition"|"goal"|"team"|"event">("competition");
+  const [formType,setFormType]=useState<EntryType>("competition");
   const [memberTeams, setMemberTeams] = useState<TeamData[] | null>(null);
   const [teamsError, setTeamsError] = useState(false);
   const sharedGoal = formType === "goal";
@@ -171,18 +204,21 @@ export default function ChallengesPage() {
         </button>
       ) : (
         <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
-            <div className={styles.eventTypePicker} role="group" aria-label="Typ události">
-              {([{value:"competition",label:"Soutěž",Icon:Trophy},{value:"goal",label:"Společný cíl",Icon:Target},{value:"team",label:"Týmová výzva",Icon:Flag},{value:"event",label:"Společná aktivita",Icon:Users}] as const).map(({value,label,Icon})=><button key={value} type="button" className="run-secondary-button" data-event-type={value} aria-pressed={formType===value} disabled={creating||eventBusy} onClick={()=>setFormType(value)}><Icon size={22}/><span>{label}</span></button>)}
-            </div>
-            <p className={styles.typeHint}>{formType==="competition"?"Každý soutěží sám za sebe.":formType==="goal"?"Výkony všech účastníků se sčítají.":formType==="team"?"Stačí přihlásit tým jednou. Do pořadí se počítají výkony všech jeho členů.":"Domluvte se na společném sportování."}</p>
-            {formType === "team" && (
-              teamsError ? <p role="alert">Členství v týmu se nepodařilo načíst.</p> :
-              !memberTeams ? <p role="status">Načítám tým…</p> :
-              memberTeams.length === 0 ? <p>Nejdřív se přidej k týmu.</p> :
-              memberTeams.length > 1 ? <p>Nejdřív si v sekci Týmy ponech jedno členství.</p> :
-              <FormField label="Přihlašovaný tým"><input readOnly value={memberTeams[0].name} /></FormField>
-            )}
-            <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={formType==="event"?"Např. Nedělní běh":sharedGoal?"Např. Společně 500 km":teamCompetition?"Např. Prosincový běh týmů":"Např. 50 km za měsíc"} value={name} onChange={e=>setName(e.target.value)}/></FormField>
+            <FormField label="Co chceš vytvořit?" group>
+              <div className={styles.eventTypePicker}>
+                {(Object.keys(entryTypes) as EntryType[]).map(value => {
+                  const {label, description, Icon} = entryTypes[value];
+                  return <button key={value} type="button" className="run-secondary-button" data-event-type={value}
+                    aria-pressed={formType === value} aria-labelledby={`entry-type-${value}`}
+                    aria-describedby={`entry-description-${value}`}
+                    disabled={creating || eventBusy} onClick={() => setFormType(value)}>
+                    <span className={styles.eventTypeLabel}><Icon size={18} aria-hidden="true"/><strong id={`entry-type-${value}`}>{label}</strong></span>
+                    <span id={`entry-description-${value}`} className={styles.eventTypeDescription}>{description}</span>
+                  </button>;
+                })}
+              </div>
+            </FormField>
+            <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
@@ -196,14 +232,23 @@ export default function ChallengesPage() {
             {!teamCompetition && <FormField label={(sharedGoal?"Společný cíl (":"Cíl (") + (formType==="competition"&&kind === "activities" ? "aktivit" : formType==="competition"&&kind === "activeDays" ? "dnů" : isStrengthActivity(activityType) ? "opakování" : "km") + ")"}>
               <input className="professional-input" type="number" min="1" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
-            <div className="challenge-dates">
+            <FormField label="Termín výzvy" group>
+              <div className="challenge-dates">
               <FormField label="Od"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
               <FormField label="Do"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
-            </div>
+              </div>
+            </FormField>
             </>}
             {formType!=="event"&&<CoverField draft={cover} busy={creating}/>}
+            {teamCompetition && <div className={styles.teamEnrollment}>
+              {teamsError ? <p role="alert">Členství v týmu se nepodařilo načíst.</p> :
+                !memberTeams ? <p role="status">Načítám tým…</p> :
+                memberTeams.length === 0 ? <p>Nejdřív se přidej k týmu v sekci Týmy.</p> :
+                memberTeams.length > 1 ? <p>Nejdřív si v sekci Týmy ponech jedno členství.</p> :
+                <p>Vytvořením přihlásíš celý tým <strong>{memberTeams[0].name}</strong>.</p>}
+            </div>}
             <div className="professional-form-actions">
-            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":"Vytvořit událost"}</button>
+            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":entryTypes[formType].submit}</button>
             </div>
           </EntryFormPanel>
       )}
