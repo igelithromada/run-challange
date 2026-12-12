@@ -26,6 +26,15 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   useEffect(() => beforeAuthStateChanged(auth, async nextUser => {
     if (auth.currentUser && nextUser?.uid !== auth.currentUser.uid) {
       await Promise.allSettled([removeChatPush(),removeTrainerPush(),removeAdminUsagePush()]);
+      // Remove the local device subscription as well if a server request failed.
+      // Prevent notifications belonging to the former account on a shared device.
+      if ("serviceWorker" in navigator) {
+        try {
+          const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+          const subscription = await registration?.pushManager.getSubscription();
+          await subscription?.unsubscribe();
+        } catch { /* The backend cleanup remains the fallback. */ }
+      }
     }
   }), []);
 
