@@ -246,7 +246,7 @@ export default function TrainerPage(){
    openDayEditor(s.key);
  };
 
- if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkového plánu…</p></div></main></>;
+ if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkový plán…</p></div></main></>;
 
  return <>
   <Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
@@ -311,7 +311,7 @@ export default function TrainerPage(){
       <Metric icon={<MetricPercent/>} tone="pace" label="Plnění plánu" value={formatMetricNumber(planPercent, 0)} unit="%"/>
       <Metric icon={<MetricCalendar/>} tone="time" label="Tréninkové dny" value={dates.length}/>
     </div>
-    <p className="chart-hint">Tady se počítají pouze naplánované tréninky. V cílech nahoře se počítají všechny tvoje aktivity.</p>
+    <p className="chart-hint">Zde se počítají jen naplánované tréninky. Cíle nahoře zahrnují všechny aktivity.</p>
 
    </section>}
   </main>
