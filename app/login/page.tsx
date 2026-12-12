@@ -221,12 +221,12 @@ export default function LoginPage() {
           </h1>
           <p>
             {view === "login"
-              ? "Přihlas se a pokračuj ve svém progresu."
+              ? "Přihlas se a pokračuj ve svých aktivitách."
               : view === "reset"
                 ? "Zadej e-mail a pošleme ti odkaz pro nastavení nového hesla."
               : view === "code"
                 ? "Pro registraci potřebuješ platný registrační kód."
-                : "Nastav si účet a začni zaznamenávat své aktivity."}
+                : "Vytvoř si účet a zaznamenávej své aktivity."}
           </p>
         </div>
 
@@ -237,7 +237,7 @@ export default function LoginPage() {
         {view === "login" && (
           <form className="auth-form" onSubmit={handleLogin}>
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
+            <div className="auth-password-field"><label htmlFor="auth-password"><span>Heslo</span></label><div className="auth-password-control"><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
             <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Registrovat</strong></button>
@@ -264,8 +264,8 @@ export default function LoginPage() {
           <form className="auth-form" onSubmit={handleRegister}>
             <p>Tvoje aktivity a přiložené fotky uvidí ostatní přihlášení členové komunity.</p>
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
-            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-confirmation"><span>Potvrzení hesla</span></label><div style={{position:"relative"}}><input name="passwordConfirmation" id="auth-confirmation" type={showConfirmation ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /><button type="button" aria-label={showConfirmation ? "Skrýt potvrzení hesla" : "Zobrazit potvrzení hesla"} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showConfirmation ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
+            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
+            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-confirmation"><span>Potvrzení hesla</span></label><div style={{position:"relative"}}><input name="passwordConfirmation" id="auth-confirmation" type={showConfirmation ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /><button type="button" aria-label={showConfirmation ? "Skrýt potvrzení hesla" : "Zobrazit potvrzení hesla"} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(value=>!value)} className="auth-password-toggle">{showConfirmation ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><UserPlus size={18} /> {busy ? "Vytvářím účet…" : "Vytvořit účet"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
