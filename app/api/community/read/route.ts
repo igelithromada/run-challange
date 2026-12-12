@@ -1,3 +1,4 @@
+import { readIndividualResults } from "../../../lib/resultsLedgerServer";
 import { pragueMidnight } from "../../../lib/calendarDates";
 import { activityMetrics } from "../../../lib/activityMetrics";
 import { ACTIVITY_TYPES, recordActivityType } from "../../../lib/activity";
@@ -22,6 +23,11 @@ export async function POST(request: Request) {
     const snapshotData = (snap: { id: string; data(): unknown }) => ({ ...(snap.data() as Record<string, unknown>), id: snap.id });
     const reply = (data: unknown) => NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
     if (resource === "teamMemberships") return reply(await getActiveTeamMemberships(adminDb, decoded.uid));
+    if (resource === "individualResults") {
+      const {from="",to=""}=body.filters??{};
+      if(typeof from!=="string"||typeof to!=="string"||(from&&!isValidDateOnly(from))||(to&&!isValidDateOnly(to))||(from&&to&&from>to))return NextResponse.json({error:"Neplatný filtr."},{status:400});
+      return reply(await readIndividualResults(adminDb,from,to));
+    }
     if (resource === "teamResults") {
       const { activityType, from = "", to = "" } = body.filters ?? {};
       if ((activityType !== "all" && !isActivityType(activityType)) || (from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to)) || (from && to && from > to)) return NextResponse.json({error:"Neplatný filtr."},{status:400});
