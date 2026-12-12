@@ -1,127 +1,75 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { auth } from "../lib/firebase";
-import { ACTIVITY_TYPES, activityLabel, isStrengthActivity } from "../lib/activity";
-import { formatMetricNumber } from "../lib/activityMetrics";
-import { challengeUnit } from "../lib/challengeMeasurement";
-import { formatResultDuration } from "../lib/results";
-import RecordCard, { RecordMetrics } from "./RecordCard";
-import Metric from "./Metric";
-import ActivityTypeSelector, { ActivityTypeIcon } from "./ActivityTypeSelector";
+import { isStrengthActivity } from "../lib/activity";
+import { readCommunity } from "../lib/services/community";
+import { rankResultPeople, type ResultPerson } from "../lib/results";
+import type { ActivityMetric } from "../lib/activityMetrics";
+import { periodStart, type Period } from "../lib/teams/standings";
+import RecordCard from "./RecordCard";
+import ResultMetrics from "./ResultMetrics";
+import ResultsPersonRow from "./ResultsPersonRow";
+import ActivityTypeSelector from "./ActivityTypeSelector";
 import PeopleList from "./PeopleList";
-import type { ActivityType, ChallengeData, PublicProfileData } from "../types";
-import type { Period, TeamSummary } from "../lib/teams/standings";
+import type { ActivityType, PublicProfileData } from "../types";
 
-type TeamChallengeResult = Pick<ChallengeData, "id" | "name" | "kind" | "state"> & {
-  rank: number;
-  result: number;
-  teamCount: number;
-};
-type Entry = TeamSummary & { id: string; name: string; challenges: TeamChallengeResult[] };
+type Entry = ResultPerson & {memberResults?: (ActivityMetric & {uid:string})[]};
+const periods = [["week","Týden"],["month","Měsíc"],["all","Celkem"]] as const;
+const zero: ActivityMetric = {km:0,repetitions:0,minutes:0,pace:0,count:0};
 
-const periods = [["week", "Týden"], ["month", "Měsíc"], ["all", "Celkem"]] as const;
-
-
-export default function TeamPerformance({ id, uid, members, managerId }: {
-  id: string;
-  uid: string;
-  members?: PublicProfileData[];
-  managerId?: string;
+export default function TeamPerformance({id,uid,members,managerId}: {
+  id:string; uid:string; members?:PublicProfileData[]; managerId?:string;
 }) {
-  const [period, setPeriod] = useState<Period>("month");
-  const [rankingMetric, setRankingMetric] = useState<ActivityType>("běh");
-  const [data, setData] = useState<Entry | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    const user = auth.currentUser;
-    if (!uid || user?.uid !== uid) return;
+  const router = useRouter();
+  const [period,setPeriod] = useState<Period>("month");
+  const [type,setType] = useState<ActivityType>("běh");
+  const [metric,setMetric] = useState<"km"|"tempo">("km");
+  const [data,setData] = useState<{key:string;entry:Entry|null}|null>(null);
+  const [error,setError] = useState(false);
+  const [retry,setRetry] = useState(0);
+  const from = periodStart(period,new Date());
+  const key = JSON.stringify([id,uid,type,from,retry]);
+  useEffect(()=>{
+    if(!uid || auth.currentUser?.uid!==uid) return;
     const controller = new AbortController();
-    const { signal } = controller;
-    setLoading(true);
     setError(false);
-    void user.getIdToken().then(token => fetch("/api/teams/statistics?" + new URLSearchParams({ period, id }), {
-      headers: { Authorization: "Bearer " + token }, signal, cache: "no-store",
-    })).then(async response => {
-      if (!response.ok) throw new Error("Týmové výsledky se nepodařilo načíst.");
-      return response.json();
-    }).then(result => {
-      if (!signal.aborted && auth.currentUser?.uid === uid) setData(result.data);
-    }).catch(() => {
-      if (!signal.aborted) setError(true);
-    }).finally(() => {
-      if (!signal.aborted) setLoading(false);
-    });
-    return () => controller.abort();
-  }, [id, uid, period, retry]);
-
-  const stats = !loading && !error ? data : null;
-  const sports = stats ? ACTIVITY_TYPES.filter(type => stats.sports[type].count > 0) : [];
-  const selectedSport = sports.includes(rankingMetric) ? rankingMetric : sports[0];
-  const amounts = new Map(stats?.memberAmounts.map(member => [member.userId, selectedSport ? member.amounts[selectedSport] : 0]));
-  const memberAmount = (id: string) => amounts.get(id) ?? 0;
-  const ordered = [...(members || [])].sort((a, b) => memberAmount(b.id) - memberAmount(a.id) ||
-    (a.nickname || "").localeCompare(b.nickname || "", "cs") || a.id.localeCompare(b.id));
-  const unit = selectedSport && isStrengthActivity(selectedSport) ? "opak." : "km";
-  let rank = 0;
-  const results = selectedSport ? Object.fromEntries(ordered.map((member, index) => {
-    const amount = memberAmount(member.id);
-    if (index === 0 || amount !== memberAmount(ordered[index - 1].id)) rank = index + 1;
-    return [member.id, { rank, label: `${formatMetricNumber(amount)} ${unit}` }];
-  })) : undefined;
-  const challenges = stats?.challenges || [];
-
+    void readCommunity<{results:Entry[]}>("teamResults",id,{signal:controller.signal,filters:{activityType:type,from,to:""}}).then(result=>{
+      if(!controller.signal.aborted && auth.currentUser?.uid===uid) setData({key,entry:result.results[0] || null});
+    }).catch(()=>{if(!controller.signal.aborted)setError(true);});
+    return ()=>controller.abort();
+  },[id,uid,type,from,key]);
+  const entry = data?.key===key ? data.entry : null;
+  const loading = data?.key!==key && !error;
+  const strength = isStrengthActivity(type);
+  const amounts = new Map((entry?.memberResults || []).map(member=>[member.uid,member]));
+  const people = rankResultPeople((members||[]).map(member=>({
+    ...(amounts.get(member.id)||zero),uid:member.id,name:member.nickname||"Uživatel",avatarUrl:member.avatarUrl||"",rank:0,
+  })),strength?"repetitions":metric);
   return <>
     <RecordCard className="team-performance">
-      <h2 className="team-performance-heading">Společně v pohybu</h2>
+      <h2 className="team-performance-heading">Výkony týmu</h2>
+      <ActivityTypeSelector value={type} onChange={setType} ariaLabel="Typ aktivity týmu"/>
       <div className="results-main-tabs team-period-tabs" role="group" aria-label="Období">
-        {periods.map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>
-        ))}
+        {periods.map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}
       </div>
-      {loading && <p role="status">Načítám společné výkony…</p>}
-      {error && <p role="alert">Výsledky nejsou dostupné. <button onClick={() => setRetry(value => value + 1)}>Zkusit znovu</button></p>}
-      {!loading && !error && !stats && <p>Tým nebyl nalezen.</p>}
-      {stats && <>
-        {sports.length ? <RecordMetrics layout="summary">
-          {sports.map(type => (
-            <Metric key={type} icon={<ActivityTypeIcon type={type}/>} label={activityLabel(type)}
-              tone={isStrengthActivity(type) ? "repetitions" : "distance"} value={formatMetricNumber(stats.sports[type].amount)}
-              unit={isStrengthActivity(type) ? "opakování" : "km"}/>
-          ))}
-          <Metric label="Aktivity" tone="count" value={stats.count}/>
-          <Metric label="Celkový čas" tone="time" value={formatResultDuration(stats.minutes)}/>
-        </RecordMetrics> : <p>V tomto období tým nemá žádné započtené aktivity z výzev.</p>}
-        {sports.length > 0 && <div className="team-participation">
-          <div className="team-performance-row"><span>Aktivní členové</span><strong>{stats.active} z {stats.memberCount}</strong></div>
-          <progress className="team-participation-progress" aria-label="Zapojení současných členů"
-            value={stats.active} max={Math.max(1, stats.memberCount)}/>
-        </div>}
-
-        <div>
-          <div className="team-performance-row"><h3>Týmové výzvy</h3><strong>{challenges.length}</strong></div>
-          {challenges.length === 0 ? <p>V tomto období tým nemá žádnou výzvu.</p> :
-            <ul className="team-members-list">
-              {challenges.map(challenge => (
-                <li key={challenge.id}>
-                  <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="team-performance-row" prefetch={false}>
-                    <span>{challenge.name}</span>
-                    <strong>{challenge.state === "planned" ? "Přihlášen" :
-                      `${challenge.rank}. z ${challenge.teamCount} · ${formatMetricNumber(challenge.result)} ${challengeUnit(challenge.kind)}`}</strong>
-                  </Link>
-                </li>
-              ))}
-            </ul>}
-        </div>
-      </>}
+      {loading && <p role="status">Načítám výkony týmu…</p>}
+      {error && <p role="alert">Výsledky nejsou dostupné. <button type="button" onClick={()=>{setError(false);setRetry(v=>v+1);}}>Zkusit znovu</button></p>}
+      {!loading && !error && !entry && <p>Tým nebyl nalezen.</p>}
+      {entry && <><ResultMetrics totals={entry} type={type} summary/>{!entry.count && <p>V tomto období tým nemá žádné započtené aktivity.</p>}</>}
     </RecordCard>
-    {members && <PeopleList id="clenove" title={selectedSport ? "Pořadí členů" : "Členové"} people={ordered} managerId={managerId}
-      results={results} empty="Tým nemá žádné členy." controls={selectedSport && (
-        <ActivityTypeSelector value={selectedSport} onChange={setRankingMetric} types={sports} ariaLabel="Typ aktivity pro pořadí členů" />
-      )}/>}
+    {members && entry ? <section id="clenove" className="unified-results" aria-label="Výsledky členů">
+      <h2>Výsledky členů</h2>
+      {!strength && <div className="results-main-tabs results-ranking-tabs" role="group" aria-label="Řazení členů">
+        <button type="button" aria-pressed={metric==="km"} onClick={()=>setMetric("km")}>Kilometry</button>
+        <button type="button" aria-pressed={metric==="tempo"} onClick={()=>setMetric("tempo")}>Tempo</button>
+      </div>}
+      <div className="unified-results-list results-compact-list">
+        {people.map(person=><ResultsPersonRow key={person.uid} person={person} type={type} alpha={false} mine={person.uid===uid} winner={false} manager={person.uid===managerId} onOpen={()=>router.push("/user/"+encodeURIComponent(person.uid))}/>)}
+        {!people.length && <p>Tým nemá žádné členy.</p>}
+      </div>
+      <p className="chart-hint">Výsledky současných členů. Dřívější příspěvky bývalých členů zůstávají v součtu týmu.</p>
+    </section> : members && <PeopleList id="clenove" title="Členové" people={members} managerId={managerId} empty="Tým nemá žádné členy."/>}
   </>;
 }
