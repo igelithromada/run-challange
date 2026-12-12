@@ -1062,3 +1062,11 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .results-my-position small {color:var(--hierarchy-muted);}
 .results-my-gap {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--hierarchy-line);font-size:.85rem;}
 .results-my-gap strong {text-align:right;}
+
+
+/* Shared password reveal controls, with a reliable touch target and room for text. */
+.auth-password-field {display:grid;gap:.4rem;min-width:0;}
+.auth-password-control {position:relative;min-width:0;}
+.auth-card .auth-password-control input {width:100%;box-sizing:border-box;padding-inline-end:3.5rem!important;}
+.auth-password-toggle {position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;border-radius:10px;color:var(--hierarchy-muted,#475569);cursor:pointer;}
+.auth-password-toggle:focus-visible {outline:2px solid var(--hierarchy-accent,currentColor);outline-offset:-2px;}
