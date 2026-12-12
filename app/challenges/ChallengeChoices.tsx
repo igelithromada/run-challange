@@ -52,7 +52,7 @@ export function ChallengeGoalChoices({ activityType, value, onChange, disabled, 
     { value: "activities", label: "Počet aktivit",
       description: "Každý záznam, i více za den.", Icon: ListChecks },
     { value: "activeDays", label: "Aktivní dny",
-      description: "Každý den s aktivitou se počítá jednou.", Icon: CalendarDays },
+      description: "Každému se den s aktivitou počítá jednou.", Icon: CalendarDays },
   ];
   if (includeShared) choices.push({
     value: "sharedDistance", label: "Společný cíl",
