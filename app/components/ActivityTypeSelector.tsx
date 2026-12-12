@@ -86,6 +86,7 @@ export default function ActivityTypeSelector({
     };
   }, [available]);
 
+  const availableKey = available.join("|");
   // Restore a previously selected sport without moving the entire page.
   useEffect(() => {
     const row = rowRef.current;
@@ -94,7 +95,7 @@ export default function ActivityTypeSelector({
     const outer = row.getBoundingClientRect(), inner = selected.getBoundingClientRect();
     if (inner.left < outer.left) row.scrollLeft -= outer.left - inner.left;
     else if (inner.right > outer.right) row.scrollLeft += inner.right - outer.right;
-  }, [value, available]);
+  }, [value, availableKey]);
 
   return (
     <div className="activity-picker">
