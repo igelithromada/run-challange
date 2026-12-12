@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { auth } from "../lib/firebase";
-import { isStrengthActivity } from "../lib/activity";
+import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import { readCommunity } from "../lib/services/community";
 import { rankResultPeople, type ResultPerson } from "../lib/results";
 import type { ActivityMetric } from "../lib/activityMetrics";
@@ -26,21 +26,21 @@ export default function TeamPerformance({id,uid,members,managerId}: {
   const [period,setPeriod] = useState<Period>("month");
   const [type,setType] = useState<ActivityType>("běh");
   const [metric,setMetric] = useState<"km"|"tempo">("km");
-  const [data,setData] = useState<{key:string;entry:Entry|null}|null>(null);
+  const [data,setData] = useState<{key:string;bySport:Record<ActivityType,Entry[]>}|null>(null);
   const [error,setError] = useState(false);
   const [retry,setRetry] = useState(0);
   const from = periodStart(period,new Date());
-  const key = JSON.stringify([id,uid,type,from,retry]);
+  const key = JSON.stringify([id,uid,from,retry]);
   useEffect(()=>{
     if(!uid || auth.currentUser?.uid!==uid) return;
     const controller = new AbortController();
     setError(false);
-    void readCommunity<{results:Entry[]}>("teamResults",id,{signal:controller.signal,filters:{activityType:type,from,to:""}}).then(result=>{
-      if(!controller.signal.aborted && auth.currentUser?.uid===uid) setData({key,entry:result.results[0] || null});
+    void readCommunity<{bySport:Record<ActivityType,Entry[]>}>("teamResults",id,{signal:controller.signal,filters:{activityType:"all",from,to:""}}).then(result=>{
+      if(!controller.signal.aborted && auth.currentUser?.uid===uid) setData({key,bySport:result.bySport});
     }).catch(()=>{if(!controller.signal.aborted)setError(true);});
     return ()=>controller.abort();
-  },[id,uid,type,from,key]);
-  const entry = data?.key===key ? data.entry : null;
+  },[id,uid,from,key]);
+  const entry = data?.key===key ? data.bySport[type]?.[0] || null : null;
   const loading = data?.key!==key && !error;
   const strength = isStrengthActivity(type);
   const amounts = new Map((entry?.memberResults || []).map(member=>[member.uid,member]));
@@ -50,7 +50,7 @@ export default function TeamPerformance({id,uid,members,managerId}: {
   return <>
     <RecordCard className="team-performance">
       <h2 className="team-performance-heading">Výkony týmu</h2>
-      <ActivityTypeSelector value={type} onChange={setType} ariaLabel="Typ aktivity týmu"/>
+      <ActivityTypeSelector value={type} onChange={setType} ariaLabel="Typ aktivity týmu" types={ACTIVITY_TYPES}/>
       <div className="results-main-tabs team-period-tabs" role="group" aria-label="Období">
         {periods.map(([value,label])=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{label}</button>)}
       </div>
