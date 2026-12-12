@@ -16,7 +16,7 @@ import PeopleList from "./PeopleList";
 import type { ActivityType, PublicProfileData } from "../types";
 
 type Entry = ResultPerson & {memberResults?: (ActivityMetric & {uid:string})[]};
-const periods = [["week","Týden"],["month","Měsíc"],["all","Celkem"]] as const;
+const periods = [["week","Tento týden"],["month","Tento měsíc"],["all","Celkem"]] as const;
 const zero: ActivityMetric = {km:0,repetitions:0,minutes:0,pace:0,count:0};
 
 export default function TeamPerformance({id,uid,members,managerId}: {
@@ -57,10 +57,10 @@ export default function TeamPerformance({id,uid,members,managerId}: {
       {loading && <p role="status">Načítám výkony týmu…</p>}
       {error && <p role="alert">Výsledky nejsou dostupné. <button type="button" onClick={()=>{setError(false);setRetry(v=>v+1);}}>Zkusit znovu</button></p>}
       {!loading && !error && !entry && <p>Tým nebyl nalezen.</p>}
-      {entry && <><ResultMetrics totals={entry} type={type} summary/>{!entry.count && <p>V tomto období tým nemá žádné započtené aktivity.</p>}</>}
+      {entry && <><ResultMetrics totals={entry} type={type} summary/>{!entry.count && <p>V tomto období tým nemá žádné aktivity.</p>}</>}
     </RecordCard>
     {members && entry ? <section id="clenove" className="unified-results" aria-label="Výsledky členů">
-      <h2>Výsledky členů</h2>
+      <h2 className="team-performance-heading">Výsledky členů</h2>
       {!strength && <div className="results-main-tabs results-ranking-tabs" role="group" aria-label="Řazení členů">
         <button type="button" aria-pressed={metric==="km"} onClick={()=>setMetric("km")}>Kilometry</button>
         <button type="button" aria-pressed={metric==="tempo"} onClick={()=>setMetric("tempo")}>Tempo</button>
@@ -69,7 +69,7 @@ export default function TeamPerformance({id,uid,members,managerId}: {
         {people.map(person=><ResultsPersonRow key={person.uid} person={person} type={type} alpha={false} mine={person.uid===uid} winner={false} manager={person.uid===managerId} onOpen={()=>router.push("/user/"+encodeURIComponent(person.uid))}/>)}
         {!people.length && <p>Tým nemá žádné členy.</p>}
       </div>
-      <p className="chart-hint">Výsledky současných členů. Dřívější příspěvky bývalých členů zůstávají v součtu týmu.</p>
+      <p className="chart-hint">Pořadí současných členů. Výkony bývalých členů zůstávají v součtu týmu.</p>
     </section> : members && <PeopleList id="clenove" title="Členové" people={members} managerId={managerId} empty="Tým nemá žádné členy."/>}
   </>;
 }
