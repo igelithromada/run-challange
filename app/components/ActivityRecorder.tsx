@@ -107,14 +107,15 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setScreenStatus("unsupported");
       return;
     }
-    if(document.visibilityState==="hidden") return;
+    const pageIsHidden=()=>document.visibilityState==="hidden";
+    if(pageIsHidden()) return;
 
     const attempt=Symbol();
     wakeAttemptRef.current=attempt;
     setScreenStatus(status=>status==="idle" ? "requesting" : status);
     try {
       const lock=await navigator.wakeLock.request("screen");
-      if(wakeAttemptRef.current!==attempt || !keepScreenOnRef.current || document.visibilityState==="hidden"){
+      if(wakeAttemptRef.current!==attempt || !keepScreenOnRef.current || pageIsHidden()){
         if(!lock.released) await lock.release();
         return;
       }
