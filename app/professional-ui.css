@@ -747,7 +747,7 @@
 .site-sidebar-section { flex: 0 0 auto; }
 .site-sidebar-section .site-sidebar-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: var(--sidebar-tile-height);
+  grid-auto-rows: minmax(var(--sidebar-tile-height), 1fr);
   align-items: stretch;
   gap: .5rem !important;
   overflow: visible;
@@ -755,9 +755,9 @@
 .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {
   box-sizing: border-box;
   width: 100%;
-  height: var(--sidebar-tile-height) !important;
+  height: auto !important;
   min-height: var(--sidebar-tile-height) !important;
-  max-height: var(--sidebar-tile-height);
+  max-height: none;
   aspect-ratio: auto !important;
   margin: 0 !important;
   padding: .5rem .3rem !important;
