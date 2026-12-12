@@ -1,3 +1,7 @@
+import { activityMetrics } from "../../../lib/activityMetrics";
+import { recordActivityType } from "../../../lib/activity";
+import { parseActivityDate } from "../../../lib/runData";
+import { teamDay } from "../../../lib/teams/standings";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { getActiveTeamMemberships } from "../../../lib/teams/server";
@@ -17,6 +21,25 @@ export async function POST(request: Request) {
     const snapshotData = (snap: { id: string; data(): unknown }) => ({ ...(snap.data() as Record<string, unknown>), id: snap.id });
     const reply = (data: unknown) => NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
     if (resource === "teamMemberships") return reply(await getActiveTeamMemberships(adminDb, decoded.uid));
+    if (resource === "teamResults") {
+      const { activityType, from = "", to = "" } = body.filters ?? {};
+      if (!isActivityType(activityType) || (from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to)) || (from && to && from > to)) return NextResponse.json({error:"Neplatný filtr."},{status:400});
+      const now = new Date();
+      const snapshot = await adminDb.collection("teams").get();
+      const teams = snapshot.docs.filter(doc => !doc.data().deleting);
+      const joinedIds = await getActiveTeamMemberships(adminDb, decoded.uid, teams);
+      const results = await Promise.all(teams.map(async team => {
+        const contributions = await team.ref.collection("activityContributions").select("timestamp","type","activityType","km","repetitions","minutes").get();
+        const runs = contributions.docs.map(doc => doc.data()).filter(run => {
+          const date = parseActivityDate(run.timestamp);
+          if (!date || +date > +now || recordActivityType(run) !== activityType) return false;
+          const day = teamDay(date);
+          return (!from || day >= from) && (!to || day <= to);
+        }).map(run => ({...run,minuty:run.minutes}));
+        return {uid:team.id,name:String(team.data().name || "Tým"),avatarUrl:String(team.data().avatarUrl || ""),rank:0,...activityMetrics(runs)};
+      }));
+      return reply({results,joinedIds});
+    }
     if (resource === "teamDirectory") {
       const snapshot = await adminDb.collection("teams").get();
       const teams = snapshot.docs.filter(doc => !doc.data().deleting);
