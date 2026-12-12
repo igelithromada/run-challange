@@ -48,15 +48,15 @@ export function ChallengeGoalChoices({ activityType, value, onChange, disabled, 
   const strength = isStrengthActivity(activityType);
   const choices: Choice<ChallengeKind>[] = [
     { value: "distance", label: strength ? "Počet opakování" : "Vzdálenost",
-      description: strength ? "Sčítají se všechna opakování." : "Sčítají se všechny kilometry.", Icon: Ruler },
+      description: strength ? "Součet všech opakování." : "Součet všech kilometrů.", Icon: Ruler },
     { value: "activities", label: "Počet aktivit",
-      description: "Počítá se každý záznam, i více za den.", Icon: ListChecks },
+      description: "Každý záznam, i více za den.", Icon: ListChecks },
     { value: "activeDays", label: "Aktivní dny",
-      description: "Každému se den s aktivitou započte jednou.", Icon: CalendarDays },
+      description: "Každý den s aktivitou se počítá jednou.", Icon: CalendarDays },
   ];
   if (includeShared) choices.push({
     value: "sharedDistance", label: "Společný cíl",
-    description: "Výkony všech účastníků se sčítají.", Icon: Target,
+    description: "Všichni přispívají k jednomu cíli.", Icon: Target,
   });
   return <ChallengeChoices label="Typ cíle" choices={choices} value={value} onChange={onChange} disabled={disabled} goals />;
 }
