@@ -346,8 +346,7 @@ export default function StatisticsPage() {
               ) : (
                 rows.map((person, index) => (
                   <React.Fragment key={person.uid}>
-                    {view !== "já" &&
-                      sort === "alpha" &&
+                    {sort === "alpha" &&
                       (index === 0 ||
                         resultLetter(rows[index - 1].name) !==
                           resultLetter(person.name)) && (
