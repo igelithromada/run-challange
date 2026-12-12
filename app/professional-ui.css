@@ -1068,5 +1068,10 @@ html[data-theme="light"] .activity-card-modern .activity-date { background: tran
 .auth-password-field {display:grid;gap:.4rem;min-width:0;}
 .auth-password-control {position:relative;min-width:0;}
 .auth-card .auth-password-control input {width:100%;box-sizing:border-box;padding-inline-end:3.5rem!important;}
-.auth-password-toggle {position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;border-radius:10px;color:var(--hierarchy-muted,#475569);cursor:pointer;}
+.auth-password-toggle {position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;border-radius:10px;color:#475569;cursor:pointer;}
 .auth-password-toggle:focus-visible {outline:2px solid var(--hierarchy-accent,currentColor);outline-offset:-2px;}
+
+html[data-appearance="custom"] .auth-password-toggle {color:var(--ui-text);}
+.entry-form-fields .run-form-unit-field {display:grid;gap:.25rem;min-width:0;}
+.entry-form-fields .duration-unit-label {font-size:.8rem;color:var(--hierarchy-muted);line-height:1.35;}
+.entry-form-fields .run-form-unit-field input {width:100%;min-width:0;box-sizing:border-box;}
