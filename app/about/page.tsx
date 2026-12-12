@@ -12,7 +12,7 @@ export default function AboutPage(){
  const sections=[{Icon:Heart,title:"Proč projekt vznikl",text:"Dolní Lhota v pohybu vznikla jako nezávislý komunitní projekt, který motivuje k pravidelnému pohybu, vzájemné podpoře a osobnímu pokroku. Nejde o to být nejlepší, ale mít radost z pohybu a společných zážitků."},{Icon:Footprints,title:"Jak aplikace funguje",text:"V aplikaci lze zaznamenávat aktivity, sledovat vlastní pokrok, plánovat tréninky a objevovat nové trasy. Zájemci se mohou přidat k týmu nebo se zapojit do výzvy. Aplikace je určena všem bez ohledu na věk, zkušenosti nebo kondici."},{Icon:Code2,title:"Vznik a financování",text:"Aplikace vzniká ve volném čase z iniciativy autora. Vývoj, provoz, údržba a další vylepšování jsou hrazeny ze soukromých prostředků autora. Pro uživatele je aplikace zdarma."},{Icon:Users,title:"Myšlenka projektu",text:"Budovat komunitu lidí, kteří se navzájem inspirují a podporují. Ukázat, že i malá obec může vytvořit něco, co má smysl a spojuje lidi."}];
  return <><Navbar title="O projektu" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/><main className="container" style={{display:"grid",gap:"1rem"}}><section className="tile" style={{padding:"1rem"}}><header style={{textAlign:"center"}}><span className="app-crest project-brand" aria-hidden="true"/><h1>Dolní Lhota v pohybu</h1><p>Společně k aktivnějšímu životu.</p></header>{sections.map(({Icon,title,text})=><section key={title} style={{borderTop:"1px solid var(--ui-border)",padding:"1rem 0"}}><h2 style={{display:"flex",alignItems:"center",gap:8,fontSize:"1.1rem"}}><Icon size={21}/>{title}</h2><p style={{lineHeight:1.55}}>{text}</p></section>)}<p style={{textAlign:"center",fontWeight:700}}>Každý pohyb se počítá.</p></section><section className="entry-form-panel run-form-panel" aria-labelledby="feedback-title">
   <div className="run-form-heading"><div><h2 id="feedback-title"><MessageSquare size={22} aria-hidden="true"/> Zpětná vazba</h2>
-    <p>Nejde něco správně nebo máš nápad na zlepšení?</p></div></div>
+    <p>Nahlas chybu nebo navrhni zlepšení.</p></div></div>
   <form className="professional-form entry-form-fields" onSubmit={send}>
     <FormField label="Typ podnětu"><select value={kind} disabled={busy} onChange={e=>setKind(e.target.value)}>
       <option value="bug">Nahlásit chybu</option><option value="idea">Navrhnout zlepšení</option>
@@ -22,7 +22,7 @@ export default function AboutPage(){
         placeholder={kind==="bug"?"Kde a za jakých okolností chyba nastala?":"Co by ti v aplikaci pomohlo?"}
         onChange={e=>setMessage(e.target.value)}/>
     </FormField>
-    <small>Podněty vidí pouze správci. Denně můžeš odeslat až tři. {kind==="bug"&&"K hlášení se připojí typ prohlížeče a zařízení. "}Nevkládej citlivé údaje.</small>
+    <small>Podněty vidí pouze správci. Nejvýše 3 denně. {kind==="bug"&&"K hlášení se připojí typ prohlížeče a zařízení. "}Nevkládej citlivé údaje.</small>
     <button className="run-primary-button" type="submit" disabled={busy||!message.trim()}>{busy?"Odesílám…":"Odeslat zpětnou vazbu"}</button>
     <div role="status">{notice}</div>
   </form>
