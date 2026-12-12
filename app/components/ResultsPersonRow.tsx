@@ -2,7 +2,7 @@
 import UserAvatar from "./UserAvatar";
 import RecordCard from "./RecordCard";
 import ResultMetrics from "./ResultMetrics";
-import { Trophy } from "lucide-react";
+import { Crown, Trophy } from "lucide-react";
 import type { ResultPerson } from "../lib/results";
 import type { ActivityType } from "../types";
 export default function ResultsPersonRow({
@@ -13,6 +13,7 @@ export default function ResultsPersonRow({
   winner,
   onOpen,
   team = false,
+  manager = false,
 }: {
   person: ResultPerson; type?:ActivityType;
   alpha: boolean;
@@ -20,6 +21,7 @@ export default function ResultsPersonRow({
   winner: boolean;
   onOpen: () => void;
   team?: boolean;
+  manager?: boolean;
 }) {
   return (
     <RecordCard
@@ -37,7 +39,7 @@ export default function ResultsPersonRow({
         <UserAvatar name={person.name} url={person.avatarUrl}/>
         <span className="results-person-name">
           <strong>
-            {person.name}
+            {person.name} {manager && <Crown size={15} aria-label="Správce týmu"/>}
             {mine ? team ? " · Můj tým" : " · ty" : ""}
           </strong>
         </span>
