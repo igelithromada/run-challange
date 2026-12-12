@@ -100,6 +100,7 @@ export default function ChallengesPage() {
   const cover = useCoverDraft(user?.uid || "");
 
   const [lists, setLists] = useState<Record<string, ChallengeList>>({});
+  const [listTimes,setListTimes]=useState<Record<string,number>>({});
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -160,14 +161,14 @@ export default function ChallengesPage() {
   const listKey = JSON.stringify([uid, filter, filter==="current"?"all":key]);
   const list = lists[listKey];
   useEffect(() => {
-    if (!uid || list || failedKey === listKey) return;
+    if (!uid || failedKey === listKey || (list && Date.now()-(listTimes[listKey]||0)<60000)) return;
     const controller = new AbortController();
     const { signal } = controller;
     void readCommunity<ChallengeList>("challengeList",undefined,{filters:{activityType:"all",state:filter,monthStart,monthEnd},signal})
-      .then(result => {if (!signal.aborted) setLists(current => ({...current,[listKey]:result}));})
+      .then(result => {if (!signal.aborted) {setLists(current => Object.fromEntries([...Object.entries(current).filter(([k])=>k!==listKey).slice(-5),[listKey,result]]));setListTimes(current=>({...current,[listKey]:Date.now()}));}})
       .catch(() => {if (!signal.aborted) setFailedKey(listKey);});
     return () => controller.abort();
-  }, [failedKey,list,listKey,loadAttempt,monthStart,monthEnd,filter,uid]);
+  }, [failedKey,list,listKey,listTimes,loadAttempt,monthStart,monthEnd,filter,uid]);
   const eventRequest=async(body?:object,signal?:AbortSignal)=>{
     const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
     const token=await u.getIdToken();
@@ -183,8 +184,11 @@ export default function ChallengesPage() {
     if(!uid)return;
     const controller=new AbortController();
     setEventsLoading(true);setEvents([]);setEventsError(false);void refreshEvents(controller.signal);
-    const tick=setInterval(()=>{setNow(Date.now());if(document.visibilityState==="visible")void refreshEvents(controller.signal);},60000);
-    return()=>{controller.abort();clearInterval(tick);};
+    const tick=setInterval(()=>{if(document.visibilityState==="visible")setNow(Date.now());},60000);
+    const refreshTick=setInterval(()=>{if(filter==="current"&&document.visibilityState==="visible")void refreshEvents(controller.signal);},180000);
+    const onVisible=()=>{if(document.visibilityState==="visible"){setNow(Date.now());if(filter==="current")void refreshEvents(controller.signal);}};
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{controller.abort();clearInterval(tick);clearInterval(refreshTick);document.removeEventListener("visibilitychange",onVisible);};
   },[uid,filter,key]);
   const eventAction=async(body:object,closeForm=false)=>{
     if(eventBusy)return;setEventBusy(true);
@@ -238,7 +242,7 @@ export default function ChallengesPage() {
             </div>
         </EntryFormPanel>
       </>}
-      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>{setLists({});setFailedKey(null);setFilter("current");}}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>{setLists({});setFailedKey(null);setFilter("planned");}}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>{setLists({});setFailedKey(null);setFilter("completed");}}>Dokončené</button></div>
+      <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>{setFailedKey(null);setFilter("current");}}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>{setFailedKey(null);setFilter("planned");}}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>{setFailedKey(null);setFilter("completed");}}>Dokončené</button></div>
       {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
