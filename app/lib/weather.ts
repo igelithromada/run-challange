@@ -48,6 +48,11 @@ export function upcomingWeatherHours(hours: WeatherHour[] = [], now = Date.now()
   }).sort((a, b) => Date.parse(a.interval!.startTime!) - Date.parse(b.interval!.startTime!)).slice(0, limit);
 }
 
+/** Future full-hour slots, excluding the current partial hour, then limit. */
+export function nextForecastHours(hours: WeatherHour[] = [], now = Date.now(), limit = 24) {
+  return upcomingWeatherHours(hours, now, hours.length).filter(item => Date.parse(item.interval?.startTime || "") > now).slice(0, limit);
+}
+
 export function formatPrecipitation(value?: number | null, includeUnit = true) {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
   const amount = value > 0 && value < 0.1
