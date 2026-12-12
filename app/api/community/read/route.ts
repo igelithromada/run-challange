@@ -39,7 +39,7 @@ export async function POST(request: Request) {
           if (!date || +date > +now || recordActivityType(run) !== activityType) return false;
           const day = teamDay(date);
           return (!from || day >= from) && (!to || day <= to);
-        }).map(run => ({...run,minuty:run.minutes}));
+        }).map(run => ({userId:run.userId,type:run.type,activityType:run.activityType,km:run.km,repetitions:run.repetitions,minuty:run.minutes}));
         const totals = {uid:team.id,name:String(team.data()?.name || "Tým"),avatarUrl:String(team.data()?.avatarUrl || ""),rank:0,...activityMetrics(runs)};
         if (!id) return totals;
         const groups = new Map<string, typeof runs>();
