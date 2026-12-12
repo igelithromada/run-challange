@@ -595,3 +595,34 @@ test('password reveal and duration controls fit narrow screens with visible labe
   }
  }finally{await browser.close();}
 });
+
+
+test('team member metrics are centered and filters have no enclosing card; help and route data fit narrow screens',async()=>{
+ const Profile=require('../app/components/RouteElevationProfile').default;
+ const Help=require('../app/components/TeamRules').default;
+ const Rules=require('../app/components/RunningPointsRules').default;
+ const person=render(Row,{person:{uid:'u',name:'Radek',km:5,count:1,pace:6,minutes:30,rank:1},type:'běh',mine:true});
+ const profile=render(Profile,{samples:[{distanceKm:0,elevation:247,lat:49,lon:18},{distanceKm:8.9,elevation:307,lat:49.01,lon:18.01}],min:247,max:307,gain:176,onSelect:()=>{}});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+render(Help,{})+'<article class="tile route-card">'+profile+'</article>'+render(Rules,{})+'</main></html>');
+   await page.addStyleTag({content:css});
+   const card=await page.locator('.results-person').boundingBox(),grid=await page.locator('.results-person .app-metric-grid').boundingBox();
+   assert.ok(Math.abs(card.x+card.width/2-grid.x-grid.width/2)<2,'team metrics centered '+theme);
+   const cells=await page.locator('.results-person .app-metric').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().width));
+   assert.ok(Math.abs(cells[0]-cells[1])<1);
+   const group=await page.locator('.results-main-tabs').evaluate(e=>({border:getComputedStyle(e).borderTopWidth,padding:getComputedStyle(e).paddingTop,bg:getComputedStyle(e).backgroundColor}));
+   assert.equal(group.border,'0px');assert.equal(group.padding,'0px');assert.equal(group.bg,'rgba(0, 0, 0, 0)');
+   await page.locator('.team-rules-compact').evaluate(e=>e.open=true);
+   await page.locator('.running-points-rules').evaluate(e=>e.open=true);
+   assert.match(await page.locator('.running-rules-deduction').textContent(),/10 % bodů/);
+   assert.ok(await page.locator('.team-rules-compact').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.locator('.route-profile-stats dd').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16));
+   assert.equal(await page.locator('.route-profile-stats dd').count(),3);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
