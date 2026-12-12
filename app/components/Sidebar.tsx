@@ -89,7 +89,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
     const measure = () => {
       let tallest = 0;
       for (const tile of tiles) {
-        const label = tile.querySelector<HTMLElement>(":scope > span");
+        const label = tile.querySelector<HTMLElement>(":scope > .sidebar-item-label");
         const icon = tile.querySelector<HTMLElement>(":scope > svg, :scope > .sidebar-weather-symbol");
         if (!label) continue;
         const style = getComputedStyle(tile);
@@ -161,7 +161,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
                         aria-current={isActive ? "page" : undefined}
                       >
                         {id === "weather" && isActive ? <WeatherVisual type="PARTLY_CLOUDY" size={22} className="sidebar-weather-symbol"/> : <Icon size={22} strokeWidth={2} aria-hidden="true" />}
-                        <span>{label}</span>
+                        <span className="sidebar-item-label">{label}</span>
                       </button>
                     );
                   })}
