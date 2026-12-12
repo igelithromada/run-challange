@@ -5,7 +5,7 @@ import Metric from "./Metric";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wind, Droplets, RefreshCw, MapPin } from "lucide-react";
 import type { WeatherResponse } from "../lib/weather";
-import { precipitationContext, formatPrecipitation, nextForecastHours, weatherIsNight, weatherTime } from "../lib/weather";
+import { precipitationContext, formatPrecipitation, nextForecastHours, forecastTemperaturePoints, weatherIsNight, weatherTime } from "../lib/weather";
 import { auth } from "../lib/firebase";
 import { weatherCoordinates, weatherLocationMoved } from "../lib/weatherLocation";
 import { coordinatesLabel, locationErrorMessage } from "../lib/location";
@@ -196,6 +196,7 @@ export default function WeatherCard() {
   const hasHourProbability = typeof hourProbability === "number" && Number.isFinite(hourProbability);
   const timeZone = weather?.timeZone?.id || "Europe/Prague";
   const hours = nextForecastHours(weather?.hourly, now, 24);
+  const temperaturePoints = forecastTemperaturePoints(hours);
   const wind = current?.wind?.speed?.value;
   const windUnit = current?.wind?.speed?.unit === "KILOMETERS_PER_HOUR" ? "km/h" : "m/s";
   const observedTime = Date.parse(weather?.observedAt || "");
@@ -234,7 +235,7 @@ export default function WeatherCard() {
       </div>
       {precipitationExplanation&&<details className="weather-model-note"><summary>{precipitationExplanation.summary}</summary><p>{precipitationExplanation.text}</p></details>}
       {hours.length > 0 ? <section className="weather-hour-section" aria-labelledby="weather-hour-heading">
-        <h3 id="weather-hour-heading">Předpověď na 24 hodin</h3>
+        <h3 id="weather-hour-heading">Předpověď na {hours.length} hodin</h3>
         <div className="weather-hour-grid weather-hour-scroll" tabIndex={0} role="group" aria-label={`Předpověď na ${hours.length} hodin, posouvej doleva nebo doprava`}>
           {hours.map((item,index) => {
             const dateLabel = (value?: string) => value ? new Date(value).toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",timeZone}) : "";
@@ -245,6 +246,7 @@ export default function WeatherCard() {
               <span className={`weather-hour-date${showDay?"":" is-placeholder"}`} aria-hidden={!showDay}>{day}</span>
               <small className="weather-hour-time">{weatherTime(item.interval?.startTime, timeZone)}</small>
               <div className="weather-hour-main"><WeatherVisual type={item.weatherCondition?.type} size={48} className="weather-hour-icon" night={weatherIsNight(item, item.interval?.startTime || now, timeZone)} /><strong>{temperatureLabel(item.temperature?.degrees)}</strong></div>
+              {temperaturePoints[index]!==null && <svg className="weather-hour-trend" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d={`M0 ${temperaturePoints[index-1]!=null?(temperaturePoints[index-1]!+temperaturePoints[index]!)/2:temperaturePoints[index]} L50 ${temperaturePoints[index]} L100 ${temperaturePoints[index+1]!=null?(temperaturePoints[index+1]!+temperaturePoints[index]!)/2:temperaturePoints[index]}`} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"/><circle cx="50" cy={temperaturePoints[index]!} r="2.5" fill="currentColor"/></svg>}
               <strong className="weather-hour-amount">{formatPrecipitation(item.precipitation?.amount)}</strong>
               <span>Pravděp. {probabilityLabel(item.precipitation?.probability?.percent)}</span>
             </div>;
