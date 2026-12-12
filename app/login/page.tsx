@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowLeft, KeyRound, LogIn, UserPlus } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
@@ -19,6 +19,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [heslo, setHeslo] = useState("");
   const [potvrzeniHesla, setPotvrzeniHesla] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [existingAccount, setExistingAccount] = useState(false);
   const [kod, setKod] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -40,6 +43,9 @@ export default function LoginPage() {
     if (inFlight.current) return;
     setError("");
     setMessage("");
+    setExistingAccount(false);
+    setShowPassword(false);
+    setShowConfirmation(false);
     setHeslo("");
     setPotvrzeniHesla("");
     if (next === "login") setKod("");
@@ -53,6 +59,9 @@ export default function LoginPage() {
     setBusy(true);
     setError("");
     setMessage("");
+    setExistingAccount(false);
+    setShowPassword(false);
+    setShowConfirmation(false);
     try {
       await action();
     } finally {
@@ -169,6 +178,11 @@ export default function LoginPage() {
         setError("Registrační kód už není platný. Zadej aktuální kód.");
         return;
       }
+      if (response.status === 409) {
+        setExistingAccount(true);
+        setError("Účet s tímto e-mailem už existuje. Přihlas se nebo si obnov heslo.");
+        return;
+      }
       if (!response.ok || result.ok !== true) {
         setError(typeof result.error === "string" ? result.error : "Registrace se nepodařila. Zkus to prosím znovu.");
         return;
@@ -218,11 +232,12 @@ export default function LoginPage() {
 
         {error && <p className="auth-feedback auth-feedback-error" role="alert">{error}</p>}
         {message && <p className="auth-feedback" role="status">{message}</p>}
+        {existingAccount && <div className="auth-form"><button type="button" className="auth-secondary" onClick={() => switchView("login")}>Přejít na přihlášení</button><button type="button" className="auth-secondary" onClick={() => switchView("reset")}>Obnovit heslo</button></div>}
 
         {view === "login" && (
           <form className="auth-form" onSubmit={handleLogin}>
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <label><span>Heslo</span><input name="password" type="password" autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
+            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
             <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Registrovat</strong></button>
@@ -249,8 +264,8 @@ export default function LoginPage() {
           <form className="auth-form" onSubmit={handleRegister}>
             <p>Tvoje aktivity a přiložené fotky uvidí ostatní přihlášení členové komunity.</p>
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
-            <label><span>Heslo</span><input name="password" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /></label>
-            <label><span>Potvrzení hesla</span><input name="passwordConfirmation" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /></label>
+            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
+            <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-confirmation"><span>Potvrzení hesla</span></label><div style={{position:"relative"}}><input name="passwordConfirmation" id="auth-confirmation" type={showConfirmation ? "text" : "password"} style={{width:"100%",paddingRight:"3.5rem"}} autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /><button type="button" aria-label={showConfirmation ? "Skrýt potvrzení hesla" : "Zobrazit potvrzení hesla"} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(value=>!value)} style={{position:"absolute",right:".5rem",top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#475569",cursor:"pointer"}}>{showConfirmation ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><UserPlus size={18} /> {busy ? "Vytvářím účet…" : "Vytvořit účet"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
