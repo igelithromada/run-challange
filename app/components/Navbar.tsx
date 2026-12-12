@@ -248,13 +248,18 @@ function NotificationsBell() {
       </header>
       {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}>Označit vše jako přečtené</button>}
       {error && <div className="notification-error" role="alert">{error}<button type="button" disabled={busy || loading} onClick={() => void load()}>Zkusit znovu</button></div>}
-      <div className="notification-list">
+      <div className="notification-list" onClick={event => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-notification-id]");
+        if (!button || button.disabled || !event.currentTarget.contains(button)) return;
+        const item = notifications.find(notification => notification.id === button.dataset.notificationId);
+        if (item) void openNotification(item);
+      }}>
         {notifications.length ? [false, true].map(read => {
           const items = notifications.filter(notification => notification.read === read);
           if (!items.length) return null;
           return <section key={String(read)} aria-label={read ? "Přečtené" : "Nepřečtené"}>
             <h3 className="notification-group-title">{read ? "Přečtené" : "Nepřečtené"}</h3>
-            {items.map(notification => <button type="button" key={notification.id} className={`notification-item${read ? "" : " is-unread"}`} disabled={busy} onClick={() => void openNotification(notification)}>
+            {items.map(notification => <button type="button" key={notification.id} className={`notification-item${read ? "" : " is-unread"}`} disabled={busy} data-notification-id={notification.id}>
               <span className="notification-avatar" data-notification-type={notification.type}>{notification.actorAvatarUrl ? <img src={cloudinaryImageUrl(notification.actorAvatarUrl, 64)} alt="" loading="lazy" decoding="async" /> : notification.teamId ? <Users size={18} /> : notification.challengeId ? <Flag size={18} /> : notification.type === "social_like" ? <Heart size={18} /> : <MessageCircle size={18} />}</span>
               <span className="notification-copy"><strong>{notification.title}</strong><span>{notification.body}</span>{notification.createdAt && <time dateTime={notification.createdAt}>{new Date(notification.createdAt).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}</time>}</span>
             </button>)}
