@@ -1,6 +1,6 @@
 "use client";
 import { localDateKey } from "../lib/calendarDates";
-import { isStrengthActivity } from "../lib/activity";
+import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -44,8 +44,9 @@ export default function StatisticsPage() {
     [search, setSearch] = useState(""),
     [profiles, setProfiles] = useState<Record<string, PublicProfileData>>({}),
     [activeLetter, setActiveLetter] = useState("");
-  const [teamData,setTeamData] = useState<{results:ResultPerson[];joinedIds:string[];key:string} | null>(null);
+  const [teamData,setTeamData] = useState<{bySport:Record<ActivityType,ResultPerson[]>;joinedIds:string[];key:string} | null>(null);
   const [teamError,setTeamError] = useState(false);
+  const [datesReady,setDatesReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const adminAccess=useAdminGuard(false);
@@ -66,6 +67,7 @@ export default function StatisticsPage() {
         setEndDate(saved.to);
       }
     } catch {}
+    setDatesReady(true);
   }, []);
   useEffect(() => {
     try {
@@ -92,13 +94,14 @@ export default function StatisticsPage() {
   const state = useSharedFirestoreQuery<RunData>(
     `runs:statistics:${attempt}:${invalidDates ? "invalid" : startDate || "all"}:${endDate || "all"}`,
     query,
-    !invalidDates,
+    datesReady && !invalidDates && view!=="týmy",
   );
   const filtered = useMemo(
     () => resultRuns(state.data, selectedType, startDate, endDate),
     [state.data, selectedType, startDate, endDate],
   );
   useEffect(() => {
+    if(view==="týmy" || !datesReady) return;
     let active = true;
     const ids = [...new Set(filtered.map((run) => run.uid))];
     if (!ids.length) {
@@ -111,22 +114,21 @@ export default function StatisticsPage() {
     return () => {
       active = false;
     };
-  }, [filtered]);
-  const teamKey = JSON.stringify([uid,selectedType,startDate,endDate,attempt]);
+  }, [filtered,view,datesReady]);
+  const teamKey = JSON.stringify([uid,startDate,endDate,attempt]);
   useEffect(()=>{
-    if(view!=="týmy" || !uid || invalidDates) return;
+    if(view!=="týmy" || !uid || invalidDates || !datesReady) return;
     const controller=new AbortController();
     setTeamError(false);
-    setTeamData(null);
-    void readCommunity<{results:ResultPerson[];joinedIds:string[]}>("teamResults",undefined,{signal:controller.signal,filters:{activityType:selectedType,from:startDate,to:endDate}}).then(data=>{
+    void readCommunity<{bySport:Record<ActivityType,ResultPerson[]>;joinedIds:string[]}>("teamResults",undefined,{signal:controller.signal,filters:{activityType:"all",from:startDate,to:endDate}}).then(data=>{
       if(!controller.signal.aborted) setTeamData({...data,key:teamKey});
     }).catch(()=>{if(!controller.signal.aborted)setTeamError(true);});
     return ()=>controller.abort();
-  },[view,uid,invalidDates,selectedType,startDate,endDate,teamKey]);
+  },[view,uid,invalidDates,datesReady,startDate,endDate,teamKey]);
   const strength = isStrengthActivity(selectedType);
   const effectiveMetric = strength ? "repetitions" : metric === "repetitions" ? "km" : metric;
   const aggregated = useMemo(() => aggregateResultPeople(filtered, profiles), [filtered, profiles]);
-  const people = useMemo(() => rankResultPeople(view==="týmy" ? (teamData?.key===teamKey ? teamData.results : []) : aggregated, effectiveMetric), [aggregated, effectiveMetric, view, teamData, teamKey]);
+  const people = useMemo(() => rankResultPeople(view==="týmy" ? (teamData?.key===teamKey ? teamData.bySport[selectedType] || [] : []) : aggregated, effectiveMetric), [aggregated, effectiveMetric, view, teamData, teamKey, selectedType]);
   const scope = useMemo(() => view === "já" ? filtered.filter((run) => run.uid === uid) : filtered, [view, filtered, uid]);
   const filterCount = Number(!!(startDate || endDate));
   const periodLabel =
@@ -182,7 +184,7 @@ export default function StatisticsPage() {
       <main
         className="container statistics-page unified-results"
       >
-        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={state.data}/>
+        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={state.data} types={view==="týmy" ? ACTIVITY_TYPES : undefined}/>
         <div className="results-main-tabs results-scope-tabs" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))"}} role="group" aria-label="Rozsah výsledků">
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
