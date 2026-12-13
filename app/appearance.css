@@ -1155,3 +1155,25 @@ html body button.app-close-button:focus-visible {outline:2px solid var(--hierarc
 html body dialog.social-modal-backdrop .social-modal-note[role=alert] {color:var(--hierarchy-danger);font-weight:650;}
 html body dialog.social-modal-backdrop .social-modal-header > div {min-width:0;}
 html body dialog.notification-panel .notification-panel-header > div {overflow-wrap:anywhere;}
+
+/* Training goals share the existing field and action palette, with one full-width save. */
+html body .container .training-goals-editor {margin:.3rem 0 .65rem;}
+html body .container .training-goals-trigger {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;list-style:none;padding:.35rem 0;color:var(--hierarchy-text);font-weight:700;cursor:pointer;}
+.training-goals-trigger::-webkit-details-marker {display:none;}
+.training-goals-trigger svg {flex:none;}
+.training-goals-editor[open] .training-goals-trigger svg {transform:rotate(180deg);}
+.training-goals-trigger:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container .progress-goal-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.65rem .55rem;padding:.3rem 0 .55rem;}
+html body .container .progress-goal-inputs > .professional-form-field {min-width:0;gap:.35rem;}
+html body .container :is(.progress-goal-inputs,.trainer-bulk-panel) input[type=number] {box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:.65rem .7rem;border:1px solid var(--control-outline,var(--hierarchy-line))!important;border-radius:16px;background:var(--picker-field-bg)!important;color:var(--picker-field-ink)!important;font-size:1rem;font-weight:600;text-align:left;}
+html body .container .goal-save-action {grid-column:1/-1;width:100%;min-height:48px;margin:0;}
+html body .container .goal-save-action:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;}
+html body .container .goal-save-action:disabled {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-muted)!important;border-color:var(--hierarchy-line)!important;box-shadow:none;}
+html body .container .goal-field-validation {grid-column:1/-1;display:flex;align-items:center;gap:.35rem;margin:0;font-size:.875rem;line-height:1.4;color:var(--hierarchy-danger);}
+.goal-field-validation svg {flex:none;}
+html body .container .goal-save-notice {margin:.65rem 0 0;}
+html body .container :is(.progress-goal-inputs,.trainer-bulk-panel) input[aria-invalid=true] {border-color:var(--hierarchy-danger)!important;}
+html body dialog .trainer-day-modal .trainer-km-field:has(input[aria-invalid=true]) {border-color:var(--hierarchy-danger)!important;}
+/* One focus ring for ordinary form fields rather than a border, glow and outline at once. */
+html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=color]),textarea):focus {outline:2px solid var(--hierarchy-accent)!important;outline-offset:2px;box-shadow:none!important;}
+html body .container :is(.professional-form,.entry-form-fields) :is(input,textarea)[aria-invalid=true]:focus {outline-color:var(--hierarchy-danger)!important;}

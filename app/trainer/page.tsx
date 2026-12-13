@@ -300,13 +300,13 @@ export default function TrainerPage(){
       </div>,
       document.body
     )}
-    {bulkMode&&<div className="trainer-bulk-panel">
+    {bulkMode&&<div className="trainer-bulk-panel professional-form">
       <div><strong>{bulkDates.length} {bulkDates.length===1?"den":bulkDates.length>=2&&bulkDates.length<=4?"dny":"dní"}</strong><span>Společný cíl pro vybrané dny</span></div>
-      <label><span>{unit} / den</span><input type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode="decimal" value={bulkKm} onChange={e=>setBulkKm(e.target.value)}/></label>
-      <button type="button" className="progress-save" disabled={!bulkDates.length||saving} onClick={()=>void saveBulk()}><Save size={17}/> {saving?"Ukládám…":"Naplánovat"}</button>
+      <label><span>{unit} / den</span><input type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode={strength?"numeric":"decimal"} aria-invalid={!validTarget(num(bulkKm))} value={bulkKm} onChange={e=>setBulkKm(e.target.value)}/></label>
+      <button type="button" className="progress-save run-primary-button" disabled={!bulkDates.length||saving||!validTarget(num(bulkKm))} onClick={()=>void saveBulk()}><Save size={17}/> {saving?"Ukládám…":"Naplánovat"}</button>
     </div>}
 
-    {bulkMode && saveError && <p className="trainer-save-error" role="alert">{saveError}</p>}
+    {bulkMode && (saveError||!validTarget(num(bulkKm))) && <p className="trainer-save-error" role="alert">{saveError||targetError}</p>}
     <div data-metric-layout="summary" className="trainer-plan-summary" aria-label="Souhrn měsíčního plánu">
       <Metric icon={<MetricTarget/>} tone="target" label="Naplánováno" value={formatMetricNumber(plannedTotal, strength ? 0 : 2)} unit={unit}/>
       <Metric icon={<MetricCheck/>} tone="success" label="Splněno z plánu" value={formatMetricNumber(completed, strength ? 0 : 2)} unit={unit}/>
@@ -325,9 +325,9 @@ export default function TrainerPage(){
       </div>
       <div className={`trainer-modal-status ${modalStatus}`}><i/>{statusLabel(modalStatus)}{selectedInfo.selected&&modalStatus!=="draft"&&<span> · {selectedInfo.actual.toFixed(strength ? 0 : 1)} / {selectedInfo.target.toFixed(strength ? 0 : 1)} {unit}</span>}</div>
       {selectedIsPast ? <div className="trainer-day-readonly"><strong>{selectedInfo.selected ? statusLabel(selectedInfo.status) : "Volný den"}</strong><span>{selectedInfo.selected ? selectedInfo.actual.toFixed(strength ? 0 : 1)+" / "+selectedInfo.target.toFixed(strength ? 0 : 1)+" "+unit : "Tento den nebyl naplánovaný."}</span></div> : <div className="trainer-day-modal-form">
-        <label><span>Cíl dne</span><div className={`trainer-km-field ${selectedInfo.status}`}><input className={selectedInfo.status} type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode="decimal" placeholder={strength?"Např. 20":"Např. 5"} value={selectedKmValue} onChange={e=>setDayDraft(e.target.value)}/><b>{unit}</b></div></label>
-        {saveError&&<p className="trainer-save-error" role="alert">{saveError}</p>}
-        <div className="trainer-day-modal-actions"><button type="button" className="run-primary-button trainer-confirm-action" disabled={!selectedKmValue||num(selectedKmValue)<=0||saving} onClick={()=>void saveSelected()}><Save size={17}/> {saving?"Ukládám…":selectedInfo.selected?"Uložit":"Naplánovat"}</button>{selectedInfo.selected && <button type="button" className="trainer-remove-action" disabled={saving} onClick={() => void saveSelected(true)}><Trash2 size={17} aria-hidden="true"/> Odebrat trénink</button>}</div>
+        <label><span>Cíl dne</span><div className={`trainer-km-field ${selectedInfo.status}`}><input className={selectedInfo.status} type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode={strength?"numeric":"decimal"} aria-invalid={!!selectedKmValue&&!validTarget(num(selectedKmValue))} placeholder={strength?"Např. 20":"Např. 5"} value={selectedKmValue} onChange={e=>setDayDraft(e.target.value)}/><b>{unit}</b></div></label>
+        {(saveError||(selectedKmValue&&!validTarget(num(selectedKmValue))))&&<p className="trainer-save-error" role="alert">{saveError||targetError}</p>}
+        <div className="trainer-day-modal-actions"><button type="button" className="run-primary-button trainer-confirm-action" disabled={!selectedKmValue||!validTarget(num(selectedKmValue))||saving} onClick={()=>void saveSelected()}><Save size={17}/> {saving?"Ukládám…":selectedInfo.selected?"Uložit":"Naplánovat"}</button>{selectedInfo.selected && <button type="button" className="trainer-remove-action" disabled={saving} onClick={() => void saveSelected(true)}><Trash2 size={17} aria-hidden="true"/> Odebrat trénink</button>}</div>
       </div>}
     </div>
   </OverlayDialog>}

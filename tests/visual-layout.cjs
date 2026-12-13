@@ -1129,3 +1129,23 @@ test('shared close control has the same size, color and surface in ordinary dial
  }
  }finally{await browser.close();}
 });
+
+test('training goal editor uses shared field dimensions and full width save on phones',async()=>{
+ const FormField=require('../app/components/FormField').default;
+ const field=(label,value)=>render(FormField,{label,hint:'km',children:React.createElement('input',{type:'number',defaultValue:value})});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container trainer-page"><section class="tile progress-goal-settings"><details class="training-goals-editor" open><summary class="training-goals-trigger"><span>Upravit cíle</span><svg width="18" height="18"></svg></summary><div class="progress-goal-inputs professional-form">'+field('Týdenní cíl',25)+field('Měsíční cíl',100)+'<button class="run-primary-button goal-save-action">Uložit cíle</button></div></details></section></main></html>');
+  await page.addStyleTag({content:css});
+  const fields=await page.locator('.progress-goal-inputs input').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,y:r.y};}));
+  assert.ok(fields.every(e=>e.height>=48)&&Math.abs(fields[0].width-fields[1].width)<1&&fields[0].y===fields[1].y,theme+' '+width);
+  assert.ok(await page.locator('.goal-save-action').evaluate(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.clientWidth)<2));
+  await page.locator('.progress-goal-inputs input').first().focus();
+  assert.ok(await page.locator('.progress-goal-inputs input').first().evaluate(e=>getComputedStyle(e).boxShadow==='none'&&getComputedStyle(e).outlineStyle==='solid'));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});

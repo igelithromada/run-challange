@@ -31,9 +31,9 @@ export function EventFields({draft,field,commonFields=true,now}:{draft:typeof em
  <p>Aktivity účastníků v tomto termínu se započítají automaticky.</p>
  {invalidTime && <p role="status" style={{margin:0,fontSize:".85rem"}}>Vyber budoucí datum a čas srazu (nejvýše 90 dní dopředu).</p>}
  <FormField label="Místo srazu"><input maxLength={120} value={draft.place} onChange={e=>field("place",e.target.value)}/></FormField>
- {!isStrengthActivity(draft.type)&&<><FormField label="Plánovaná vzdálenost (km)" hint="volitelné"><input maxLength={20} value={draft.distance} onChange={e=>field("distance",e.target.value)}/></FormField>
+ {!isStrengthActivity(draft.type)&&<><FormField label="Plánovaná vzdálenost (km)" hint="volitelné"><input inputMode="decimal" maxLength={20} value={draft.distance} onChange={e=>field("distance",e.target.value)}/></FormField>
  <FormField label="Plánované tempo (min/km)" hint="volitelné"><input placeholder="Např. 6:30" maxLength={20} value={draft.pace} onChange={e=>field("pace",e.target.value)}/></FormField></>}
- {isStrengthActivity(draft.type)&&<FormField label="Plánovaný počet opakování" hint="volitelné"><input type="number" min="1" max="100000" step="1" value={draft.repetitions} onChange={e=>field("repetitions",e.target.value)}/></FormField>}
+ {isStrengthActivity(draft.type)&&<FormField label="Plánovaný počet opakování" hint="volitelné"><input type="number" inputMode="numeric" min="1" max="100000" step="1" value={draft.repetitions} onChange={e=>field("repetitions",e.target.value)}/></FormField>}
  {commonFields&&<FormField label="Popis" hint="volitelné"><textarea maxLength={300} value={draft.description} onChange={e=>field("description",e.target.value)}/></FormField>}
  {(!draft.name.trim()||!draft.place.trim()) && <p role="status" style={{margin:0,fontSize:".85rem"}}>Pro uložení vyplň název a místo srazu.</p>}
  </>;

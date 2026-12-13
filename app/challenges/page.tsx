@@ -229,7 +229,7 @@ export default function ChallengesPage() {
             {(formType === "competition" || teamCompetition) && <ChallengeGoalChoices activityType={activityType} value={kind}
               onChange={setKind} disabled={creating} />}
             {!teamCompetition && <FormField label={`${sharedGoal?"Společný cíl":"Cíl"} (${challengeUnit(challengeKindFor(activityType,sharedGoal?"sharedDistance":kind))})`}>
-              <input className="professional-input" type="number" min={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} max="100000" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
+              <input className="professional-input" type="number" inputMode={!isStrengthActivity(activityType)&&(sharedGoal||kind==="distance")?"decimal":"numeric"} min={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} max="100000" step={!isStrengthActivity(activityType) && (sharedGoal||kind==="distance")?"0.1":"1"} placeholder={sharedGoal||kind==="distance"?"Např. 50":kind==="activities"?"Např. 10":"Např. 15"} value={goal} onChange={e=>setGoal(e.target.value)}/>
             </FormField>}
             <FormField label="Termín výzvy" group>
               <div className="challenge-dates">

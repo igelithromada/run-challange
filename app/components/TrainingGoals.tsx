@@ -1,9 +1,10 @@
 "use client";
 import Metric from "./Metric";
+import FormField from "./FormField";
 import { formatMetricNumber } from "../lib/activityMetrics";
 import { activityAmount, activityUnit, isStrengthActivity, recordActivityType } from "../lib/activity";
 import { useEffect, useState } from "react";
-import { CalendarDays, Save, Target } from "lucide-react";
+import { CalendarDays, Save, Target, ChevronDown, CheckCircle2, AlertCircle } from "lucide-react";
 import { getUserProfile, mergeUserProfile } from "../lib/services/users";
 import { parseActivityDate } from "../lib/runData";
 import type { ActivityType, RunData } from "../types";
@@ -27,10 +28,16 @@ export default function TrainingGoals({
     [message, setMessage] = useState(""),
     [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState({ weekly: 25, monthly: 100 });
+  const [messageError,setMessageError]=useState(false);
+  const validGoal=(value:string)=>Number.isFinite(Number(value))&&Number(value)>0&&(!strength||Number.isInteger(Number(value)));
+  const weeklyValid=validGoal(weekly), monthlyValid=validGoal(monthly);
+  const changed=Number(weekly)!==saved.weekly||Number(monthly)!==saved.monthly;
+  const validationMessage=strength?"Zadej kladný celý počet opakování.":"Zadej kladnou vzdálenost.";
   useEffect(() => {
     let active = true;
     setLoading(true);
     setFailed(false);
+    setMessageError(false);
     setMessage("");
     getUserProfile(uid)
       .then((profile) => {
@@ -81,13 +88,16 @@ export default function TrainingGoals({
     if (date >= monthStart) monthKm += km;
   }
   const save = async () => {
+    if(loading||saving||failed||!changed)return;
     const w = Number(weekly),
       m = Number(monthly);
     if (!Number.isFinite(w) || !Number.isFinite(m) || w <= 0 || m <= 0 || (strength && (!Number.isInteger(w) || !Number.isInteger(m)))) {
-      setMessage("Zadej kladný týdenní a měsíční cíl.");
+      setMessageError(true);
+      setMessage(validationMessage);
       return;
     }
     setSaving(true);
+    setMessageError(false);
     setMessage("");
     try {
       await mergeUserProfile(uid, {
@@ -98,6 +108,7 @@ export default function TrainingGoals({
       onSaved?.(m);
       setMessage("Cíle uloženy.");
     } catch {
+      setMessageError(true);
       setMessage("Cíle se nepodařilo uložit. Zkus to znovu.");
     } finally {
       setSaving(false);
@@ -113,38 +124,41 @@ export default function TrainingGoals({
         <div>
           <h2 id="training-goals-title">Cíle a plnění</h2>
           <p>
-            Všechny aktivity pro {type}. Aktuální týden a měsíc.
+            Týdenní a měsíční cíl pro {type}.
           </p>
         </div>
       </div>
       <details className="training-goals-editor">
-        <summary>Upravit cíle</summary>
-        <div className="progress-goal-inputs">
-          <label>
-            Týdenní cíl ({unit})
+        <summary className="training-goals-trigger"><span>Upravit cíle</span><ChevronDown size={18} aria-hidden="true"/></summary>
+        <div className="progress-goal-inputs professional-form">
+          <FormField label="Týdenní cíl" hint={unit}>
             <input
               type="number" step={strength ? "1" : "0.1"}
-              min="0.1"
+              min={strength?"1":"0.1"}
+              inputMode={strength?"numeric":"decimal"}
+              aria-invalid={!loading&&!weeklyValid}
               value={weekly}
               disabled={loading || saving || failed}
-              onChange={(e) => setWeekly(e.target.value)}
+              onChange={(e) => {setWeekly(e.target.value);setMessage("");}}
             />
-          </label>
-          <label>
-            Měsíční cíl ({unit})
+          </FormField>
+          <FormField label="Měsíční cíl" hint={unit}>
             <input
               type="number" step={strength ? "1" : "0.1"}
-              min="0.1"
+              min={strength?"1":"0.1"}
+              inputMode={strength?"numeric":"decimal"}
+              aria-invalid={!loading&&!monthlyValid}
               value={monthly}
               disabled={loading || saving || failed}
-              onChange={(e) => setMonthly(e.target.value)}
+              onChange={(e) => {setMonthly(e.target.value);setMessage("");}}
             />
-          </label>
+          </FormField>
+          {!loading&&!failed&&(!weeklyValid||!monthlyValid)&&<p className="goal-field-validation" role="status"><AlertCircle size={16} aria-hidden="true"/>{validationMessage}</p>}
           <button
             type="button"
-            className="progress-save"
+            className="run-primary-button goal-save-action"
             onClick={() => void save()}
-            disabled={loading || saving || failed}
+            disabled={loading || saving || failed || !changed || !weeklyValid || !monthlyValid}
           >
             <Save size={17} />
             {saving ? "Ukládám…" : "Uložit cíle"}
@@ -175,7 +189,7 @@ export default function TrainingGoals({
           </div>
         ))}
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && <p className="feedback-notice goal-save-notice" data-error={failed||messageError} role={failed||messageError?"alert":"status"}>{failed||messageError?<AlertCircle size={18} aria-hidden="true"/>:<CheckCircle2 size={18} aria-hidden="true"/>}<span>{message}</span></p>}
     </section>
   );
 }
