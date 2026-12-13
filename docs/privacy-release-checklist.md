@@ -46,3 +46,6 @@ Text sjednocen v přirozeném jazyce; upozornění na možné zpřístupnění f
 
 ## Stručnější veřejné informace v5 (13. 12. 2026)
 Zjednodušeny odstavce o příjemcích, poloze a právech a název kontaktního odkazu. Informace o rozsahu GPS záznamu přesunuta do rozbalitelných dalších informací. Zachována podstatná upozornění a právní informace; odkaz na správce nadále vyžaduje účet pro odeslání zprávy, veřejný e-mail je dostupný i bez něj. Beze změny zabezpečení, zpracování a podmínek používání. Předchozí znění v4 je v commitu 017f9b4c8ab63e09e98a3057cc05a04e519684c5.
+
+## Stručnější další informace v6 (13. 12. 2026)
+Zkrácena rozbalovací část veřejného dokumentu, ponechány právní základy, kritéria uchování a omezení ověření, externí příjemci, přenosy mimo EU a dostupné záruky, zdroje údajů a informace o automatizovaném rozhodování. Podrobnosti technické realizace zůstávají v interní dokumentaci; nic se nemění na skutečné funkčnosti, zabezpečení ani smluvních nedostatcích. Znění v5 je v commitu 161f8b0899209cb4e40de03e7bd02f43f9861063.
