@@ -972,3 +972,11 @@ html body dialog.profile-delete-dialog input {width:100%;min-height:44px;box-siz
 html body dialog.profile-delete-dialog .profile-delete-confirm-actions button {min-height:44px;}
 html body dialog.avatar-crop-dialog .avatar-crop-actions > .run-primary-button:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;}
 html body dialog.avatar-crop-dialog .avatar-crop-actions > .run-secondary-button {color:var(--hierarchy-text)!important;}
+
+/* Signing out is a normal, discoverable account action, not a destructive action. */
+html body .container.profile-page .profile-session-actions {display:block;margin:.5rem 0 0;padding:0;border:0;background:transparent;box-shadow:none;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button {display:flex;align-items:center;justify-content:center;gap:.6rem;box-sizing:border-box;width:100%!important;max-width:none;min-height:50px;padding:.7rem 1rem;margin:0;border:1px solid var(--hierarchy-accent,var(--hierarchy-line))!important;border-radius:14px;background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;font-size:1rem;font-weight:750;box-shadow:none;text-align:center;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button svg {flex:none;color:currentColor;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button:disabled {opacity:.55;cursor:default;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+html body .container.profile-page .profile-danger-zone {margin-top:.65rem;}

@@ -986,3 +986,17 @@ test('profile identity, collapsed password and avatar actions fit small screens'
  }
  }finally{await browser.close();}
 });
+
+test('logout is a full width high contrast non-destructive account action',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'" style="--custom-button-ink:#17232b;--custom-accent:#a8e4ed"><main class="container profile-page"><section class="profile-account-actions profile-session-actions"><button class="run-secondary-button profile-logout-button">Odhlásit se</button></section><section class="profile-account-actions profile-danger-zone detail-secondary-actions"><button class="profile-delete-account-button detail-quiet-action is-danger">Smazat účet</button></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.profile-logout-button').evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(r.width-e.parentElement.clientWidth)<2&&r.height>=50&&s.backgroundColor!=='rgba(0, 0, 0, 0)'&&s.color!==s.backgroundColor;}));
+  assert.ok(await page.locator('.profile-delete-account-button').evaluate(e=>e.getBoundingClientRect().width<e.parentElement.clientWidth));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});

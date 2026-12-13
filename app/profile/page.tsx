@@ -39,6 +39,7 @@ export default function ProfilePage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [loggingOut,setLoggingOut]=useState(false);
 
   useEffect(() => {
     let active=true;
@@ -207,7 +208,9 @@ export default function ProfilePage() {
   };
 
   const handleLogout = async () => {
-    try {await signOut(auth);router.replace("/login");} catch {flash("Odhlášení se nezdařilo. Zkus to znovu.","error");}
+    if(loggingOut)return;
+    setLoggingOut(true);
+    try {await signOut(auth);router.replace("/login");} catch {flash("Odhlášení se nezdařilo. Zkus to znovu.","error");setLoggingOut(false);}
   };
 
   return (
@@ -298,10 +301,10 @@ export default function ProfilePage() {
           </button>
         </details>
 
-        <section className="profile-account-actions detail-secondary-actions">
-          <button type="button" className="profile-logout-button detail-quiet-action" onClick={() => void handleLogout()}>
-            <LogOut size={19} />
-            Odhlásit se
+        <section className="profile-account-actions profile-session-actions">
+          <button type="button" className="run-secondary-button profile-logout-button" disabled={loggingOut||deletingAccount} onClick={() => void handleLogout()}>
+            <LogOut size={21} aria-hidden="true"/>
+            {loggingOut?"Odhlašuji…":"Odhlásit se"}
           </button>
 
         </section>
