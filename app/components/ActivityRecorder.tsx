@@ -189,7 +189,9 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     }
     setGpsError("");
     try {
+      const epoch=readinessEpoch.current;
       watchIdRef.current=navigator.geolocation.watchPosition(pos=>{
+        if(epoch!==readinessEpoch.current)return;
         const p:Point={
           lat:pos.coords.latitude,
           lon:pos.coords.longitude,
@@ -227,6 +229,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         lastPointRef.current=p;
         persist();
       },err=>{
+        if(epoch!==readinessEpoch.current)return;
         if(err.code===1) {
           setInitialGpsState("off");
           markGpsUnavailable("Přístup k poloze není povolen. Zapni polohu v telefonu a zkus GPS znovu.");
@@ -412,6 +415,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         },err=>{
           if(valid()){
             setAccuracy(null);setInitialGpsState(err.code===3?"uncertain":"off");
+            setGpsUnavailable(false);gpsUnavailableRef.current=false;
           }
           resolve();
         },{enableHighAccuracy:manual,maximumAge:0,timeout:5000}));
@@ -448,9 +452,10 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     const watchdog=window.setInterval(()=>{
       if (!runningRef.current || document.hidden || acquiringFixRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
       if (watchIdRef.current !== null && !gpsUnavailableRef.current && lastGpsSuccessAtRef.current !== null && Date.now() - lastGpsSuccessAtRef.current < 8000) return;
+      const epoch=readinessEpoch.current;
       navigator.geolocation.getCurrentPosition(
         pos=>{
-          if(!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
           lastGpsSuccessAtRef.current = Date.now();
           gpsWatchdogFailuresRef.current = 0;
           setAccuracy(Math.round(pos.coords.accuracy));
@@ -472,7 +477,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
           }
         },
         err=>{
-          if(!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
           gpsWatchdogFailuresRef.current += 1;
           const lastSuccessAge = lastGpsSuccessAtRef.current === null
             ? Infinity
@@ -580,7 +585,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         : elapsed>0
           ? "Měření dokončeno"
           : initialGpsState === "off"
-            ? "GPS vypnuto"
+            ? "Poloha nedostupná"
             : initialGpsState==="checking" ? "Ověřuji polohu…"
               : initialGpsState==="permission" ? "Poloha neověřena"
               : initialGpsState==="uncertain" ? "Čekám na přesnější polohu"
