@@ -49,3 +49,6 @@ Zjednodušeny odstavce o příjemcích, poloze a právech a název kontaktního 
 
 ## Stručnější další informace v6 (13. 12. 2026)
 Zkrácena rozbalovací část veřejného dokumentu, ponechány právní základy, kritéria uchování a omezení ověření, externí příjemci, přenosy mimo EU a dostupné záruky, zdroje údajů a informace o automatizovaném rozhodování. Podrobnosti technické realizace zůstávají v interní dokumentaci; nic se nemění na skutečné funkčnosti, zabezpečení ani smluvních nedostatcích. Znění v5 je v commitu 161f8b0899209cb4e40de03e7bd02f43f9861063.
+
+## Úprava formulace v7 (13. 12. 2026)
+Z hlavního odstavce o komunitním sdílení odstraněna požadovaná formulace. Stručná informace o možné dostupnosti fotografií bez přihlášení ponechána u externích služeb; skutečné nastavení doručování fotografií se nemění. Předchozí znění je v commitu 5f07803ff47614100cad8a76744a1ef4a02540a1.
