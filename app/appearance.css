@@ -816,3 +816,19 @@ html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.r
 html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) strong {font-size:1rem;line-height:1.4;}
 html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) button {min-height:44px;max-width:100%;white-space:normal;}
 @media(prefers-reduced-motion:reduce){html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span){animation:none!important;}}
+
+
+/* Exit and management actions are secondary; destructive confirmation remains explicit. */
+html body .container .detail-secondary-actions {display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;margin-top:1rem;padding:.65rem 0;border:0;border-top:1px solid var(--hierarchy-line);background:transparent;box-shadow:none;border-radius:0;min-width:0;}
+html body .container .detail-secondary-actions > p {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:.2rem 0;}
+html body .container .detail-quiet-action {display:inline-flex;align-items:center;justify-content:flex-start;gap:.5rem;min-height:44px!important;width:auto!important;max-width:100%;padding:.55rem .65rem!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:10px;background:transparent!important;color:var(--hierarchy-text)!important;font-size:.9375rem!important;font-weight:600;line-height:1.4;white-space:normal;overflow-wrap:normal;text-align:left;margin:0;}
+html body .container .detail-quiet-action.is-danger {color:var(--hierarchy-danger)!important;}
+html body .container .detail-quiet-action svg {flex-shrink:0;}
+html body .container .detail-quiet-action:hover:not(:disabled) {background:var(--ui-bg-soft)!important;}
+html body .container .detail-quiet-action:focus-visible {outline:2px solid currentColor!important;outline-offset:2px;}
+html body .container .challenge-detail-page .back-button,html body .container.challenge-detail-page > .back-button {min-height:44px;background:transparent!important;border-color:transparent!important;box-shadow:none!important;font-size:.9375rem;line-height:1.4;}
+html body .container.challenge-detail-page > .challenge-action-row {padding:0;background:transparent;box-shadow:none;border:0;}
+html body .container .profile-delete-confirm {width:100%;box-sizing:border-box;}
+html body .container .profile-danger-zone {margin-top:.25rem;}
+html body .container .route-admin-actions,html body .container .routes-disabled-actions {display:flex;flex-wrap:wrap;gap:.25rem;}
+html body .container :is(.route-admin-actions,.routes-disabled-actions) > .detail-quiet-action {flex:0 1 auto;}
