@@ -723,3 +723,24 @@ test('account photo stays circular and weather refresh stays aligned across mobi
   }
  }finally{await browser.close();}
 });
+
+
+test('form placeholders and responsive avatar crop remain readable at narrow widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [280,320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:700});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container"><div class="professional-form"><input placeholder="Název výzvy"><textarea placeholder="Popis výzvy"></textarea><select><option>Celé období</option></select></div><div class="results-search"><input placeholder="Najít účastníka"></div></main><dialog class="avatar-crop-dialog" open><h2>Uprav profilovou fotku</h2><p>Kruh ukazuje výsledný výřez.</p><div class="avatar-crop-frame"><img alt="" style="width:200%;height:100%;left:75%;top:50%;transform:translate(-50%,-50%)"></div><div class="avatar-crop-actions"><button class="tile-button">Zrušit</button><button class="tile-button">Uložit fotografii</button></div></dialog></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.professional-form input').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16&&getComputedStyle(e,'::placeholder').opacity==='1'));
+   assert.ok(await page.locator('.professional-form input').evaluate(e=>e.getBoundingClientRect().height>=44));
+   const frame=await page.locator('.avatar-crop-frame').boundingBox(),dialog=await page.locator('.avatar-crop-dialog').boundingBox(),image=await page.locator('.avatar-crop-frame img').boundingBox();
+   assert.ok(Math.abs(frame.width-frame.height)<1);
+   assert.ok(frame.x>=dialog.x-1&&frame.x+frame.width<=dialog.x+dialog.width+1);
+   assert.ok(Math.abs(image.width/frame.width-2)<.03);
+   assert.ok(await page.locator('.avatar-crop-actions button').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
