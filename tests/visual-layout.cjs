@@ -1096,3 +1096,20 @@ test('route and result sorting share the same active and inactive styles',async(
  }
  }finally{await browser.close();}
 });
+
+test('route detail uses shared close button and equal map and GPX actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,360,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><button class="ui-icon-button" id="reference">×</button><dialog class="route-detail-modal" style="width:100%;max-width:100%;box-sizing:border-box;padding:12px"><div class="route-detail-header"><div><h2>Trasa</h2></div><button class="ui-icon-button" aria-label="Zavřít podrobnosti">×</button></div><div class="route-card-actions route-detail-actions"><a class="route-primary-action run-primary-button" href="#"><svg width="19" height="19"></svg><span>Mapy.com</span></a><a class="route-secondary-action run-secondary-button" href="#"><svg width="19" height="19"></svg><span>Stáhnout GPX</span></a></div></dialog></body></html>');
+  await page.addStyleTag({content:css});
+  await page.locator('dialog').evaluate(e=>e.showModal());
+  const style=selector=>page.locator(selector).evaluate(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderTopColor,radius:s.borderTopLeftRadius};});
+  assert.deepEqual(await style('.route-detail-header button'),await style('#reference'));
+  const actions=await page.locator('.route-detail-actions a').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,y:r.y,overflow:e.scrollWidth>e.clientWidth+1};}));
+  assert.ok(actions.every(e=>e.height>=48&&!e.overflow)&&Math.abs(actions[0].width-actions[1].width)<1&&Math.abs(actions[0].height-actions[1].height)<1&&actions[0].y===actions[1].y,theme+' '+width);
+ }
+ }finally{await browser.close();}
+});

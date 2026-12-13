@@ -2,7 +2,7 @@
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useRef, useState } from "react";
-import { ExternalLink, Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X, ChevronRight } from "lucide-react";
+import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -237,7 +237,7 @@ export default function RoutesPage() {
           .route-detail-header span{font-size:.72rem;opacity:.7}
           .route-detail-header h2{margin:.15rem 0;font-size:1.45rem}
           .route-detail-header p{margin:0;opacity:.75}
-          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.12);color:inherit;font-size:1.8rem;line-height:1;cursor:pointer}
+          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0}
           .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
           .route-detail-map{min-height:0;display:flex}
           .route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
@@ -344,7 +344,7 @@ export default function RoutesPage() {
                 <div>
                   <h2>{selectedRoute.route.name}</h2>
                 </div>
-                <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti"><X size={21} aria-hidden="true"/></button>
+                <button type="button" className="ui-icon-button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti"><X size={21} aria-hidden="true"/></button>
               </div>
               {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">
@@ -352,12 +352,12 @@ export default function RoutesPage() {
                 </div>
               ) : <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{selectedRoute.route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl><p className="route-detail-description">{selectedRoute.route.description}</p></>}
               <div className="route-card-actions route-detail-actions">
-                <a className="route-primary-action" href={selectedRoute.route.mapUrl} target="_blank" rel="noopener noreferrer">
-                  <Map size={18} /> Otevřít v Mapy.com <ExternalLink size={15} />
+                <a className="route-primary-action run-primary-button" href={selectedRoute.route.mapUrl} target="_blank" rel="noopener noreferrer" aria-label="Otevřít trasu v Mapy.com (nové okno)">
+                  <Map size={19} aria-hidden="true"/> <span>Mapy.com</span>
                 </a>
                 {selectedRoute.route.gpxUrl && (
-                  <a className="route-secondary-action" href={selectedRoute.route.gpxUrl} target="_blank" rel="noopener noreferrer">
-                    <Download size={17} /> Stáhnout GPX
+                  <a className="route-secondary-action run-secondary-button" href={selectedRoute.route.gpxUrl} target="_blank" rel="noopener noreferrer">
+                    <Download size={19} aria-hidden="true"/> <span>Stáhnout GPX</span>
                   </a>
                 )}
               </div>
