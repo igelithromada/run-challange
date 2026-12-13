@@ -343,16 +343,15 @@ export default function RoutesPage() {
             } }}>
               <div className="route-detail-header">
                 <div>
-                  <h2>{selectedRoute.route.name}</h2><p>{selectedRoute.route.distance}</p>
+                  <h2>{selectedRoute.route.name}</h2>
                 </div>
                 <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti"><X size={21} aria-hidden="true"/></button>
               </div>
-              <p className="route-detail-description">{selectedRoute.route.description}</p>
-              {selectedRoute.route.gpxUrl && (
+              {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">
-                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" />
+                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
                 </div>
-              )}
+              ) : <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{selectedRoute.route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl><p className="route-detail-description">{selectedRoute.route.description}</p></>}
               <div className="route-card-actions route-detail-actions">
                 <a className="route-primary-action" href={selectedRoute.route.mapUrl} target="_blank" rel="noopener noreferrer">
                   <Map size={18} /> Otevřít v Mapy.com <ExternalLink size={15} />

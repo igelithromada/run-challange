@@ -1061,7 +1061,7 @@ html body dialog .trainer-day-modal .trainer-km-field:focus-within {outline:2px 
 html body dialog .trainer-day-modal .trainer-km-field input::placeholder {color:var(--picker-field-muted)!important;opacity:1;}
 html body dialog .trainer-day-modal .trainer-km-field b {color:var(--picker-field-ink)!important;font-weight:650;font-size:.95rem;flex:none;}
 /* Route directory retains a readable elevation silhouette and a small real map.
-   Only the detail has interactive profile controls and a full-size map. */
+   Both profiles support scrubbing; only the detail has a full-size interactive map. */
 html body .container.routes-page .route-card {padding:.75rem;min-width:0;}
 html body .container.routes-page .route-card-main-button {align-items:center;margin:0 0 .4rem;min-height:38px;}
 html body .container.routes-page .route-card-title h2 {font-size:1.1rem;}
@@ -1074,7 +1074,7 @@ html body .container.routes-page .route-card-title h2 {font-size:1.1rem;}
 html body .container.routes-page .route-visualization-compact {gap:.4rem;}
 html body .container.routes-page .route-card .route-elevation-compact {background:transparent!important;border:0!important;border-radius:0;padding:.1rem 0;box-shadow:none;}
 .route-compact-profile-label {font-size:.75rem;color:var(--hierarchy-muted);font-weight:650;}
-html body .container.routes-page .route-elevation-compact svg {height:50px;touch-action:pan-y;pointer-events:none;color:#69dca0;}
+html body .container.routes-page .route-elevation-compact svg {height:50px;touch-action:pan-y;pointer-events:auto;color:#69dca0;}
 html[data-theme="white"] body .container.routes-page .route-elevation-compact svg {color:#21764d;}
 html body .container.routes-page .route-elevation-compact .route-elevation-axis {font-size:.7rem;color:var(--hierarchy-muted);margin:0;}
 html body .container.routes-page .route-visualization-compact .route-map-shell {position:relative;height:130px;min-height:130px;max-height:130px;flex:none;aspect-ratio:auto;margin:0;border-radius:10px;}
@@ -1090,3 +1090,29 @@ html body dialog.route-detail-modal .route-detail-map {display:block;flex:0 0 au
 html body dialog.route-detail-modal .route-detail-map .route-map-shell {height:clamp(280px,48dvh,520px);min-height:280px;flex:none;}
 html body dialog.route-detail-modal .route-detail-map .route-map {height:100%;min-height:0;}
 html body dialog.route-detail-modal .route-elevation-profile svg {height:100px;}
+
+/* Same live route metrics in the directory and in the detail. */
+.route-live-stats {font-variant-numeric:tabular-nums;}
+.route-live-stats dt {min-height:2.6em;display:flex;align-items:center;justify-content:center;}
+.route-live-stats dd {min-height:1.35em;}
+.route-live-stats[data-scrubbing=true] dd {color:var(--picker-selected-ink);background:var(--picker-selected-bg);border-radius:6px;padding:.2rem .1rem;margin-top:0;}
+.route-profile-caption {display:flex;align-items:center;justify-content:space-between;gap:.45rem;color:var(--hierarchy-text);font-size:.875rem;}
+.route-profile-caption small {font-size:.72rem;color:var(--hierarchy-muted);text-align:right;font-weight:400;}
+.interactive-route-profile {touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;}
+.interactive-route-profile:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.route-detail-modal .route-detail-header {align-items:center;position:sticky;top:0;z-index:10;background:var(--overlay-surface);padding:.25rem 0 .45rem;margin:0;}
+html body dialog.route-detail-modal .route-detail-header h2 {overflow-wrap:anywhere;line-height:1.3;}
+html body dialog.route-detail-modal .route-detail-header > button {background:transparent;border-color:transparent;border-radius:10px;}
+html body dialog.route-detail-modal .route-visualization {margin:0;gap:.65rem;}
+html body dialog.route-detail-modal .route-live-stats dt {font-size:.8rem;min-height:2.6em;}
+html body dialog.route-detail-modal .route-live-stats dd {font-size:1.05rem;}
+html body dialog.route-detail-modal .route-detail-description {padding:0;border:0;margin:0;color:var(--hierarchy-text);}
+html body dialog.route-detail-modal .route-elevation-profile {background:transparent!important;border:0!important;border-radius:0;padding:0;box-shadow:none;}
+html body dialog.route-detail-modal .route-elevation-profile svg {height:112px;touch-action:pan-y;}
+html body dialog.route-detail-modal .route-elevation-axis {font-size:.72rem;color:var(--hierarchy-muted);}
+html body dialog.route-detail-modal .route-detail-map .route-map-shell {height:clamp(240px,38dvh,440px);min-height:240px;border-radius:12px;}
+html body dialog.route-detail-modal .route-detail-actions {display:flex;flex-wrap:wrap;gap:.5rem;}
+html body dialog.route-detail-modal .route-detail-actions a {flex:1 1 130px;min-width:0;min-height:48px;justify-content:center;font-size:.875rem;}
+html body dialog.route-detail-modal .route-detail-actions .route-primary-action {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;}
+html body .container.routes-page .routes-sort-toolbar {margin-bottom:.55rem;}
+html body .container.routes-page .routes-sort-toolbar button[aria-pressed=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;}

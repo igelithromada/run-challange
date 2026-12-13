@@ -158,6 +158,6 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
         <Send size={20}/><span>{busy ? 'Odesílám…' : 'Odeslat'}</span>
       </button>
     </form>
-    <small className="chat-hint">Enter odešle · {text.length}/1000</small>
+    <small className="chat-hint"><span>Enter odešle</span><span>{text.length}/1000</span></small>
   </>;
 }

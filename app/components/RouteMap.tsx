@@ -123,6 +123,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [stats, setStats] = useState<RouteStats | null>(null);
   const [samples, setSamples] = useState<RouteSample[]>([]);
+  const [activeSample,setActiveSample]=useState<RouteSample|null>(null);
   const selectedCoordinate = useRef<Coordinate | null>(null);
   const updateOverlay = useRef<(() => void) | null>(null);
   const routeColor = mapStyle === "minimal" ? "#35d69a" : "#4da3ff";
@@ -150,7 +151,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
     if (!element || (!interactive && !nearViewport)) return;
 
     selectedCoordinate.current = null;
-    setSamples([]); setStats(null); setState("loading");
+    setSamples([]); setStats(null); setActiveSample(null); setState("loading");
     let alive = true;
     let map: MapLibreMap | null = null;
     let drawRoute: (() => void) | null = null;
@@ -402,24 +403,23 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
   }, [gpxUrl, laps, interactive, nearViewport, routeColor, compact]);
   return (
     <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}${compact?" route-visualization-compact":""}`}>
-      {compact&&<>
-        <dl className="route-compact-stats">
-          <div><dt>Vzdálenost</dt><dd>{stats?stats.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})+" km":previewDistance||"—"}</dd></div>
-          <div><dt>Stoupání</dt><dd>{stats?.elevationGain!=null?`+${Math.round(stats.elevationGain)} m`:"—"}</dd></div>
-          <div><dt>Nadm. výška</dt><dd>{stats?.minElevation!=null&&stats.maxElevation!=null?`${Math.round(stats.minElevation)}–${Math.round(stats.maxElevation)} m`:"—"}</dd></div>
-        </dl>
-        {previewDescription&&<p className="route-compact-description">{previewDescription}</p>}
-      </>}
+      <dl className="route-compact-stats route-live-stats" data-scrubbing={!!activeSample}>
+        <div><dt>{activeSample?"Bod na trase":"Vzdálenost"}</dt><dd>{activeSample?activeSample.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:2,maximumFractionDigits:2})+" km":stats?stats.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})+" km":previewDistance||"—"}</dd></div>
+        <div><dt>{activeSample?"Stoupání dosud":"Stoupání"}</dt><dd>{stats?.elevationGain!=null?`+${Math.round(activeSample?activeSample.gainMeters??0:stats.elevationGain)} m`:"—"}</dd></div>
+        <div><dt>Nadm. výška</dt><dd>{activeSample?activeSample.elevation===null?"—":Math.round(activeSample.elevation)+" m n. m.":stats?.minElevation!=null&&stats.maxElevation!=null?`${Math.round(stats.minElevation)}–${Math.round(stats.maxElevation)} m`:"—"}</dd></div>
+      </dl>
+      {previewDescription&&<p className={compact?"route-compact-description":"route-detail-description"}>{previewDescription}</p>}
       {stats && (
         <RouteElevationProfile compact={compact} key={gpxUrl+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
-          selectedCoordinate.current = sample.coordinate;
+          setActiveSample(sample);
+          selectedCoordinate.current = sample?.coordinate??null;
           const map = mapRef.current;
-          if (map) { const point = map.project(sample.coordinate), bounds = map.getContainer().getBoundingClientRect(); if (point.x < 20 || point.x > bounds.width-20 || point.y < 20 || point.y > bounds.height-20) map.panTo(sample.coordinate, { duration: 0 }); }
+          if (map && sample && interactive) { const point = map.project(sample.coordinate), bounds = map.getContainer().getBoundingClientRect(); if (point.x < 20 || point.x > bounds.width-20 || point.y < 20 || point.y > bounds.height-20) map.panTo(sample.coordinate, { duration: 0 }); }
           updateOverlay.current?.();
         }} />
       )}
 
-      {compact&&stats&&stats.minElevation===null&&<p className="route-compact-unavailable">Výškový profil není v GPX uveden.</p>}
+      {stats&&stats.minElevation===null&&<p className="route-compact-unavailable">Výškový profil není v GPX uveden.</p>}
       <div className={`route-map-shell route-map-${mapStyle} ${interactive ? "route-map-interactive" : "route-map-preview"}`}>
         <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}>
           <svg ref={routeSvgRef} className="route-map-route-overlay" aria-hidden="true">

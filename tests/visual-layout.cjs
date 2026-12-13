@@ -1065,3 +1065,17 @@ test('compact routes keep chart and map, and trainer input uses one focusable fi
  }
  }finally{await browser.close();}
 });
+
+test('live route metrics remain compact and profile accepts touch in directory and detail',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container routes-page"><article class="route-card"><dl class="route-compact-stats route-live-stats" data-scrubbing="true"><div><dt>Bod na trase</dt><dd>3,23 km</dd></div><div><dt>Stoupání dosud</dt><dd>+58 m</dd></div><div><dt>Nadm. výška</dt><dd>256 m n. m.</dd></div></dl><div class="route-elevation-profile route-elevation-compact"><svg class="interactive-route-profile" role="slider" tabindex="0"></svg></div></article></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.route-live-stats').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.ok(await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)')));
+  assert.ok(await page.locator('.interactive-route-profile').evaluate(e=>getComputedStyle(e).pointerEvents!=='none'&&getComputedStyle(e).touchAction==='pan-y'));
+ }
+ }finally{await browser.close();}
+});

@@ -92,3 +92,23 @@ test('scrubbing selects daily calculations and week arrows replace the shown wee
   find(render(), n => n.props?.['aria-label'] === 'Další týden').props.onClick();
   assert.match(slider().props['aria-valuetext'], /, 3 km/);
 });
+
+test('live route ascent uses cumulative uphill distance, interpolates and excludes gaps between laps',()=>{
+ const {routeSamples,routePointAtDistance}=load('app/lib/routeProfile.ts');
+ const samples=routeSamples([[18,49],[18.01,49],[18.02,49]],[300,340,320],2);
+ assert.equal(samples[0].gainMeters,0);assert.equal(samples[1].gainMeters,40);assert.equal(samples[2].gainMeters,40);assert.equal(samples[3].gainMeters,40);assert.equal(samples.at(-1).gainMeters,80);
+ const point=routePointAtDistance(samples,samples[1].distanceKm/2);
+ assert.ok(Math.abs(point.gainMeters-20)<1e-8);assert.ok(Math.abs(point.elevation-320)<1e-8);
+});
+test('compact profile updates selected coordinates and clears on release',()=>{
+ const {routeSamples}=load('app/lib/routeProfile.ts'),samples=routeSamples([[18,49],[18.01,49]],[300,400]);
+ const h=hooksHarness();let selected;
+ const Profile=load('app/components/RouteElevationProfile.tsx',{react:h.hooks}).default;
+ const render=()=>{h.reset();return Profile({samples,gain:100,min:300,max:400,compact:true,onSelect:s=>selected=s});};
+ const svg=()=>find(render(),n=>n.type==='svg');
+ const target={setPointerCapture(){},getBoundingClientRect:()=>({left:0,width:100})};
+ const event={pointerId:1,clientX:50,currentTarget:target,pointerType:'touch'};
+ assert.equal(svg().props.role,'slider');svg().props.onPointerDown(event);
+ assert.ok(Math.abs(selected.gainMeters-50)<1e-8);assert.equal(selected.elevation,350);
+ svg().props.onPointerUp(event);assert.equal(selected,null);
+});
