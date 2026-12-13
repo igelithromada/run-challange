@@ -907,12 +907,12 @@ html body dialog.app-date-time-dialog .picker-actions > .run-secondary-button {b
 .app-date-time-dialog .picker-summary[data-invalid=true] svg {flex:none;}
 
 /* One shared on/off control for appearance, reminders, social and haptics. */
-html body .container.settings-page input.app-setting-switch[role="switch"] {appearance:none;-webkit-appearance:none;position:relative;display:block;box-sizing:border-box;flex:0 0 48px;width:48px;min-width:48px;max-width:48px;height:28px;min-height:28px;padding:0;margin:0;border:1px solid var(--hierarchy-muted)!important;border-radius:999px;background:var(--control-surface,var(--ui-bg-soft))!important;cursor:pointer;box-shadow:none;justify-self:end;align-self:center;}
-html body .container.settings-page input.app-setting-switch[role="switch"]::after {content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--hierarchy-muted);pointer-events:none;}
-html body .container.settings-page input.app-setting-switch[role="switch"]:checked {background:var(--picker-selected-bg)!important;border-color:var(--picker-selected-border)!important;}
-html body .container.settings-page input.app-setting-switch[role="switch"]:checked::after {left:23px;background:var(--picker-selected-ink);}
-html body .container.settings-page input.app-setting-switch[role="switch"]:disabled {opacity:.55;cursor:default;}
-html body .container.settings-page input.app-setting-switch[role="switch"]:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"] {appearance:none;-webkit-appearance:none;position:relative;display:block;box-sizing:border-box;flex:0 0 48px;width:48px;min-width:48px;max-width:48px;height:28px;min-height:28px;padding:0;margin:0;border:1px solid var(--hierarchy-muted)!important;border-radius:999px;background:var(--control-surface,var(--ui-bg-soft))!important;cursor:pointer;box-shadow:none;justify-self:end;align-self:center;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]::after {content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--hierarchy-muted);pointer-events:none;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:checked {background:var(--picker-selected-bg)!important;border-color:var(--picker-selected-border)!important;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:checked::after {left:23px;background:var(--picker-selected-ink);}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:disabled {opacity:.55;cursor:default;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
 html body .container.settings-page .settings-notification-section > label.settings-notification-row {grid-template-columns:minmax(0,1fr) 48px;}
 html body .container.settings-page .settings-notification-section > .settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 86px 48px;gap:.45rem;}
 html body .container.settings-page .settings-notification-copy small {color:var(--hierarchy-muted);opacity:1;}
@@ -926,3 +926,27 @@ html body .container.settings-page .settings-animation-toggle small {color:var(-
 }
 /* The regular confirmation dialog is a sibling of the calendar and needs the same contrast. */
 html body dialog.app-confirm-dialog .app-confirm-actions > .run-primary-button {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
+
+/* Admin: compact navigation, clear hierarchy, and the same choice UI as date selection. */
+html body .container.admin-page .admin-section-nav {gap:.2rem;margin:.15rem 0 .65rem;}
+html body .container.admin-page .admin-section-nav .tile-button {min-height:54px!important;padding:.3rem .1rem!important;outline:none;border-radius:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:2px solid var(--hierarchy-line)!important;}
+html body .container.admin-page .admin-section-nav .tile-button.active {border-bottom:3px solid var(--hierarchy-accent)!important;}
+html body .container.admin-page .admin-section-nav .tile-button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px;}
+html body .container.admin-page .admin-user-actions-group {display:grid;gap:0;margin:.65rem 0;}
+.admin-user-actions-group h3 {font-size:.875rem;margin:0;padding:.4rem 0;color:var(--hierarchy-muted);}
+html body .container.admin-page .admin-list-action {background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0!important;box-shadow:none!important;color:var(--hierarchy-text)!important;padding:.6rem .25rem;min-height:48px;justify-content:flex-start;font-weight:650;}
+html body .container.admin-page .admin-list-action svg {flex:none;}
+html body .container.admin-page .admin-danger-zone {display:block;margin:.75rem 0 0;padding:.25rem 0;border-top:1px solid var(--hierarchy-line);}
+.admin-danger-zone > summary {color:var(--hierarchy-text);font-weight:750;}
+.admin-danger-zone[open] > button {margin:.5rem 0;}
+html body .container.admin-page .admin-activity-options {grid-template-columns:1fr;gap:0;}
+html body .container.admin-page .settings-notification-row {display:flex;align-items:center;justify-content:space-between;gap:.65rem;background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0!important;box-shadow:none!important;min-height:44px;padding:.55rem .15rem;margin:0;}
+html body .container.admin-page .admin-media-filters > button {flex:1 1 88px;min-height:44px;font-size:.8rem;}
+html body .container.admin-page .admin-media-filters > button[aria-pressed=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;}
+html body .container button.app-choice-field {display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0;min-height:48px;box-sizing:border-box;padding:.7rem .85rem;border:1px solid var(--control-outline,var(--ui-border))!important;border-radius:16px;background:var(--picker-field-bg)!important;color:var(--picker-field-ink)!important;text-align:left;font:inherit;}
+.app-choice-field span {min-width:0;overflow-wrap:anywhere;}
+.app-choice-field svg {flex:none;}
+.app-choice-dialog .app-choice-options {display:grid;gap:.35rem;padding-top:.6rem;}
+html body dialog.app-choice-dialog .app-choice-options button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.5rem;min-height:48px;padding:.65rem .75rem;border:1px solid var(--hierarchy-line);border-radius:10px;background:transparent;color:var(--hierarchy-text);}
+html body dialog.app-choice-dialog .app-choice-options button[aria-pressed=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;font-weight:750;}
+.app-choice-dialog .app-choice-options button svg {flex:none;}

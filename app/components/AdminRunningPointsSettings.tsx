@@ -55,7 +55,7 @@ function SettingsForm({ rules }: { rules: RunningPointsConfig }) {
     <small>Změny přepočítají dosavadní body a úrovně.</small>
     <fieldset disabled={saving} className="admin-points-group">
       <legend>Dostupné aktivity</legend>
-      <div className="admin-activity-options">{ACTIVITY_TYPES.map(type=><label key={type} className="settings-notification-row"><span>{activityLabel(type)}</span><input type="checkbox" role="switch" name="activeTypes" value={type} defaultChecked={rules.activeTypes.includes(type)}/></label>)}</div>
+      <div className="admin-activity-options">{ACTIVITY_TYPES.map(type=><label key={type} className="settings-notification-row"><span>{activityLabel(type)}</span><input type="checkbox" role="switch" className="app-setting-switch" name="activeTypes" value={type} defaultChecked={rules.activeTypes.includes(type)}/></label>)}</div>
       <small>Vypnuté aktivity zůstávají v historii.</small>
     </fieldset>
     {([{title:"Body za vzdálenost",fields:RUN_POINT_FIELDS.slice(0,4)},{title:"Neaktivita",fields:RUN_POINT_FIELDS.slice(4,6)},{title:"Úrovně",fields:RUN_POINT_FIELDS.slice(6)}]).map(group=><fieldset key={group.title} disabled={saving} className="admin-points-group">
@@ -78,7 +78,7 @@ export default function AdminRunningPointsSettings() {
     <summary><Activity size={21}/><span>Aktivity a bodování</span><ChevronDown size={16}/></summary>
     {rules ? <>
       <SettingsForm rules={rules}/>
-      <RunningPointsRules rules={rules} detailed/>
+      <details className="admin-disclosure admin-scoring-preview"><summary>Náhled pravidel pro uživatele <ChevronDown size={16}/></summary><RunningPointsRules rules={rules} detailed/></details>
     </> : error ? <>
       <p role="alert">Nastavení bodování se nepodařilo načíst.</p>
       <button type="button" className="run-secondary-button" onClick={() => void refreshRunningPointsRules(true)}>Zkusit znovu</button>

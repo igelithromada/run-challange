@@ -36,7 +36,7 @@ export default function AdminChatSettings() {
         <span className="settings-notification-title"><MessageCircle size={19}/> Společný chat</span>
         <small>{enabled === null ? "Zjišťuji stav chatu…" : "Zobrazit chat všem uživatelům aplikace."}</small>
       </span>
-      <input type="checkbox" role="switch" checked={enabled === true} disabled={saving || enabled === null}
+      <input type="checkbox" role="switch" className="app-setting-switch" checked={enabled === true} disabled={saving || enabled === null}
         onChange={event => void save(event.target.checked)}/>
     </label>
   </section>;

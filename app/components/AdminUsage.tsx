@@ -26,11 +26,11 @@ function Meter({ title, used, limit }: { title: string; used: number | null; lim
     <div><strong>{title}</strong><strong style={{color:tone}}>{format.format(fraction*100)} %</strong></div>
     <div role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(fraction*100))} aria-valuetext={format.format(fraction*100)+" %"} style={{height:9,borderRadius:8,background:"var(--ui-bg-soft)",border:"1px solid var(--ui-border)",overflow:"hidden"}}><div style={{height:"100%",width:Math.max(0,Math.min(100,fraction*100))+"%",background:tone,borderRadius:8}}/></div>
     {fraction >= .95 ? <small>Kritická hranice</small> : fraction >= .85 ? <small>Zvýšené riziko</small> : fraction >= .7 ? <small>Včasné upozornění</small> : <small>V normě · zbývá {format.format(Math.max(0,limit-used))}</small>}
-    <small>{format.format(used)} / {format.format(limit)}</small>
+    <small className="admin-meter-amount">{format.format(used)} / {format.format(limit)}</small>
   </div>;
 }
 
-export default function AdminUsage() {
+export default function AdminUsage({showNotifications=true}:{showNotifications?:boolean}) {
   const [data, setData] = useState<UsageView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -97,11 +97,11 @@ export default function AdminUsage() {
         <small>Vercel a přihlášení nejsou zahrnuty do vlastního monitoringu limitů.</small>
       </div></details>
     </section>
-    <section className="tile admin-panel"><div className="admin-section-heading"><Bell size={21}/><div><h2>Automatická upozornění</h2><span>Kontrola jednou denně · 70 / 85 / 95 %</span></div></div>
+    {showNotifications&&<section className="tile admin-panel"><div className="admin-section-heading"><Bell size={21}/><div><h2>Automatická upozornění</h2><span>Kontrola jednou denně · 70 / 85 / 95 %</span></div></div>
       <div className="admin-status-rows"><div><span>Push na tomto zařízení</span><strong>{push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Neověřeno"}</strong></div><div><span>E-mail</span><strong>{data?data.emailConfigured?"Nakonfigurován":"Nenakonfigurován":"Neověřeno"}</strong></div><div><span>Poslední kontrola</span><strong>{timestamp(data?.lastScheduledCheck)}</strong></div></div>
       <div className="admin-panel-actions"><button type="button" className="run-primary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout push":"Povolit push"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Zkušební upozornění</button>}</div>
       {pushMessage&&<p role="status">{pushMessage}</p>}
       <details className="admin-disclosure"><summary>Historie a pravidla <ChevronDown size={16}/></summary><div className="admin-detail-content"><div className="admin-status-rows"><div><span>Poslední push</span><strong>{timestamp(data?.lastPushAt)}</strong></div><div><span>Poslední e-mail</span><strong>{timestamp(data?.lastEmailAt)}</strong></div></div><small>Při zvýšené spotřebě nebo nedostupnosti metrik nejvýše jedno upozornění denně pro stejný stav. Denní kontrola nezachytí každou krátkodobou špičku.</small></div></details>
-    </section>
+    </section>}
   </>;
 }

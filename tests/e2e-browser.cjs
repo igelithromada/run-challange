@@ -93,10 +93,11 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await stage('admin-overview-and-services',async()=>{
  await admin.goto(base+'/admin');const nav=admin.getByRole('navigation',{name:'Sekce administrace'});await nav.waitFor();
  await admin.locator('.admin-usage').waitFor();
+ assert.equal(await admin.getByRole('heading',{name:'Automatická upozornění'}).count(),0,'technical notification controls belong to services');
  assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),false,'usage details must start closed');
  assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'admin overview overflow');
  await nav.getByRole('button',{name:'Služby',exact:true}).click();
- await admin.getByRole('heading',{name:'Kontrola obrázků'}).waitFor();
+ await admin.getByRole('heading',{name:'Kontrola obrázků'}).waitFor();await admin.getByRole('heading',{name:'Automatická upozornění'}).waitFor();
  await admin.locator('.admin-usage .admin-disclosure summary').click();
  assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),true);
  await admin.screenshot({path:'test-artifacts/admin-services.png',fullPage:true});
@@ -106,7 +107,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  });
  await stage('admin-users',async()=>{
  await admin.goto(base+'/admin');await admin.getByRole('navigation',{name:'Sekce administrace'}).getByRole('button',{name:'Uživatelé',exact:true}).click();await admin.locator('.admin-user-row').first().waitFor();
- await admin.getByPlaceholder('Jméno nebo e-mail').fill('cenek');await admin.locator('.admin-user-row').filter({hasText:'Čeněk Test'}).click();await admin.getByRole('button',{name:'Zablokovat uživatele'}).click();await admin.getByRole('dialog',{name:'Zablokovat',exact:true}).getByRole('button',{name:'Zablokovat',exact:true}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===true,'admin block failed');
+ await admin.getByRole('button',{name:/Typ účtu:/}).click();await admin.getByRole('dialog',{name:'Typ účtu'}).getByRole('button',{name:'Aktivní',exact:true}).click();await admin.getByPlaceholder('Jméno nebo e-mail').fill('cenek');await admin.locator('.admin-user-row').filter({hasText:'Čeněk Test'}).click();assert.equal(await admin.locator('.admin-danger-zone').evaluate(e=>e.open),false,'destructive controls start collapsed');await admin.getByRole('button',{name:'Zablokovat uživatele'}).click();await admin.getByRole('dialog',{name:'Zablokovat',exact:true}).getByRole('button',{name:'Zablokovat',exact:true}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===true,'admin block failed');
  await admin.getByRole('button',{name:'Odblokovat uživatele'}).click();await admin.getByRole('dialog',{name:'Odblokovat',exact:true}).getByRole('button',{name:'Odblokovat',exact:true}).click();await until(async()=>(await db.doc('users/b').get()).data().blocked===false,'admin unblock failed');
  await admin.getByRole('button',{name:'Přidat jako admin'}).click();await admin.getByRole('dialog',{name:'Přidělit roli',exact:true}).getByRole('button',{name:'Přidělit roli',exact:true}).click();await until(async()=>(await db.doc('users/b').get()).data().role==='admin','admin promotion failed');
  await admin.getByRole('button',{name:'Odebrat roli admin'}).click();await admin.getByRole('dialog',{name:'Odebrat roli',exact:true}).getByRole('button',{name:'Odebrat roli',exact:true}).click();await until(async()=>(await db.doc('users/b').get()).data().role!=='admin','admin demotion failed');await admin.getByRole('button',{name:'Zpět na seznam'}).click();
