@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../../components/AppConfirmation";
 import { challengeToday, latestChallengeStart } from "../../lib/challengeDates";
 import { isValidDateOnly, isValidChallengeGoal } from "../../lib/validation";
 import { ChallengeGoalChoices } from "../ChallengeChoices";
@@ -136,8 +137,8 @@ export default function ChallengeDetailPage(){
  const teamCompetition = challenge?.scope === "teams";
  const teamEnrolled = Boolean(challenge?.teamIds?.some(teamId => teamIds.includes(teamId)));
  const active=Boolean(membership?.active), isOwner=challenge?.createdBy===user?.uid;
- const joinLeave=async()=>{if(!challenge||busy)return;if(active&&!confirm("Opravdu chceš z výzvy odejít? Tvůj dosavadní výsledek bude odstraněn."))return;setBusy(true);try{await request(active?"leave":"join");showAppToast(teamCompetition ? "Tým je přihlášený." : active?"Odešel jsi z výzvy.":"Přidal ses k výzvě.","success");setReload(value=>value+1)}catch(e){showAppToast(e instanceof Error?e.message:"Operace se nepodařila.","error")}finally{setBusy(false)}};
- const remove=async()=>{if(!challenge||busy||!isOwner)return;if(!confirm("Opravdu chceš výzvu trvale smazat?"))return;setBusy(true);try{await request("delete");showAppToast("Výzva byla smazána.","success");router.push("/challenges")}catch(e){showAppToast(e instanceof Error?e.message:"Výzvu se nepodařilo smazat.","error")}finally{setBusy(false)}};
+ const joinLeave=async()=>{if(!challenge||busy)return;if(active&&!(await requestConfirmation("Tvůj dosavadní výsledek bude odstraněn.", "Odejít z výzvy", true)))return;setBusy(true);try{await request(active?"leave":"join");showAppToast(teamCompetition ? "Tým je přihlášený." : active?"Odešel jsi z výzvy.":"Přidal ses k výzvě.","success");setReload(value=>value+1)}catch(e){showAppToast(e instanceof Error?e.message:"Operace se nepodařila.","error")}finally{setBusy(false)}};
+ const remove=async()=>{if(!challenge||busy||!isOwner)return;if(!(await requestConfirmation("Výzva bude trvale odstraněna.", "Smazat výzvu", true)))return;setBusy(true);try{await request("delete");showAppToast("Výzva byla smazána.","success");router.push("/challenges")}catch(e){showAppToast(e instanceof Error?e.message:"Výzvu se nepodařilo smazat.","error")}finally{setBusy(false)}};
  const challengeNavigation = <Sidebar visible={menu} onClose={()=>setMenu(false)}/>;
  if(loading)return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/>{challengeNavigation}<main className="container"><LoadingSkeleton count={4}/></main></>;
  if(loadError || !challenge)return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/>{challengeNavigation}<main className="container"><div className="tile teams-empty"><strong>{loadError ? "Výzvu se nepodařilo načíst." : "Výzva nebyla nalezena."}</strong>{loadError ? <button type="button" className="tile-button" onClick={() => setReload(value => value + 1)}>Zkusit znovu</button> : <p>Výzva už neexistuje nebo k ní nemáš přístup.</p>}<button type="button" className="run-primary-button" onClick={()=>router.push("/challenges")}>Zpět na výzvy</button></div></main></>;
