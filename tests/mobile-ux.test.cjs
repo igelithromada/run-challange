@@ -28,6 +28,7 @@ test('photo resizing keeps small pictures and portrait aspect ratios', () => {
 test('GPS and screen wake lock recover from unavailable services, hiding and intentional pause', async () => {
   let hook = 0, now = 1000000, enabled = false, watcher, watches = 0, nextTimer = 0;
   const slots = [], effects = [], timers = new Map(), visibilityListeners = new Set(), locks = [];
+  const windowListeners=new Map();let permissionState="granted";
   let requests = 0, locationRequests = 0, rejectWakeLock = true;
   const document = { visibilityState:'visible', get hidden(){return this.visibilityState==='hidden';}, addEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.add(fn);},
     removeEventListener(name,fn){if(name==='visibilitychange') visibilityListeners.delete(fn);} };
@@ -53,8 +54,8 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   const position = () => ({ coords: { latitude: 49, longitude: 18, accuracy: 5 }, timestamp: now });
   const Component = load('app/components/ActivityRecorder.tsx', { react: hooks, './InstallPwaPrompt': () => null }, {
     Date: Clock, document,
-    window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener() {}, removeEventListener() {} },
-    navigator: { wakeLock, permissions: { query: async () => ({ state: 'granted' }) }, geolocation: {
+    window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener(name,fn){if(!windowListeners.has(name))windowListeners.set(name,new Set());windowListeners.get(name).add(fn);}, removeEventListener(name,fn){windowListeners.get(name)?.delete(fn);} },
+    navigator: { wakeLock, permissions: { query: async () => ({ state: permissionState }) }, geolocation: {
       getCurrentPosition: (yes, no, options) => {assert.equal(options.maximumAge,0);locationRequests++;return enabled ? yes(position()) : no({ code: 2 });},
       watchPosition: (yes, no) => { watcher = { yes, no }; return ++watches; }, clearWatch() {},
     } },
@@ -65,7 +66,9 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   assert.match(text(render()), /Poloha nedostupná/);
   enabled = true; await tick(6000); assert.match(text(render()), /Připraveno/);
   enabled=false; await tick(6000); assert.match(text(render()), /Poloha nedostupná/); assert.doesNotMatch(text(render()), /Přesnost GPS/);
-  enabled=true; await tick(6000); assert.match(text(render()), /Připraveno/);
+  enabled=true; windowListeners.get("focus").forEach(fn=>fn()); await flush(); assert.match(text(render()), /Připraveno/);
+  permissionState="prompt"; await tick(6000); assert.match(text(render()), /Poloha neověřena/); assert.doesNotMatch(text(render()), /Připraveno/);
+  permissionState="granted"; button(render(),"Ověřit polohu").props.onClick(); await flush(); assert.match(text(render()), /Připraveno/);
   button(render(), 'Spustit').props.onClick();
   assert.equal(requests, 1, 'requests the screen lock before the first GPS fix');
   watcher.yes(position());
