@@ -8,7 +8,7 @@ import { auth } from "../lib/firebase";
 import AvatarCropper from "../components/AvatarCropper";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { UserRound, Mail, KeyRound, LogOut, Trash2, AlertTriangle } from "lucide-react";
+import { UserRound, Mail, KeyRound, LogOut, Trash2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getUserProfile, invalidateUserProfileCache } from "../lib/services/users";
 import { invalidatePublicProfileCache } from "../lib/services/publicProfiles";
@@ -26,6 +26,8 @@ export default function ProfilePage() {
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
+  const [showNewPassword,setShowNewPassword]=useState(false);
+  const [showConfirmPassword,setShowConfirmPassword]=useState(false);
   const [savingNickname, setSavingNickname] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -154,6 +156,7 @@ export default function ProfilePage() {
       await updatePassword(user, newPassword);
       setNewPassword("");
       setNewPasswordConfirm("");
+      setShowNewPassword(false);setShowConfirmPassword(false);
       flash("Heslo bylo změněno.");
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error
@@ -262,14 +265,16 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="settings-password-grid">
-            <label>
-              Nové heslo
-              <input type="password" autoComplete="new-password" minLength={6} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-            </label>
-            <label>
-              Potvrzení nového hesla
-              <input type="password" autoComplete="new-password" minLength={6} value={newPasswordConfirm} onChange={e => setNewPasswordConfirm(e.target.value)} />
-            </label>
+            <div className="auth-password-field">
+              <label htmlFor="profile-new-password">Nové heslo</label>
+              <div className="auth-password-control"><input id="profile-new-password" type={showNewPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPassword} disabled={savingPassword} onChange={e => setNewPassword(e.target.value)} />
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowNewPassword(v=>!v)} aria-label={showNewPassword?"Skrýt nové heslo":"Zobrazit nové heslo"} aria-pressed={showNewPassword}>{showNewPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
+            </div>
+            <div className="auth-password-field">
+              <label htmlFor="profile-confirm-password">Potvrzení nového hesla</label>
+              <div className="auth-password-control"><input id="profile-confirm-password" type={showConfirmPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPasswordConfirm} disabled={savingPassword} onChange={e => setNewPasswordConfirm(e.target.value)} />
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowConfirmPassword(v=>!v)} aria-label={showConfirmPassword?"Skrýt potvrzení hesla":"Zobrazit potvrzení hesla"} aria-pressed={showConfirmPassword}>{showConfirmPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
+            </div>
           </div>
           <button type="button" className="tile-button settings-save-button" onClick={() => void handlePasswordChange()} disabled={savingPassword}>
             {savingPassword ? "Měním heslo…" : "Změnit heslo"}
