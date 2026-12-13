@@ -43,3 +43,6 @@ Upozornění na dostupnost fotografií mimo komunitu přeformulováno do přiroz
 
 ## Jazykové sjednocení v4 (13. 12. 2026)
 Text sjednocen v přirozeném jazyce; upozornění na možné zpřístupnění fotografií mimo komunitu je součástí odstavce o sdílení. Zachovány podstatné informace o příjemcích, účelech, právních základech, době uchování a neověřených smluvních zárukách. Beze změny podmínek používání, zpracování dat či zabezpečení. Předchozí znění v3 v commitu b203d104b27cbbbc3e902fdfa780bc118a3bae94.
+
+## Stručnější veřejné informace v5 (13. 12. 2026)
+Zjednodušeny odstavce o příjemcích, poloze a právech a název kontaktního odkazu. Informace o rozsahu GPS záznamu přesunuta do rozbalitelných dalších informací. Zachována podstatná upozornění a právní informace; odkaz na správce nadále vyžaduje účet pro odeslání zprávy, veřejný e-mail je dostupný i bez něj. Beze změny zabezpečení, zpracování a podmínek používání. Předchozí znění v4 je v commitu 017f9b4c8ab63e09e98a3057cc05a04e519684c5.
