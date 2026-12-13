@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../components/AppConfirmation";
 import Metric from "../components/Metric";
 import PhotoViewer from "../components/PhotoViewer";
 import { activityPaceLabel, isStrengthActivity, activityAmount, parseActivityDuration, recordActivityType, validateActivityValues } from "../lib/activity";
@@ -156,7 +157,7 @@ export default function MyRunsPage() {
   const handleDeletePhoto = async () => {
     if (!showImageUrls || !showImageRunId || deletingPhoto) return;
     const index = currentImageIndex;
-    if (!window.confirm("Opravdu chceš tuto fotografii trvale smazat?")) return;
+    if (!(await requestConfirmation("Fotografie bude trvale odstraněna.", "Smazat fotografii", true))) return;
     setDeletingPhoto(true); setActionError("");
     try {
       const currentUser = auth.currentUser;
@@ -173,7 +174,7 @@ export default function MyRunsPage() {
     finally { setDeletingPhoto(false); }
   };
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Opravdu chceš tento záznam trvale smazat? Fotografie se odstraní také.")) return;
+    if (!(await requestConfirmation("Záznam i jeho fotografie budou trvale odstraněny.", "Smazat záznam", true))) return;
     setActionError("");
     try {
       const currentUser = auth.currentUser;
