@@ -24,7 +24,15 @@ export default function EventDetailPage(){
  const router=useRouter(),params=useParams<{id:string}>(),id=String(params.id||"");
  const [uid,setUid]=useState(""),[menu,setMenu]=useState(false),[item,setItem]=useState<EventItem|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),[busy,setBusy]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(emptyEvent),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[profiles,setProfiles]=useState<Record<string,PublicProfileData>>({}),[rosterLimit,setRosterLimit]=useState(10);
  useEffect(()=>onAuthStateChanged(auth,u=>{setUid(u?.uid||"");if(!u)router.push("/login");}),[router]);
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
+ useEffect(()=>{
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const sync=()=>{if(timer!==undefined)clearTimeout(timer);if(document.hidden)return;const current=Date.now();setNow(current);
+    const nextBoundary=[item?.startsAt,item ? eventEnd(item) : undefined].filter((value):value is number=>typeof value==="number"&&value>current).sort((a,b)=>a-b)[0];
+    timer=setTimeout(sync,Math.min(60000,nextBoundary?nextBoundary-current:60000));
+  };
+  sync();document.addEventListener("visibilitychange",sync);
+  return()=>{if(timer!==undefined)clearTimeout(timer);document.removeEventListener("visibilitychange",sync);};
+ },[item?.startsAt,item?.endsAt]);
  async function request(body?:object,signal?:AbortSignal){
   const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
   const token=await u.getIdToken();

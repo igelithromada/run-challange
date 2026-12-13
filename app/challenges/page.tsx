@@ -7,7 +7,7 @@ import { challengeKindFor, challengeUnit } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
 import CoverField, { useCoverDraft } from "../components/CoverField";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Flag, Plus, Target, Trophy, Users } from "lucide-react";
@@ -16,6 +16,7 @@ import ChallengeSummaryCard from "../components/ChallengeSummaryCard";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
+import { rememberListReturn, consumeListReturn } from "../lib/listReturnState";
 import { fetchTeamDirectory } from "../lib/services/teams";
 import { readCommunity } from "../lib/services/community";
 import { showAppToast } from "../components/AppToast";
@@ -69,12 +70,15 @@ export default function ChallengesPage() {
   const [formType,setFormType]=useState<EntryType>("competition");
   const [memberTeams, setMemberTeams] = useState<TeamData[] | null>(null);
   const [teamsError, setTeamsError] = useState(false);
+  const [teamAttempt,setTeamAttempt]=useState(0);
   const sharedGoal = formType === "goal";
   const teamCompetition = formType === "team";
   const [eventDraft,setEventDraft]=useState(emptyEvent);
   const [events,setEvents]=useState<EventItem[]>([]);
   const [eventsLoading,setEventsLoading]=useState(true);
   const [eventsError,setEventsError]=useState(false);
+  const [eventAttempt,setEventAttempt]=useState(0);
+  const restoredFor=useRef("");
   const [eventBusy,setEventBusy]=useState(false);
   const [now,setNow]=useState(Date.now);
   const [filter,setFilter]=useState<"current"|"planned"|"completed">("current");
@@ -104,7 +108,7 @@ export default function ChallengesPage() {
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useEffect(()=>{ const unsub=onAuthStateChanged(auth,u=>{ setUser(u); if(!u){router.push("/login");return;} try{const v=localStorage.getItem("dolni-lhota-default-activity-v1"); if(v==="běh"||v==="chůze"||v==="dřepy"||v==="kliky")setActivityType(v);}catch{} }); return ()=>unsub(); },[router]);
+  useEffect(()=>{ const unsub=onAuthStateChanged(auth,u=>{ if(!u){setUser(null);restoredFor.current="";router.push("/login");return;} if(restoredFor.current!==u.uid){restoredFor.current=u.uid;const saved=consumeListReturn("challenges",u.uid);setFilter(saved?.filter==="planned"||saved?.filter==="completed"?saved.filter:"current");const storedMonth=typeof saved?.month==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(saved.month)?new Date(saved.month+"-01T12:00:00"):new Date();setMonth(Number.isFinite(storedMonth.getTime())?storedMonth:new Date());} setUser(u); try{const v=localStorage.getItem("dolni-lhota-default-activity-v1"); if(v==="běh"||v==="chůze"||v==="dřepy"||v==="kliky")setActivityType(v);}catch{} }); return ()=>unsub(); },[router]);
 
   useEffect(() => {
     if (!user || !showCreate || formType !== "team") return;
@@ -119,7 +123,7 @@ export default function ChallengesPage() {
       if (!controller.signal.aborted) setTeamsError(true);
     });
     return () => controller.abort();
-  }, [formType, showCreate, user]);
+  }, [formType, showCreate, user, teamAttempt]);
 
   const validChallenge = validDates && (teamCompetition ? memberTeams?.length === 1 : isValidChallengeGoal(challengeKindFor(activityType,sharedGoal ? "sharedDistance" : kind),goal));
   const request=async(action:string,payload:Record<string,unknown>)=>{
@@ -175,24 +179,28 @@ export default function ChallengesPage() {
     const response=await fetch("/api/community-events"+(!body&&filter!=="current"?"?month="+encodeURIComponent(key):""),{cache:"no-store",signal,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"Operaci se nepodařilo dokončit.");return result;
   };
-  const refreshEvents=async(signal?:AbortSignal)=>{
-    try{const result=await eventRequest(undefined,signal);if(!signal?.aborted){setEvents(result.items);setEventsError(false);}}
-    catch{if(!signal?.aborted)setEventsError(true);}
-    finally{if(!signal?.aborted)setEventsLoading(false);}
-  };
   useEffect(()=>{
     if(!uid)return;
     const controller=new AbortController();
-    setEventsLoading(true);setEvents([]);setEventsError(false);void refreshEvents(controller.signal);
+    let inFlight=false;
+    const current=()=>!controller.signal.aborted&&auth.currentUser?.uid===uid;
+    const refreshEvents=async()=>{
+      if(inFlight||!current())return;
+      inFlight=true;
+      try{const result=await eventRequest(undefined,controller.signal);if(current()){setEvents(result.items);setEventsError(false);}}
+      catch{if(current())setEventsError(true);}
+      finally{inFlight=false;if(current())setEventsLoading(false);}
+    };
+    setEventsLoading(true);setEvents([]);setEventsError(false);void refreshEvents();
     const tick=setInterval(()=>{if(document.visibilityState==="visible")setNow(Date.now());},60000);
-    const refreshTick=setInterval(()=>{if(filter==="current"&&document.visibilityState==="visible")void refreshEvents(controller.signal);},180000);
-    const onVisible=()=>{if(document.visibilityState==="visible"){setNow(Date.now());if(filter==="current")void refreshEvents(controller.signal);}};
+    const refreshTick=setInterval(()=>{if(filter==="current"&&document.visibilityState==="visible")void refreshEvents();},180000);
+    const onVisible=()=>{if(document.visibilityState==="visible"){setNow(Date.now());if(filter==="current")void refreshEvents();}};
     document.addEventListener("visibilitychange",onVisible);
     return()=>{controller.abort();clearInterval(tick);clearInterval(refreshTick);document.removeEventListener("visibilitychange",onVisible);};
-  },[uid,filter,key]);
+  },[uid,filter,key,eventAttempt]);
   const eventAction=async(body:object,closeForm=false)=>{
     if(eventBusy)return;setEventBusy(true);
-    try{await eventRequest(body);if(closeForm){setShowCreate(false);setName("");setDescription("");cover.reset();setFilter("current");}if(!closeForm||filter==="current")await refreshEvents();showAppToast("Uloženo.","success");}
+    try{await eventRequest(body);if(closeForm){setShowCreate(false);setName("");setDescription("");cover.reset();setFilter("current");}setEventAttempt(v=>v+1);showAppToast("Uloženo.","success");}
     catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}
     finally{setEventBusy(false);}
   };
@@ -231,7 +239,7 @@ export default function ChallengesPage() {
             </>}
             {formType!=="event"&&<CoverField draft={cover} busy={creating}/>}
             {teamCompetition && <div className={styles.teamEnrollment}>
-              {teamsError ? <p role="alert">Členství v týmu se nepodařilo načíst.</p> :
+              {teamsError ? <div role="alert"><p>Členství v týmu se nepodařilo načíst.</p><button type="button" className="run-secondary-button" onClick={()=>setTeamAttempt(v=>v+1)}>Zkusit znovu</button></div> :
                 !memberTeams ? <p role="status">Načítám tým…</p> :
                 memberTeams.length === 0 ? <p>Nejdřív se přidej k týmu v sekci Týmy.</p> :
                 memberTeams.length > 1 ? <p>V sekci Týmy si nejdřív ponech jeden tým.</p> :
@@ -246,9 +254,9 @@ export default function ChallengesPage() {
       {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
-        {eventsError&&<button className="run-secondary-button" onClick={()=>void refreshEvents()}>Akce se nepodařilo načíst. Zkusit znovu</button>}
+        {eventsError&&<div className="tile teams-empty" role="alert"><strong>Akce se nepodařilo načíst.</strong><button type="button" className="run-secondary-button" onClick={()=>setEventAttempt(v=>v+1)}>Zkusit znovu</button></div>}
         {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
-        <div className="teams-grid">{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)} personalResult={list?.myResults?.[entry.id]}/>:uid&&<EventCard now={now} key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
+        <div className="teams-grid" onClickCapture={event=>{const target=event.target;if(uid&&target instanceof Element&&target.closest("a.record-detail-link"))rememberListReturn("challenges",uid,{filter,month:key});}}>{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)} personalResult={list?.myResults?.[entry.id]}/>:uid&&<EventCard now={now} key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
         {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
     </main>

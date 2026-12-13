@@ -18,6 +18,7 @@ import { showAppToast } from "../components/AppToast";
 import FormField from "../components/FormField";
 import type { TeamData } from "../types";
 import { normalizeName, RESULT_ALPHABET, resultLetter } from "../lib/results";
+import { rememberListReturn, consumeListReturn } from "../lib/listReturnState";
 import { fetchTeamDirectory } from "../lib/services/teams";
 
 type Tab = "mine" | "all";
@@ -63,8 +64,11 @@ export default function TeamsPage() {
       setMyTeamIds(joinedIds);
       if (loadedFor.current !== uid) {
         loadedFor.current = uid;
-        setTab(joinedIds.length ? "mine" : "all");
-        setPage(1);
+        const previous = consumeListReturn("teams", uid);
+        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : joinedIds.length ? "mine" : "all");
+        setSearch(typeof previous?.search === "string" ? previous.search.slice(0, 100) : "");
+        setLetter(typeof previous?.letter === "string" && RESULT_ALPHABET.includes(previous.letter) ? previous.letter : "");
+        setPage(typeof previous?.page === "number" && Number.isSafeInteger(previous.page) && previous.page > 0 ? previous.page : 1);
       }
       setTeamsLoading(false);
     }).catch(error => {
@@ -211,7 +215,7 @@ export default function TeamsPage() {
             {tab === "all" && teams.length > 0 && <div className="teams-directory-tools">
               <label className="results-search">
                 <Search size={18} aria-hidden="true"/>
-                <input type="search" aria-label="Hledat tým podle názvu" placeholder="Najít tým…" value={search}
+                <input type="search" aria-label="Hledat tým podle názvu" placeholder="Najít tým…" maxLength={100} value={search}
                   onChange={event => { setSearch(event.target.value); setLetter(""); setPage(1); }}/>
               </label>
               {(teams.length > PAGE_SIZE || !!letter) && <nav className="results-alphabet" aria-label="Filtrovat týmy podle abecedy">
@@ -228,7 +232,7 @@ export default function TeamsPage() {
                   <RecordCard key={team.id} className={`record-summary-card${tab === "all" && joined ? " team-card-joined" : ""}`}>
                       <TeamCardContent team={team} joined={joined}/>
                       <footer className="activity-card-actions record-summary-footer">
-                        <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
+                        <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" onClick={() => uid && rememberListReturn("teams", uid, {tab, search, letter, page: currentPage})} aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
                       </footer>
                     {!joined && myTeamIds.length === 0 && (
                       <button className="team-action-button" disabled={joiningId !== null} onClick={() => void joinTeam(team.id)}>
