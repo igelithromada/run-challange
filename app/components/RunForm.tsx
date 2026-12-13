@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
 import { activityPaceLabel } from "../lib/activity";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
@@ -346,7 +347,6 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               {error && <p className="run-form-status" role="alert">{error}</p>}
               {draftMessage&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
-              {(km||description||durationMinutes)&&<button type="button" className="run-secondary-button" disabled={saving} onClick={()=>{if(window.confirm("Zahodit rozepsaný záznam?")){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
               <div className="run-form-actions run-form-actions-single">
@@ -354,6 +354,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                   <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>
               </div>
+              {(km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="detail-quiet-action is-danger draft-discard-action" disabled={saving} onClick={async()=>{if(await requestConfirmation("Rozepsaný záznam a vybrané fotografie budou odstraněny.", "Zahodit záznam", true)){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
             </>
           )}
         </EntryFormPanel>

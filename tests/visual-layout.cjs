@@ -869,3 +869,19 @@ test('secondary departure and delete controls are quieter than primary actions',
   }
  }finally{await browser.close();}
 });
+
+
+test('detail editing and draft discard stay secondary on small screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780},reducedMotion:"reduce"});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container challenge-detail-page"><section class="challenge-edit-card detail-edit-section"><button class="detail-quiet-action detail-edit-launch">Upravit výzvu</button></section><section class="run-form-panel entry-form-panel"><div class="professional-form entry-form-fields"><div class="run-form-actions run-form-actions-single"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.detail-edit-section').evaluate(e=>getComputedStyle(e).borderTopWidth==='0px'&&getComputedStyle(e).boxShadow==='none'));
+   assert.ok(await page.locator('.detail-edit-launch,.draft-discard-action').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)));
+   assert.ok(await page.locator('.draft-discard-action').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.run-primary-button').getBoundingClientRect().bottom));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});

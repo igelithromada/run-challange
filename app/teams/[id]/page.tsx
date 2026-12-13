@@ -202,7 +202,7 @@ export default function TeamDetailPage() {
 
         {user && <TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
         {isManager && (
-          <div className="team-settings-card">
+          <div className="team-settings-card detail-edit-section">
             {editing ? (
               <EntryFormPanel title="Upravit tým" onClose={closeEdit} busy={saving}>
                 <FormField label="Název týmu">
@@ -217,7 +217,7 @@ export default function TeamDetailPage() {
                 </button>
               </EntryFormPanel>
             ) : (
-              <button type="button" className="run-secondary-button" onClick={openEdit} disabled={deleting}>
+              <button type="button" className="detail-quiet-action detail-edit-launch" onClick={openEdit} disabled={deleting}>
                 <Pencil size={17} aria-hidden="true" /> Upravit tým
               </button>
             )}
