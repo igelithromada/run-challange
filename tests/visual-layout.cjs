@@ -1149,3 +1149,23 @@ test('training goal editor uses shared field dimensions and full width save on p
  }
  }finally{await browser.close();}
 });
+
+test('sport pickers match across home trainer results and challenge forms in all appearances',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ const picker='<div class="activity-picker"><div class="activity-type-selector" role="group"><button class="active" aria-pressed="true"><span class="activity-type-icon" data-sport="běh"></span><span>Běh</span></button><button aria-pressed="false"><svg class="activity-type-icon" data-sport="chůze"></svg><span>Chůze</span></button><button aria-pressed="false"><svg class="activity-type-icon" data-sport="dřepy"></svg><span>Dřepy</span></button></div><div class="activity-scroll-track" hidden><span></span></div></div>';
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body>'+['home-page','trainer-page','statistics-page unified-results','challenges-page'].map((cls,i)=>'<main id="picker'+i+'" class="container '+cls+'">'+(i===3?'<section class="challenges-create professional-form">'+picker+'</section>':picker)+'</main>').join('')+'<main class="container"><div class="app-metric" data-metric-tone="count"><span class="app-metric-icon"><svg class="lucide-list-checks"></svg></span></div><h2 class="progress-section-title"><svg class="lucide-list-checks"></svg></h2></main></body></html>');
+  await page.addStyleTag({content:css});
+  const styles=selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopColor,shadow:s.boxShadow,weight:s.fontWeight,radius:s.borderTopLeftRadius,height:e.getBoundingClientRect().height};}));
+  const reference=await styles('#picker0 .activity-type-selector button');
+  for(const id of [1,2,3])assert.deepEqual(await styles('#picker'+id+' .activity-type-selector button'),reference,theme+' screen '+id);
+  assert.ok(reference.every(s=>s.height>=48));
+  assert.ok(await page.locator('.activity-scroll-track').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).display==='none')));
+  const colors=await page.locator('.lucide-list-checks').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).color));
+  assert.equal(colors[0],colors[1],theme);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});

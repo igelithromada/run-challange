@@ -1779,19 +1779,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .trainer-page .trainer-day-editor.selected.missed { background: rgba(220,90,90,.10) !important; border-color: rgba(223,154,154,.62) !important; }
 .trainer-page .trainer-day-editor.selected.waiting { background: rgba(90,145,190,.10) !important; border-color: rgba(155,185,213,.62) !important; }
 
-.trainer-page .activity-type-selector {
-  margin: .9rem 0 !important;
-}
-.trainer-page .activity-type-selector button {
-  background: rgba(255,255,255,.055) !important;
-  border-color: rgba(255,255,255,.13) !important;
-  color: #fff !important;
-}
-.trainer-page .activity-type-selector button.active {
-  background: rgba(255,255,255,.17) !important;
-  border-color: rgba(255,255,255,.34) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 22px rgba(0,0,0,.12) !important;
-}
 .trainer-page .trainer-day-toggle {
   color: #fff !important;
   border: 1px solid rgba(255,255,255,.10) !important;

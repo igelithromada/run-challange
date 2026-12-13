@@ -82,3 +82,12 @@ html body .container.settings-page .settings-notification-title > svg {color:cur
 html body .container :is(.app-metric-icon,.progress-section-title,.results-section-heading) :is(.lucide-clock,.lucide-clock-3) {color:var(--icon-time);}
 html body .container :is(.app-metric-icon,.progress-section-title,.results-section-heading) .lucide-gauge {color:var(--icon-pace);}
 html body .app-toast-content > svg {color:currentColor;}
+
+/* List/count symbols and repetition symbols retain their meaning in every metric. */
+html body .app-metric-icon :is(.lucide-list-checks,.lucide-list-check,.lucide-hash),
+html body :is(.progress-section-title,.settings-section-heading,.results-section-heading) > .lucide-list-checks {
+  color:var(--icon-records)!important;
+}
+html body .app-metric-icon :is(.lucide-repeat-2,.lucide-repeat,.lucide-dumbbell) {
+  color:var(--icon-repetitions)!important;
+}

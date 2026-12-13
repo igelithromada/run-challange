@@ -337,7 +337,7 @@ html[data-theme="white"] :is(.run-weather-condition,.run-weather-location,.run-f
 html[data-theme="white"] :is(.run-form-field,.run-form-time-fields label,.challenges-create .run-form-field>span,.route-elevation-header strong,.activity-team-name,.activity-person>small b,.activity-card-modern .activity-description){color:var(--ui-text)!important;}
 html[data-theme="white"] :is(.team-avatar-upload,.professional-form-file,.run-form-upload,.challenges-create input[type=file]){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
 html[data-theme="white"] :is(.challenge-month button,.run-form-close,.run-secondary-button,.activity-manage-button,.activity-photos-button,.avatar-upload-button,.progress-link-button,.admin-back-button,.admin-action-button,.activity-load-more,.gps-form-launch,.date-clear){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
-html[data-theme="white"] .trainer-page :is(.activity-type-selector button,.progress-save,.trainer-secondary-button,.trainer-history-item summary){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] .trainer-page :is(.progress-save,.trainer-secondary-button,.trainer-history-item summary){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
 html[data-theme="white"] .trainer-page :is(.trainer-history-item>div,.trainer-goal-note,.trainer-day-description span,.trainer-plan-footer span,.trainer-stats span){color:var(--hierarchy-muted)!important;}
 html[data-theme="white"] :is(.trainer-page .trainer-km-input input,.trainer-day-editor-month input,.trainer-bulk-panel input,.admin-route-form input:not([type=file]),.admin-route-form textarea,.admin-route-form select){color:var(--ui-text)!important;background:#fff!important;border-color:var(--ui-border-strong)!important;color-scheme:light;}
 html[data-theme="white"] .trainer-page .trainer-km-input input:disabled{background:var(--ui-bg-soft)!important;color:var(--hierarchy-muted)!important;}
@@ -348,7 +348,7 @@ html[data-theme="white"] .weather-symbol .wx-sun{stroke:#a66b00!important;}
 html[data-theme="white"] .weather-symbol .wx-moon{stroke:#375aab!important;}
 html[data-theme="white"] .weather-symbol .wx-lightning{stroke:#995c08!important;}
 html[data-theme="white"] .container :is(button,input,textarea,select):focus-visible{outline-color:var(--hierarchy-accent);}
-html[data-theme="white"] .trainer-page .activity-type-selector button.active{background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
+
 
 /* Light contrast: shared surfaces and trainer overrides, without changing dark palettes. */
 html[data-theme="white"][data-appearance="light"] {
@@ -1177,3 +1177,27 @@ html body dialog .trainer-day-modal .trainer-km-field:has(input[aria-invalid=tru
 /* One focus ring for ordinary form fields rather than a border, glow and outline at once. */
 html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=color]),textarea):focus {outline:2px solid var(--hierarchy-accent)!important;outline-offset:2px;box-shadow:none!important;}
 html body .container :is(.professional-form,.entry-form-fields) :is(input,textarea)[aria-invalid=true]:focus {outline-color:var(--hierarchy-danger)!important;}
+
+/* One sport picker geometry and state palette across all screens. */
+html body .container .activity-picker .activity-type-selector {
+  margin:.5rem 0 0!important; padding:0 0 .25rem;
+  gap:8px; align-items:stretch;
+}
+html body .container .activity-picker .activity-type-selector > button {
+  min-height:48px!important; flex:1 0 105px; min-width:105px; box-sizing:border-box;
+  padding:.55rem .65rem; border-radius:13px;
+  background:var(--control-surface)!important;
+  border:1px solid var(--control-outline)!important;
+  color:var(--hierarchy-text)!important;box-shadow:none!important;
+  font-weight:700; line-height:1.35;
+}
+html body .container .activity-picker .activity-type-selector > button[aria-pressed=true] {
+  background:var(--hierarchy-selected)!important;
+  border-color:var(--hierarchy-accent)!important;
+  box-shadow:inset 0 -3px 0 var(--hierarchy-accent)!important;
+  font-weight:800;
+}
+html body .container .activity-picker .activity-type-selector > button:disabled {opacity:.55;cursor:default;}
+html body .container .activity-picker .activity-type-selector > button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-3px;}
+html body .container .activity-picker .activity-type-selector > button > .activity-type-icon {width:25px;height:25px;flex:0 0 25px;}
+.activity-picker .activity-scroll-track[hidden] {display:none!important;}
