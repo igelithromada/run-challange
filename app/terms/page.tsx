@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import {ArrowLeft,FileText,Users,ShieldCheck,MessageSquare,Heart,UserRound} from "lucide-react";
 import {TERMS_VERSION} from "../lib/legalVersions";
+import {PRIVACY_CONTACT_EMAIL} from "../lib/privacyContact";
 export const metadata:Metadata={title:"Podmínky používání",robots:{index:false,follow:false}};
 export default function TermsPage(){
  return <main className="container privacy-page">
@@ -12,7 +13,7 @@ export default function TermsPage(){
    <section className="privacy-section"><h2><UserRound aria-hidden="true"/> Účet</h2><p>Účet je osobní. Chraň své přihlašovací údaje, nezpřístupňuj je jiným a používej aplikaci v souladu se zákonem. Účet lze smazat v sekci Můj účet.</p></section>
    <section className="privacy-section"><h2><Users aria-hidden="true"/> Chování v komunitě</h2><p>Respektuj ostatní. Nevkládej urážlivý, nezákonný nebo zavádějící obsah ani fotografie či údaje jiných lidí bez potřebného oprávnění. Přidávej pouze obsah, který smíš sdílet. Zveřejněné komunitní záznamy a fotografie mohou vidět ostatní přihlášení členové.</p></section>
    <section className="privacy-section"><h2><ShieldCheck aria-hidden="true"/> Bezpečnost a provoz</h2><p>Trasy, výpočty a doporučení slouží k orientaci. Přizpůsob pohyb svým schopnostem, počasí a aktuálním podmínkám. Aplikace se může vyvíjet a některé funkce mohou být dočasně nedostupné. Správce může přiměřeně zasáhnout při porušování pravidel nebo ohrožení bezpečnosti; dotaz či námitku lze předat správci. Zákonná práva uživatelů nejsou těmito podmínkami dotčena.</p></section>
-   <section className="privacy-section"><h2><MessageSquare aria-hidden="true"/> Kontakt a soukromí</h2><p>Dotazy lze zaslat prostřednictvím <a href="/about#feedback-title">zpětné vazby</a> po přihlášení. Informace o správci, kontaktu a zpracování údajů jsou na stránce <a href="/privacy">Ochrana osobních údajů</a>.</p></section>
+   <section className="privacy-section"><h2><MessageSquare aria-hidden="true"/> Kontakt a soukromí</h2><p>Dotazy lze zaslat e-mailem na <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a> nebo prostřednictvím <a href="/about#feedback-title">zpětné vazby</a> po přihlášení. Informace o správci, kontaktu a zpracování údajů jsou na stránce <a href="/privacy">Ochrana osobních údajů</a>.</p></section>
    <p className="privacy-updated">Verze návrhu: {TERMS_VERSION}</p>
   </article>
  </main>;

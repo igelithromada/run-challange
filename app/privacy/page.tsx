@@ -1,12 +1,12 @@
 import type {Metadata} from "next";
 import {PRIVACY_VERSION} from "../lib/legalVersions";
+import {PRIVACY_CONTACT_EMAIL} from "../lib/privacyContact";
 import {ArrowLeft,ShieldCheck,Database,Target,Users,MapPin,Lock,Mail,ChevronDown,FileText} from "lucide-react";
 
 export const metadata:Metadata={title:"Ochrana osobních údajů",robots:{index:false,follow:false}};
 
 export default function PrivacyPage(){
- const candidate=process.env.PRIVACY_CONTACT_EMAIL?.trim()||"";
- const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)?candidate:"";
+ const email=PRIVACY_CONTACT_EMAIL;
  return <main className="container privacy-page">
    <a className="privacy-back-link" href="/"><ArrowLeft size={19} aria-hidden="true"/> Zpět do aplikace</a>
    <article className="tile privacy-card">
@@ -17,7 +17,7 @@ export default function PrivacyPage(){
      <section className="privacy-section"><h2><Users aria-hidden="true"/> Kdo údaje vidí</h2><p>Přihlášení členové vidí komunitní profil, aktivity, přiložené fotky, výsledky a sdílený obsah. E-mail účtu a zpětná vazba nejsou součástí komunitního profilu; přístup k nim mají oprávnění správci. Výchozí přezdívka se vytváří z části e-mailu před zavináčem a lze ji změnit. Technické služby zajišťují provoz, přihlášení, ukládání fotografií, mapy, počasí a doručování upozornění.</p></section>
      <section className="privacy-section"><h2><MapPin aria-hidden="true"/> Poloha a volitelné funkce</h2><p>Poloha slouží k funkcím, které ji potřebují, například měření aktivity nebo místní předpovědi. Souřadnice pro počasí se předávají poskytovatelům předpovědi a určení názvu místa. Přístup k poloze a systémovým upozorněním lze vypnout v nastavení zařízení či prohlížeče.</p></section>
      <section className="privacy-section"><h2><Lock aria-hidden="true"/> Tvoje práva</h2><p>Můžeš požádat o přístup k údajům, jejich opravu, výmaz, omezení zpracování, přenositelnost a vznést námitku, pokud jsou splněny zákonné podmínky. Souhlas lze odvolat, pokud je na něm zpracování založeno. Účet lze smazat v sekci Můj účet.</p><p>Stížnost lze podat u <a href="https://uoou.gov.cz/" target="_blank" rel="noopener noreferrer">Úřadu pro ochranu osobních údajů</a>.</p></section>
-     <section className="privacy-section" id="kontakt"><h2><Mail aria-hidden="true"/> Správce a kontakt</h2><p>Radek Pešák, provozovatel projektu Dolní Lhota v pohybu.</p>{email?<p>E-mail: <a href={`mailto:${email}`}>{email}</a></p>:<p className="privacy-draft">Veřejný kontaktní e-mail bude doplněn před zveřejněním.</p>}<a className="privacy-inline-link" href="/about#feedback-title">Napsat správci v aplikaci (po přihlášení)</a></section>
+     <section className="privacy-section" id="kontakt"><h2><Mail aria-hidden="true"/> Správce a kontakt</h2><p>Radek Pešák, provozovatel projektu Dolní Lhota v pohybu.</p><p>E-mail: <a href={`mailto:${email}`}>{email}</a></p><a className="privacy-inline-link" href="/about#feedback-title">Napsat správci v aplikaci (po přihlášení)</a></section>
      <details className="privacy-details"><summary><FileText size={20} aria-hidden="true"/><span>Podrobnosti o zpracování</span><ChevronDown size={20} aria-hidden="true"/></summary>
        <div className="privacy-detail-body">
          <h3>Právní základy – návrh k ověření</h3><p>Poskytování účtu a vyžádaných funkcí: čl. 6 odst. 1 písm. b) GDPR. Bezpečnost, předcházení zneužití a vyřizování běžných podnětů: oprávněný zájem dle písm. f). Plnění právních povinností: písm. c). Pokud je u volitelných funkcí nutný souhlas, uplatní se písm. a). Povolení zařízení samo o sobě nenahrazuje posouzení právního základu ani případného zpracování zdravotních údajů.</p>

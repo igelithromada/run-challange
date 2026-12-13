@@ -2,7 +2,7 @@
 
 Stránka /privacy je návrh, nikoli potvrzení souladu s GDPR. Větev je oddělená od ostré verze.
 
-- Potvrdit jméno správce a nastavit funkční veřejný kontaktní e-mail PRIVACY_CONTACT_EMAIL (dostupný i osobám bez účtu). Neuvádět soukromý e-mail bez souhlasu. Vyzkoušet doručení a odpovědi.
+- Kontaktní e-mail pro právní informace poskytl provozovatel: pesakradek@seznam.cz (app/lib/privacyContact.ts). Je dostupný i osobám bez účtu. Potvrdit totožnost správce a vyzkoušet doručení a odpovědi.
 - Zkontrolovat skutečné právní základy pro každý účel, oprávněné zájmy, případné údaje o zdraví (čl. 9), fotografie jiných osob a podmínky pro děti. Oprávnění zařízení není automaticky souhlas podle GDPR.
 - Ověřit příjemce a smlouvy se zpracovateli, skutečné země zpracování, právní mechanismy předávání mimo EHP a možnost získat kopii záruk. Základní veřejné dokumenty: https://firebase.google.com/terms/data-processing-terms ; https://vercel.com/legal/dpa . Ověřit také smlouvy médií, map, geokódování, počasí a upozornění. Nevydávat existenci veřejných podmínek za potvrzení smluv pro projekt.
 - Stanovit a ověřit dobu uchování včetně záloh, logů, limitů požadavků, zpětné vazby, úklidu médií, historie týmů a výzev. Kód deleteUserData ponechává historii členství a příspěvky aktivit; přezdívka účastníka je po výmazu nahrazena, identifikátory mohou zůstat. Neoznačovat je automaticky za anonymní.
