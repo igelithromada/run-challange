@@ -632,3 +632,86 @@ html[data-appearance="custom"] :is(.container,.auth-card,.social-modal,.chat-com
 html[data-appearance="custom"] :is(.run-primary-button,.auth-primary,.route-primary-action):not(.danger):not(.is-danger){
   background:var(--hierarchy-accent)!important;color:var(--custom-button-ink)!important;border-color:var(--hierarchy-accent)!important;
 }
+
+
+/* Visual hierarchy: sports and primary actions remain strong, navigation and
+   filtering are quieter. Keep the existing controls and their touch targets. */
+html body .container :is(.results-scope-tabs,.teams-page .teams-tabs,.challenges-page .teams-tabs,.admin-section-nav) {
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.admin-section-nav) > button {
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:inset 0 -1px 0 var(--hierarchy-line)!important;color:var(--hierarchy-text)!important;
+ min-width:0;min-height:44px!important;padding:.55rem .25rem!important;
+ font-size:.9375rem!important;font-weight:500;line-height:1.35;white-space:normal;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.admin-section-nav) > button:is(.active,[aria-selected="true"],[aria-pressed="true"]) {
+ background:transparent!important;box-shadow:inset 0 -3px 0 var(--hierarchy-accent)!important;
+ font-weight:750!important;outline:none;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:0!important;gap:.3rem;min-width:0;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button,
+html body .container .weather-location-selector > button:not(.weather-refresh-button),
+html body .container .trainer-bulk-toggle {
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ color:var(--hierarchy-text)!important;border-radius:10px!important;
+ font-weight:500;min-height:44px!important;min-width:0;
+ font-size:.9375rem!important;line-height:1.35;white-space:normal;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button:is(.active,[aria-selected="true"],[aria-pressed="true"]),
+html body .container .weather-location-selector > button[aria-pressed="true"],
+html body .container .trainer-bulk-toggle.active {
+ background:var(--hierarchy-selected)!important;border-color:transparent!important;
+ box-shadow:inset 0 -2px 0 var(--hierarchy-accent)!important;
+ font-weight:750!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort,.admin-section-nav,.weather-location-selector) > button:focus-visible {
+ outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px!important;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button:hover:not(:disabled):not(.active):not([aria-pressed="true"]):not([aria-selected="true"]) {
+ background:var(--ui-bg-soft)!important;border-color:transparent!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort,.admin-section-nav) > button:disabled {opacity:.55;cursor:default;}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button) {
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ color:var(--hierarchy-text)!important;min-height:44px!important;
+}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button):hover:not(:disabled) {
+ background:var(--ui-bg-soft)!important;
+}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button):focus-visible {
+ outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px;
+}
+html body .container .results-tools {align-items:stretch;}
+html body .container .results-filter-toggle {padding:.35rem .5rem;min-height:44px!important;font-weight:650;}
+html body .container .results-filter-toggle[aria-expanded="true"] {background:var(--hierarchy-selected)!important;}
+html body .container .results-context-row {display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:center;margin:.35rem 0;}
+html body .container .results-context-row .results-context {flex:1 1 11rem;margin:0;}
+html body .container .results-inline-actions {display:flex;align-items:center;justify-content:flex-end;gap:.2rem;max-width:100%;margin-inline-start:auto;}
+html body .container .results-inline-actions .results-pdf-button {
+ margin:0!important;width:auto!important;min-width:0;min-height:44px;max-width:100%;
+ padding:.35rem .5rem;font-size:.875rem!important;font-weight:600;line-height:1.3;
+}
+html body .container .results-inline-actions .results-pdf-button svg {flex:0 0 auto;}
+html body .container .results-inline-actions .results-refresh-button {flex:0 0 44px;}
+html body .container .results-inline-actions:empty {display:none;}
+html body .container .results-search input::placeholder {color:var(--hierarchy-muted)!important;opacity:1;}
+html body .container .routes-sort-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:.3rem 0 .65rem;}
+html body .container .team-performance-heading {font-size:1.125rem;line-height:1.4;margin:.15rem 0 .35rem;}
+html body .container .team-performance > p:not([role]) {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:.65rem 0 0;}
+html body .container.team-detail-page {padding-top:5.7rem!important;}
+html body .container .team-back-button {display:inline-flex;align-items:center;justify-content:center;min-width:44px;width:44px;height:44px;margin:0 0 .4rem;}
+html body .container .admin-section-nav .tile-button {min-height:64px!important;font-size:.875rem!important;gap:.25rem;}
+html body .container .admin-section-nav .tile-button.active:focus-visible {outline:2px solid var(--hierarchy-accent)!important;}
+html body .container .date-filter {background:transparent!important;border:0!important;box-shadow:none!important;padding:.3rem 0 .6rem!important;}
+html body .container .date-filter .date-field {min-width:0;font-size:.9375rem;}
+html body .container .date-filter input {min-height:44px;min-width:0;max-width:100%;box-sizing:border-box;}
+html body .container .weather-location-selector > button:not(.weather-refresh-button) {font-size:clamp(.8rem,3.8vw,.9375rem)!important;}
+html body .container .weather-location-selector > .weather-refresh-button {height:auto!important;min-height:44px;}
+@media(max-width:350px){
+ html body .container .admin-section-nav .tile-button {font-size:.75rem!important;}
+ html body .container .results-context-row .results-context {flex-basis:100%;}
+}
