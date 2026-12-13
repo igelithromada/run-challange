@@ -8,6 +8,7 @@ type Request = { message: string; action: string; danger: boolean; resolve: (val
 const EVENT = "dolni-lhota:confirm";
 export function requestConfirmation(message: string, action = "Potvrdit", danger = false): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
+  if (typeof CustomEvent === "undefined") return Promise.resolve(window.confirm(message));
   return new Promise(resolve => {
     const event = new CustomEvent<Request>(EVENT, { cancelable: true, detail: { message, action, danger, resolve } });
     if (window.dispatchEvent(event)) resolve(window.confirm(message));
