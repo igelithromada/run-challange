@@ -2,12 +2,13 @@
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useRef, useState } from "react";
-import { ExternalLink, Map, Download, MapPinned, FileUp, Upload } from "lucide-react";
+import { ExternalLink, Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import RouteMap from "../components/RouteMap";
+import FormField from "../components/FormField";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
 import { auth } from "../lib/firebase";
@@ -184,7 +185,7 @@ export default function RoutesPage() {
 
       <main className="container routes-page">
         {adminAccess === "allowed" && showRouteForm && (
-          <section className="tile routes-admin-form-panel">
+          <section className="entry-form-panel run-form-panel routes-admin-form-panel">
             <div className="admin-section-heading">
               <FileUp size={21}/>
               <div>
@@ -192,15 +193,15 @@ export default function RoutesPage() {
                 <span>{editingRouteId ? "Uprav údaje trasy nebo případně nahraď GPX soubor." : "Přidej novou doporučenou trasu pomocí GPX souboru."}</span>
               </div>
             </div>
-            <div className="admin-route-form">
-              <input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} />
-              <input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" />
-              <textarea aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} />
+            <div className="admin-route-form professional-form entry-form-fields">
+              <label className="run-form-upload"><span><FileUp size={19} aria-hidden="true"/> {routeFile?routeFile.name:editingRouteId?"Nahradit GPX soubor (volitelné)":"Vybrat GPX soubor"}</span><input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} /></label>
+              <FormField label="Název trasy"><input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" /></FormField>
+              <FormField label="Popis trasy"><textarea className="run-form-description" aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} /></FormField>
               <div className="admin-route-form-actions">
-                <button type="button" className="admin-action-button" onClick={() => void saveRoute()} disabled={routeBusy}>
+                <button type="button" className="run-primary-button route-save-action" onClick={() => void saveRoute()} disabled={routeBusy}>
                   <Upload size={18}/>{routeBusy ? "Ukládám…" : editingRouteId ? "Uložit změny" : "Přidat trasu"}
                 </button>
-                <button type="button" className="admin-action-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
+                <button type="button" className="run-secondary-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
               </div>
             </div>
           </section>
@@ -261,14 +262,14 @@ export default function RoutesPage() {
         </div>
 
         {adminAccess === "allowed" && adminRoutes.some(route => route.disabled) && (
-          <section className="tile routes-disabled-panel">
-            <div className="admin-section-heading">
+          <details className="tile routes-disabled-panel route-management-disclosure">
+            <summary className="admin-section-heading">
               <MapPinned size={21}/>
               <div>
-                <h2>Deaktivované trasy</h2>
+                <h2>Deaktivované trasy ({adminRoutes.filter(route=>route.disabled).length})</h2>
                 <span>Tyto trasy jsou skryté uživatelům, ale můžeš je kdykoli znovu aktivovat.</span>
-              </div>
-            </div>
+              </div><ChevronDown size={18} aria-hidden="true"/>
+            </summary>
             <div className="routes-disabled-list">
               {adminRoutes.filter(route => route.disabled).map(route => (
                 <div className="routes-disabled-row" key={route.id}>
@@ -283,7 +284,7 @@ export default function RoutesPage() {
                 </div>
               ))}
             </div>
-          </section>
+          </details>
         )}
 
         {routesLoading ? <LoadingSkeleton count={2} label="Načítám doporučené trasy…"/> : null}
@@ -330,11 +331,11 @@ export default function RoutesPage() {
                 if (!managed) return null;
                 return (
                   <>
-                    <div className="route-admin-actions">
+                    <details className="route-management-disclosure route-card-management"><summary><Settings2 size={17} aria-hidden="true"/> Správa trasy <ChevronDown size={17} aria-hidden="true"/></summary><div className="route-admin-actions">
                       <button type="button" disabled={routeBusy} onClick={() => startEditRoute(managed)}>Upravit</button>
                       <button type="button" disabled={routeBusy} className="detail-quiet-action" onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
-                      <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
-                    </div>
+                      <button type="button" disabled={routeBusy} className="danger detail-quiet-action is-danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
+                    </div></details>
                   </>
                 );
               })()}
@@ -353,7 +354,7 @@ export default function RoutesPage() {
                 <div>
                   <h2>{selectedRoute.route.name}</h2><p>{selectedRoute.route.distance}</p>
                 </div>
-                <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti">×</button>
+                <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti"><X size={21} aria-hidden="true"/></button>
               </div>
               <p className="route-detail-description">{selectedRoute.route.description}</p>
               {selectedRoute.route.gpxUrl && (

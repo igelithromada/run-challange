@@ -1028,3 +1028,28 @@ html body .container.progress-page .progress-section-title {gap:.6rem;margin-bot
 html body .container.progress-page .progress-section-title h2 {font-size:1.125rem;line-height:1.4;}
 html body .container.progress-page .progress-section-title > svg {width:23px;height:23px;flex:none;}
 html body .container.progress-page .progress-point-summary .progress-section-title > svg {color:var(--icon-award,var(--hierarchy-accent));}
+
+/* Home, trainer and routes: consistent headings and clear secondary administration. */
+html body .container .home-section-heading .app-list-heading {margin:0;font-size:1.125rem;line-height:1.35;}
+html body .container .home-quick-add .app-list-heading svg {color:var(--icon-progress,var(--hierarchy-accent));}
+html body .container.trainer-page .trainer-calendar-toolbar {margin:.3rem 0 .45rem;}
+html body .container.trainer-page .trainer-bulk-toggle {display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid var(--hierarchy-line)!important;background:var(--control-surface,var(--ui-bg-soft))!important;}
+html body .container.trainer-page .trainer-bulk-toggle.active {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;box-shadow:none!important;}
+html body .container.trainer-page .trainer-bulk-panel .progress-save:not(:disabled),html body .container.routes-page .route-save-action:not(:disabled),html body dialog .trainer-confirm-action:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
+html body dialog .trainer-day-modal-header span,html body dialog .trainer-day-modal-form > label,html body dialog .trainer-km-field b {color:var(--hierarchy-muted)!important;}
+html body dialog .trainer-day-modal .trainer-confirm-action {min-height:48px;}
+html body dialog .trainer-day-modal .trainer-remove-action {display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--hierarchy-danger)!important;font:inherit;font-weight:650;}
+html body dialog .trainer-day-modal .trainer-remove-action:disabled {opacity:.5;}
+html body dialog .trainer-day-modal .trainer-remove-action:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+html body .container.routes-page .route-management-disclosure > summary {display:flex;align-items:center;gap:.5rem;min-height:44px;list-style:none;cursor:pointer;margin:0;}
+.route-management-disclosure > summary::-webkit-details-marker {display:none;}
+.route-management-disclosure > summary > svg {flex:none;}
+.route-management-disclosure > summary > svg:last-child {margin-left:auto;}
+.route-management-disclosure[open] > summary > svg:last-child {transform:rotate(180deg);}
+html body .container.routes-page .route-card-management {margin-top:.55rem;border-top:1px solid var(--hierarchy-line);padding-top:.25rem;color:var(--hierarchy-muted);font-size:.875rem;}
+html body .container.routes-page .route-management-disclosure > summary:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container.routes-page .routes-disabled-row {background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0;padding:.6rem 0;}
+html body .container.routes-page .routes-admin-form-panel .run-form-upload span {display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere;min-width:0;}
+html body .container.routes-page .routes-admin-form-panel .run-form-upload svg {flex:none;}
+html body .container.routes-page .admin-route-form-actions > button {min-width:0;min-height:44px;}
+html body dialog.route-detail-modal .route-detail-header > button {display:grid;place-items:center;}

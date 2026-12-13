@@ -10,7 +10,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { auth } from "./lib/firebase";
 import Navbar from "./components/Navbar";
-import { Footprints } from "lucide-react";
+import { Footprints, PlusCircle, ListChecks } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import RunForm from "./components/RunForm";
 import ActivityCard from "./components/ActivityCard";
@@ -181,7 +181,7 @@ export default function Page() {
         <section className="home-quick-add" aria-labelledby="home-add-heading">
           <div className="home-section-heading">
             <div>
-              <h2 id="home-add-heading">Nová aktivita</h2>
+              <h2 id="home-add-heading" className="app-list-heading"><PlusCircle size={21} aria-hidden="true"/> Nová aktivita</h2>
             </div>
           </div>
           {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p className="home-activity-selector-status" role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
@@ -197,7 +197,7 @@ export default function Page() {
         <section className="home-activity-feed" aria-labelledby="home-feed-heading">
           <div className="home-section-heading home-feed-heading">
             <div>
-              <h2 id="home-feed-heading">Poslední záznamy</h2>
+              <h2 id="home-feed-heading" className="app-list-heading"><ListChecks size={21} aria-hidden="true"/> Poslední záznamy</h2>
             </div>
           </div>
         {targetFailed && <div role="alert"><p>Záznam se nepodařilo načíst.</p><button className="run-secondary-button" onClick={() => setTargetAttempt(value => value + 1)}>Zkusit znovu</button></div>}
@@ -222,7 +222,7 @@ export default function Page() {
           )}
         </div>
         {canLoadMore && (
-          <button className="activity-load-more" onClick={loadOlderRuns} disabled={loadingOlder}>
+          <button type="button" className="activity-load-more app-list-more" onClick={loadOlderRuns} disabled={loadingOlder}>
             {loadingOlder ? "Načítám starší záznamy…" : "Načíst starší záznamy"}
           </button>
         )}

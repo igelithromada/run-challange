@@ -1031,3 +1031,19 @@ test('period filters and gallery summaries fit narrow screens with clear active 
  }
  }finally{await browser.close();}
 });
+
+test('trainer controls and route management preserve clear hierarchy on narrow screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:720}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container trainer-page routes-page"><button class="trainer-bulk-toggle active">Zrušit výběr</button><article class="tile route-card"><details class="route-management-disclosure route-card-management"><summary>Správa trasy</summary><div class="route-admin-actions"><button>Upravit</button><button>Deaktivovat</button><button class="detail-quiet-action is-danger">Smazat</button></div></details></article></main><dialog><div class="trainer-day-modal"><div class="trainer-day-modal-actions"><button class="run-primary-button trainer-confirm-action">Naplánovat</button><button class="trainer-remove-action">Odebrat trénink</button></div></div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.trainer-bulk-toggle').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'));
+  assert.equal(await page.locator('.route-card-management').evaluate(e=>e.open),false);
+  await page.locator('.route-card-management summary').click();assert.ok(await page.getByRole('button',{name:'Upravit'}).isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());assert.ok(await page.locator('.trainer-confirm-action').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor&&e.getBoundingClientRect().height>=48;}));
+ }
+ }finally{await browser.close();}
+});
