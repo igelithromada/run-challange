@@ -1,6 +1,7 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
 import { auth } from "./lib/firebase";
+import {syncNativeGpsOwner} from "./lib/nativeGps";
 import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
 import ActivityOutbox from "./components/ActivityOutbox";
@@ -19,7 +20,7 @@ import { removeChatPush, removeTrainerPush, removeAdminUsagePush } from "./lib/p
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const [chatUid, setChatUid] = useState("");
-  useEffect(() => onAuthStateChanged(auth, user => setChatUid(user?.uid || "")), []);
+  useEffect(() => onAuthStateChanged(auth, user => {setChatUid(user?.uid || "");syncNativeGpsOwner(user?.uid || "");}), []);
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
