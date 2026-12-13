@@ -665,6 +665,7 @@ test('menu tiles accommodate enlarged text and photo navigation preserves all or
   for(const size of [16,20,24]){
    await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><div class="site-sidebar-overlay"><nav class="site-sidebar-panel"><div class="site-sidebar-groups"><section class="site-sidebar-section"><h2>Moje aktivita</h2><div class="site-sidebar-grid">'+['Tréninkový plán','Doporučené trasy','Moje záznamy'].map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span class="sidebar-item-label">'+label+'</span></button>').join('')+'</div></section></div></nav></div></body></html>');
    await page.addStyleTag({content:css});
+   await page.locator('.site-sidebar-panel').evaluate(require('../app/lib/sidebarGeometry').measureSidebarTiles);
    assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+2)));
    assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>Math.max(...nodes.map(e=>e.getBoundingClientRect().height))-Math.min(...nodes.map(e=>e.getBoundingClientRect().height))<2));
   }
@@ -679,10 +680,24 @@ test('all navigation groups share the same tile geometry',async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{const page=await browser.newPage({viewport:{width:320,height:600}});
  for(const size of [16,20,24]){
-  await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><nav class="site-sidebar-panel" style="--sidebar-measured-height:'+size*7+'px"><div class="site-sidebar-groups">'+[['Tréninkový plán','Moje záznamy','Můj pokrok'],['Týmy','Výzvy a akce','Výsledky'],['Doporučené trasy','Moje galerie','Počasí'],['O projektu','Nastavení','Administrace']].map(labels=>'<section class="site-sidebar-section"><div class="site-sidebar-grid">'+labels.map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span class="sidebar-item-label">'+label+'</span></button>').join('')+'</div></section>').join('')+'</div></nav></body></html>');
+  await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><nav class="site-sidebar-panel"><div class="site-sidebar-groups">'+[['Tréninkový plán','Moje záznamy','Můj pokrok'],['Týmy','Výzvy a akce','Výsledky'],['Doporučené trasy','Moje galerie','Počasí'],['O projektu','Nastavení','Administrace']].map(labels=>'<section class="site-sidebar-section"><div class="site-sidebar-grid">'+labels.map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span class="sidebar-item-label">'+label+'</span></button>').join('')+'</div></section>').join('')+'</div></nav></body></html>');
   await page.addStyleTag({content:css});
+  await page.locator('.site-sidebar-panel').evaluate(require('../app/lib/sidebarGeometry').measureSidebarTiles);
   const sizes=await page.locator('.site-sidebar-item').evaluateAll(nodes=>nodes.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,scroll:e.scrollHeight,client:e.clientHeight})));
   assert.ok(sizes.every(s=>Math.abs(s.h-sizes[0].h)<1&&Math.abs(s.w-sizes[0].w)<1&&s.scroll<=s.client+2));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('GPS metrics keep the distance label intact on narrow displays',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage();
+ for(const width of [320,360,393]){
+  await page.setViewportSize({width,height:800});
+  await page.setContent('<html data-theme="dark"><main class="container"><section class="run-form-panel entry-form-panel"><section class="activity-recorder"><div data-metric-layout="row" class="activity-recorder-metrics">'+render(Metric,{tone:'distance',label:'Vzdálenost',value:'0',unit:'km'})+render(Metric,{tone:'time',label:'Čas',value:'0:00'})+render(Metric,{tone:'pace',label:'Tempo',value:'—'})+'</div></section></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon)').evaluateAll(nodes=>nodes.every(e=>{const cell=e.closest('.app-metric').getBoundingClientRect(),r=e.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+1&&r.left>=cell.left-1&&r.right<=cell.right+1;})));
  }
  }finally{await browser.close();}
 });
