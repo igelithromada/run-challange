@@ -1083,3 +1083,16 @@ test('live route metrics remain compact and profile accepts touch in directory a
  }
  }finally{await browser.close();}
 });
+
+test('route and result sorting share the same active and inactive styles',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:360,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><main class="container unified-results"><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button aria-pressed="false">Tempo</button></div></main><main class="container routes-page"><div class="routes-toolbar"><div class="routes-sort-toolbar"><button aria-pressed="true">Nejkratší</button><button aria-pressed="false">Nejdelší</button></div></div></main></body></html>');
+  await page.addStyleTag({content:css});
+  const styles=selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopColor,shadow:s.boxShadow,weight:s.fontWeight,radius:s.borderTopLeftRadius};}));
+  assert.deepEqual(await styles('.routes-sort-toolbar button'),await styles('.results-ranking-tabs button'),theme);
+ }
+ }finally{await browser.close();}
+});

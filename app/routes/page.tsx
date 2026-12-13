@@ -210,7 +210,6 @@ export default function RoutesPage() {
         <style>{`
           .routes-sort-toolbar{display:flex;align-items:center;justify-content:center;gap:.45rem;margin:0 0 1rem;flex-wrap:wrap}
           .routes-sort-toolbar button{min-height:40px;padding:.45rem .8rem;border:1px solid var(--ui-border);border-radius:var(--control-radius,12px);background:var(--ui-bg-soft);color:var(--ui-text);font-weight:700;cursor:pointer}
-          .routes-sort-toolbar button.active{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38)}
           .routes-admin-toolbar{display:flex;justify-content:center;margin:0 0 1rem}
           .routes-admin-form-panel{margin-bottom:1rem}
           .route-admin-actions{display:flex;gap:.5rem;margin-top:.8rem}
@@ -255,9 +254,9 @@ export default function RoutesPage() {
         )}
 
         <div className="routes-toolbar">
-          <div className="routes-sort-toolbar" aria-label="Řazení tras">
-            <button type="button" className={routeSort === "shortest" ? "active" : ""} aria-pressed={routeSort === "shortest"} onClick={() => setRouteSort("shortest")}>Nejkratší</button>
-            <button type="button" className={routeSort === "longest" ? "active" : ""} aria-pressed={routeSort === "longest"} onClick={() => setRouteSort("longest")}>Nejdelší</button>
+          <div className="routes-sort-toolbar" role="group" aria-label="Řazení tras">
+            <button type="button" aria-pressed={routeSort === "shortest"} onClick={() => setRouteSort("shortest")}>Nejkratší</button>
+            <button type="button" aria-pressed={routeSort === "longest"} onClick={() => setRouteSort("longest")}>Nejdelší</button>
           </div>
         </div>
 
