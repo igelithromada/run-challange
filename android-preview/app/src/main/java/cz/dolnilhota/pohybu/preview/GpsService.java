@@ -99,9 +99,11 @@ public class GpsService extends Service implements LocationListener {
   Notification.Builder b=new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("Dolní Lhota – "+("běh".equals(type)?"běh":"chůze")).setContentText(status).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open);
   if("running".equals(phase))b.addAction(new Notification.Action.Builder(null,"Pozastavit",action(PAUSE,2)).build());
   if("paused".equals(phase))b.addAction(new Notification.Action.Builder(null,"Pokračovat",action(RESUME,3)).build());
-  b.addAction(new Notification.Action.Builder(null,"Ukončit",action(STOP,1)).build());return b.build();
+  PendingIntent confirm=PendingIntent.getActivity(this,4,new Intent(this,StopGpsActivity.class).putExtra("session",session),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+  b.addAction(new Notification.Action.Builder(null,"Ukončit",confirm).build());return b.build();
  }
  private void notifyState(){try{getSystemService(NotificationManager.class).notify(1,notification());}catch(Exception ignored){}}
+ boolean matchesSession(String candidate){return !ended&&session.equals(candidate);}
  void command(String cmd){
   if(ended)return;
   if(STOP.equals(cmd)){finish("Měření dokončeno",false);return;}

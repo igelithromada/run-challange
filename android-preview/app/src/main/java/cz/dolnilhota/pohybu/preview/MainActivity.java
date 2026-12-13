@@ -46,8 +46,10 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle b) {
   super.onCreate(b);
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  getWindow().setStatusBarColor(Color.rgb(23,54,75));getWindow().setNavigationBarColor(Color.rgb(23,54,75));
   LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(23,54,75));setContentView(root);insets(root);
-  web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+  WebView.setWebContentsDebuggingEnabled(false);
+  web=new WebView(this);web.setBackgroundColor(Color.rgb(23,54,75));root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setGeolocationEnabled(true);
   s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -114,7 +116,7 @@ public class MainActivity extends Activity {
   if("start".equals(cmd)){
    if(!resumed||pendingStart!=null||GpsService.current!=null||!GpsService.launchingOwner.isEmpty()||GpsService.hasDraft(this,uid,type)){response(reply,id,null,"Nejdřív dokonči nebo zahoď předchozí měření.");return;}
    pendingStart=new PendingStart(id,uid,type,reply);
-   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Poloha se bude měřit i při zamčeném displeji, dokud měření neukončíš.")
+   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Při měření běhu nebo chůze se přesná poloha používá i při zamčeném displeji. Souřadnice z tohoto měření se neukládají ani neodesílají na server. Měření můžeš kdykoli pozastavit nebo ukončit v aplikaci či v oznámení.")
     .setNegativeButton("Zrušit",(d,w)->cancelStart("Měření nebylo spuštěno.")).setPositiveButton("Spustit",(d,w)->requestStartPermissions())
     .setOnCancelListener(d->cancelStart("Měření nebylo spuštěno.")).show();return;
   }
