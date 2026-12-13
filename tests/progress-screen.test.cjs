@@ -36,7 +36,7 @@ test('trainer goals load existing walking targets and save only that activity ca
   const Goals=load('app/components/TrainingGoals.tsx',{react:hooks,'../lib/services/users':{getUserProfile:async()=>({progressGoalsByType:{běh:{weekly:25,monthly:100},chůze:{weekly:50,monthly:200}}}),mergeUserProfile:async(uid,patch)=>writes.push({uid,patch})}}).default;
   const render=()=>{hook=0;const tree=Goals({uid:'owner',type:'chůze',runs:[],onSaved:value=>savedMonthly=value});effects.splice(0).forEach(fn=>fn());return tree;};
   render();await new Promise(r=>setImmediate(r));
-  let tree=render();const weekly=find(tree,n=>n.type==='label'&&text(n).includes('Týdenní')),monthly=find(tree,n=>n.type==='label'&&text(n).includes('Měsíční'));
+  let tree=render();const weekly=find(tree,n=>n.props?.label==='Týdenní cíl'),monthly=find(tree,n=>n.props?.label==='Měsíční cíl');
   assert.equal(find(weekly,n=>n.type==='input').props.value,'50');assert.equal(find(monthly,n=>n.type==='input').props.value,'200');
   find(weekly,n=>n.type==='input').props.onChange({target:{value:'60'}});find(monthly,n=>n.type==='input').props.onChange({target:{value:'240'}});
   tree=render();find(tree,n=>n.type==='button'&&text(n).includes('Uložit cíle')).props.onClick();await new Promise(r=>setImmediate(r));

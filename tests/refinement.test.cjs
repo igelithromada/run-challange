@@ -136,7 +136,7 @@ test('trainer keeps daily edits as a draft and sends removal only when requested
  open(tree);tree=render();
  modalInput(tree).props.onChange({target:{value:'12'}});
  tree=render();assert.match(text(summary(tree)),/Naplánováno5 km/);
- find(tree,node=>node.type==='button' && node.props['aria-label']==='Zavřít').props.onClick();
+ find(tree,node=>node.props?.label==='Zavřít' && typeof node.props.onClick==='function').props.onClick();
  tree=render();open(tree);tree=render();assert.equal(modalInput(tree).props.value,'5');
  find(tree,node=>node.type==='button' && node.props.className==='trainer-remove-action' && text(node).trim()==='Odebrat trénink').props.onClick();
  await new Promise(resolve=>setImmediate(resolve));

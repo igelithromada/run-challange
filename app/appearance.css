@@ -1267,3 +1267,17 @@ html body .auth-card .auth-legal-acceptance label {display:block;font-size:.875r
 .auth-legal-links {display:flex;flex-wrap:wrap;gap:.2rem .85rem;margin-top:.25rem;}
 .auth-legal-links a {display:inline-flex;align-items:center;min-height:36px;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;color:inherit;}
 .auth-legal-acceptance input:focus-visible,.auth-legal-links a:focus-visible {outline:2px solid currentColor;outline-offset:3px;}
+
+/* Shared controls must win over legacy page-specific dimensions and colors. */
+html body .container.profile-page .profile-session-actions > button.profile-logout-button {min-height:50px!important;}
+html body .container.profile-page .profile-danger-zone > button.profile-delete-account-button {width:auto!important;max-width:100%;}
+html body .container .route-visualization:not(.route-visualization-compact) .route-live-stats dd {font-size:1rem;}
+html body :is(.container,dialog) button.ui-icon-button.app-close-button,
+html body dialog .trainer-day-modal-header button.ui-icon-button.app-close-button,
+html body button.ui-icon-button.app-close-button {
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex:0 0 44px!important;
+ border:1px solid var(--hierarchy-line)!important;background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;
+ transition:transform .16s ease!important;
+}
+html body .container .activity-picker .activity-type-selector > button {transition:transform .16s ease!important;}
+html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16s ease!important;}

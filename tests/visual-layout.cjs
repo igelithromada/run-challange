@@ -23,7 +23,7 @@ const { default: Card, RecordMetrics } = require('../app/components/RecordCard')
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 const {customPalette}=require('../app/lib/appearance');
-const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n');
+const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
 
 test('mobile record and summary layouts across themes', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
@@ -608,7 +608,7 @@ test('team member metrics are centered and filters have no enclosing card; help 
   const page=await browser.newPage();
   for(const width of [320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
    await page.setViewportSize({width,height:800});
-   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+render(Help,{})+'<article class="tile route-card">'+profile+'</article>'+render(Rules,{})+'</main></html>');
+   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+render(Help,{})+'<article class="tile route-card"><div class="route-visualization"><dl class="route-compact-stats route-live-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl>'+profile+'</div></article>'+render(Rules,{})+'</main></html>');
    await page.addStyleTag({content:css});
    const card=await page.locator('.results-person').boundingBox(),grid=await page.locator('.results-person .app-metric-grid').boundingBox();
    assert.ok(Math.abs(card.x+card.width/2-grid.x-grid.width/2)<2,'team metrics centered '+theme);
@@ -620,8 +620,8 @@ test('team member metrics are centered and filters have no enclosing card; help 
    await page.locator('.running-points-rules').evaluate(e=>e.open=true);
    assert.match(await page.locator('.running-rules-deduction').textContent(),/10 % bodů/);
    assert.ok(await page.locator('.team-rules-compact').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-   assert.ok(await page.locator('.route-profile-stats dd').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16));
-   assert.equal(await page.locator('.route-profile-stats dd').count(),3);
+   assert.ok(await page.locator('.route-live-stats dd').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16));
+   assert.equal(await page.locator('.route-live-stats dd').count(),3);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
  }finally{await browser.close();}
