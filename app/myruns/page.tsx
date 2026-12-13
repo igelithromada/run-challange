@@ -249,7 +249,7 @@ export default function MyRunsPage() {
       {loading && runs.length === 0 && <LoadingSkeleton count={3} />}
       {visibleCount < filteredRuns.length && <button className="activity-load-more" onClick={() => setVisibleCount(count => count + 30)}>Zobrazit další záznamy</button>}
 
-      {!invalidDates && !loading && !runsState.error && filteredRuns.length === 0 && <div className="tile activity-empty-state"><strong>Zatím tu nic není.</strong><p>Pro zvolené období nemáš žádné záznamy. Zkus jiný filtr nebo přidej novou aktivitu.</p></div>}
+      {!invalidDates && !loading && !runsState.error && filteredRuns.length === 0 && <div className="tile activity-empty-state"><strong>Žádné aktivity v tomto období</strong><p>Změň filtr nebo přidej novou aktivitu.</p></div>}
     </div>
   </>;
 }
