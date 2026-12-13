@@ -18,4 +18,4 @@ test('public legal pages share the operator-approved email',()=>{
  for(const path of ['app/privacy/page.tsx','app/terms/page.tsx']){const source=read(path);assert.match(source,/privacyContact/);assert.match(source,/mailto:/);}
 });
 
-test('draft discloses direct photo links and distinguishes GPS measurement from location services',()=>{const p=read('app/privacy/page.tsx');assert.match(p,/přímý odkaz může fungovat i bez přihlášení/);assert.match(p,/nikoli celý průběh měřené trasy/);assert.match(p,/nezaručuje jeho fyzické odstranění/);});
+test('concise privacy notice preserves photo visibility, location sharing, retention limits and transfer uncertainty',()=>{const p=read('app/privacy/page.tsx');assert.match(p,/dostupné i osobám mimo komunitu, pokud jim někdo předá odkaz/);assert.match(p,/neobsahuje celou trasu/);assert.match(p,/předává příslušným poskytovatelům/);assert.match(p,/osobní údaje zůstat v historii/);assert.match(p,/Přesné lhůty dosud nejsou plně ověřeny/);assert.match(p,/Platnost záruk pro všechny používané služby a tarify není plně ověřena/);assert.match(p,/Vercel/);assert.match(p,/Cloudinary/);assert.match(p,/Google\/Firebase/);});
