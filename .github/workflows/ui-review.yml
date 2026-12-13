@@ -1,0 +1,32 @@
+name: Final UI review
+on:
+  push:
+    branches: [review/final-ui-20261213]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - if: ${{ !cancelled() }}
+        run: npm test
+      - if: ${{ !cancelled() }}
+        run: npx playwright-core install --with-deps chromium
+      - if: ${{ !cancelled() }}
+        run: npm run test:visual
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-review
+          path: test-artifacts/
+          if-no-files-found: ignore
