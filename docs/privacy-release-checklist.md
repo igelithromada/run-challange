@@ -37,3 +37,6 @@ Provozovatel požádal o nasazení a ponechání současného způsobu doručov�
 
 ## Zkrácení veřejné verze v2 (13. 12. 2026)
 Veřejné informace byly zjednodušeny podle čl. 12 GDPR; technické detaily zůstávají výše. Zachováno upozornění na přístup k fotkám mimo komunitu při předání odkazu, předávání polohy, přetrvávající osobní údaje po výmazu a neověřené retenční lhůty a záruky. V1 archivována v commitu 69ceb33fd7bf0f834b0043fee009ea423712bc31 (app/privacy/page.tsx). Změněna pouze verze informací o soukromí, nikoli podmínky používání nebo způsob zpracování. Zkontrolovat informování stávajících členů při změně dokumentu; právní a smluvní otázky zůstávají otevřené.
+
+## Jazyková úprava v3 (13. 12. 2026)
+Upozornění na dostupnost fotografií mimo komunitu přeformulováno do přirozeného jazyka bez technických podrobností. Způsob doručování médií se nemění. Předchozí znění v2 je v commitu 25d8ed19b62a4be8fd01fb738a8b8f216883ee5e.
