@@ -55,15 +55,17 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
     Date: Clock, document,
     window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener() {}, removeEventListener() {} },
     navigator: { wakeLock, permissions: { query: async () => ({ state: 'granted' }) }, geolocation: {
-      getCurrentPosition: (yes, no) => {locationRequests++;return enabled ? yes(position()) : no({ code: 2 });},
+      getCurrentPosition: (yes, no, options) => {assert.equal(options.maximumAge,0);locationRequests++;return enabled ? yes(position()) : no({ code: 2 });},
       watchPosition: (yes, no) => { watcher = { yes, no }; return ++watches; }, clearWatch() {},
     } },
   }).default;
   function render() { hook = 0; const tree = Component({ type: 'běh' }); effects.splice(0).forEach(fn => fn()); return tree; }
   const tick = async ms => { const timer = [...timers.values()].find(t => t.ms === ms); assert.ok(timer, `timer ${ms}`); timer.fn(); await new Promise(resolve => setImmediate(resolve)); };
   render(); await new Promise(resolve => setImmediate(resolve));
-  assert.match(text(render()), /GPS vypnuto/);
-  enabled = true; await tick(30000); assert.match(text(render()), /Připraveno/);
+  assert.match(text(render()), /Poloha nedostupná/);
+  enabled = true; await tick(6000); assert.match(text(render()), /Připraveno/);
+  enabled=false; await tick(6000); assert.match(text(render()), /Poloha nedostupná/); assert.doesNotMatch(text(render()), /Přesnost GPS/);
+  enabled=true; await tick(6000); assert.match(text(render()), /Připraveno/);
   button(render(), 'Spustit').props.onClick();
   assert.equal(requests, 1, 'requests the screen lock before the first GPS fix');
   watcher.yes(position());
@@ -77,7 +79,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   assert.match(text(render()), /Displej zůstává zapnutý/);
   assert.match(text(render()), /GPS aktivní/);
   const beforeWatchdog = locationRequests; await tick(2500); assert.equal(locationRequests,beforeWatchdog,'fresh GPS watch does not trigger a redundant request');
-  enabled = false; now += 10000; await tick(2500); assert.match(text(render()), /GPS vypnuto/);
+  enabled = false; now += 10000; await tick(2500); assert.match(text(render()), /Poloha nedostupná/);
   enabled = true; now += 5000; await tick(2500);
   assert.match(text(render()), /GPS aktivní/); assert.equal(watches, 2, 'restarts the watch after recovery');
   changeVisibility('hidden');
