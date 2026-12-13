@@ -1,0 +1,45 @@
+name: Testovací Android APK
+on:
+  push:
+    branches: [experiment/android-apk-20261213]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Ikona aplikace
+        run: |
+          mkdir -p android-preview/app/src/main/res/drawable-nodpi
+          cp public/lhota-icon-192.png android-preview/app/src/main/res/drawable-nodpi/app_icon.png
+      - name: Sestavení testovacího APK
+        working-directory: android-preview
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Kontrola podpisu a balíčku
+        run: |
+          mkdir -p android-artifact
+          cp android-preview/app/build/outputs/apk/debug/app-debug.apk android-artifact/Dolni-Lhota-v-pohybu-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-artifact/Dolni-Lhota-v-pohybu-test.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-artifact/Dolni-Lhota-v-pohybu-test.apk
+          cd android-artifact
+          sha256sum Dolni-Lhota-v-pohybu-test.apk > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dolni-Lhota-v-pohybu-APK
+          path: android-artifact/
+          if-no-files-found: error
+          retention-days: 30
