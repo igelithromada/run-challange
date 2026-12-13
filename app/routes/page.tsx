@@ -10,6 +10,8 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import RouteMap from "../components/RouteMap";
+import RouteOpenButton from "../components/RouteOpenButton";
+import {gpxDownloadUrl} from "../lib/gpxSharing";
 import FormField from "../components/FormField";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
@@ -358,10 +360,11 @@ export default function RoutesPage() {
                   <Map size={19} aria-hidden="true"/> <span>Mapy.com</span>
                 </a>
                 {selectedRoute.route.gpxUrl && (
-                  <a className="route-secondary-action run-secondary-button" href={selectedRoute.route.gpxUrl} target="_blank" rel="noopener noreferrer">
+                  <a className="route-secondary-action run-secondary-button" href={gpxDownloadUrl(selectedRoute.route.gpxUrl,selectedRoute.route.name)} download>
                     <Download size={19} aria-hidden="true"/> <span>Stáhnout GPX</span>
                   </a>
                 )}
+                {selectedRoute.route.gpxUrl && <RouteOpenButton key={selectedRoute.route.gpxUrl} url={selectedRoute.route.gpxUrl} name={selectedRoute.route.name}/>}
               </div>
           </dialog>
         )}

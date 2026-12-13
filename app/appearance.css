@@ -1325,3 +1325,8 @@ html body .container .community-pulse .app-metric .app-metric-heading > span:not
  html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n)::before {content:none;}
  html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n+2)::after {content:"";}
 }
+
+/* GPX handoff spans the row so all three actions stay legible on mobile. */
+html body dialog.route-detail-modal .route-detail-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+html body dialog.route-detail-modal .route-detail-actions .route-open-app {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:48px;width:100%;font-size:.875rem;line-height:1.35;}
+html body dialog.route-detail-modal .route-detail-actions > a:only-child {grid-column:1/-1;}
