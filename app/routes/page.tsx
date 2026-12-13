@@ -278,7 +278,7 @@ export default function RoutesPage() {
                   <div className="routes-disabled-actions">
                     <button type="button" disabled={routeBusy} onClick={() => startEditRoute(route)}>Upravit</button>
                     <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(route.id, route.name, "activate")}>Aktivovat</button>
-                    <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
+                    <button type="button" disabled={routeBusy} className="danger detail-quiet-action is-danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
                   </div>
                 </div>
               ))}
@@ -332,7 +332,7 @@ export default function RoutesPage() {
                   <>
                     <div className="route-admin-actions">
                       <button type="button" disabled={routeBusy} onClick={() => startEditRoute(managed)}>Upravit</button>
-                      <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
+                      <button type="button" disabled={routeBusy} className="detail-quiet-action" onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
                       <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
                     </div>
                   </>
