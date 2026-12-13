@@ -266,23 +266,23 @@ export default function TrainerPage(){
 
     <div className="trainer-month-nav">
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label="Předchozí měsíc"><ChevronLeft size={19}/></button>
-      <strong>{monthTitle(month)}</strong>
+      <strong aria-live="polite">{monthTitle(month)}</strong>
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label="Další měsíc"><ChevronRight size={19}/></button>
     </div>
     <div className="trainer-calendar-weekdays">{WEEKDAYS.map(d=><span key={d}>{d}</span>)}</div>
     <div className="trainer-calendar-toolbar">
-      <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>
+      <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} aria-pressed={bulkMode} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>
         {bulkMode?"Zrušit výběr":"Hromadný výběr"}
       </button>
-      {bulkMode&&<span>Vyber dny, které chceš naplánovat</span>}
+      {bulkMode&&<span>Vyber dnešní nebo budoucí dny.</span>}
     </div>
     <div className={`trainer-calendar ${bulkMode?"bulk-mode":""}`}>
       {weeks.map((week,i)=><div className="trainer-calendar-week" key={i}>{week.map(d=>{
         const s=cellInfo(d), bulkSelected=bulkDates.includes(s.key);
-        return <button type="button" key={s.key} disabled={!s.inMonth || saving} aria-label={`${d.toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" })} – ${statusLabel(s.status)}`} aria-pressed={bulkMode && s.inMonth ? bulkSelected : undefined} className={`trainer-calendar-day ${s.inMonth?"":"outside"} ${s.selected?"selected":""} ${s.status} ${s.key<todayKey?"past":""} ${bulkSelected?"bulk-selected":""}`}
+        return <button type="button" key={s.key} disabled={!s.inMonth || saving || (bulkMode && s.key<todayKey)} aria-current={s.inMonth && s.key===todayKey ? "date" : undefined} aria-label={`${d.toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" })} – ${statusLabel(s.status)}`} aria-pressed={bulkMode && s.inMonth ? bulkSelected : undefined} className={`trainer-calendar-day ${s.inMonth?"":"outside"} ${s.selected?"selected":""} ${s.status} ${s.key<todayKey?"past":""} ${bulkSelected?"bulk-selected":""}`}
           onPointerDown={e=>beginLongPress(s.key,e)} onPointerUp={cancelLongPress} onPointerLeave={cancelLongPress} onPointerCancel={cancelLongPress}
           onContextMenu={e=>e.preventDefault()} onClick={()=>handleDayClick(s)}>
-          <span>{d.getDate()}</span>{s.selected&&<small>{s.target.toFixed(strength ? 0 : 1)} {strength ? "×" : unit}</small>}{s.selected&&s.status==="done"&&<Check size={13}/>}
+          <span>{d.getDate()}</span>{s.selected&&<small>{formatMetricNumber(s.target,strength ? 0 : 1)} {strength ? "×" : unit}</small>}{s.selected&&s.status==="done"&&<Check size={13}/>}
         </button>
       })}</div>)}
     </div>
@@ -299,7 +299,7 @@ export default function TrainerPage(){
       document.body
     )}
     {bulkMode&&<div className="trainer-bulk-panel">
-      <div><strong>{bulkDates.length} {bulkDates.length===1?"den":"dny"}</strong><span>Společný cíl pro vybrané dny</span></div>
+      <div><strong>{bulkDates.length} {bulkDates.length===1?"den":bulkDates.length>=2&&bulkDates.length<=4?"dny":"dní"}</strong><span>Společný cíl pro vybrané dny</span></div>
       <label><span>{unit} / den</span><input type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode="decimal" value={bulkKm} onChange={e=>setBulkKm(e.target.value)}/></label>
       <button type="button" className="progress-save" disabled={!bulkDates.length||saving} onClick={()=>void saveBulk()}><Save size={17}/> {saving?"Ukládám…":"Naplánovat"}</button>
     </div>}
