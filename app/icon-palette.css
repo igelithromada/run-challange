@@ -79,6 +79,6 @@ html body .container .lucide-camera {color:var(--icon-camera);}
 html body .container.settings-page .settings-notification-title > svg {color:currentColor !important;}
 
 /* Shared icons in result, route and progress headings use the same semantic tones. */
-html body .container :is(.lucide-clock,.lucide-clock-3) {color:var(--icon-time);}
-html body .container .lucide-gauge {color:var(--icon-pace);}
+html body .container :is(.app-metric-icon,.progress-section-title,.results-section-heading) :is(.lucide-clock,.lucide-clock-3) {color:var(--icon-time);}
+html body .container :is(.app-metric-icon,.progress-section-title,.results-section-heading) .lucide-gauge {color:var(--icon-pace);}
 html body .app-toast-content > svg {color:currentColor;}
