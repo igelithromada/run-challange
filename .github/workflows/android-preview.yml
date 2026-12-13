@@ -35,16 +35,16 @@ jobs:
       - name: Kontrola balíčků
         run: |
           mkdir -p android-artifact
-          cp android-preview/app/build/outputs/apk/debug/app-debug.apk android-artifact/Dolni-Lhota-v-pohybu-1.0-rc1.apk
-          cp android-preview/app/build/outputs/bundle/release/app-release.aab android-artifact/Dolni-Lhota-v-pohybu-1.0-unsigned.aab
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-artifact/Dolni-Lhota-v-pohybu-1.0-rc1.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-artifact/Dolni-Lhota-v-pohybu-1.0-rc1.apk
-          unzip -t android-artifact/Dolni-Lhota-v-pohybu-1.0-unsigned.aab
+          cp android-preview/app/build/outputs/apk/debug/app-debug.apk android-artifact/Dolni-Lhota-v-pohybu-1.0.1-rc2.apk
+          cp android-preview/app/build/outputs/bundle/release/app-release.aab android-artifact/Dolni-Lhota-v-pohybu-1.0.1-unsigned.aab
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-artifact/Dolni-Lhota-v-pohybu-1.0.1-rc2.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-artifact/Dolni-Lhota-v-pohybu-1.0.1-rc2.apk
+          unzip -t android-artifact/Dolni-Lhota-v-pohybu-1.0.1-unsigned.aab
           cd android-artifact
           sha256sum *.apk *.aab > SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Dolni-Lhota-Android-1.0
+          name: Dolni-Lhota-Android-1.0.1
           path: android-artifact/
           if-no-files-found: error
           retention-days: 30

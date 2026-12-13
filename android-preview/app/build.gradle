@@ -6,13 +6,13 @@ android {
   applicationId 'cz.dolnilhota.pohybu'
   minSdk 29
   targetSdk 36
-  versionCode 1
-  versionName '1.0.0'
+  versionCode 2
+  versionName '1.0.1'
  }
  buildTypes {
   debug {
    applicationIdSuffix '.test'
-   versionNameSuffix '-rc1'
+   versionNameSuffix '-rc2'
    resValue 'string', 'app_name', 'Dolní Lhota v pohybu – test'
   }
   release {
@@ -22,4 +22,4 @@ android {
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1'; implementation 'androidx.core:core:1.15.0' }

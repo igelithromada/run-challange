@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
  static final String HOST="run-challange.vercel.app";
  static final String HOME="https://"+HOST+"/";
  private WebView web;
+ private final GpxHandoff gpxHandoff=new GpxHandoff(this);
  private ValueCallback<Uri[]> chooser;
  private GeolocationPermissions.Callback geo;
  private String geoOrigin;
@@ -83,7 +84,15 @@ public class MainActivity extends Activity {
     if(!isMainFrame||!trusted(origin)||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
     try{String data=message.getData();if(data!=null&&data.length()<=4096)handleGps(new JSONObject(data),reply);}catch(Exception ignored){}
    });
+   WebViewCompat.addWebMessageListener(web,"LhotaGpxShare",Collections.singleton("https://"+HOST),(view,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!trusted(origin)||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))||!resumed)return;
+    try{String data=message.getData();if(data!=null&&data.length()<=4096){JSONObject p=new JSONObject(data);gpxHandoff.transfer(p.optString("url"),p.optString("name"),false,reply);}}catch(Exception ignored){}
+   });
   }else Toast.makeText(this,"Aktualizuj Android System WebView pro nativní GPS.",Toast.LENGTH_LONG).show();
+  web.setDownloadListener((url,agent,disposition,mime,length)->{
+   if(!resumed||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+   Uri u=Uri.parse(url);if(trusted(u)&&"/api/routes/gpx".equals(u.getPath()))gpxHandoff.transfer(u.getQueryParameter("url"),u.getQueryParameter("download"),true,null);
+  });
   if(b==null||web.restoreState(b)==null)web.loadUrl(HOME);
  }
  @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);web.saveState(b);}
