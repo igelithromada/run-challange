@@ -792,3 +792,27 @@ test('calendar day numbers and completion marks never overlap and chat remains r
   }
  }finally{await browser.close();}
 });
+
+
+test('notification permissions and forecast explanation use compact mobile layouts',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container settings-page"><section class="tile settings-notification-section"><h2>Upozornění</h2><div class="settings-notification-row settings-device-permission"><span class="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Povol oznámení mimo aplikaci.</small></span><button class="run-secondary-button">Povolit</button></div><label class="settings-notification-row"><span class="settings-notification-copy"><span class="settings-notification-title"><svg width="18" height="18"></svg>Chat v aplikaci</span><small>Nové zprávy při používání aplikace.</small></span><input type="checkbox" checked></label><label class="settings-notification-row"><span class="settings-notification-copy"><span class="settings-notification-title">Výzvy</span><small>Začátek a výsledky tvých výzev, změny účastníků u výzev, které pořádáš.</small></span><input type="checkbox"></label><div class="settings-notification-row settings-trainer-day-row"><span class="settings-notification-copy"><strong>Dnešní plán</strong><small>Připomínka dnešního tréninku.</small></span><select class="settings-time-input"><option>08:00</option></select><input type="checkbox"></div></section><section class="tile weather-card weather-card-improved"><div class="weather-current-grid"><div class="weather-current-main"><div class="weather-current-icon-block">Dolní Lhota</div><div class="weather-current-copy"><div class="weather-current-caption"><small>Aktuálně</small><button class="ui-icon-button weather-model-info" aria-label="Proč sněžení při 0,0 mm?" aria-haspopup="dialog">ⓘ</button></div><strong class="weather-temperature">−1°C</strong><span class="weather-description">Slabé sněžení</span><small>Pocitově −4°C</small></div></div></div><section class="weather-hour-section"><h3>Předpověď na 24 hodin</h3></section></section></main></html>');
+   await page.addStyleTag({content:css});
+   const permit=await page.getByRole('button',{name:'Povolit'}).boundingBox();
+   assert.ok(permit.height>=44&&permit.width>=72);
+   assert.ok(await page.locator('.settings-device-permission button').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap'));
+   const rows=await page.locator('.settings-notification-row').evaluateAll(nodes=>nodes.map(e=>({border:getComputedStyle(e).borderLeftWidth,overflow:e.scrollWidth>e.clientWidth+1})));
+   assert.ok(rows.every(r=>r.border==='0px'&&!r.overflow),theme+' '+width);
+   const checks=await page.locator('label.settings-notification-row input').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().right));
+   assert.ok(Math.abs(checks[0]-checks[1])<1);
+   const info=await page.locator('.weather-model-info').boundingBox();
+   assert.ok(info.width>=44&&info.height>=44);
+   assert.equal(await page.locator('.weather-model-dialog').count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
