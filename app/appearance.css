@@ -1259,3 +1259,11 @@ html body .container.privacy-page {display:grid;gap:.65rem;max-width:740px;margi
 .privacy-section-link svg,.privacy-auth-link svg,.privacy-back-link svg {flex:none;}
 .privacy-section-link svg:first-child {color:var(--hierarchy-success);}
 .privacy-section-link:focus-visible,.privacy-auth-link:focus-visible,.privacy-details summary:focus-visible,.privacy-back-link:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+
+/* Required acceptance is a single explicit checkbox, not a blanket GDPR consent. */
+html body .auth-card .auth-legal-acceptance {display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:.65rem;text-align:left;padding:.6rem 0;}
+html body .auth-card .auth-legal-acceptance input[type=checkbox] {appearance:auto;-webkit-appearance:checkbox;width:22px!important;height:22px!important;min-height:0!important;min-width:0!important;margin:2px 0 0!important;padding:0!important;accent-color:var(--hierarchy-success);cursor:pointer;}
+html body .auth-card .auth-legal-acceptance label {display:block;font-size:.875rem;line-height:1.55;font-weight:600;cursor:pointer;}
+.auth-legal-links {display:flex;flex-wrap:wrap;gap:.2rem .85rem;margin-top:.25rem;}
+.auth-legal-links a {display:inline-flex;align-items:center;min-height:36px;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;color:inherit;}
+.auth-legal-acceptance input:focus-visible,.auth-legal-links a:focus-visible {outline:2px solid currentColor;outline-offset:3px;}

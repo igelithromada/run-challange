@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import PrivacyLink from "../components/PrivacyLink";
+import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
 type View = "login" | "reset" | "code" | "register";
 
@@ -28,6 +29,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
+  const [legalAccepted,setLegalAccepted]=useState(false);
   const router = useRouter();
   const inFlight = useRef(false);
 
@@ -49,6 +51,7 @@ export default function LoginPage() {
     setShowConfirmation(false);
     setHeslo("");
     setPotvrzeniHesla("");
+    setLegalAccepted(false);
     if (next === "login") setKod("");
     setView(next);
   }
@@ -155,6 +158,7 @@ export default function LoginPage() {
   });
 
   const handleRegister = (event: FormEvent) => submit(event, async () => {
+    if(!legalAccepted){setError("Nejprve potvrď podmínky používání a seznámení s ochranou osobních údajů.");return;}
     if (heslo.length < 6 || heslo.length > 128) {
       setError("Heslo musí mít 6 až 128 znaků.");
       return;
@@ -168,7 +172,7 @@ export default function LoginPage() {
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, password: heslo, code: kod.trim(), signIn: "password" }),
+        body: JSON.stringify({ email: address, password: heslo, code: kod.trim(), signIn: "password", legalAcceptance:{termsAccepted:true,privacyAcknowledged:true,termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION} }),
       });
       const result = await response.json().catch(() => ({}));
       if (response.status === 403) {
@@ -176,6 +180,7 @@ export default function LoginPage() {
         setHeslo("");
         setPotvrzeniHesla("");
         setView("code");
+        setLegalAccepted(false);
         setError("Registrační kód už není platný. Zadej aktuální kód.");
         return;
       }
@@ -267,14 +272,15 @@ export default function LoginPage() {
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
             <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-confirmation"><span>Potvrzení hesla</span></label><div style={{position:"relative"}}><input name="passwordConfirmation" id="auth-confirmation" type={showConfirmation ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /><button type="button" aria-label={showConfirmation ? "Skrýt potvrzení hesla" : "Zobrazit potvrzení hesla"} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(value=>!value)} className="auth-password-toggle">{showConfirmation ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
-            <button type="submit" className="auth-primary" disabled={busy}><UserPlus size={18} /> {busy ? "Vytvářím účet…" : "Vytvořit účet"}</button>
+            <div className="auth-legal-acceptance"><input id="legal-acceptance" name="legalAcceptance" type="checkbox" required checked={legalAccepted} disabled={busy} onChange={e=>setLegalAccepted(e.target.checked)}/><div><label htmlFor="legal-acceptance">Souhlasím s podmínkami používání a potvrzuji, že jsem se seznámil/a s informacemi o ochraně osobních údajů.</label><div className="auth-legal-links"><a href="/terms" target="_blank" rel="noopener noreferrer">Podmínky používání</a><a href="/privacy" target="_blank" rel="noopener noreferrer">Ochrana osobních údajů</a></div></div></div>
+            <button type="submit" className="auth-primary" disabled={busy||!legalAccepted}><UserPlus size={18} /> {busy ? "Vytvářím účet…" : "Vytvořit účet"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
         )}
 
 
 
-        <footer className="privacy-auth-footer"><PrivacyLink auth/></footer>
+        {view!=="register"&&<footer className="privacy-auth-footer"><PrivacyLink auth/><a className="privacy-auth-link" href="/terms" target="_blank" rel="noopener noreferrer">Podmínky používání</a></footer>}
       </section>
     </main>
   );

@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
+import {PRIVACY_VERSION} from "../lib/legalVersions";
 import {ArrowLeft,ShieldCheck,Database,Target,Users,MapPin,Lock,Mail,ChevronDown,FileText} from "lucide-react";
 
 export const metadata:Metadata={title:"Ochrana osobních údajů",robots:{index:false,follow:false}};
@@ -27,7 +28,7 @@ export default function PrivacyPage(){
          <h3>Automatické výpočty</h3><p>Aplikace automaticky vypočítává sportovní výsledky, body a pořadí. Před zveřejněním je nutné potvrdit, zda žádná automatizovaná rozhodnutí nemají právní či obdobně závažné účinky.</p>
        </div>
      </details>
-     <p className="privacy-updated">Pracovní návrh: 13. 12. 2026</p>
+     <p className="privacy-updated">Verze návrhu: {PRIVACY_VERSION}</p>
    </article>
  </main>;
 }

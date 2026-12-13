@@ -12,3 +12,5 @@ Stránka /privacy je návrh, nikoli potvrzení souladu s GDPR. Větev je odděle
 - Teprve po ověření dokončit formulace v /privacy, odstranit poznámky o návrhu a nasadit veřejnou verzi; ověřit dostupnost odkazů před registrací, z profilu a O projektu.
 
 Právní podklady: https://eur-lex.europa.eu/legal-content/cs/TXT/?uri=CELEX%3A32016R0679 ; https://uoou.gov.cz/profesional/metodiky-a-doporuceni-pro-spravce/metodika-k-plneni-informacni-povinnosti-a-k-souvisejicim-ujednanim-vuci-zakaznikum .
+
+- Podmínky /terms a potvrzení registrace jsou pracovní návrh. Po schválení změnit identifikátory TERMS_VERSION a PRIVACY_VERSION a odstranit označení návrhu. Archivovat přesné znění každé zveřejněné verze. API ukládá potvrzení seznámení a přijetí podmínek (nikoli souhlas GDPR) v users/{uid}/legal/registration. Práva subjektu údajů a případné skutečné souhlasy řešit odděleně. Zkontrolovat postup při změně podmínek pro stávající uživatele, věková pravidla a přiměřenou dobu uchování důkazu. Před nasazením ověřit i staré otevřené záložky (registrace bez verze bude odmítnuta, přihlášení zůstává stejné).

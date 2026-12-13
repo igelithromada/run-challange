@@ -28,7 +28,8 @@ function load(path, dependencies = {}, globals = {}) {
 test('registration shares the code rules and creates an account even if custom token signing is unavailable', async () => {
   let code = 'first-code';
   const calls = [];
-  const adminDb = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ code }) }) }) }) };
+  const evidence=[];
+  const adminDb = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ code }) }),collection:()=>({doc:()=>({set:async value=>evidence.push(value),delete:async()=>{}})}) }) }) };
   const adminAuth = {
     createUser: async input => { calls.push(input); return { uid: 'fixture' }; },
     createCustomToken: async () => { throw new Error('fixture signing is unavailable'); },
@@ -42,12 +43,23 @@ test('registration shares the code rules and creates an account even if custom t
   const post = (route, body) => route.POST(new Request('http://localhost/api', { method: 'POST', body: JSON.stringify(body) }));
   assert.equal((await post(codeRoute, { code: ' first-code ' })).status, 200);
   code = 'second-code';
-  const account = { email: ' Test@Example.org ', password: 'fixture password', code: 'first-code' };
+  const {TERMS_VERSION,PRIVACY_VERSION}=load('app/lib/legalVersions.ts');
+  const legalAcceptance={termsAccepted:true,privacyAcknowledged:true,termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION};
+  const account = { email: ' Test@Example.org ', password: 'fixture password', code: 'first-code',legalAcceptance };
   assert.equal((await post(register, account)).status, 403);
   assert.equal(calls.length, 0);
+  assert.equal((await post(register,{...account,code,legalAcceptance:undefined})).status,400);
+  assert.equal((await post(register,{...account,code,legalAcceptance:{...legalAcceptance,termsVersion:'old'}})).status,400);
+  assert.equal(calls.length,0);
   const created = await post(register, { ...account, code, signIn: 'password' });
   assert.deepEqual(await created.json(), { ok: true });
   assert.equal(calls[0].email, 'test@example.org');
+  assert.equal(evidence.length,1);
+  assert.equal(evidence[0].termsVersion,TERMS_VERSION);
+  assert.equal(evidence[0].privacyVersion,PRIVACY_VERSION);
+  assert.equal(evidence[0].privacyAcknowledged,true);
+  assert.ok(Number.isFinite(evidence[0].acceptedAt));
+  assert.ok(!('consent' in evidence[0]));
   const legacy = await post(register, { ...account, code });
   assert.deepEqual(await legacy.json(), { ok: true });
 });
@@ -85,6 +97,7 @@ function loginFixture({ fetch, signIn, reset }) {
     'next/navigation': { useRouter: () => ({ replace: path => destinations.push(path) }) },
     'firebase/auth': { signInWithEmailAndPassword: signIn, sendPasswordResetEmail: reset },
     '../lib/firebase': { auth: {} },
+    '../components/PrivacyLink': {default:()=>null,__esModule:true},
   }, { fetch }).default;
   const render = () => { index = 0; return Login(); };
   const action = caption => find(render(), n => n.type === 'button' && text(n).includes(caption)).props.onClick();
@@ -98,6 +111,7 @@ function loginFixture({ fetch, signIn, reset }) {
     fill('email', 'user@example.org');
     fill('password', 'password1');
     fill('passwordConfirmation', 'password1');
+    find(render(),n=>n.type==='input'&&n.props.name==='legalAcceptance').props.onChange({target:{checked:true}});
   }
   return { action, fill, submit, destinations, feedback, fillRegistration };
 }

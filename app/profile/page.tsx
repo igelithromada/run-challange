@@ -10,7 +10,7 @@ import { auth } from "../lib/firebase";
 import AvatarCropper from "../components/AvatarCropper";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import PrivacyLink from "../components/PrivacyLink";
+import PrivacyLink, {TermsLink} from "../components/PrivacyLink";
 import { UserRound, Mail, KeyRound, LogOut, Trash2, AlertTriangle, Eye, EyeOff, ChevronDown, Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getUserProfile, invalidateUserProfileCache } from "../lib/services/users";
@@ -302,7 +302,7 @@ export default function ProfilePage() {
           </button>
         </details>
 
-        <PrivacyLink/>
+        <PrivacyLink/><TermsLink/>
         <section className="profile-account-actions profile-session-actions">
           <button type="button" className="run-secondary-button profile-logout-button" disabled={loggingOut||deletingAccount} onClick={() => void handleLogout()}>
             <LogOut size={21} aria-hidden="true"/>
