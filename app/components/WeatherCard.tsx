@@ -1,9 +1,10 @@
 "use client";
 import { applyVillageWeather } from "../lib/useThemeLoader";
 import Metric from "./Metric";
+import OverlayDialog from "./OverlayDialog";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Wind, Droplets, RefreshCw, MapPin } from "lucide-react";
+import { Wind, Droplets, RefreshCw, MapPin, Info } from "lucide-react";
 import type { WeatherResponse } from "../lib/weather";
 import { precipitationContext, formatPrecipitation, nextForecastHours, forecastTemperaturePoints, weatherIsNight, weatherTime } from "../lib/weather";
 import { auth } from "../lib/firebase";
@@ -32,6 +33,7 @@ export default function WeatherCard() {
   const [locationStatus, setLocationStatus] = useState("");
   const [locationName, setLocationName] = useState("");
   const [followLocation, setFollowLocation] = useState(false);
+  const [showModelInfo, setShowModelInfo] = useState(false);
   const locationRequest = useRef<AbortController | null>(null);
   const locateRef = useRef<(position?: GeolocationPosition) => void>(() => {});
   const locationRef = useRef<{ lat: number; lon: number } | null>(null);
@@ -219,10 +221,9 @@ export default function WeatherCard() {
             <span>{usingGps ? locationName : "Dolní Lhota u Ostravy"}</span>
           </div>
           <div className="weather-current-copy">
-            <small>Aktuálně</small>
+            <div className="weather-current-caption"><small>Aktuálně</small>{precipitationExplanation&&<button type="button" className="ui-icon-button weather-model-info" aria-label={precipitationExplanation.summary} title={precipitationExplanation.summary} aria-haspopup="dialog" onClick={()=>setShowModelInfo(true)}><Info size={20} aria-hidden="true"/></button>}</div>
             <strong className="weather-temperature">{temperatureLabel(current.temperature?.degrees)}{typeof current.temperature?.degrees === "number" ? "C" : ""}</strong>
             <span className="weather-description">{current.weatherCondition?.description?.text || weatherDescription(current.weatherCondition?.type)}</span>
-            {precipitationExplanation&&<span className="weather-condition-origin">Stav podle modelu</span>}
             {typeof current.feelsLikeTemperature?.degrees === "number" && <small>Pocitově {temperatureLabel(current.feelsLikeTemperature.degrees)}C</small>}
           </div>
         </div>
@@ -233,7 +234,7 @@ export default function WeatherCard() {
 
         </div>
       </div>
-      {precipitationExplanation&&<details className="weather-model-note"><summary>{precipitationExplanation.summary}</summary><p>{precipitationExplanation.text}</p></details>}
+      {precipitationExplanation&&showModelInfo&&<OverlayDialog className="weather-model-dialog" label={precipitationExplanation.summary} onDismiss={()=>setShowModelInfo(false)}><h3>{precipitationExplanation.summary}</h3><p className="weather-condition-origin">Stav podle modelu</p><p>{precipitationExplanation.text}</p><button type="button" className="run-secondary-button" onClick={()=>setShowModelInfo(false)}>Zavřít</button></OverlayDialog>}
       {hours.length > 0 ? <section className="weather-hour-section" aria-labelledby="weather-hour-heading">
         <h3 id="weather-hour-heading">Předpověď na {hours.length} hodin</h3>
         <div className="weather-hour-grid weather-hour-scroll" tabIndex={0} role="group" aria-label={`Předpověď na ${hours.length} hodin, posouvej doleva nebo doprava`}>
