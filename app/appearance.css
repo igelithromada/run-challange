@@ -774,7 +774,7 @@ html body .container .weather-card-improved .weather-stat-card {min-height:76px!
 html body .container .weather-card-improved .weather-stat-grid {padding:.25rem 0;}
 html body .container .weather-card-improved .weather-hour-card {padding:.45rem .3rem!important;gap:.2rem!important;}
 html body .container .weather-card-improved .weather-hour-card .weather-hour-trend {height:24px;}
-html body dialog.weather-model-dialog {width:min(420px,calc(100% - 24px));max-height:85dvh;overflow:auto;box-sizing:border-box;padding:1rem;border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--hierarchy-card);color:var(--hierarchy-text);}
+html body dialog.weather-model-dialog {width:min(420px,calc(100% - 24px));max-height:calc(var(--overlay-height,100dvh) - 24px);overflow:auto;box-sizing:border-box;padding:1rem;border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--hierarchy-card);color:var(--hierarchy-text);}
 html body dialog.weather-model-dialog::backdrop {background:#0008;}
 html body dialog.weather-model-dialog h3 {margin:0 0 .6rem;font-size:1.15rem;line-height:1.4;}
 html body dialog.weather-model-dialog p {font-size:1rem;line-height:1.5;margin:.5rem 0;}
@@ -787,11 +787,32 @@ html body .app-toast {display:flex;align-items:center;gap:.45rem;box-sizing:bord
 html body .app-toast-content {display:flex;align-items:flex-start;gap:.5rem;flex:1;min-width:0;}
 html body .app-toast-content > svg {flex:0 0 22px;margin-top:.1rem;}
 html body .app-toast-content > span {min-width:0;overflow-wrap:anywhere;}
-html body .app-toast-close {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;padding:0;}
+html body .app-toast-close {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px!important;min-height:44px!important;box-sizing:border-box;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;padding:0;}
 html body .app-toast-close:focus-visible {outline:2px solid currentColor;outline-offset:-2px;}
 html body .app-toast-close:hover {background:rgba(127,127,127,.15);}
 html body dialog.social-modal-backdrop .social-modal-close {width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;}
 html body dialog.social-modal-backdrop .social-modal-header {gap:.6rem;padding:.8rem 1rem;}
 html body dialog.social-modal-backdrop .social-modal-header h2 {min-width:0;font-size:1.125rem;line-height:1.4;overflow-wrap:anywhere;}
-html body dialog.weather-model-dialog {max-height:calc(var(--overlay-height,100dvh) - 24px);}
 @media (prefers-reduced-motion:reduce){html body .app-toast {animation:none!important;}}
+
+
+/* A single visual language for confirmation, loading and empty content. */
+html body dialog.app-confirm-dialog {width:min(420px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(var(--overlay-height,100dvh) - 24px);box-sizing:border-box;overflow:auto;padding:1rem;border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--overlay-surface,var(--hierarchy-card));color:var(--hierarchy-text);margin:auto;}
+html body dialog.app-confirm-dialog::backdrop {background:#0009;}
+html body dialog.app-confirm-dialog h2 {display:flex;align-items:center;gap:.55rem;font-size:1.125rem;line-height:1.4;margin:0;}
+html body dialog.app-confirm-dialog h2 svg {flex:0 0 24px;}
+html body dialog.app-confirm-dialog p {font-size:1rem;line-height:1.5;overflow-wrap:anywhere;margin:.8rem 0 1rem;}
+html body .app-confirm-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+html body .app-confirm-actions > button {min-width:0;min-height:44px!important;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;padding:.6rem .5rem;font-size:.9375rem;line-height:1.35;}
+html body .app-confirm-actions > .run-danger-button {background:#982d3d!important;color:#fff!important;border-color:#982d3d!important;}
+html body .app-confirm-actions > .run-secondary-button {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;border:1px solid var(--hierarchy-line)!important;}
+html body .app-confirm-actions > button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:2px;}
+html body .loading-skeleton-label {font-size:.875rem;line-height:1.5;margin:0;color:var(--hierarchy-text);text-align:center;}
+html body .loading-skeleton-card {background:var(--hierarchy-card);border-color:var(--hierarchy-line);}
+html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span) {background:linear-gradient(90deg,var(--hierarchy-line),var(--hierarchy-muted),var(--hierarchy-line));background-size:200% 100%;opacity:.48;}
+html body .loading-skeleton-lines {min-width:0;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) {padding:1rem!important;line-height:1.5;opacity:1;color:var(--hierarchy-text);overflow-wrap:anywhere;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) p {font-size:.9375rem;line-height:1.5;opacity:1;color:var(--hierarchy-text);margin:.35rem 0 0;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) strong {font-size:1rem;line-height:1.4;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) button {min-height:44px;max-width:100%;white-space:normal;}
+@media(prefers-reduced-motion:reduce){html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span){animation:none!important;}}
