@@ -86,6 +86,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
   if(path!=='/weather')await page.waitForFunction(()=>{const main=document.querySelector('main')||document.querySelector('.container');return main&&!main.querySelector('.loading-skeleton-list')&&!Array.from(main.querySelectorAll('p[role=status],p')).some(p=>/^Načítám (obsah|fotografie|tvoje fotografie|profil|tréninkový plán|doporučené trasy|pravidla bodování|uživatele)/.test(p.textContent.trim())&&p.getClientRects().length);},{},{timeout:20000});
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' horizontal overflow');
+  if(path==='/myruns'){const pace=page.locator('.activity-card-modern [data-metric-tone=pace] .app-metric-value').first();await pace.waitFor();assert.match(await pace.innerText(),/6[′']00[″"]/,'legacy run pace is derived from distance and time');}
   await page.screenshot({path:'test-artifacts/'+path.slice(1)+'.png',fullPage:true});console.log('AUDIT: basic page '+path);});
  }
  // Separate admin account: no privileges given to the normal test users.
