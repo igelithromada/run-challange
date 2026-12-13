@@ -888,13 +888,13 @@ html body dialog.app-date-time-dialog .picker-actions > .run-secondary-button {b
 .app-date-time-dialog .picker-wheel-time {gap:.8rem;align-items:center;margin-top:.5rem;padding-top:.5rem;}
 .time-wheel {width:100px;max-width:40%;min-width:0;text-align:center;}
 .time-wheel-label {display:block;color:var(--hierarchy-muted);font-size:.8rem;margin-bottom:.3rem;}
-.time-wheel-frame {position:relative;height:132px;border:1px solid var(--hierarchy-line);border-radius:12px;overflow:hidden;background:var(--ui-bg-soft);}
-.time-wheel-selection {position:absolute;inset:44px 4px auto;height:44px;box-sizing:border-box;border:1px solid var(--hierarchy-accent);border-radius:8px;background:var(--hierarchy-selected);pointer-events:none;}
+.time-wheel-frame {position:relative;height:132px;border:0;border-radius:12px;overflow:hidden;background:transparent;}
+.time-wheel-selection {position:absolute;inset:44px 4px auto;height:44px;box-sizing:border-box;border:2px solid var(--picker-selected-border);border-radius:8px;background:var(--picker-selected-bg);box-shadow:inset 0 -3px 0 var(--picker-selected-border);pointer-events:none;}
 .time-wheel-scroll {position:relative;box-sizing:border-box;height:132px;padding-block:44px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;user-select:none;-webkit-user-select:none;}
 .time-wheel-scroll::-webkit-scrollbar {display:none;}
 .time-wheel-scroll:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-2px;border-radius:12px;}
 .time-wheel-option {display:grid;place-items:center;height:44px;min-height:44px;box-sizing:border-box;scroll-snap-align:center;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--hierarchy-muted);cursor:pointer;}
-.time-wheel-option[data-selected=true] {font-size:1.55rem;font-weight:800;color:var(--hierarchy-text);}
+.time-wheel-option[data-selected=true] {font-size:1.55rem;font-weight:800;color:var(--picker-selected-ink);}
 .picker-time-colon,.picker-hourly-minutes {font-size:1.4rem;font-weight:750;margin-top:1.1rem;}
 @media(max-width:600px){
  html body dialog.app-date-time-dialog {inset:auto 0 0;width:100%;max-width:100%;max-height:calc(var(--overlay-height,100dvh) - 8px);margin:0 auto;border-radius:20px 20px 0 0;padding-bottom:max(.75rem,env(safe-area-inset-bottom));}
