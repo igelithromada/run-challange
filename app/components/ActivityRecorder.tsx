@@ -24,7 +24,7 @@ const distanceBetween = (a:Point,b:Point) => {
   const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 };
-function WebActivityRecorder({ type, onFinished, ownerUid }:{
+export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   type:ActivityType; ownerUid?:string;
   onFinished?: (draft:{type:ActivityType; km:number; seconds:number}) => void;
 }) {

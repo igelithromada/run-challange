@@ -147,8 +147,8 @@ test('GPS: stopping while paused counts each pause once',()=>{
   let now=1_000_000,hook=0,fix;const slots=[];let draft;
   class Clock extends Date {static now(){return now;}}
   const hooks={useState:value=>{const index=hook++;if(!(index in slots))slots[index]=typeof value==='function'?value():value;return [slots[index],next=>slots[index]=typeof next==='function'?next(slots[index]):next];},useRef:value=>{const index=hook++;return slots[index]||(slots[index]={current:value});},useEffect:()=>{hook++;}};
-  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null},
-    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).default;
+  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null,'./NativeGpsRecorder':()=>null,'../lib/nativeGps':{hasNativeGps:()=>false}},
+    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).WebActivityRecorder;
   const render=()=>{hook=0;return component({type:'běh',onFinished:value=>draft=value});};
   const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):Array.isArray(node)?node.map(text).join(''):typeof node?.type==='function'&&node.type.name==='Metric'?text(node.type(node.props)):node?.props?text(node.props.children):'';
   const button=(node,label)=>{if(!node)return null;if(Array.isArray(node)){for(const child of node){const value=button(child,label);if(value)return value;}return null;}if(node.type==='button'&&text(node).includes(label))return node;return button(node.props?.children,label);};

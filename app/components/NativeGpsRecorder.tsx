@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Footprints,MapPin,Play,Pause,Square} from "lucide-react";
 import Metric from "./Metric";
 import {formatCompactActivityTime,formatMetricNumber} from "../lib/activityMetrics";
@@ -11,17 +11,17 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);const epoch=useRef(0);const consumed=useRef(false);
  const name=type==="chůze"?"Chůze":"Běh";
- const update=(s:NativeGpsState)=>{
+ const update=useCallback((s:NativeGpsState)=>{
   setState(s);
   if(!s.busyOther&&s.phase!=="idle"&&!consumed.current&&(s.seconds>0||s.meters>0))saveRecorderDraft(ownerUid,type,{elapsed:s.seconds,distance:s.meters,hasGap:s.gap,running:["waiting","running","paused"].includes(s.phase),savedAt:Date.now()});
- };
+ },[ownerUid,type]);
  useEffect(()=>{
   let active=true;let checking=false;const generation=++epoch.current;consumed.current=false;
   setState(null);setError("");setBusy(false);busyRef.current=false;
   const refresh=async()=>{
    if(!active||!ownerUid||checking||busyRef.current||document.hidden)return;
    checking=true;
-   try{const s=await nativeGps("state",ownerUid,type);if(active&&generation===epoch.current&&!busyRef.current)update(s);}
+   try{const s=await nativeGps("state",ownerUid,type);if(active&&generation===epoch.current&&!busyRef.current){update(s);setError("");}}
    catch(e){if(active&&generation===epoch.current)setError(e instanceof Error?e.message:"GPS není dostupné.");}
    finally{checking=false;}
   };
@@ -29,7 +29,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   const resume=()=>void refresh();
   window.addEventListener("focus",resume);document.addEventListener("visibilitychange",resume);
   return()=>{active=false;epoch.current++;clearInterval(timer);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);};
- },[ownerUid,type]);
+ },[ownerUid,type,update]);
  const command=async(action:string)=>{
   if(!ownerUid||busyRef.current)return;const generation=epoch.current;
   busyRef.current=true;setBusy(true);setError("");
