@@ -1,4 +1,6 @@
 "use client";
+import { requestConfirmation } from "../../components/AppConfirmation";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
 import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
@@ -140,7 +142,7 @@ export default function TeamDetailPage() {
 
   const leave = async () => {
     if (!isMember || isManager) return;
-    if (!window.confirm("Opravdu chceš odejít z tohoto týmu?")) return;
+    if (!(await requestConfirmation("Opravdu chceš odejít z tohoto týmu?", "Odejít z týmu"))) return;
     try {
       await request("leave");
       showAppToast("Z týmu jsi odešel.", "success");
@@ -154,7 +156,7 @@ export default function TeamDetailPage() {
     if (!isManager || !selectedManager || saving || deleting) return;
     const target = members.find(member => member.id === selectedManager);
     if (!target) return;
-    if (!window.confirm(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`)) return;
+    if (!(await requestConfirmation(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`, "Předat správu a odejít"))) return;
     try {
       await request("transfer", { newManagerId: selectedManager, leaveCurrentManager: true });
       showAppToast("Správa byla předána a z týmu jsi odešel.", "success");
@@ -165,7 +167,7 @@ export default function TeamDetailPage() {
   };
 
   const deleteTeam = async () => {
-    if (!isManager || saving || deleting || !window.confirm("Opravdu chceš tento tým trvale smazat?")) return;
+    if (!isManager || saving || deleting || !(await requestConfirmation("Tým bude trvale odstraněn.", "Smazat tým", true))) return;
     setDeleting(true);
     try {
       await request("delete");
@@ -178,7 +180,7 @@ export default function TeamDetailPage() {
   };
 
   if (loading) {
-    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><div className="tile"><p>Načítám tým…</p></div></main></>;
+    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><LoadingSkeleton count={3} label="Načítám tým…"/></main></>;
   }
 
   if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><button className="run-secondary-button" onClick={()=>router.push("/teams")}>Zpět na týmy</button></div></main></>;
