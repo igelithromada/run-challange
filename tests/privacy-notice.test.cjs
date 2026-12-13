@@ -8,7 +8,7 @@ test('privacy notice is public and linked before account creation and in both ac
  for(const path of ['app/login/page.tsx','app/profile/page.tsx','app/about/page.tsx'])assert.match(read(path),/<PrivacyLink/);
  assert.match(read('app/components/PrivacyLink.tsx'),/href="\/privacy"/);
  assert.match(page,/PRIVACY_CONTACT_EMAIL/);
- assert.match(page,/Pracovní návrh/);
+ assert.match(page,/Verze informací/);
  assert.match(page,/uoou\.gov\.cz/);
 });
 
