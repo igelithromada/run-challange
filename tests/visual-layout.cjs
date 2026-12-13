@@ -912,11 +912,28 @@ test('date fields, green selected day and primary confirmation have explicit con
   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'" style="--custom-field:#283b4c;--custom-ink:#fff;--custom-muted:#d9e3eb;--custom-accent:#83d9e9;--custom-button-ink:#17232b"><main class="container"><div class="professional-form entry-form-fields"><input value="Datum"><button class="app-date-time-field">13. 12. 2026</button></div></main><dialog class="app-date-time-dialog"><div class="picker-days"><button class="picker-day" aria-pressed="true">13</button><button class="picker-day" disabled>14</button></div><div class="picker-time picker-wheel-time"><div class="time-wheel"><div class="time-wheel-frame"><div class="time-wheel-selection"></div><div class="time-wheel-scroll">'+Array.from({length:60},(_,i)=>'<div class="time-wheel-option" data-selected="'+(i===27)+'">'+i+'</div>').join('')+'</div></div></div></div><div class="picker-actions"><button class="run-primary-button">Potvrdit</button></div></dialog></html>');
   await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
   assert.ok(await page.locator('.picker-actions .run-primary-button').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor&&s.opacity==='1';}));
-  assert.ok(await page.locator('.picker-day[aria-pressed=true]').evaluate(e=>getComputedStyle(e).borderTopWidth==='2px'));
-  assert.ok(await page.locator('.time-wheel-scroll').evaluate(e=>{e.scrollTop=27*44;return Math.abs(e.scrollTop-27*44)<2&&e.scrollHeight>e.clientHeight;}));
-  assert.ok(await page.locator('.time-wheel-frame').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)';}));
+  assert.ok(await page.locator('.picker-day[aria-pressed=true]').evaluate(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).borderTopWidth==='2px'&&Math.abs(r.width-r.height)<2;}));
+  assert.ok(await page.locator('.time-wheel-scroll').evaluate(e=>{const row=e.querySelector('.time-wheel-option').getBoundingClientRect().height;e.scrollTop=27*row;return row===56&&Math.abs(e.scrollTop-27*row)<2&&e.scrollHeight>e.clientHeight;}));
+  assert.ok(await page.locator('.time-wheel-frame').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&e.getBoundingClientRect().height===168;}));
   assert.ok(await page.locator('dialog').evaluate(e=>{const day=getComputedStyle(e.querySelector('.picker-day[aria-pressed=true]')),wheel=getComputedStyle(e.querySelector('.time-wheel-selection')),number=getComputedStyle(e.querySelector('.time-wheel-option[data-selected=true]'));return day.backgroundColor===wheel.backgroundColor&&day.color===number.color&&day.borderTopColor===wheel.borderTopColor;}));
   assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('square calendar days and enlarged wheels fit mobile widths including six-week months',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,360,384,430]){
+  await page.setViewportSize({width,height:720});
+  await page.setContent('<html><body><dialog class="app-date-time-dialog"><div class="picker-heading"><h2>Datum a čas aktivity</h2><button class="picker-icon">×</button></div><div class="picker-month-nav"><button>«</button><button>‹</button><strong>Srpen 2026</strong><button>›</button><button>»</button></div><div class="picker-days">'+['Po','Út','St','Čt','Pá','So','Ne'].map(d=>'<span class="picker-weekday">'+d+'</span>').join('')+Array.from({length:42},(_,i)=>'<button class="picker-day">'+(i%31+1)+'</button>').join('')+'</div><div class="picker-time picker-wheel-time">'+['Hodiny','Minuty'].map(label=>'<div class="time-wheel"><span class="time-wheel-label">'+label+'</span><div class="time-wheel-frame"><div class="time-wheel-selection"></div><div class="time-wheel-scroll">'+Array.from({length:60},(_,i)=>'<div class="time-wheel-option" data-selected="'+(i===27)+'">'+i+'</div>').join('')+'</div></div></div>').join('<span class="picker-time-colon">:</span>')+'</div><p class="picker-summary">13. 8. 2026 · 08:27</p><div class="picker-actions"><button class="run-secondary-button">Zrušit</button><button class="run-primary-button">Potvrdit</button></div></dialog></body></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('.picker-day').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-r.height)<2;})));
+  assert.ok(await page.locator('.time-wheel-scroll').evaluateAll(nodes=>nodes.every(e=>e.clientHeight===168&&e.clientWidth>=100)));
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height<=innerHeight));
+  const confirm=page.getByRole('button',{name:'Potvrdit'});await confirm.scrollIntoViewIfNeeded();assert.ok(await confirm.isVisible());
  }
  }finally{await browser.close();}
 });

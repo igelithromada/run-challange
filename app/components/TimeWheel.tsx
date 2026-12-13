@@ -1,7 +1,8 @@
 "use client";
 import {useLayoutEffect,useEffect,useRef} from "react";
 type Props={label:string;count:number;value:number;onChange:(value:number)=>void};
-const ROW=44;
+// Must match the CSS time-wheel row height and center selection.
+const ROW=56;
 export default function TimeWheel({label,count,value,onChange}:Props){
   const ref=useRef<HTMLDivElement>(null);
   const clamp=(n:number)=>Math.max(0,Math.min(count-1,n));
