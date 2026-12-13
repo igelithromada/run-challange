@@ -10,6 +10,14 @@ import android.os.Bundle;
 import android.webkit.*;
 import android.widget.*;
 import android.view.*;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import androidx.webkit.JavaScriptReplyProxy;
+import org.json.*;
+import java.util.Collections;
+import android.app.AlertDialog;
+import android.os.Build;
+import android.location.LocationManager;
 
 public class MainActivity extends Activity {
  static final String HOST="run-challange.vercel.app";
@@ -18,7 +26,9 @@ public class MainActivity extends Activity {
  private ValueCallback<Uri[]> chooser;
  private GeolocationPermissions.Callback geo;
  private String geoOrigin;
- private static final int PICK=20, LOCATION=21;
+ private static final int PICK=20, LOCATION=21, GPS_LOCATION=22, GPS_NOTIFICATION=23;
+ private String boundOwner=""; private boolean resumed=false; private PendingStart pendingStart;
+ private static class PendingStart {final String id,owner,type;final JavaScriptReplyProxy reply;PendingStart(String i,String u,String t,JavaScriptReplyProxy r){id=i;owner=u;type=t;reply=r;}}
  static boolean trusted(Uri uri) {
   return uri!=null && "https".equals(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost()) &&
    (uri.getPort()==-1||uri.getPort()==443) && uri.getUserInfo()==null;
@@ -37,8 +47,6 @@ public class MainActivity extends Activity {
   super.onCreate(b);
   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
   LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.rgb(23,54,75));setContentView(root);insets(root);
-  Button test=new Button(this);test.setText("GPS test – nativní měření");test.setAllCaps(false);
-  test.setOnClickListener(v->startActivity(new Intent(this,GpsActivity.class)));root.addView(test,new LinearLayout.LayoutParams(-1,-2));
   web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setGeolocationEnabled(true);
   s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -68,6 +76,12 @@ public class MainActivity extends Activity {
     requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOCATION);
    }
   });
+  if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+   WebViewCompat.addWebMessageListener(web,"LhotaNativeGps",Collections.singleton("https://"+HOST),(view,message,origin,isMainFrame,reply)->{
+    if(!isMainFrame||!trusted(origin)||!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+    try{String data=message.getData();if(data!=null&&data.length()<=4096)handleGps(new JSONObject(data),reply);}catch(Exception ignored){}
+   });
+  }else Toast.makeText(this,"Aktualizuj Android System WebView pro nativní GPS.",Toast.LENGTH_LONG).show();
   if(b==null||web.restoreState(b)==null)web.loadUrl(HOME);
  }
  @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);web.saveState(b);}
@@ -76,11 +90,74 @@ public class MainActivity extends Activity {
   if(request==PICK&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));chooser=null;}
  }
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){
-  super.onRequestPermissionsResult(code,p,g);if(code==LOCATION&&geo!=null){
+  super.onRequestPermissionsResult(code,p,g);
+  if(code==GPS_LOCATION||code==GPS_NOTIFICATION){continueStart();return;}
+  if(code==LOCATION&&geo!=null){
    boolean allowed=checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
    geo.invoke(geoOrigin,allowed,false);geo=null;geoOrigin=null;
   }
  }
+ private void response(JavaScriptReplyProxy reply,String id,JSONObject state,String error){
+  try{JSONObject result=new JSONObject().put("id",id);if(error!=null)result.put("error",error);else result.put("state",state);reply.postMessage(result.toString());}catch(Exception ignored){}
+ }
+ private void handleGps(JSONObject req,JavaScriptReplyProxy reply)throws JSONException{
+  String id=req.optString("id"),cmd=req.optString("command"),uid=req.optString("uid"),type=req.optString("type");
+  if(id.length()>100||id.isEmpty())return;
+  if("bind".equals(cmd)){
+   if(!uid.isEmpty()&&!GpsService.validUid(uid)){response(reply,id,null,"Neplatný účet.");return;}
+   if(pendingStart!=null&&!pendingStart.owner.equals(uid))cancelStart("Účet byl změněn.");
+   GpsService.stopForOtherOwner(uid);boundOwner=uid;response(reply,id,new JSONObject(),null);return;
+  }
+  if(!GpsService.validUid(uid)||!uid.equals(boundOwner)||!GpsService.validType(type)){response(reply,id,null,"Přihlášení k měření není připravené.");return;}
+  if("state".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type),null);return;}
+  if(GpsService.other(uid,type)){response(reply,id,null,"Jiné měření je rozpracované.");return;}
+  if("start".equals(cmd)){
+   if(!resumed||pendingStart!=null||GpsService.current!=null||!GpsService.launchingOwner.isEmpty()||GpsService.hasDraft(this,uid,type)){response(reply,id,null,"Nejdřív dokonči nebo zahoď předchozí měření.");return;}
+   pendingStart=new PendingStart(id,uid,type,reply);
+   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Poloha se bude měřit i při zamčeném displeji, dokud měření neukončíš.")
+    .setNegativeButton("Zrušit",(d,w)->cancelStart("Měření nebylo spuštěno.")).setPositiveButton("Spustit",(d,w)->requestStartPermissions())
+    .setOnCancelListener(d->cancelStart("Měření nebylo spuštěno.")).show();return;
+  }
+  if("discard".equals(cmd)){
+   if(GpsService.current!=null||!GpsService.launchingOwner.isEmpty()){response(reply,id,null,"Nejdřív ukonči měření.");return;}
+   GpsService.prefs(this,uid,type).edit().clear().commit();response(reply,id,GpsService.snapshot(this,uid,type),null);return;
+  }
+  if(!GpsService.PAUSE.equals(cmd)&&!GpsService.RESUME.equals(cmd)&&!GpsService.STOP.equals(cmd)){response(reply,id,null,"Neznámý příkaz.");return;}
+  if(GpsService.current!=null)GpsService.current.command(cmd);
+  response(reply,id,GpsService.snapshot(this,uid,type),null);
+ }
+ private void cancelStart(String error){PendingStart p=pendingStart;pendingStart=null;notificationRequested=false;if(p!=null)response(p.reply,p.id,null,error);}
+ private void requestStartPermissions(){
+  if(pendingStart==null)return;
+  if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},GPS_LOCATION);return;}
+  if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){notificationRequested=true;requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},GPS_NOTIFICATION);return;}
+  beginGps();
+ }
+ private void continueStart(){
+  if(pendingStart==null)return;
+  if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){cancelStart("Povol přesnou polohu.");return;}
+  if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+   // The location permission callback may be the first stage of the request.
+   if(!notificationRequested){notificationRequested=true;requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},GPS_NOTIFICATION);return;}
+   cancelStart("Povol oznámení pro bezpečné ukončení měření.");return;
+  }
+  beginGps();
+ }
+ private boolean notificationRequested=false;
+ private void beginGps(){
+  PendingStart p=pendingStart;if(p==null)return;
+  pendingStart=null;notificationRequested=false;
+  if(!boundOwner.equals(p.owner)){response(p.reply,p.id,null,"Účet byl změněn.");return;}
+  try{
+   LocationManager lm=getSystemService(LocationManager.class);
+   if(lm==null||!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)){response(p.reply,p.id,null,"Zapni GPS v telefonu.");return;}
+   GpsService.launchingOwner=p.owner;GpsService.launchingType=p.type;
+   startForegroundService(new Intent(this,GpsService.class).setAction(GpsService.START).putExtra("owner",p.owner).putExtra("type",p.type));
+   response(p.reply,p.id,GpsService.snapshot(this,p.owner,p.type),null);
+  }catch(Exception e){GpsService.launchingOwner="";GpsService.launchingType="";response(p.reply,p.id,null,"GPS se nepodařilo spustit.");}
+ }
+ @Override protected void onResume(){super.onResume();resumed=true;}
+ @Override protected void onPause(){resumed=false;super.onPause();}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);if(geo!=null)geo.invoke(geoOrigin,false,false);web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){cancelStart("Spuštění měření přerušeno.");if(chooser!=null)chooser.onReceiveValue(null);if(geo!=null)geo.invoke(geoOrigin,false,false);web.destroy();super.onDestroy();}
 }

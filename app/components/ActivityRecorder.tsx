@@ -7,6 +7,8 @@ import { Activity, Footprints, MapPin, Pause, Play, Square, Smartphone } from "l
 import { readRecorderDraft, saveRecorderDraft, clearRecovery } from "../lib/activityRecovery";
 import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
+import NativeGpsRecorder from "./NativeGpsRecorder";
+import {hasNativeGps} from "../lib/nativeGps";
 
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
@@ -22,7 +24,7 @@ const distanceBetween = (a:Point,b:Point) => {
   const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 };
-export default function ActivityRecorder({ type, onFinished, ownerUid }:{
+function WebActivityRecorder({ type, onFinished, ownerUid }:{
   type:ActivityType; ownerUid?:string;
   onFinished?: (draft:{type:ActivityType; km:number; seconds:number}) => void;
 }) {
@@ -644,3 +646,5 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     </div>
   </section>;
 }
+
+export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:(draft:{type:ActivityType;km:number;seconds:number})=>void}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
