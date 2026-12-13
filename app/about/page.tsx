@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import FormField from "../components/FormField";
 import ChoiceField from "../components/ChoiceField";
+import PrivacyLink from "../components/PrivacyLink";
 import {auth} from "../lib/firebase";
 import {FEEDBACK_KINDS,isFeedbackKind} from "../lib/feedbackKinds";
 export default function AboutPage(){
@@ -29,5 +30,5 @@ export default function AboutPage(){
     {notice&&<div className="feedback-notice" data-error={failed} role={failed?"alert":"status"}>{failed?<AlertCircle size={18}/>:<CheckCircle2 size={18}/>}<span>{notice}</span></div>}
   </form>
   <div className="about-contact"><h3>Kontakt na autora</h3><p>Dotazy k projektu nebo jeho fungování lze předat správci prostřednictvím tohoto formuláře.</p><button type="button" className="run-secondary-button" disabled={busy} onClick={()=>{setKind("contact");setNotice("");document.getElementById("feedback-title")?.scrollIntoView({block:"start"});}}> <MessageSquare size={18} aria-hidden="true"/> Kontaktovat správce</button></div>
-</section></main></>;
+</section><PrivacyLink/></main></>;
 }

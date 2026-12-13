@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, UserPlus } from "lucide-react"
 import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
+import PrivacyLink from "../components/PrivacyLink";
 
 type View = "login" | "reset" | "code" | "register";
 
@@ -262,7 +263,7 @@ export default function LoginPage() {
 
         {view === "register" && (
           <form className="auth-form" onSubmit={handleRegister}>
-            <p>Tvoje aktivity a přiložené fotky uvidí ostatní přihlášení členové komunity.</p>
+            <p>Tvoje aktivity a přiložené fotky uvidí ostatní přihlášení členové komunity. Výchozí přezdívka vzniká z části e-mailu před zavináčem; později ji lze změnit.</p>
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
             <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-password"><span>Heslo</span></label><div style={{position:"relative"}}><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <div style={{display:"grid",gap:".4rem"}}><label htmlFor="auth-confirmation"><span>Potvrzení hesla</span></label><div style={{position:"relative"}}><input name="passwordConfirmation" id="auth-confirmation" type={showConfirmation ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={128} value={potvrzeniHesla} onChange={e => setPotvrzeniHesla(e.target.value)} required /><button type="button" aria-label={showConfirmation ? "Skrýt potvrzení hesla" : "Zobrazit potvrzení hesla"} aria-pressed={showConfirmation} onClick={()=>setShowConfirmation(value=>!value)} className="auth-password-toggle">{showConfirmation ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
@@ -273,6 +274,7 @@ export default function LoginPage() {
 
 
 
+        <footer className="privacy-auth-footer"><PrivacyLink auth/></footer>
       </section>
     </main>
   );
