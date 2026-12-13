@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 import { isValidDateOnly, isValidChallengeGoal } from "../lib/validation";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
 import { EventCard, EventFields, emptyEvent, localTime, eventEnd, validEventWindow, type EventItem } from "../components/CommunityEvents";
@@ -232,8 +233,8 @@ export default function ChallengesPage() {
             </FormField>}
             <FormField label="Termín výzvy" group>
               <div className="challenge-dates">
-              <FormField label="Začátek"><input type="date" min={today} max={lastStart} value={startDate} onChange={e=>changeStart(e.target.value)}/></FormField>
-              <FormField label="Konec"><input type="date" min={earliestEnd} value={endDate} onChange={e=>setEndDate(e.target.value)}/></FormField>
+              <FormField label="Začátek"><DateTimeField type="date" label="Začátek výzvy" min={today} max={lastStart} value={startDate} onChange={changeStart}/></FormField>
+              <FormField label="Konec"><DateTimeField type="date" label="Konec výzvy" min={earliestEnd} value={endDate} onChange={setEndDate}/></FormField>
               </div>
             </FormField>
             </>}

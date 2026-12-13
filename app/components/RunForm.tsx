@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "./DateTimeField";
 import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
 import { activityPaceLabel } from "../lib/activity";
@@ -169,7 +170,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     }
     if (new Date(activityDate).getTime() > Date.now()) {
       setError("Vyber datum a čas, kdy už aktivita proběhla.");
-      formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
+      formPanelRef.current?.querySelector<HTMLButtonElement>('[data-date-time-field="activity-date"]')?.focus();
       return;
     }
     if (files.length > 3 || files.some(file => !file.type.startsWith("image/"))) {
@@ -314,7 +315,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input type="datetime-local" disabled={saving} max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving} max={localDateTime()} value={activityDate} onChange={setActivityDate}/>
               </FormField>
 
               <label className="run-form-upload">

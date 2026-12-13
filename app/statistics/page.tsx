@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 import { localDateKey } from "../lib/calendarDates";
 import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -259,21 +260,21 @@ export default function StatisticsPage() {
         >
           <label>
             Od data
-            <input
-              type="date"
+            <DateTimeField
+              type="date" label="Od data" clearable
               value={filtersOpen ? draftFrom : startDate}
               max={draftTo || localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setDraftFrom(value);if(value&&draftTo&&value>draftTo)setDraftTo("");}}
+              onChange={(value) => {if(value>localDateKey(new Date()))return;setDraftFrom(value);if(value&&draftTo&&value>draftTo)setDraftTo("");}}
             />
           </label>
           <label>
             Do data
-            <input
-              type="date"
+            <DateTimeField
+              type="date" label="Do data" clearable
               value={filtersOpen ? draftTo : endDate}
               min={draftFrom || undefined}
               max={localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;setDraftTo(value);if(value&&draftFrom&&value<draftFrom)setDraftFrom("");}}
+              onChange={(value) => {if(value>localDateKey(new Date()))return;setDraftTo(value);if(value&&draftFrom&&value<draftFrom)setDraftFrom("");}}
             />
           </label>
           <div className="results-filter-actions">

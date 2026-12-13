@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 import { requestConfirmation } from "../components/AppConfirmation";
 import Metric from "../components/Metric";
 import PhotoViewer from "../components/PhotoViewer";
@@ -217,8 +218,8 @@ export default function MyRunsPage() {
       <details className="activity-date-range">
         <summary>Období{(dateFrom || dateTo) && <span>{dateFrom ? dateFrom.split("-").reverse().join(". ") : "začátek"} – {dateTo ? dateTo.split("-").reverse().join(". ") : "dnes"}</span>}</summary>
         <div className="tile date-filter">
-          <label className="date-field"><span>Od data</span><input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); }} /></label>
-          <label className="date-field"><span>Do data</span><input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); }} /></label>
+          <label className="date-field"><span>Od data</span><DateTimeField type="date" label="Od data" value={dateFrom} onChange={setDateFrom} clearable/></label>
+          <label className="date-field"><span>Do data</span><DateTimeField type="date" label="Do data" value={dateTo} onChange={setDateTo} clearable/></label>
           {(dateFrom || dateTo) && <button className="date-clear" onClick={() => { setDateFrom(""); setDateTo(""); }}>Zrušit filtr</button>}
         </div>
       </details>
@@ -239,7 +240,7 @@ export default function MyRunsPage() {
           <FormField label="Celkový čas" hint={strength?"volitelné":undefined} group><div className="run-form-time-fields"><label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={busy} placeholder="min" inputMode="numeric" type="number" min="0" max="9999" step="1" value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/></label><label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={busy} placeholder="s" inputMode="numeric" type="number" min="0" max="59" step="1" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value.replace(/[^0-9]/g,"").slice(0,2))}/></label></div></FormField>
           {!strength && pace && <div className="run-form-pace" role="status"><span>Vypočítané tempo</span><strong>{pace}</strong></div>}
           <FormField label="Popis" hint="volitelné"><textarea className="run-form-description" disabled={busy} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
-          <FormField label="Datum a čas aktivity"><input type="datetime-local" disabled={busy} max={toLocalInput(new Date())} value={activityDate} onChange={e => setActivityDate(e.target.value)} /></FormField>
+          <FormField label="Datum a čas aktivity"><DateTimeField type="datetime-local" label="Datum a čas aktivity" disabled={busy} max={toLocalInput(new Date())} value={activityDate} onChange={setActivityDate}/></FormField>
           {(run.imageUrls?.length || (run.imageUrl ? 1 : 0)) < 3 && <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (max. 3)"}</span><input type="file" disabled={busy} accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           {actionError && <p className="run-form-status" role="alert">{actionError}</p>}
           <div className="run-form-actions run-form-actions-single"><button type="button" className="run-primary-button" disabled={busy} onClick={() => handleUpdate(run.id)}>{busy ? "Ukládám…" : "Uložit změny"}</button></div>

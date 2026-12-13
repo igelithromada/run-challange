@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -374,12 +375,12 @@ export default function SettingsPage() {
           {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Čas i výběr si můžeš uložit. Odesílání na pozadí zatím není potvrzené."}</p>}
           <div className="settings-notification-row settings-trainer-day-row">
             <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Připomínka dnešního tréninku.</small></span>
-            <select aria-label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={e => void updateTrainerDay("today", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
+            <DateTimeField type="time" hourly label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={time => void updateTrainerDay("today", { time })} disabled={notificationBusy || !appearanceReady}/>
             <input type="checkbox" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na dnešní plán" />
           </div>
           <div className="settings-notification-row settings-trainer-day-row">
             <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Připomínka zítřejšího tréninku.</small></span>
-            <select aria-label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={e => void updateTrainerDay("tomorrow", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
+            <DateTimeField type="time" hourly label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={time => void updateTrainerDay("tomorrow", { time })} disabled={notificationBusy || !appearanceReady}/>
             <input type="checkbox" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na zítřejší plán" />
           </div>
         </section>
