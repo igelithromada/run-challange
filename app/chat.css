@@ -135,3 +135,9 @@ dialog.chat-activity-picker[open] {
 dialog.chat-activity-picker::backdrop { background: rgb(0 0 0 / 58%); }
 
 .chat-compose textarea::placeholder {color:var(--hierarchy-muted)!important;opacity:1;}
+
+
+/* Keep the existing chat shortcut but reduce its footprint on narrow phones. */
+@media(max-width:480px){.floating-chat{width:48px;height:48px;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));}.floating-chat > svg{width:23px;height:23px;}}
+html:has(body > .floating-chat) {scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom));scroll-padding-top:6rem;}
+body:has(>.floating-chat) .app-content-layer :is(button,input,select,textarea,a):focus-visible {scroll-margin-bottom:16px;}
