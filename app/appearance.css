@@ -780,3 +780,18 @@ html body dialog.weather-model-dialog h3 {margin:0 0 .6rem;font-size:1.15rem;lin
 html body dialog.weather-model-dialog p {font-size:1rem;line-height:1.5;margin:.5rem 0;}
 html body dialog.weather-model-dialog .weather-condition-origin {font-size:.875rem;color:var(--hierarchy-muted);}
 html body dialog.weather-model-dialog button {min-height:44px;width:100%;margin-top:.5rem;}
+
+
+/* Shared feedback: readable without relying on colour, with an explicit close action. */
+html body .app-toast {display:flex;align-items:center;gap:.45rem;box-sizing:border-box;text-align:left;padding:.45rem .55rem .45rem .8rem;font-size:.9375rem;line-height:1.45;max-height:calc(65dvh - env(safe-area-inset-top));overflow-y:auto;}
+html body .app-toast-content {display:flex;align-items:flex-start;gap:.5rem;flex:1;min-width:0;}
+html body .app-toast-content > svg {flex:0 0 22px;margin-top:.1rem;}
+html body .app-toast-content > span {min-width:0;overflow-wrap:anywhere;}
+html body .app-toast-close {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;padding:0;}
+html body .app-toast-close:focus-visible {outline:2px solid currentColor;outline-offset:-2px;}
+html body .app-toast-close:hover {background:rgba(127,127,127,.15);}
+html body dialog.social-modal-backdrop .social-modal-close {width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;}
+html body dialog.social-modal-backdrop .social-modal-header {gap:.6rem;padding:.8rem 1rem;}
+html body dialog.social-modal-backdrop .social-modal-header h2 {min-width:0;font-size:1.125rem;line-height:1.4;overflow-wrap:anywhere;}
+html body dialog.weather-model-dialog {max-height:calc(var(--overlay-height,100dvh) - 24px);}
+@media (prefers-reduced-motion:reduce){html body .app-toast {animation:none!important;}}
