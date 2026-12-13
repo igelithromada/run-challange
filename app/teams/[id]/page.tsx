@@ -226,7 +226,7 @@ export default function TeamDetailPage() {
         {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
 
         {isMember && !membersError && (!isManager || editing) && (
-          <section className={isManager ? "tile team-management-actions" : "team-management-actions"}>
+          <section className="team-management-actions detail-secondary-actions">
             {isManager ? (
               otherMembers.length ? (
                 <div className="team-transfer-actions">
@@ -242,11 +242,11 @@ export default function TeamDetailPage() {
                 <p>Jsi jediný člen. Pokud chceš tým opustit, můžeš ho smazat.</p>
               )
             ) : (
-              <button type="button" className="trainer-secondary-button team-leave-button" onClick={() => void leave()}>Odejít z týmu</button>
+              <button type="button" className="detail-quiet-action team-leave-button" onClick={() => void leave()}>Odejít z týmu</button>
             )}
 
             {isManager && (
-              <button type="button" className="run-danger-button team-detail-delete" disabled={saving || deleting} onClick={() => void deleteTeam()}>
+              <button type="button" className="detail-quiet-action is-danger team-detail-delete" disabled={saving || deleting} onClick={() => void deleteTeam()}>
                 <Trash2 size={17} aria-hidden="true" /> {deleting ? "Mažu tým…" : "Smazat tým"}
               </button>
             )}
