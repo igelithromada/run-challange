@@ -1,5 +1,7 @@
 "use client";
 import UserAvatar from "../components/UserAvatar";
+import OverlayDialog from "../components/OverlayDialog";
+import {createPortal} from "react-dom";
 import { uploadPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +10,8 @@ import { auth } from "../lib/firebase";
 import AvatarCropper from "../components/AvatarCropper";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { UserRound, Mail, KeyRound, LogOut, Trash2, AlertTriangle } from "lucide-react";
+import PrivacyLink, {TermsLink} from "../components/PrivacyLink";
+import { UserRound, Mail, KeyRound, LogOut, Trash2, AlertTriangle, Eye, EyeOff, ChevronDown, Camera } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getUserProfile, invalidateUserProfileCache } from "../lib/services/users";
 import { invalidatePublicProfileCache } from "../lib/services/publicProfiles";
@@ -19,6 +22,10 @@ export default function ProfilePage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [nickname, setNickname] = useState("");
+  const [savedNickname,setSavedNickname]=useState("");
+  const [profileReady,setProfileReady]=useState(false);
+  const [profileError,setProfileError]=useState(false);
+  const [profileRetry,setProfileRetry]=useState(0);
   const [email, setEmail] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -26,15 +33,22 @@ export default function ProfilePage() {
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [newPasswordConfirm, setNewPasswordConfirm] = useState("");
+  const [showNewPassword,setShowNewPassword]=useState(false);
+  const [showConfirmPassword,setShowConfirmPassword]=useState(false);
   const [savingNickname, setSavingNickname] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [loggingOut,setLoggingOut]=useState(false);
 
   useEffect(() => {
+    let active=true;
     const unsub = onAuthStateChanged(auth, async user => {
+      if(!active)return;
+      setProfileReady(false);setProfileError(false);
       if (!user) {
+        setUserId(null);setNickname("");setSavedNickname("");setEmail("");setAvatarUrl("");
         router.replace("/login");
         return;
       }
@@ -42,19 +56,24 @@ export default function ProfilePage() {
       setEmail(user.email || "");
       try {
         const profile = await getUserProfile(user.uid);
-        setNickname(profile?.nickname || "");
+        if(!active||auth.currentUser?.uid!==user.uid)return;
+        if(!profile)throw new Error("Profil není dostupný.");
+        setNickname(profile.nickname || "");setSavedNickname(profile.nickname || "");
+        setProfileReady(true);
         setAvatarUrl(typeof profile?.avatarUrl === "string" ? profile.avatarUrl : "");
       } catch (error) {
-        console.error("Nepodařilo se načíst profil:", error);
+        if(active&&auth.currentUser?.uid===user.uid)setProfileError(true);
       }
     });
-    return () => unsub();
-  }, [router]);
+    return () => {active=false;unsub();};
+  }, [router,profileRetry]);
 
   const flash = (message: string, type: "success" | "error" = "success") => showAppToast(message, type);
 
   const handleNicknameSave = async () => {
+    if(!profileReady||savingNickname)return;
     const value = nickname.trim().replace(/\s+/g, " ");
+    if(value===savedNickname)return;
     if (!value) {
       flash("Přezdívka nesmí být prázdná.", "error");
       return;
@@ -64,7 +83,7 @@ export default function ProfilePage() {
       return;
     }
     const user = auth.currentUser;
-    if (!user || !userId) {
+    if (!user || user.uid!==userId) {
       flash("Nejsi přihlášen.", "error");
       return;
     }
@@ -81,7 +100,9 @@ export default function ProfilePage() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Přezdívku se nepodařilo uložit.");
-      setNickname(typeof result.nickname === "string" ? result.nickname : value);
+      if(auth.currentUser?.uid!==user.uid)return;
+      const saved=typeof result.nickname === "string" ? result.nickname : value;
+      setNickname(saved);setSavedNickname(saved);
       invalidatePublicProfileCache(user.uid);
       invalidateUserProfileCache(user.uid);
       flash("Přezdívka uložena.");
@@ -93,20 +114,15 @@ export default function ProfilePage() {
   };
 
   const handleAvatarChange = async (file: File | null) => {
-    if (!file) return;
+    if (!file||avatarBusy||!profileReady)return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      flash("Povoleny jsou pouze JPG, PNG a WebP.", "error");
-      return;
+      throw new Error("Povoleny jsou pouze JPG, PNG a WebP.");
     }
     if (file.size <= 0) {
-      flash("Vybraná fotografie je prázdná.", "error");
-      return;
+      throw new Error("Vybraná fotografie je prázdná.");
     }
     const user = auth.currentUser;
-    if (!user) {
-      flash("Nejsi přihlášen.", "error");
-      return;
-    }
+    if (!user||user.uid!==userId) throw new Error("Nejsi přihlášen.");
 
     setAvatarBusy(true);
     try {
@@ -124,6 +140,7 @@ export default function ProfilePage() {
       const profileResult = await profileResponse.json().catch(() => ({}));
       if (!profileResponse.ok) throw new Error(profileResult.error || "Avatar se nepodařilo uložit.");
 
+      if(auth.currentUser?.uid!==user.uid)throw new Error("Přihlášení se změnilo.");
       setAvatarUrl(uploadResult.secureUrl);
       setAvatarFile(null);
       invalidatePublicProfileCache(user.uid);
@@ -136,6 +153,7 @@ export default function ProfilePage() {
   };
 
   const handlePasswordChange = async () => {
+    if(savingPassword)return;
     if (newPassword.length < 6) {
       flash("Nové heslo musí mít alespoň 6 znaků.", "error");
       return;
@@ -154,6 +172,7 @@ export default function ProfilePage() {
       await updatePassword(user, newPassword);
       setNewPassword("");
       setNewPasswordConfirm("");
+      setShowNewPassword(false);setShowConfirmPassword(false);
       flash("Heslo bylo změněno.");
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error
@@ -190,8 +209,9 @@ export default function ProfilePage() {
   };
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.replace("/login");
+    if(loggingOut)return;
+    setLoggingOut(true);
+    try {await signOut(auth);router.replace("/login");} catch {flash("Odhlášení se nezdařilo. Zkus to znovu.","error");setLoggingOut(false);}
   };
 
   return (
@@ -202,7 +222,9 @@ export default function ProfilePage() {
       <main className="container profile-page">
 
 
-        <section className="tile profile-card">
+        {profileError&&<div className="tile" role="alert">Profil se nepodařilo načíst. <button type="button" className="run-secondary-button" onClick={()=>{if(userId)invalidateUserProfileCache(userId);setProfileRetry(v=>v+1);}}>Zkusit znovu</button></div>}
+        {!profileReady&&!profileError&&<p role="status">Načítám profil…</p>}
+        <section className="tile profile-card" aria-busy={!profileReady&&!profileError}>
           <div className="settings-section-heading">
             <UserRound size={22} />
             <div>
@@ -211,16 +233,35 @@ export default function ProfilePage() {
             </div>
           </div>
 
+        <div className="settings-avatar profile-avatar-row">
+          <UserAvatar name={savedNickname || email} url={avatarUrl} className="settings-avatar-preview" expandable/>
+          <div className="settings-avatar-copy">
+            <h3>{savedNickname || "Profilová fotografie"}</h3>
+            <label className="avatar-upload-button">
+              <Camera size={17} aria-hidden="true"/> {avatarBusy ? "Nahrávám obrázek…" : avatarUrl ? "Změnit fotografii" : "Vybrat fotografii"}
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={e => { const file=e.target.files?.[0];e.target.value="";if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<=0){flash("Vyber platnou fotografii JPG, PNG nebo WebP.","error");return;}setAvatarFile(file); }}
+                disabled={avatarBusy||!profileReady}
+              />
+            </label>
+          </div>
+        </div>
+
+
           <label className="settings-field-label">
             Přezdívka
             <input
               value={nickname}
+              disabled={!profileReady||savingNickname}
               maxLength={40}
               placeholder="Přezdívka"
               onChange={e => setNickname(e.target.value)}
             />
           </label>
-          <button type="button" className="tile-button settings-save-button" onClick={() => void handleNicknameSave()} disabled={savingNickname}>
+          <button type="button" className="run-primary-button settings-save-button" onClick={() => void handleNicknameSave()} disabled={!profileReady||savingNickname||!nickname.trim()||nickname.trim().replace(/\s+/g," ")===savedNickname}>
             {savingNickname ? "Ukládám…" : "Uložit přezdívku"}
           </button>
 
@@ -234,62 +275,48 @@ export default function ProfilePage() {
         </section>
 
         {avatarFile && <AvatarCropper file={avatarFile} busy={avatarBusy} onCancel={() => setAvatarFile(null)} onSave={handleAvatarChange} />}
-        <section className="tile settings-avatar">
-          <UserAvatar name={nickname || email} url={avatarUrl} className="settings-avatar-preview" expandable/>
-          <div className="settings-avatar-copy">
-            <h3>Profilová fotografie</h3>
-            <p>Vyber obrázek, který se zobrazí u tvých aktivit.</p>
-            <label className="avatar-upload-button">
-              {avatarBusy ? "Nahrávám obrázek…" : avatarUrl ? "Změnit fotografii" : "Vybrat fotografii"}
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={e => { const file = e.target.files?.[0]; if (file) setAvatarFile(file); e.target.value = ""; }}
-                disabled={avatarBusy}
-              />
-            </label>
-            <small>Před uložením si nastavíš výřez v kruhu.</small>
-          </div>
-        </section>
-
-        <section className="tile settings-password-section">
-          <div className="settings-section-heading">
+        <details className="tile settings-password-section profile-password-disclosure" onToggle={event=>{if(!event.currentTarget.open&&!savingPassword){setNewPassword("");setNewPasswordConfirm("");setShowNewPassword(false);setShowConfirmPassword(false);}}}>
+          <summary className="settings-section-heading">
             <KeyRound size={22} />
             <div>
               <h2>Změna hesla</h2>
-              <p>Nastav nové heslo minimálně o 6 znacích.</p>
+              <p>Uprav přihlašovací heslo.</p>
+            </div><ChevronDown size={18}/>
+          </summary>
+          <div className="settings-password-grid">
+            <div className="auth-password-field">
+              <label htmlFor="profile-new-password">Nové heslo</label>
+              <div className="auth-password-control"><input id="profile-new-password" type={showNewPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPassword} disabled={savingPassword} onChange={e => setNewPassword(e.target.value)} />
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowNewPassword(v=>!v)} aria-label={showNewPassword?"Skrýt nové heslo":"Zobrazit nové heslo"} aria-pressed={showNewPassword}>{showNewPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
+            </div>
+            <div className="auth-password-field">
+              <label htmlFor="profile-confirm-password">Potvrzení nového hesla</label>
+              <div className="auth-password-control"><input id="profile-confirm-password" type={showConfirmPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPasswordConfirm} disabled={savingPassword} onChange={e => setNewPasswordConfirm(e.target.value)} />
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowConfirmPassword(v=>!v)} aria-label={showConfirmPassword?"Skrýt potvrzení hesla":"Zobrazit potvrzení hesla"} aria-pressed={showConfirmPassword}>{showConfirmPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
             </div>
           </div>
-          <div className="settings-password-grid">
-            <label>
-              Nové heslo
-              <input type="password" autoComplete="new-password" minLength={6} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-            </label>
-            <label>
-              Potvrzení nového hesla
-              <input type="password" autoComplete="new-password" minLength={6} value={newPasswordConfirm} onChange={e => setNewPasswordConfirm(e.target.value)} />
-            </label>
-          </div>
-          <button type="button" className="tile-button settings-save-button" onClick={() => void handlePasswordChange()} disabled={savingPassword}>
+          {newPassword.length>0&&newPassword.length<6&&<p className="profile-validation" role="status">Heslo musí mít alespoň 6 znaků.</p>}
+          {newPasswordConfirm.length>0&&newPassword!==newPasswordConfirm&&<p className="profile-validation" role="status">Hesla se neshodují.</p>}
+          <button type="button" className="run-primary-button settings-save-button" onClick={() => void handlePasswordChange()} disabled={!profileReady||savingPassword||newPassword.length<6||newPassword!==newPasswordConfirm}>
             {savingPassword ? "Měním heslo…" : "Změnit heslo"}
           </button>
-        </section>
+        </details>
 
-        <section className="tile profile-account-actions">
-          <button type="button" className="profile-logout-button" onClick={() => void handleLogout()}>
-            <LogOut size={19} />
-            Odhlásit se
+        <nav className="tile legal-links-group" aria-label="Právní informace"><PrivacyLink from="profile"/><TermsLink from="profile"/></nav>
+        <section className="profile-account-actions profile-session-actions">
+          <button type="button" className="run-secondary-button profile-logout-button" disabled={loggingOut||deletingAccount} onClick={() => void handleLogout()}>
+            <LogOut size={21} aria-hidden="true"/>
+            {loggingOut?"Odhlašuji…":"Odhlásit se"}
           </button>
 
         </section>
-        <section className="tile profile-account-actions profile-danger-zone">
-          <button type="button" className="profile-delete-account-button" onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }} disabled={deletingAccount}>
+        <section className="profile-account-actions profile-danger-zone detail-secondary-actions">
+          <button type="button" className="profile-delete-account-button detail-quiet-action is-danger" onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }} disabled={deletingAccount}>
             <Trash2 size={19} />
             Smazat účet
           </button>
 
-          {deleteOpen && (
+          {deleteOpen && createPortal(<OverlayDialog label="Trvale smazat účet?" className="app-date-time-dialog profile-delete-dialog" onDismiss={()=>{if(!deletingAccount){setDeleteOpen(false);setDeleteConfirmation("");}}}>
             <div className="profile-delete-confirm">
               <div className="profile-delete-confirm-heading">
                 <AlertTriangle size={22} />
@@ -300,11 +327,11 @@ export default function ProfilePage() {
               </div>
               <label className="settings-field-label">Pro potvrzení napiš SMAZAT<input value={deleteConfirmation} onChange={e => setDeleteConfirmation(e.target.value)} disabled={deletingAccount} autoComplete="off" /></label>
               <div className="profile-delete-confirm-actions">
-                <button type="button" className="tile-button profile-delete-cancel" onClick={() => setDeleteOpen(false)} disabled={deletingAccount}>Zrušit</button>
-                <button type="button" className="tile-button profile-delete-confirm-button" onClick={() => void handleDeleteAccount()} disabled={deletingAccount || deleteConfirmation !== "SMAZAT"}>{deletingAccount ? "Mažu účet…" : "Ano, trvale smazat účet"}</button>
+                <button type="button" className="run-secondary-button profile-delete-cancel" onClick={() => setDeleteOpen(false)} disabled={deletingAccount}>Zrušit</button>
+                <button type="button" className="run-danger-button profile-delete-confirm-button" onClick={() => void handleDeleteAccount()} disabled={deletingAccount || deleteConfirmation !== "SMAZAT"}>{deletingAccount ? "Mažu účet…" : "Ano, trvale smazat účet"}</button>
               </div>
             </div>
-          )}
+          </OverlayDialog>,document.body)}
         </section>
       </main>
     </>

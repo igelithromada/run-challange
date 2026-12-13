@@ -1,3 +1,4 @@
+import { invalidateResultLedger } from "../../../lib/resultsLedgerServer";
 import { retireMedia, attachTrackedMedia } from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
 import { recordActivityType, validateActivityValues } from "../../../lib/activity";
@@ -39,6 +40,7 @@ export async function PATCH(request:Request){
     };
 
     await adminDb.runTransaction(async tx => {
+      const patch = {...safeUpdate};
       const snapshot=await tx.get(runRef);
       const latest=snapshot.data();
       if(!latest)throw new Error("RUN_NOT_FOUND");
@@ -49,16 +51,22 @@ export async function PATCH(request:Request){
         const existingImages=Array.isArray(latest.imageUrls)?latest.imageUrls:latest.imageUrl?[latest.imageUrl]:[];
         const images=updates.imageUrls;
         if(images.some((url:unknown)=> typeof url!=="string" || (!existingImages.includes(url) && !isUserCloudinaryPublicId(cloudinaryPublicIdFromUrl(url)||"",decoded.uid))))throw new Error("INVALID_IMAGES");
-        const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,images,runRef.path,existingImages);
-        attach();
-        retireMedia(adminDb,tx,decoded.uid,existingImages,images);
-        safeUpdate.imageUrls=[...new Set(images)] as string[];
-        safeUpdate.imageUrl=safeUpdate.imageUrls[safeUpdate.imageUrls.length-1]||"";
-        safeUpdate.imagePublicIds=safeUpdate.imageUrls.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
+        if (images.length !== existingImages.length || images.some((url:string,index:number)=>url!==existingImages[index])) {
+          const attach=await attachTrackedMedia(adminDb,tx,decoded.uid,images,runRef.path,existingImages);
+          attach();
+          retireMedia(adminDb,tx,decoded.uid,existingImages,images);
+        }
+        patch.imageUrls=[...new Set(images)] as string[];
+        patch.imageUrl=patch.imageUrls[patch.imageUrls.length-1]||"";
+        patch.imagePublicIds=patch.imageUrls.map((url:string)=>cloudinaryPublicIdFromUrl(url)||"");
       }
-      tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
-      invalidatePointLedger(adminDb, tx, decoded.uid);
-      tx.update(runRef,safeUpdate);
+      const metricsChanged = recordActivityType(latest) !== nextType || Number(latest.km || 0) !== values.km || Number(latest.repetitions || 0) !== values.repetitions || Number(latest.minuty || 0) !== values.minuty || parseActivityDate(latest.timestamp)?.getTime() !== timestamp.toMillis();
+      if (metricsChanged) {
+        tx.set(adminDb.collection("activityJobs").doc(id), activityJob(decoded.uid));
+        invalidatePointLedger(adminDb, tx, decoded.uid);
+      invalidateResultLedger(adminDb,tx,decoded.uid);
+      }
+      tx.update(runRef,patch);
     });
     const recalculated=await finishActivityJob(adminDb, id).catch(error=>{console.error("Přepočet čeká na opakování.",error);return false;});
     return NextResponse.json({ok:true,recalculationPending:!recalculated});

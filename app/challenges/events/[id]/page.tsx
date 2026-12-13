@@ -1,8 +1,9 @@
 "use client";
+import BackButton from "../../../components/BackButton";
 import {useEffect,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 import {onAuthStateChanged} from "firebase/auth";
-import {ArrowLeft,Save,LogOut,Users,UserCheck,Activity} from "lucide-react";
+import {Save,LogOut,Users,UserCheck,Activity,Pencil} from "lucide-react";
 import {auth} from "../../../lib/firebase";
 import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
@@ -14,6 +15,7 @@ import {formatMetricNumber,formatCompactActivityTime} from "../../../lib/activit
 import PeopleList from "../../../components/PeopleList";
 import {EventCard,EventFields,emptyEvent,localTime,eventEnd,validEventWindow,type EventItem} from "../../../components/CommunityEvents";
 import {getPublicProfiles} from "../../../lib/services/publicProfiles";
+import {requestConfirmation} from "../../../components/AppConfirmation";
 import {showAppToast} from "../../../components/AppToast";
 import {isStrengthActivity} from "../../../lib/activity";
 import type {PublicProfileData} from "../../../types";
@@ -22,7 +24,15 @@ export default function EventDetailPage(){
  const router=useRouter(),params=useParams<{id:string}>(),id=String(params.id||"");
  const [uid,setUid]=useState(""),[menu,setMenu]=useState(false),[item,setItem]=useState<EventItem|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),[busy,setBusy]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(emptyEvent),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[profiles,setProfiles]=useState<Record<string,PublicProfileData>>({}),[rosterLimit,setRosterLimit]=useState(10);
  useEffect(()=>onAuthStateChanged(auth,u=>{setUid(u?.uid||"");if(!u)router.push("/login");}),[router]);
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
+ useEffect(()=>{
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const sync=()=>{if(timer!==undefined)clearTimeout(timer);if(document.hidden)return;const current=Date.now();setNow(current);
+    const nextBoundary=[item?.startsAt,item ? eventEnd(item) : undefined].filter((value):value is number=>typeof value==="number"&&value>current).sort((a,b)=>a-b)[0];
+    timer=setTimeout(sync,Math.min(60000,nextBoundary?nextBoundary-current:60000));
+  };
+  sync();document.addEventListener("visibilitychange",sync);
+  return()=>{if(timer!==undefined)clearTimeout(timer);document.removeEventListener("visibilitychange",sync);};
+ },[item?.startsAt,item?.endsAt]);
  async function request(body?:object,signal?:AbortSignal){
   const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
   const token=await u.getIdToken();
@@ -52,11 +62,11 @@ export default function EventDetailPage(){
   catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}finally{setBusy(false);}
  };
  return <><Navbar title="Společná aktivita" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
- <main className="container challenge-detail-page"><button className="back-button" onClick={()=>router.push("/challenges")}><ArrowLeft size={18}/> Zpět na výzvy a akce</button>
+ <main className="container challenge-detail-page"><BackButton onClick={()=>router.push("/challenges")}>Zpět na výzvy a akce</BackButton>
  {loading?<LoadingSkeleton count={3}/>:error||!item?<div className="tile teams-empty"><strong>{error?"Aktivitu se nepodařilo načíst.":"Aktivita nebyla nalezena."}</strong>{error&&<button className="run-secondary-button" onClick={()=>setReload(v=>v+1)}>Zkusit znovu</button>}</div>:<>
  <EventCard now={now} e={item} uid={uid} history={finished} detail/>
- {owner&&!started&&<section className="tile challenge-edit-card">{editing?<EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>setEditing(false)}><EventFields now={now} draft={draft} field={(k,v)=>setDraft(d=>({...d,[k]:v}))}/><button className="run-primary-button" disabled={busy||!valid} onClick={()=>void action({...draft,distance:isStrengthActivity(draft.type)?"":draft.distance,pace:isStrengthActivity(draft.type)?"":draft.pace,startsAt:Date.parse(draft.when),endsAt:Date.parse(draft.until),action:"edit"})}><Save size={17}/> Uložit změny</button></EntryFormPanel>:<button className="run-secondary-button" onClick={()=>{setDraft({name:item.name,description:item.description,place:item.place,type:item.type,when:localTime(item.startsAt),until:localTime(item.endsAt??item.startsAt+7200000),repetitions:item.repetitions||"",distance:item.distance,pace:item.pace});setEditing(true);}}><Save size={17}/> Upravit aktivitu</button>}</section>}
- {!started&&<section className="tile challenge-action-row">{owner?<button className="run-danger-button" disabled={busy} onClick={()=>{if(confirm("Opravdu chceš zrušit společnou aktivitu?"))void action({action:"cancel"},true);}}>Zrušit akci</button>:<button className="run-primary-button" disabled={busy} onClick={()=>void action({action:joined?"leave":"join"})}>{joined?<><LogOut size={17}/> Odhlásit se</>:"Přidat se k aktivitě"}</button>}</section>}
+ {owner&&!started&&<section className="challenge-edit-card detail-edit-section">{editing?<EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>setEditing(false)}><EventFields now={now} draft={draft} field={(k,v)=>setDraft(d=>({...d,[k]:v}))}/><button className="run-primary-button" disabled={busy||!valid} onClick={()=>void action({...draft,distance:isStrengthActivity(draft.type)?"":draft.distance,pace:isStrengthActivity(draft.type)?"":draft.pace,startsAt:Date.parse(draft.when),endsAt:Date.parse(draft.until),action:"edit"})}><Save size={17}/> Uložit změny</button></EntryFormPanel>:<button type="button" className="detail-quiet-action detail-edit-launch" disabled={busy} onClick={()=>{setDraft({name:item.name,description:item.description,place:item.place,type:item.type,when:localTime(item.startsAt),until:localTime(item.endsAt??item.startsAt+7200000),repetitions:item.repetitions||"",distance:item.distance,pace:item.pace});setEditing(true);}}><Pencil size={17}/> Upravit aktivitu</button>}</section>}
+ {!started&&!owner&&!joined&&<section className="challenge-action-row"><button className="run-primary-button" disabled={busy} onClick={()=>void action({action:"join"})}>Přidat se k aktivitě</button></section>}
  <PeopleList id="ucastnici" title="Účastníci" people={memberIds.slice(0,rosterLimit).map(id=>({...profiles[id],id,nickname:profiles[id]?.nickname||item.members[id]}))} empty="Aktivita zatím nemá účastníky.">{memberIds.length>rosterLimit&&<button className="run-secondary-button people-list-action" onClick={()=>setRosterLimit(v=>v+10)}>Zobrazit další účastníky</button>}</PeopleList>
  {started&&item.endsAt&&<section className="tile challenge-results-section">
  <div className="challenge-results-header"><h2>Společný výsledek</h2></div>
@@ -64,6 +74,7 @@ export default function EventDetailPage(){
  <p>Výsledky se počítají z běžných záznamů účastníků podle času a druhu sportu. Záznam lze doplnit do 48 hodin po konci.</p>
  <ul className="challenge-result-list">{memberIds.map(id=><li key={id} className="challenge-result-entry"><header><strong>{id===uid?"Ty":item.members[id]}</strong><span>{item.results?.[id]?formatMetricNumber(item.results[id].amount)+" "+(isStrengthActivity(item.type)?"opakování":"km"):"Bez záznamu"}</span></header></li>)}</ul>
  </section>}
+ {!started&&(owner||joined)&&<section className="detail-secondary-actions" aria-label="Správa účasti a aktivity">{owner?<button className="detail-quiet-action is-danger" disabled={busy} onClick={async()=>{if(await requestConfirmation("Společná aktivita bude zrušena pro všechny účastníky.","Zrušit akci",true))void action({action:"cancel"},true);}}>Zrušit akci</button>:<button className="detail-quiet-action" disabled={busy} onClick={()=>void action({action:"leave"})}><LogOut size={17}/> Odhlásit se z aktivity</button>}</section>}
  </>}
  </main></>;
 }

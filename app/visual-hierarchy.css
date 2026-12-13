@@ -354,6 +354,10 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
 .record-summary-card .record-detail-link { color:inherit; text-decoration:none; }
 .record-summary-card .record-detail-link::after { content:""; position:absolute; inset:0; }
 .record-summary-card .team-action-button { position:relative; z-index:1; }
+.container.teams-page .record-summary-card.team-card-joined {
+  border-color: var(--hierarchy-accent) !important;
+  box-shadow: inset 3px 0 0 var(--hierarchy-accent);
+}
 .record-summary-card .challenge-summary-description { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .container .record-summary-card .record-summary-footer {
   justify-content:space-between;padding:.45rem .5rem 0;
@@ -406,6 +410,9 @@ html body .container .record-card-heading {grid-template-columns:auto minmax(0,1
   margin-bottom: .55rem;
 }
 .challenge-result-entry strong { overflow-wrap: anywhere; }
+.challenge-team-entry > header { margin-bottom: 0; }
+.challenge-team-entry > header > a { overflow-wrap: anywhere; text-decoration: underline; }
+.challenge-team-score { display: grid; justify-items: end; gap: .25rem; text-align: right; }
 .challenge-result-rank { font-variant-numeric: tabular-nums; color: var(--hierarchy-muted); }
 .challenge-result-winner svg { color: light-dark(#886016, #f4c36d); flex-shrink: 0; }
 .challenge-goal-progress { display: grid; gap: .35rem; }
@@ -875,3 +882,173 @@ html body .container.unified-results .results-person-open {min-width:0;}
 .admin-page .admin-points-form .run-primary-button {width:100%;}
 @media(max-width:350px){.admin-page .admin-section-nav .tile-button{font-size:.65rem}.admin-page .admin-activity-options{grid-template-columns:1fr}}
 @media(min-width:720px){.admin-page .admin-service-overview{grid-template-columns:1fr 1fr}.admin-page .admin-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.team-performance-controls {display:grid;gap:.65rem;min-width:0;}
+.team-performance-controls > .team-period-tabs {width:100%;margin:0;}
+ .team-performance > .team-participation { align-self: stretch; }
+
+/* Shared result filters and readable help, without changing notification placement. */
+.container .results-ranking-tabs {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}
+.container .results-ranking-tabs button {min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;}
+.container .results-context-row {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0;}
+.container .results-context-row .results-context {flex:1;min-width:0;margin:.45rem 0;font-size:.81rem;overflow-wrap:anywhere;}
+.container .results-refresh-button {flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;align-self:center;}
+.container .results-filter-actions button {min-height:44px;}
+.container .team-period-tabs button {line-height:1.25;white-space:normal;}
+.container .team-rules-copy dl {display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:0;}
+.container .team-rules-copy dt {font-size:.88rem;font-weight:700;color:var(--hierarchy-text);padding:.65rem 0 .2rem;}
+.container .team-rules-copy dd {margin:0;padding:0 0 .65rem;border-bottom:1px solid var(--hierarchy-line);font-size:.85rem;line-height:1.5;color:var(--hierarchy-muted);}
+.container .team-rules-copy p {font-size:.85rem;line-height:1.5;margin:.65rem 0 0;}
+.container .professional-form-field > span small,.container .professional-form-label small {font-size:.78rem;}
+html body .site-navbar-button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:1px;}
+
+/* Filters are independent controls, not another card around the buttons. */
+html body .container .results-main-tabs {padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0;gap:.45rem;min-width:0;}
+html body .container :is(.results-overview,.results-person,.team-performance) > [data-metric-layout="summary"] {align-self:stretch;width:100%;min-width:0;max-width:none;box-sizing:border-box;margin-inline:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+html body .container :is(.results-person,.team-performance) {min-width:0;box-sizing:border-box;}
+.container .team-detail-page,.container.team-detail-page {min-width:0;}
+.container.team-detail-page .unified-results {min-width:0;width:100%;box-sizing:border-box;}
+.container .team-rules-compact {min-width:0;max-width:100%;color:var(--hierarchy-text);font-size:.9rem;}
+.container .team-rules-compact summary {cursor:pointer;min-height:44px;line-height:1.4;padding:.6rem 0;box-sizing:border-box;font-weight:650;}
+.container .team-rules-compact > div {border-top:1px solid var(--hierarchy-line);padding:.25rem 0 .4rem;overflow-wrap:anywhere;white-space:normal;}
+.container .team-rules-compact p {margin:.55rem 0;line-height:1.5;color:var(--hierarchy-muted);}
+html body .route-elevation-profile .route-elevation-header {display:grid;gap:.65rem;align-items:stretch;}
+html body .route-elevation-profile .route-elevation-header > strong {font-size:1rem;color:var(--hierarchy-text);}
+.route-profile-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0;min-width:0;}
+.route-profile-stats > div {min-width:0;text-align:center;}
+.route-profile-stats dt {font-size:.88rem;line-height:1.35;color:var(--hierarchy-text);overflow-wrap:anywhere;}
+.route-profile-stats dd {margin:.25rem 0 0;font-size:1.05rem;font-weight:700;color:var(--hierarchy-text);font-variant-numeric:tabular-nums;}
+.route-profile-stats .route-profile-altitude {grid-column:1/-1;border-top:1px solid var(--hierarchy-line);padding-top:.55rem;}
+html body .route-elevation-profile .route-elevation-axis {font-size:.78rem;color:var(--hierarchy-text);gap:.2rem;}
+html body .route-distance-after-name {font-size:.9rem;font-weight:700;color:var(--hierarchy-text);}
+@media(max-width:350px){html body .route-elevation-profile .route-elevation-axis span:nth-child(even){display:none;}}
+
+
+/* Shared comfort scale: preserve layout and palette, improve legibility. */
+:root {
+ --readable-caption:.875rem;
+ --readable-control:.9375rem;
+ --readable-body:1rem;
+ --readable-metric:1.25rem;
+ --comfortable-target:44px;
+}
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] .app-metric .app-metric-heading {
+ font-size:var(--readable-caption)!important;
+ line-height:1.4;
+}
+html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"] .app-metric strong.app-metric-value {
+ font-size:clamp(var(--readable-metric),4.4vw,1.5rem)!important;
+ line-height:1.3!important;
+}
+html body :is(.container,.activity-awards-dialog) .app-metric-heading > span:not(.app-metric-icon) {
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+html body .container :is(.chart-hint,.results-context-row .results-context,.team-rules-compact p,.run-weather-copy p,.activity-recorder-help,.activity-recorder-gps,.gallery-thumbnail-caption,.gallery-thumbnail-caption small,.settings-notification-copy small,.progress-section-title p,.run-form-heading p,.professional-form-label small,.professional-form-field > span small,.duration-unit-label) {
+ font-size:var(--readable-caption)!important;line-height:1.5;overflow-wrap:anywhere;opacity:1;
+}
+html body .container :is(.run-primary-button,.run-secondary-button,.run-danger-button,.activity-load-more,.results-main-tabs button,.results-filter-actions button,.teams-tabs button,.activity-type-selector > button,.routes-sort-toolbar button,.weather-location-selector button,.run-form-close) {
+ min-height:var(--comfortable-target)!important;font-size:var(--readable-control)!important;
+ line-height:1.35;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;
+}
+html body .container .run-form-close {min-width:var(--comfortable-target);flex-shrink:0;}
+html body .container .run-form-heading > div {min-width:0;overflow-wrap:anywhere;}
+html body .container .professional-form-field > span,html body .container .professional-form-label {font-size:var(--readable-control);line-height:1.4;}
+html body .container :is(.results-person-name strong,.activity-person-name,.team-card-title-row h3) {font-size:var(--readable-body);line-height:1.35;}
+html body .container :is(.results-person-open,.team-performance-controls) {min-width:0;}
+html body .container .results-person-rank {font-size:var(--readable-caption);}
+html body .container .settings-notification-copy small {color:var(--hierarchy-muted);}
+html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer-calendar-day) > span {font-size:.95rem;line-height:1.2;}
+html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer-calendar-day) > small {font-size:.75rem;line-height:1.2;overflow-wrap:anywhere;}
+html body .container .weather-hour-card > small.weather-hour-time {font-size:var(--readable-caption)!important;opacity:1;}
+html body .site-sidebar-section h2 {font-size:var(--readable-caption);line-height:1.4;letter-spacing:.02em;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {font-size:var(--readable-caption);line-height:1.3!important;overflow-wrap:anywhere;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {min-width:0;}
+html body .shared-photo-footer small {font-size:var(--readable-caption);line-height:1.5;opacity:1;}
+html body .shared-photo-toolbar button {min-width:44px;min-height:44px;}
+html body .container .run-form-status {font-size:var(--readable-caption);line-height:1.5;}
+/* No horizontal page scroll; scrollable sport selection remains independent. */
+html body .container .activity-picker .activity-type-selector {min-width:0;overscroll-behavior-inline:contain;}
+@media (prefers-reduced-motion:reduce) {
+ html body .container :is(.run-primary-button,.run-secondary-button,.tile-button,.activity-type-selector button) {transition:none!important;}
+}
+
+/* Allow menu labels to wrap without clipping; photo controls retain all gestures. */
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {height:var(--sidebar-uniform-height)!important;max-height:none;min-height:var(--sidebar-uniform-height)!important;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {min-width:0;white-space:normal;flex:0 0 auto;}
+html body .shared-photo-toolbar {flex-wrap:wrap;gap:6px;}
+html body .shared-photo-toolbar button {flex:0 0 44px;width:44px;height:44px;padding:0;box-sizing:border-box;}
+html body .shared-photo-footer {max-height:45dvh;overflow-y:auto;overflow-wrap:anywhere;}
+@media (max-width:350px) {html body .shared-photo-toolbar {gap:4px;padding-inline:8px;}}
+
+/* Keep the 24-hour forecast horizontally scrollable and dates easy to distinguish. */
+html body .weather-hour-card .weather-hour-date {font-size:.875rem;line-height:1.35;color:var(--hierarchy-text);font-weight:600;white-space:nowrap;}
+html body .weather-hour-card .weather-hour-date.is-placeholder {visibility:hidden;}
+html body .weather-hour-section .weather-hour-scroll {overscroll-behavior-inline:contain;}
+html body .weather-hour-section .weather-hour-scroll:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+
+html body .weather-hour-card .weather-hour-trend {display:block;width:100%;height:28px;flex-shrink:0;color:var(--hierarchy-accent);overflow:visible;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {flex:0 0 auto;min-height:2.4em;}
+html body .container.chat-page .chat-compose textarea {font-size:1rem;line-height:1.45;}
+html body .container.chat-page :is(.chat-hint,.chat-empty,.chat-error,.chat-record-link) {font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;}
+html body .container.chat-page .chat-record-link {min-height:44px;}
+html body .container .trainer-month-nav .ui-icon-button {min-width:44px;min-height:44px;flex-shrink:0;}
+
+/* Narrow three-column measurement rows: keep each word intact, icon above label. */
+html body .container .activity-recorder-metrics .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;min-height:3rem;line-height:1.35;}
+html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:nowrap;}
+html body .container .activity-recorder-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
+@media(max-width:350px){html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon){font-size:.75rem;}}
+
+
+/* Account avatar is a square even inside flex layouts and legacy avatar rules. */
+html body .container.profile-page .settings-avatar > .user-avatar.settings-avatar-preview {
+ --profile-avatar-size:88px;
+ flex:0 0 var(--profile-avatar-size)!important;
+ width:var(--profile-avatar-size)!important;height:var(--profile-avatar-size)!important;
+ min-width:var(--profile-avatar-size)!important;min-height:var(--profile-avatar-size)!important;
+ max-width:var(--profile-avatar-size);max-height:var(--profile-avatar-size);
+ aspect-ratio:1/1;box-sizing:border-box;padding:0!important;border-radius:50%!important;
+}
+@media(max-width:480px){html body .container.profile-page .settings-avatar > .user-avatar.settings-avatar-preview {--profile-avatar-size:68px;}}
+html body .container.profile-page .settings-avatar-copy :is(p,small) {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);opacity:1;}
+html body .container.profile-page .settings-avatar-copy .avatar-upload-button {min-height:44px;box-sizing:border-box;max-width:100%;text-align:center;white-space:normal;}
+html body .container.profile-page .profile-email-row span {white-space:normal;overflow-wrap:anywhere;line-height:1.4;}
+html body .container.profile-page .settings-password-grid {grid-template-columns:minmax(0,1fr);}
+html body .container.profile-page .settings-password-grid label {font-size:.9375rem;}
+html body .container.profile-page .settings-password-grid input {background:var(--control-surface)!important;color:var(--hierarchy-text)!important;border-color:var(--control-outline)!important;font-size:1rem;}
+html body .container.profile-page .settings-password-grid .auth-password-control input {padding-inline-end:3.5rem!important;}
+html body .container.profile-page .auth-password-toggle {color:var(--hierarchy-text);}
+html body .container .weather-location-selector {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;
+ gap:.4rem;align-items:stretch;min-width:0;
+}
+html body .container .weather-location-selector > button {
+ min-width:0;width:100%;margin:0;box-sizing:border-box;padding:.35rem .2rem;
+ white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center;
+}
+html body .container .weather-location-selector > button > svg {flex-shrink:0;}
+html body .container .weather-location-selector > .weather-refresh-button {
+ width:44px!important;height:auto!important;min-height:44px;min-width:44px;padding:0;
+ align-self:stretch;
+}
+html body .container .weather-location-selector > button:not(.weather-refresh-button) {font-size:clamp(.8rem,3.8vw,.9375rem)!important;}
+html body .container .weather-location-selector .weather-location-label {min-width:0;overflow-wrap:normal;}
+
+
+/* Form readability and responsive crop: no changes to features or navigation. */
+html body .container :is(.professional-form,.entry-form-fields,.results-search,.settings-field-label,.settings-password-grid,.admin-route-form,.admin-registration-form) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea)::placeholder {
+ color:var(--hierarchy-muted,var(--ui-muted))!important;opacity:1;
+}
+html body .container :is(.professional-form,.entry-form-fields,.settings-field-label,.settings-password-grid) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) {
+ min-width:0;max-width:100%;font-size:1rem;box-sizing:border-box;
+}
+html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select) {min-height:44px;}
+html body .container .appearance-preset {font-size:.875rem;line-height:1.35;overflow-wrap:anywhere;min-height:44px;}
+html body .container .appearance-presets {grid-auto-rows:1fr;}
+html body .container .appearance-background small {font-size:.875rem;line-height:1.5;}
+html body .container .appearance-weather-layer small {font-size:.875rem;line-height:1.5;}
+html body dialog.avatar-crop-dialog {box-sizing:border-box;max-width:calc(100vw - 16px);max-height:92dvh;}
+html body .avatar-crop-frame {width:min(260px,100%);height:auto;aspect-ratio:1/1;box-sizing:border-box;}
+html body .avatar-crop-dialog p {font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere;}
+html body .avatar-crop-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+html body .avatar-crop-actions button {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;}

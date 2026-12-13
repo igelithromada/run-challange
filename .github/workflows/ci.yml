@@ -6,9 +6,15 @@ on:
       - main
       - fix-from-working-23e5eed
       - challenge-countdown-20261209
+      - feature/team-challenges
+      - review/privacy-notice
   pull_request:
     branches:
       - main
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -39,6 +45,7 @@ jobs:
         run: npm run lint
 
       - name: Regresní testy týmů a výzev
+        if: ${{ !cancelled() }}
         run: npm test
 
       - name: Nastavení Javy pro Firestore emulátor

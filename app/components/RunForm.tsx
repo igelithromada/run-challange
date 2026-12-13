@@ -1,4 +1,6 @@
 "use client";
+import DateTimeField from "./DateTimeField";
+import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
 import { activityPaceLabel } from "../lib/activity";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
@@ -168,7 +170,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     }
     if (new Date(activityDate).getTime() > Date.now()) {
       setError("Vyber datum a čas, kdy už aktivita proběhla.");
-      formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
+      formPanelRef.current?.querySelector<HTMLButtonElement>('[data-date-time-field="activity-date"]')?.focus();
       return;
     }
     if (files.length > 3 || files.some(file => !file.type.startsWith("image/"))) {
@@ -266,10 +268,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           {recoverable ? <Play size={19} aria-hidden="true"/> : <Plus size={19} aria-hidden="true"/>}
           {recoverable ? "Pokračovat v aktivitě" : "Přidat záznam"}
         </button>
-        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v tomto telefonu.</p>}
+        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v telefonu.</p>}
       </div>}
       {showForm && (
-        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`} eyebrow="NOVÁ AKTIVITA"
+        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`}
           busy={saving} onClose={() => {
             setShowForm(false);
             setShowGpsRecorder(false);
@@ -292,13 +294,11 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
               </FormField>
 
-              <FormField label="Celkový čas" hint={strength ? "volitelné" : "minuty a sekundy"} group>
+              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group>
                 <div className="run-form-time-fields">
-                  <label className="run-form-unit-field">
-                    <input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
                   </label>
-                  <label className="run-form-unit-field">
-                    <input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
                   </label>
                 </div>
               </FormField>
@@ -311,11 +311,11 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               )}
 
               <FormField label="Popis" hint="volitelné">
-                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input type="datetime-local" disabled={saving} max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving} max={localDateTime()} maxMessage="Datum a čas nesmí být v budoucnosti." value={activityDate} onChange={setActivityDate}/>
               </FormField>
 
               <label className="run-form-upload">
@@ -348,7 +348,6 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               {error && <p className="run-form-status" role="alert">{error}</p>}
               {draftMessage&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
-              {(km||description||durationMinutes)&&<button type="button" className="run-secondary-button" disabled={saving} onClick={()=>{if(window.confirm("Zahodit rozepsaný záznam?")){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
               <div className="run-form-actions run-form-actions-single">
@@ -356,6 +355,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                   <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>
               </div>
+              {(km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="detail-quiet-action is-danger draft-discard-action" disabled={saving} onClick={async()=>{if(await requestConfirmation("Rozepsaný záznam a vybrané fotografie budou odstraněny.", "Zahodit záznam", true)){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
             </>
           )}
         </EntryFormPanel>

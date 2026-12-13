@@ -337,7 +337,7 @@ html[data-theme="white"] :is(.run-weather-condition,.run-weather-location,.run-f
 html[data-theme="white"] :is(.run-form-field,.run-form-time-fields label,.challenges-create .run-form-field>span,.route-elevation-header strong,.activity-team-name,.activity-person>small b,.activity-card-modern .activity-description){color:var(--ui-text)!important;}
 html[data-theme="white"] :is(.team-avatar-upload,.professional-form-file,.run-form-upload,.challenges-create input[type=file]){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
 html[data-theme="white"] :is(.challenge-month button,.run-form-close,.run-secondary-button,.activity-manage-button,.activity-photos-button,.avatar-upload-button,.progress-link-button,.admin-back-button,.admin-action-button,.activity-load-more,.gps-form-launch,.date-clear){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
-html[data-theme="white"] .trainer-page :is(.activity-type-selector button,.progress-save,.trainer-secondary-button,.trainer-history-item summary){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
+html[data-theme="white"] .trainer-page :is(.progress-save,.trainer-secondary-button,.trainer-history-item summary){color:var(--ui-text)!important;background:var(--ui-bg-soft)!important;border-color:var(--ui-border-strong)!important;}
 html[data-theme="white"] .trainer-page :is(.trainer-history-item>div,.trainer-goal-note,.trainer-day-description span,.trainer-plan-footer span,.trainer-stats span){color:var(--hierarchy-muted)!important;}
 html[data-theme="white"] :is(.trainer-page .trainer-km-input input,.trainer-day-editor-month input,.trainer-bulk-panel input,.admin-route-form input:not([type=file]),.admin-route-form textarea,.admin-route-form select){color:var(--ui-text)!important;background:#fff!important;border-color:var(--ui-border-strong)!important;color-scheme:light;}
 html[data-theme="white"] .trainer-page .trainer-km-input input:disabled{background:var(--ui-bg-soft)!important;color:var(--hierarchy-muted)!important;}
@@ -348,7 +348,7 @@ html[data-theme="white"] .weather-symbol .wx-sun{stroke:#a66b00!important;}
 html[data-theme="white"] .weather-symbol .wx-moon{stroke:#375aab!important;}
 html[data-theme="white"] .weather-symbol .wx-lightning{stroke:#995c08!important;}
 html[data-theme="white"] .container :is(button,input,textarea,select):focus-visible{outline-color:var(--hierarchy-accent);}
-html[data-theme="white"] .trainer-page .activity-type-selector button.active{background:var(--hierarchy-selected)!important;border-color:var(--hierarchy-accent)!important;}
+
 
 /* Light contrast: shared surfaces and trainer overrides, without changing dark palettes. */
 html[data-theme="white"][data-appearance="light"] {
@@ -579,7 +579,7 @@ html[data-appearance="custom"] {
   --ui-bg:var(--card-background);
   --ui-bg-soft:var(--custom-inner,var(--card-background));
   --ui-bg-hover:var(--custom-hover,var(--ui-bg-soft));
-  --hierarchy-accent:var(--custom-accent,var(--ui-text));
+  --hierarchy-accent:var(--custom-accent,#83d9e9);
   --ui-accent:var(--hierarchy-accent);
   --hierarchy-selected:var(--custom-selected,var(--ui-bg-hover));
   --ui-text:var(--custom-ink,#fff);
@@ -630,5 +630,762 @@ html[data-appearance="custom"] :is(.container,.auth-card,.social-modal,.chat-com
   background:var(--custom-field)!important;color:var(--ui-text)!important;border-color:var(--control-outline)!important;
 }
 html[data-appearance="custom"] :is(.run-primary-button,.auth-primary,.route-primary-action):not(.danger):not(.is-danger){
-  background:var(--hierarchy-accent)!important;color:var(--custom-button-ink)!important;border-color:var(--hierarchy-accent)!important;
+  background:var(--hierarchy-accent)!important;color:var(--custom-button-ink,#17232b)!important;border-color:var(--hierarchy-accent)!important;
 }
+
+
+/* Visual hierarchy: sports and primary actions remain strong, navigation and
+   filtering are quieter. Keep the existing controls and their touch targets. */
+html body .container :is(.results-scope-tabs,.teams-page .teams-tabs,.challenges-page .teams-tabs,.admin-section-nav) {
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.admin-section-nav) > button {
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:inset 0 -1px 0 var(--hierarchy-line)!important;color:var(--hierarchy-text)!important;
+ min-width:0;min-height:44px!important;padding:.55rem .25rem!important;
+ font-size:.9375rem!important;font-weight:500;line-height:1.35;white-space:normal;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.admin-section-nav) > button:is(.active,[aria-selected="true"],[aria-pressed="true"]) {
+ background:transparent!important;box-shadow:inset 0 -3px 0 var(--hierarchy-accent)!important;
+ font-weight:750!important;outline:none;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:0!important;gap:.3rem;min-width:0;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button,
+html body .container .weather-location-selector > button:not(.weather-refresh-button),
+html body .container .trainer-bulk-toggle {
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ color:var(--hierarchy-text)!important;border-radius:10px!important;
+ font-weight:500;min-height:44px!important;min-width:0;
+ font-size:.9375rem!important;line-height:1.35;white-space:normal;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button:is(.active,[aria-selected="true"],[aria-pressed="true"]),
+html body .container .weather-location-selector > button[aria-pressed="true"],
+html body .container .trainer-bulk-toggle.active {
+ background:var(--hierarchy-selected)!important;border-color:transparent!important;
+ box-shadow:inset 0 -2px 0 var(--hierarchy-accent)!important;
+ font-weight:750!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort,.admin-section-nav,.weather-location-selector) > button:focus-visible {
+ outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px!important;
+}
+html body .container :is(.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort) > button:hover:not(:disabled):not(.active):not([aria-pressed="true"]):not([aria-selected="true"]) {
+ background:var(--ui-bg-soft)!important;border-color:transparent!important;
+}
+html body .container :is(.results-scope-tabs,.teams-tabs,.results-ranking-tabs,.team-period-tabs,.routes-sort-toolbar,.routes-filter-toolbar,.settings-segmented,.progress-type-switch,.activity-quick-filters,.participant-sort,.admin-section-nav) > button:disabled {opacity:.55;cursor:default;}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button) {
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ color:var(--hierarchy-text)!important;min-height:44px!important;
+}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button):hover:not(:disabled) {
+ background:var(--ui-bg-soft)!important;
+}
+html body .container :is(.ui-quiet-action,.results-refresh-button,.weather-refresh-button,.team-back-button,.admin-back-button):focus-visible {
+ outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px;
+}
+html body .container .results-tools {align-items:stretch;}
+html body .container .results-filter-toggle {padding:.35rem .5rem;min-height:44px!important;font-weight:650;}
+html body .container .results-filter-toggle[aria-expanded="true"] {background:var(--hierarchy-selected)!important;}
+html body .container .results-context-row {display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:center;margin:.35rem 0;}
+html body .container .results-context-row .results-context {flex:1 1 11rem;margin:0;}
+html body .container .results-inline-actions {display:flex;align-items:center;justify-content:flex-end;gap:.2rem;max-width:100%;margin-inline-start:auto;}
+html body .container .results-inline-actions .results-pdf-button {
+ margin:0!important;width:auto!important;min-width:0;min-height:44px;max-width:100%;
+ padding:.35rem .5rem;font-size:.875rem!important;font-weight:600;line-height:1.3;
+}
+html body .container .results-inline-actions .results-pdf-button svg {flex:0 0 auto;}
+html body .container .results-inline-actions .results-refresh-button {flex:0 0 44px;}
+html body .container .results-inline-actions:empty {display:none;}
+html body .container .results-search input::placeholder {color:var(--hierarchy-muted)!important;opacity:1;}
+html body .container .routes-sort-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:.3rem 0 .65rem;}
+html body .container .team-performance-heading {font-size:1.125rem;line-height:1.4;margin:.15rem 0 .35rem;}
+html body .container .team-performance > p:not([role]) {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:.65rem 0 0;}
+html body .container.team-detail-page {padding-top:5.7rem!important;}
+html body .container .team-back-button {display:inline-flex;align-items:center;justify-content:center;min-width:44px;width:44px;height:44px;margin:0 0 .4rem;}
+html body .container .admin-section-nav .tile-button {min-height:64px!important;font-size:.875rem!important;gap:.25rem;}
+html body .container .admin-section-nav .tile-button.active:focus-visible {outline:2px solid var(--hierarchy-accent)!important;}
+html body .container .date-filter {background:transparent!important;border:0!important;box-shadow:none!important;padding:.3rem 0 .6rem!important;}
+html body .container .date-filter .date-field {min-width:0;font-size:.9375rem;}
+html body .container .date-filter input {min-height:44px;min-width:0;max-width:100%;box-sizing:border-box;}
+html body .container .weather-location-selector > button:not(.weather-refresh-button) {font-size:clamp(.8rem,3.8vw,.9375rem)!important;}
+html body .container .weather-location-selector > .weather-refresh-button {height:auto!important;min-height:44px;}
+@media(max-width:350px){
+ html body .container .admin-section-nav .tile-button {font-size:.75rem!important;}
+ html body .container .results-context-row .results-context {flex-basis:100%;}
+}
+
+
+/* Calendar comfort: keep all values visible, reserve room for completion marks. */
+html body .container .trainer-month-nav {grid-template-columns:44px minmax(0,1fr) 44px;gap:.4rem;}
+html body .container .trainer-month-nav > strong {min-width:0;text-align:center;line-height:1.35;overflow-wrap:anywhere;font-size:1rem;}
+html body .container .trainer-calendar-weekdays span {font-size:.875rem;line-height:1.4;color:var(--hierarchy-muted);}
+html body .container .trainer-calendar-week > .trainer-calendar-day {
+ min-width:0;min-height:64px!important;box-sizing:border-box;padding:.25rem .1rem!important;
+ justify-content:center!important;align-items:center!important;gap:.15rem;
+}
+html body .container .trainer-calendar-week > .trainer-calendar-day > span {font-size:1rem;line-height:1.2;transform:none!important;}
+html body .container .trainer-calendar-week > .trainer-calendar-day > small {font-size:.75rem;line-height:1.25;margin:0;max-width:100%;overflow-wrap:anywhere;text-align:center;opacity:1;}
+html body .container .trainer-calendar-week > .trainer-calendar-day.selected > svg {
+ position:static!important;width:12px!important;height:12px!important;flex-shrink:0;
+}
+html body .container .trainer-calendar-day.past:not(.selected):not(.outside):not(:disabled) {opacity:1;color:var(--hierarchy-muted)!important;}
+html body .container .trainer-calendar-day[aria-current="date"] > span {text-decoration:underline;text-underline-offset:3px;}
+html body .container .trainer-calendar-day:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px;}
+html body .container .trainer-calendar-toolbar {flex-wrap:wrap;gap:.35rem .65rem;}
+html body .container .trainer-calendar-toolbar > span {font-size:.875rem;line-height:1.4;color:var(--hierarchy-muted);}
+html body .container .trainer-bulk-panel {grid-template-columns:minmax(0,1fr) minmax(0,6rem);gap:.5rem;}
+html body .container .trainer-bulk-panel .progress-save {grid-column:1/-1;min-height:44px;width:100%;}
+html body .container .trainer-bulk-panel label {font-size:.875rem;min-width:0;}
+html body .container .trainer-bulk-panel input {min-height:44px;max-width:100%;width:100%;box-sizing:border-box;font-size:1rem;}
+html body .container .trainer-bulk-panel > div span,html body .container .activity-calendar-detail {font-size:.875rem;line-height:1.5;color:var(--hierarchy-text);overflow-wrap:anywhere;}
+html body .container .activity-calendar-detail > * {min-width:0;}
+@media(max-width:350px){html body .container .trainer-calendar-week > .trainer-calendar-day > small {font-size:.6875rem;}}
+
+
+/* Compact notification rows: a single section, clear separators and stable controls. */
+html body .container.settings-page .settings-notification-section > .settings-notification-row {
+ display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:.55rem;align-items:center;
+ min-height:44px;padding:.65rem .15rem!important;margin:0!important;
+ background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;
+ border-radius:0!important;box-shadow:none!important;
+}
+html body .container.settings-page .settings-notification-copy {min-width:0;gap:.3rem;}
+html body .container.settings-page .settings-notification-title {font-size:.9375rem;line-height:1.35;overflow-wrap:normal;}
+html body .container.settings-page .settings-notification-title svg {flex:0 0 18px;}
+html body .container.settings-page .settings-notification-copy small {overflow-wrap:break-word;line-height:1.45;}
+html body .container.settings-page .settings-notification-row > input[type="checkbox"] {justify-self:center;align-self:center;margin:0;width:24px;height:24px;}
+html body .container.settings-page .settings-notification-row.settings-device-permission {grid-template-columns:minmax(0,1fr) auto;cursor:default;}
+html body .container.settings-page .settings-device-permission > button {min-width:88px;min-height:44px;padding:.45rem .65rem!important;white-space:nowrap;overflow-wrap:normal;}
+html body .container.settings-page .settings-notification-row.settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 84px 32px;cursor:default;}
+html body .container.settings-page .settings-trainer-day-row > .settings-time-input {width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-size:1rem;padding:.4rem .25rem;}
+@media(max-width:350px){
+ html body .container.settings-page .settings-notification-row.settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 80px 28px;gap:.35rem;}
+ html body .container.settings-page .settings-device-permission > button {min-width:72px;}
+}
+/* Explain the model only on demand; keep the forecast above the fold where space allows. */
+html body .container .weather-current-caption {display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0;}
+html body .container .weather-current-caption > small {font-size:.875rem;line-height:1.35;color:var(--hierarchy-muted);}
+html body .container .weather-current-caption .weather-model-info {width:44px;min-width:44px;height:44px;min-height:44px;padding:0;flex-shrink:0;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--hierarchy-text)!important;}
+html body .container .weather-card-improved .weather-hour-section {margin-top:.65rem;}
+html body .container .weather-card-improved .weather-current-grid {margin-bottom:.4rem;}
+html body .container .weather-card-improved .weather-stat-card {min-height:76px!important;padding:.35rem .25rem!important;}
+html body .container .weather-card-improved .weather-stat-grid {padding:.25rem 0;}
+html body .container .weather-card-improved .weather-hour-card {padding:.45rem .3rem!important;gap:.2rem!important;}
+html body .container .weather-card-improved .weather-hour-card .weather-hour-trend {height:24px;}
+html body dialog.weather-model-dialog {width:min(420px,calc(100% - 24px));max-height:calc(var(--overlay-height,100dvh) - 24px);overflow:auto;box-sizing:border-box;padding:1rem;border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--hierarchy-card);color:var(--hierarchy-text);}
+html body dialog.weather-model-dialog::backdrop {background:#0008;}
+html body dialog.weather-model-dialog h3 {margin:0 0 .6rem;font-size:1.15rem;line-height:1.4;}
+html body dialog.weather-model-dialog p {font-size:1rem;line-height:1.5;margin:.5rem 0;}
+html body dialog.weather-model-dialog .weather-condition-origin {font-size:.875rem;color:var(--hierarchy-muted);}
+html body dialog.weather-model-dialog button {min-height:44px;width:100%;margin-top:.5rem;}
+
+
+/* Shared feedback: readable without relying on colour, with an explicit close action. */
+html body .app-toast {display:flex;align-items:center;gap:.45rem;box-sizing:border-box;text-align:left;padding:.45rem .55rem .45rem .8rem;font-size:.9375rem;line-height:1.45;max-height:calc(65dvh - env(safe-area-inset-top));overflow-y:auto;}
+html body .app-toast-content {display:flex;align-items:flex-start;gap:.5rem;flex:1;min-width:0;}
+html body .app-toast-content > svg {flex:0 0 22px;margin-top:.1rem;}
+html body .app-toast-content > span {min-width:0;overflow-wrap:anywhere;}
+html body .app-toast-close {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px!important;min-height:44px!important;box-sizing:border-box;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;padding:0;}
+html body .app-toast-close:focus-visible {outline:2px solid currentColor;outline-offset:-2px;}
+html body .app-toast-close:hover {background:rgba(127,127,127,.15);}
+html body dialog.social-modal-backdrop .social-modal-close {width:44px;height:44px;min-width:44px;min-height:44px;flex-shrink:0;}
+html body dialog.social-modal-backdrop .social-modal-header {gap:.6rem;padding:.8rem 1rem;}
+html body dialog.social-modal-backdrop .social-modal-header h2 {min-width:0;font-size:1.125rem;line-height:1.4;overflow-wrap:anywhere;}
+@media (prefers-reduced-motion:reduce){html body .app-toast {animation:none!important;}}
+
+
+/* A single visual language for confirmation, loading and empty content. */
+html body dialog.app-confirm-dialog {width:min(420px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(var(--overlay-height,100dvh) - 24px);box-sizing:border-box;overflow:auto;padding:1rem;border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--overlay-surface,var(--hierarchy-card));color:var(--hierarchy-text);margin:auto;}
+html body dialog.app-confirm-dialog::backdrop {background:#0009;}
+html body dialog.app-confirm-dialog h2 {display:flex;align-items:center;gap:.55rem;font-size:1.125rem;line-height:1.4;margin:0;}
+html body dialog.app-confirm-dialog h2 svg {flex:0 0 24px;}
+html body dialog.app-confirm-dialog p {font-size:1rem;line-height:1.5;overflow-wrap:anywhere;margin:.8rem 0 1rem;}
+html body .app-confirm-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+html body .app-confirm-actions > button {min-width:0;min-height:44px!important;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;padding:.6rem .5rem;font-size:.9375rem;line-height:1.35;}
+html body .app-confirm-actions > .run-danger-button {background:#982d3d!important;color:#fff!important;border-color:#982d3d!important;}
+html body .app-confirm-actions > .run-secondary-button {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;border:1px solid var(--hierarchy-line)!important;}
+html body .app-confirm-actions > button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:2px;}
+html body .loading-skeleton-label {font-size:.875rem;line-height:1.5;margin:0;color:var(--hierarchy-text);text-align:center;}
+html body .loading-skeleton-card {background:var(--hierarchy-card);border-color:var(--hierarchy-line);}
+html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span) {background:linear-gradient(90deg,var(--hierarchy-line),var(--hierarchy-muted),var(--hierarchy-line));background-size:200% 100%;opacity:.48;}
+html body .loading-skeleton-lines {min-width:0;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) {padding:1rem!important;line-height:1.5;opacity:1;color:var(--hierarchy-text);overflow-wrap:anywhere;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) p {font-size:.9375rem;line-height:1.5;opacity:1;color:var(--hierarchy-text);margin:.35rem 0 0;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) strong {font-size:1rem;line-height:1.4;}
+html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) button {min-height:44px;max-width:100%;white-space:normal;}
+@media(prefers-reduced-motion:reduce){html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span){animation:none!important;}}
+
+
+/* Exit and management actions are secondary; destructive confirmation remains explicit. */
+html body .container .detail-secondary-actions {display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;margin-top:1rem;padding:.65rem 0;border:0;border-top:1px solid var(--hierarchy-line);background:transparent;box-shadow:none;border-radius:0;min-width:0;}
+html body .container .detail-secondary-actions > p {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:.2rem 0;}
+html body .container .detail-quiet-action {display:inline-flex;align-items:center;justify-content:flex-start;gap:.5rem;min-height:44px!important;width:auto!important;max-width:100%;padding:.55rem .65rem!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:10px;background:transparent!important;color:var(--hierarchy-text)!important;font-size:.9375rem!important;font-weight:600;line-height:1.4;white-space:normal;overflow-wrap:normal;text-align:left;margin:0;}
+html body .container .detail-quiet-action.is-danger {color:var(--hierarchy-danger)!important;}
+html body .container .detail-quiet-action svg {flex-shrink:0;}
+html body .container .detail-quiet-action:hover:not(:disabled) {background:var(--ui-bg-soft)!important;}
+html body .container .detail-quiet-action:focus-visible {outline:2px solid currentColor!important;outline-offset:2px;}
+html body .container .challenge-detail-page .back-button,html body .container.challenge-detail-page > .back-button {min-height:44px;background:transparent!important;border-color:transparent!important;box-shadow:none!important;font-size:.9375rem;line-height:1.4;}
+html body .container.challenge-detail-page > .challenge-action-row {padding:0;background:transparent;box-shadow:none;border:0;}
+html body .container .profile-delete-confirm {width:100%;box-sizing:border-box;}
+html body .container .profile-danger-zone {margin-top:.25rem;}
+html body .container .route-admin-actions,html body .container .routes-disabled-actions {display:flex;flex-wrap:wrap;gap:.25rem;}
+html body .container :is(.route-admin-actions,.routes-disabled-actions) > .detail-quiet-action {flex:0 1 auto;}
+
+/* In-app calendar and time picker: inherits the active appearance, never native date UI. */
+html body .container button.app-date-time-field {display:flex;align-items:center;justify-content:flex-start;gap:.45rem;width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;padding:.55rem .65rem;border:1px solid var(--ui-border-strong,var(--hierarchy-line));border-radius:var(--control-radius,10px);background:var(--ui-bg-soft);color:var(--ui-text);font:inherit;text-align:left;cursor:pointer;white-space:normal;}
+html body .container button.app-date-time-field svg {flex:none;color:var(--hierarchy-accent);}
+html body .container button.app-date-time-field span {min-width:0;overflow-wrap:anywhere;line-height:1.35;}
+html body .container button.app-date-time-field:disabled {opacity:.55;cursor:default;}
+html body .container.settings-page button.app-date-time-field.settings-time-input {justify-content:center;gap:.2rem;padding:.3rem .2rem;font-size:.85rem;white-space:nowrap;}
+html body .container.settings-page button.app-date-time-field.settings-time-input svg {width:14px;height:14px;}
+html body dialog.app-date-time-dialog {position:fixed;inset:0;width:min(410px,calc(100% - 20px));max-width:calc(100% - 20px);max-height:calc(var(--overlay-height,100dvh) - 20px);margin:auto;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:clamp(.65rem,3vw,1rem);border:1px solid var(--hierarchy-line);border-radius:16px;background:var(--overlay-surface,var(--hierarchy-card));color:var(--hierarchy-text);font:inherit;}
+html body dialog.app-date-time-dialog::backdrop {background:#0009;}
+.app-date-time-dialog .picker-heading {display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding-bottom:.3rem;border-bottom:1px solid var(--hierarchy-line);}
+.app-date-time-dialog .picker-heading h2 {display:flex;align-items:center;gap:.45rem;font-size:1.05rem;line-height:1.35;margin:0;min-width:0;overflow-wrap:anywhere;}
+.app-date-time-dialog .picker-heading h2 svg {flex:none;color:var(--hierarchy-accent);}
+.app-date-time-dialog button {font:inherit;color:inherit;cursor:pointer;box-sizing:border-box;}
+.app-date-time-dialog .picker-icon {display:grid;place-items:center;flex:none;min-width:34px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;}
+.app-date-time-dialog .picker-month-nav {display:grid;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;align-items:center;gap:0;margin:.2rem 0;}
+.app-date-time-dialog .picker-month-nav strong {text-align:center;font-size:.9rem;line-height:1.3;}
+.app-date-time-dialog .picker-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+ .app-date-time-dialog .picker-weekday {text-align:center;color:var(--hierarchy-muted);font-size:.8rem;padding:.15rem 0;}
+.app-date-time-dialog :is(.picker-day,.picker-hours button) {min-width:0;min-height:40px;padding:.2rem;border:1px solid var(--hierarchy-line);border-radius:8px;background:transparent;font-size:.9rem;line-height:1.2;font-variant-numeric:tabular-nums;}
+.app-date-time-dialog :is(.picker-day,.picker-hours button)[aria-pressed=true] {background:var(--hierarchy-selected);border-color:var(--hierarchy-accent);box-shadow:inset 0 -3px 0 var(--hierarchy-accent);font-weight:750;}
+.app-date-time-dialog .picker-day[aria-current=date] {text-decoration:underline;text-underline-offset:3px;}
+.app-date-time-dialog button:disabled {opacity:.35;cursor:default;}
+.app-date-time-dialog button:focus-visible,.app-date-time-dialog input:focus-visible,html body button.app-date-time-field:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:1px;}
+.app-date-time-dialog .picker-hours {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:.75rem 0;}
+.app-date-time-dialog .picker-time {display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--hierarchy-line);}
+.app-date-time-dialog .picker-time label {display:grid;gap:.25rem;text-align:center;font-size:.75rem;color:var(--hierarchy-muted);}
+.app-date-time-dialog .picker-time input {width:72px;min-height:44px;box-sizing:border-box;text-align:center;padding:.3rem;border:1px solid var(--hierarchy-line);border-radius:8px;background:var(--ui-bg-soft);color:var(--hierarchy-text);font:inherit;font-size:1.2rem;}
+.app-date-time-dialog .picker-summary {text-align:center;min-height:1.3em;font-size:.9rem;font-weight:650;margin:.45rem 0;color:var(--hierarchy-text);}
+.app-date-time-dialog .picker-actions {display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;}
+.app-date-time-dialog .picker-actions button {min-height:44px;min-width:0;flex:1 1 90px;padding:.5rem .3rem;}
+.app-date-time-dialog .picker-clear {background:transparent;border:0;color:var(--hierarchy-muted);flex:0 1 65px!important;}
+@media(max-width:350px){.app-date-time-dialog .picker-month-nav{grid-template-columns:30px 30px minmax(0,1fr) 30px 30px;} .app-date-time-dialog .picker-icon{min-width:30px;}}
+
+/* Calendar selection uses the same green success vocabulary as activity days,
+   while a separate underline identifies today. Keep primary action ink explicit. */
+html {--picker-field-bg:#f5f7f9;--picker-field-ink:#26333d;--picker-field-muted:#52616e;--picker-primary-bg:#eef2f5;--picker-primary-ink:#17232b;--picker-selected-bg:#dcefe2;--picker-selected-ink:#17603b;--picker-selected-border:#408358;}
+html[data-theme="white"] {--picker-primary-bg:#176b43;--picker-primary-ink:#fff;}
+html[data-appearance="custom"] {--picker-field-bg:var(--custom-field,var(--ui-bg-soft));--picker-field-ink:var(--ui-text);--picker-field-muted:var(--ui-muted);--picker-primary-bg:var(--hierarchy-accent);--picker-primary-ink:var(--custom-button-ink,#17232b);}
+html body .container button.app-date-time-field {background:var(--picker-field-bg)!important;color:var(--picker-field-ink)!important;border:1px solid var(--control-outline,var(--ui-border))!important;border-radius:16px;min-height:48px;padding:.7rem .85rem;font-size:1rem;font-weight:600;user-select:none;-webkit-user-select:none;}
+html body .container button.app-date-time-field[data-empty=true] {color:var(--picker-field-muted)!important;}
+html body .container button.app-date-time-field svg {color:currentColor!important;}
+html body .container.settings-page button.app-date-time-field.settings-time-input {min-height:44px;border-radius:10px;font-size:.85rem;padding:.3rem .2rem;}
+html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea)::placeholder {color:var(--picker-field-muted)!important;opacity:1;}
+html body dialog.app-date-time-dialog {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+html body dialog.app-date-time-dialog .picker-day {position:relative;display:grid;place-items:center;aspect-ratio:1 / 1;width:100%;height:auto;min-height:0;padding:0;font-size:1rem;}
+html body dialog.app-date-time-dialog .picker-day[aria-pressed=true]:not(:disabled) {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border:2px solid var(--picker-selected-border)!important;box-shadow:inset 0 -3px 0 var(--picker-selected-border);font-weight:800;}
+.app-date-time-dialog .picker-day > svg {position:absolute;right:2px;top:2px;width:11px;height:11px;}
+.app-date-time-dialog .picker-day[aria-current=date] {text-decoration:none;}
+.app-date-time-dialog .picker-day[aria-current=date] > span {text-decoration:underline;text-underline-offset:3px;}
+html body dialog.app-date-time-dialog .picker-actions > .run-primary-button {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
+html body dialog.app-date-time-dialog .picker-actions > .run-primary-button:disabled {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-muted)!important;border-color:var(--hierarchy-line)!important;opacity:.5;box-shadow:none;}
+html body dialog.app-date-time-dialog .picker-actions > .run-secondary-button {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;border:1px solid var(--hierarchy-line)!important;}
+ .app-date-time-dialog .picker-wheel-time {gap:.8rem;align-items:center;margin-top:.4rem;padding-top:.4rem;}
+ .time-wheel {width:132px;max-width:42%;min-width:0;text-align:center;}
+ .time-wheel-label {display:block;color:var(--hierarchy-muted);font-size:.875rem;margin-bottom:.2rem;}
+ .time-wheel-frame {position:relative;height:168px;border:0;border-radius:12px;overflow:hidden;background:transparent;}
+.time-wheel-selection {position:absolute;inset:56px 4px auto;height:56px;box-sizing:border-box;border:2px solid var(--picker-selected-border);border-radius:8px;background:var(--picker-selected-bg);box-shadow:inset 0 -3px 0 var(--picker-selected-border);pointer-events:none;}
+.time-wheel-scroll {position:relative;box-sizing:border-box;height:168px;padding-block:56px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;user-select:none;-webkit-user-select:none;}
+.time-wheel-scroll::-webkit-scrollbar {display:none;}
+.time-wheel-scroll:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-2px;border-radius:12px;}
+.time-wheel-option {display:grid;place-items:center;height:56px;min-height:56px;box-sizing:border-box;scroll-snap-align:center;font-size:1.2rem;font-variant-numeric:tabular-nums;color:var(--hierarchy-muted);cursor:pointer;}
+ .time-wheel-option[data-selected=true] {font-size:2rem;font-weight:800;color:var(--picker-selected-ink);}
+.picker-time-colon,.picker-hourly-minutes {font-size:1.4rem;font-weight:750;margin-top:1.1rem;}
+@media(max-width:600px){
+ html body dialog.app-date-time-dialog {inset:auto 0 0;width:100%;max-width:100%;max-height:calc(var(--overlay-height,100dvh) - 8px);margin:0 auto;border-radius:20px 20px 0 0;padding-bottom:max(.75rem,env(safe-area-inset-bottom));}
+ html body dialog.app-date-time-dialog .picker-actions {position:sticky;bottom:0;background:var(--overlay-surface,var(--hierarchy-card));padding-top:.45rem;padding-bottom:.1rem;}
+}
+
+/* Invalid time is distinct from a selected, allowed calendar day. */
+.app-date-time-dialog .picker-wheel-time[data-invalid=true] {--picker-selected-bg:#fbe2e4;--picker-selected-ink:#942d3b;--picker-selected-border:#af5361;}
+.app-date-time-dialog .picker-summary[data-invalid=true] {display:flex;align-items:center;justify-content:center;gap:.35rem;color:var(--hierarchy-danger);line-height:1.35;}
+.app-date-time-dialog .picker-summary[data-invalid=true] svg {flex:none;}
+
+/* One shared on/off control for appearance, reminders, social and haptics. */
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"] {appearance:none;-webkit-appearance:none;position:relative;display:block;box-sizing:border-box;flex:0 0 48px;width:48px;min-width:48px;max-width:48px;height:28px;min-height:28px;padding:0;margin:0;border:1px solid var(--hierarchy-muted)!important;border-radius:999px;background:var(--control-surface,var(--ui-bg-soft))!important;cursor:pointer;box-shadow:none;justify-self:end;align-self:center;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]::after {content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--hierarchy-muted);pointer-events:none;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:checked {background:var(--picker-selected-bg)!important;border-color:var(--picker-selected-border)!important;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:checked::after {left:23px;background:var(--picker-selected-ink);}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:disabled {opacity:.55;cursor:default;}
+html body .container:is(.settings-page,.admin-page) input.app-setting-switch[role="switch"]:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+html body .container.settings-page .settings-notification-section > label.settings-notification-row {grid-template-columns:minmax(0,1fr) 48px;}
+html body .container.settings-page .settings-notification-section > .settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 86px 48px;gap:.45rem;}
+html body .container.settings-page .settings-notification-copy small {color:var(--hierarchy-muted);opacity:1;}
+html body .container.settings-page .settings-animation-toggle {min-height:44px;background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0;padding:.65rem .15rem;gap:.55rem;}
+html body .container.settings-page .settings-animation-toggle small {color:var(--hierarchy-muted);opacity:1;}
+@media(max-width:390px){
+ html body .container.settings-page .settings-notification-section > .settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 48px;grid-template-areas:"copy switch" "time switch";gap:.35rem .65rem;}
+ html body .container.settings-page .settings-trainer-day-row > .settings-notification-copy {grid-area:copy;}
+ html body .container.settings-page .settings-trainer-day-row > .settings-time-input {grid-area:time;justify-self:start;width:100px;max-width:100%;}
+ html body .container.settings-page .settings-trainer-day-row > .app-setting-switch {grid-area:switch;}
+}
+/* The regular confirmation dialog is a sibling of the calendar and needs the same contrast. */
+html body dialog.app-confirm-dialog .app-confirm-actions > .run-primary-button {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
+
+/* Admin: compact navigation, clear hierarchy, and the same choice UI as date selection. */
+html body .container.admin-page .admin-section-nav {gap:.2rem;margin:.15rem 0 .65rem;}
+html body .container.admin-page .admin-section-nav .tile-button {min-height:54px!important;padding:.3rem .1rem!important;outline:none;border-radius:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:2px solid var(--hierarchy-line)!important;}
+html body .container.admin-page .admin-section-nav .tile-button.active {border-bottom:3px solid var(--hierarchy-accent)!important;}
+html body .container.admin-page .admin-section-nav .tile-button:focus-visible {outline:2px solid var(--hierarchy-accent)!important;outline-offset:-2px;}
+html body .container.admin-page .admin-user-actions-group {display:grid;gap:0;margin:.65rem 0;}
+.admin-user-actions-group h3 {font-size:.875rem;margin:0;padding:.4rem 0;color:var(--hierarchy-muted);}
+html body .container.admin-page .admin-list-action {background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0!important;box-shadow:none!important;color:var(--hierarchy-text)!important;padding:.6rem .25rem;min-height:48px;justify-content:flex-start;font-weight:650;}
+html body .container.admin-page .admin-list-action svg {flex:none;}
+html body .container.admin-page .admin-danger-zone {display:block;margin:.75rem 0 0;padding:.25rem 0;border-top:1px solid var(--hierarchy-line);}
+.admin-danger-zone > summary {color:var(--hierarchy-text);font-weight:750;}
+.admin-danger-zone[open] > button {margin:.5rem 0;}
+html body .container.admin-page .admin-activity-options {grid-template-columns:1fr;gap:0;}
+html body .container.admin-page .settings-notification-row {display:flex;align-items:center;justify-content:space-between;gap:.65rem;background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0!important;box-shadow:none!important;min-height:44px;padding:.55rem .15rem;margin:0;}
+html body .container.admin-page .admin-media-filters > button {flex:1 1 88px;min-height:44px;font-size:.8rem;}
+html body .container.admin-page .admin-media-filters > button[aria-pressed=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;}
+html body .container button.app-choice-field {display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0;min-height:48px;box-sizing:border-box;padding:.7rem .85rem;border:1px solid var(--control-outline,var(--ui-border))!important;border-radius:16px;background:var(--picker-field-bg)!important;color:var(--picker-field-ink)!important;text-align:left;font:inherit;}
+.app-choice-field span {min-width:0;overflow-wrap:anywhere;}
+.app-choice-field svg {flex:none;}
+.app-choice-dialog .app-choice-options {display:grid;gap:.35rem;padding-top:.6rem;}
+html body dialog.app-choice-dialog .app-choice-options button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.5rem;min-height:48px;padding:.65rem .75rem;border:1px solid var(--hierarchy-line);border-radius:10px;background:transparent;color:var(--hierarchy-text);}
+html body dialog.app-choice-dialog .app-choice-options button[aria-pressed=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;font-weight:750;}
+.app-choice-dialog .app-choice-options button svg {flex:none;}
+
+/* Profile follows the same compact form and modal hierarchy as the calendar. */
+html body .container.profile-page .profile-avatar-row {display:flex;align-items:center;gap:.8rem;margin:.5rem 0 .85rem;padding:.5rem 0 .8rem;width:100%;min-width:0;border:0;border-bottom:1px solid var(--hierarchy-line);border-radius:0;background:transparent;box-shadow:none;}
+html body .container.profile-page .profile-avatar-row .settings-avatar-copy {flex:1;min-width:0;}
+html body .container.profile-page .profile-avatar-row h3 {margin:0 0 .4rem;overflow-wrap:anywhere;font-size:1rem;}
+html body .container.profile-page .profile-avatar-row .avatar-upload-button {display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.45rem .6rem;}
+html body .container.profile-page .profile-email-row {background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0;padding:.75rem 0 0;}
+html body .container.profile-page .settings-save-button {width:100%;min-height:44px;}
+html body .container.profile-page .profile-password-disclosure > summary {display:flex;align-items:center;gap:.6rem;list-style:none;cursor:pointer;margin:0;min-height:44px;}
+.profile-password-disclosure > summary::-webkit-details-marker {display:none;}
+.profile-password-disclosure > summary > div {flex:1;min-width:0;}
+.profile-password-disclosure > summary > svg {flex:none;}
+.profile-password-disclosure[open] > summary > svg:last-child {transform:rotate(180deg);}
+.profile-password-disclosure[open] .settings-password-grid {margin-top:.85rem;}
+.profile-validation {color:var(--hierarchy-danger);font-size:.875rem;line-height:1.4;margin:.35rem 0;}
+html body dialog.profile-delete-dialog .profile-delete-confirm {padding:0;margin:0;background:transparent;border:0;border-radius:0;}
+html body dialog.profile-delete-dialog .profile-delete-confirm-heading p {color:var(--hierarchy-text);font-size:.875rem;}
+html body dialog.profile-delete-dialog .settings-field-label {display:grid;gap:.4rem;margin-top:.85rem;user-select:text;-webkit-user-select:text;}
+html body dialog.profile-delete-dialog input {width:100%;min-height:44px;box-sizing:border-box;padding:.65rem .75rem;border-radius:12px;border:1px solid var(--hierarchy-line);background:var(--picker-field-bg);color:var(--picker-field-ink);font:inherit;user-select:text;-webkit-user-select:text;}
+html body dialog.profile-delete-dialog .profile-delete-confirm-actions button {min-height:44px;}
+html body dialog.avatar-crop-dialog .avatar-crop-actions > .run-primary-button:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;}
+html body dialog.avatar-crop-dialog .avatar-crop-actions > .run-secondary-button {color:var(--hierarchy-text)!important;}
+
+/* Signing out is a normal, discoverable account action, not a destructive action. */
+html body .container.profile-page .profile-session-actions {display:block;margin:.5rem 0 0;padding:0;border:0;background:transparent;box-shadow:none;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button {display:flex;align-items:center;justify-content:center;gap:.6rem;box-sizing:border-box;width:100%!important;max-width:none;min-height:50px;padding:.7rem 1rem;margin:0;border:1px solid var(--hierarchy-accent,var(--hierarchy-line))!important;border-radius:14px;background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;font-size:1rem;font-weight:750;box-shadow:none;text-align:center;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button svg {flex:none;color:currentColor;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button:disabled {opacity:.55;cursor:default;}
+html body .container.profile-page .profile-session-actions > button.profile-logout-button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+html body .container.profile-page .profile-danger-zone {margin-top:.65rem;}
+
+/* Choice fields remain legible for long names and large lists. */
+html body .container button.app-choice-field[data-empty=true] {color:var(--picker-field-muted)!important;}
+html body .container button.app-choice-field:disabled {opacity:.55;cursor:default;}
+html body .container button.app-choice-field:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.app-choice-dialog .app-choice-options button span {min-width:0;overflow-wrap:anywhere;line-height:1.35;}
+html body dialog.app-choice-dialog .picker-heading {position:sticky;top:0;z-index:1;background:var(--overlay-surface,var(--hierarchy-card));}
+.feedback-notice {display:flex;align-items:flex-start;gap:.45rem;line-height:1.4;font-weight:650;font-size:.875rem;color:var(--picker-selected-ink);background:var(--picker-selected-bg);border-radius:8px;padding:.65rem .75rem;}
+.feedback-notice svg {flex:none;margin-top:1px;}
+.feedback-notice[data-error=true] {color:#942d3b;background:#fbe2e4;}
+
+/* Consistent period filters, compact summaries and section hierarchy.
+   Layout only: no changes to filtering, scoring or data fetching. */
+html body .container .app-period-disclosure {margin:.45rem 0 .65rem;}
+html body .container .app-period-disclosure > .app-period-trigger {display:flex;align-items:center;gap:.6rem;min-height:48px;padding:.55rem .65rem;list-style:none;border:1px solid var(--hierarchy-line);border-radius:12px;background:var(--control-surface,var(--ui-bg-soft));color:var(--hierarchy-text);font-size:.9375rem;}
+.app-period-trigger::-webkit-details-marker {display:none;}
+.app-period-trigger > svg {flex:none;}
+.app-period-trigger > div {flex:1;min-width:0;display:grid;gap:.1rem;}
+.app-period-trigger strong {font-weight:700;}
+.app-period-trigger small {font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;color:inherit;opacity:.85;}
+.app-period-disclosure[open] .app-period-chevron {transform:rotate(180deg);}
+html body .container .app-period-disclosure[data-filtered=true] > .app-period-trigger,html body .container button.app-period-filter-button[data-filtered=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border:1px solid var(--picker-selected-border)!important;}
+html body .container .app-period-trigger:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container .app-period-fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.65rem 0!important;margin:.25rem 0 .5rem;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-bottom:1px solid var(--hierarchy-line)!important;border-radius:0;background:transparent!important;box-shadow:none;}
+html body .container .app-period-fields label {display:flex;flex-direction:column;gap:.3rem;min-width:0;font-size:.875rem;color:var(--hierarchy-text);}
+html body .container .app-period-fields .app-date-time-field {padding:.6rem .45rem;font-size:.875rem;gap:.25rem;}
+html body .container .app-period-fields .app-date-time-field svg {width:15px;height:15px;}
+html body .container .app-period-actions {gap:.5rem;}
+html body .container .app-period-actions button {flex:1;min-height:44px;font-size:.875rem;}
+html body .container .app-period-actions .app-period-apply {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;font-weight:750;}
+html body .container .app-period-fields .date-clear {min-height:44px;padding:.3rem .4rem;color:var(--hierarchy-text)!important;background:transparent!important;border:0!important;box-shadow:none;text-decoration:underline;text-underline-offset:3px;}
+.app-period-error {display:flex;align-items:center;gap:.4rem;color:var(--hierarchy-danger);font-size:.875rem;line-height:1.4;}
+.app-period-error svg {flex:none;}
+html body .container .app-list-heading {display:flex;align-items:center;gap:.5rem;margin:.9rem 0 .55rem;font-size:1.125rem;line-height:1.35;color:var(--hierarchy-text);}
+.app-list-heading svg {color:var(--icon-neutral,var(--hierarchy-accent));flex:none;}
+html body .container .app-list-more {width:100%;margin:.65rem 0;min-height:44px;}
+.gallery-overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.1rem 0 .75rem;padding:.5rem 0;border-bottom:1px solid var(--hierarchy-line);}
+.gallery-overview > div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.3rem .4rem;padding:.15rem .5rem;}
+.gallery-overview > div + div {border-left:1px solid var(--hierarchy-line);}
+.gallery-overview svg {color:var(--hierarchy-accent);}
+.gallery-overview span {color:var(--hierarchy-muted);font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;}
+.gallery-overview strong {grid-column:1/-1;text-align:center;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--hierarchy-text);}
+html body .container.my-gallery-page .my-gallery-empty {gap:.65rem;}
+html body .container.my-gallery-page .my-gallery-empty > svg {color:var(--hierarchy-accent);}
+html body .container.progress-page .progress-section-title {gap:.6rem;margin-bottom:.7rem;}
+html body .container.progress-page .progress-section-title h2 {font-size:1.125rem;line-height:1.4;}
+html body .container.progress-page .progress-section-title > svg {width:23px;height:23px;flex:none;}
+html body .container.progress-page .progress-point-summary .progress-section-title > svg {color:var(--icon-award,var(--hierarchy-accent));}
+
+/* Home, trainer and routes: consistent headings and clear secondary administration. */
+html body .container .home-section-heading .app-list-heading {margin:0;font-size:1.125rem;line-height:1.35;}
+html body .container .home-quick-add .app-list-heading svg {color:var(--icon-progress,var(--hierarchy-accent));}
+html body .container.trainer-page .trainer-calendar-toolbar {margin:.3rem 0 .45rem;}
+html body .container.trainer-page .trainer-bulk-toggle {display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid var(--hierarchy-line)!important;background:var(--control-surface,var(--ui-bg-soft))!important;}
+html body .container.trainer-page .trainer-bulk-toggle.active {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border-color:var(--picker-selected-border)!important;box-shadow:none!important;}
+html body .container.trainer-page .trainer-bulk-panel .progress-save:not(:disabled),html body .container.routes-page .route-save-action:not(:disabled),html body dialog .trainer-confirm-action:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
+html body dialog .trainer-day-modal-header span,html body dialog .trainer-day-modal-form > label,html body dialog .trainer-km-field b {color:var(--hierarchy-muted)!important;}
+html body dialog .trainer-day-modal .trainer-confirm-action {min-height:48px;}
+html body dialog .trainer-day-modal .trainer-remove-action {display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--hierarchy-danger)!important;font:inherit;font-weight:650;}
+html body dialog .trainer-day-modal .trainer-remove-action:disabled {opacity:.5;}
+html body dialog .trainer-day-modal .trainer-remove-action:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+html body .container.routes-page .route-management-disclosure > summary {display:flex;align-items:center;gap:.5rem;min-height:44px;list-style:none;cursor:pointer;margin:0;}
+.route-management-disclosure > summary::-webkit-details-marker {display:none;}
+.route-management-disclosure > summary > svg {flex:none;}
+.route-management-disclosure > summary > svg:last-child {margin-left:auto;}
+.route-management-disclosure[open] > summary > svg:last-child {transform:rotate(180deg);}
+html body .container.routes-page .route-card-management {margin-top:.55rem;border-top:1px solid var(--hierarchy-line);padding-top:.25rem;color:var(--hierarchy-muted);font-size:.875rem;}
+html body .container.routes-page .route-management-disclosure > summary:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container.routes-page .routes-disabled-row {background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0;padding:.6rem 0;}
+html body .container.routes-page .routes-admin-form-panel .run-form-upload span {display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere;min-width:0;}
+html body .container.routes-page .routes-admin-form-panel .run-form-upload svg {flex:none;}
+html body .container.routes-page .admin-route-form-actions > button {min-width:0;min-height:44px;}
+html body dialog.route-detail-modal .route-detail-header > button {display:grid;place-items:center;}
+
+/* Training target: one field with an embedded unit and one focus ring. */
+html body dialog .trainer-day-modal .trainer-km-field {display:flex;align-items:center;gap:.45rem;box-sizing:border-box;min-height:48px;padding:0 .8rem 0 0;border:1px solid var(--hierarchy-line);border-radius:14px;background:var(--picker-field-bg);color:var(--picker-field-ink);}
+html body dialog .trainer-day-modal .trainer-km-field input {flex:1;min-width:0;width:100%;min-height:48px;padding:.55rem .8rem;border:0!important;border-radius:14px;background:transparent!important;color:var(--picker-field-ink)!important;font-size:1.15rem;font-weight:650;text-align:left;box-shadow:none!important;outline:none!important;}
+html body dialog .trainer-day-modal .trainer-km-field:focus-within {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog .trainer-day-modal .trainer-km-field input::placeholder {color:var(--picker-field-muted)!important;opacity:1;}
+html body dialog .trainer-day-modal .trainer-km-field b {color:var(--picker-field-ink)!important;font-weight:650;font-size:.95rem;flex:none;}
+/* Route directory retains a readable elevation silhouette and a small real map.
+   Both profiles support scrubbing; only the detail has a full-size interactive map. */
+html body .container.routes-page .route-card {padding:.75rem;min-width:0;}
+html body .container.routes-page .route-card-main-button {align-items:center;margin:0 0 .4rem;min-height:38px;}
+html body .container.routes-page .route-card-title h2 {font-size:1.1rem;}
+.route-compact-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;min-width:0;padding:.4rem 0;border-block:1px solid var(--hierarchy-line);}
+.route-compact-stats > div {min-width:0;text-align:center;padding:0 .2rem;}
+.route-compact-stats > div+div {border-left:1px solid var(--hierarchy-line);}
+.route-compact-stats dt {color:var(--hierarchy-muted);font-size:.72rem;line-height:1.3;overflow-wrap:anywhere;}
+.route-compact-stats dd {margin:.2rem 0 0;color:var(--hierarchy-text);font-size:.88rem;font-weight:750;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.route-compact-description {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin:0;font-size:.875rem;line-height:1.35;color:var(--hierarchy-muted);}
+html body .container.routes-page .route-visualization-compact {gap:.4rem;}
+html body .container.routes-page .route-card .route-elevation-compact {background:transparent!important;border:0!important;border-radius:0;padding:.1rem 0;box-shadow:none;}
+.route-compact-profile-label {font-size:.75rem;color:var(--hierarchy-muted);font-weight:650;}
+html body .container.routes-page .route-elevation-compact svg {height:50px;touch-action:pan-y;pointer-events:auto;color:#69dca0;}
+html[data-theme="white"] body .container.routes-page .route-elevation-compact svg {color:#21764d;}
+html body .container.routes-page .route-elevation-compact .route-elevation-axis {font-size:.7rem;color:var(--hierarchy-muted);margin:0;}
+html body .container.routes-page .route-visualization-compact .route-map-shell {position:relative;height:130px;min-height:130px;max-height:130px;flex:none;aspect-ratio:auto;margin:0;border-radius:10px;}
+html body .container.routes-page .route-visualization-compact .route-map {height:100%;min-height:0;}
+.route-compact-map-open {position:absolute;inset:0;z-index:6;border:0;background:transparent;cursor:pointer;width:100%;height:100%;}
+.route-compact-map-open:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-3px;}
+.route-compact-unavailable {font-size:.8rem;margin:0;color:var(--hierarchy-muted);}
+html body .container.routes-page .route-compact-detail {display:flex;align-items:center;justify-content:flex-end;gap:.35rem;width:100%;min-height:44px;padding:.3rem 0;border:0;background:transparent;color:var(--hierarchy-text);font:inherit;font-weight:650;font-size:.875rem;cursor:pointer;}
+.route-compact-detail:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.route-detail-modal[open] {display:flex;flex-direction:column;justify-content:flex-start;}
+html body dialog.route-detail-modal .route-detail-header,html body dialog.route-detail-modal .route-detail-description,html body dialog.route-detail-modal .route-detail-actions {flex:none;}
+html body dialog.route-detail-modal .route-detail-map {display:block;flex:0 0 auto;min-height:0;}
+html body dialog.route-detail-modal .route-detail-map .route-map-shell {height:clamp(280px,48dvh,520px);min-height:280px;flex:none;}
+html body dialog.route-detail-modal .route-detail-map .route-map {height:100%;min-height:0;}
+html body dialog.route-detail-modal .route-elevation-profile svg {height:100px;}
+
+/* Same live route metrics in the directory and in the detail. */
+.route-live-stats {font-variant-numeric:tabular-nums;}
+.route-live-stats dt {min-height:2.6em;display:flex;align-items:center;justify-content:center;}
+.route-live-stats dd {min-height:1.35em;}
+.route-live-stats[data-scrubbing=true] dd {color:var(--hierarchy-success);background:transparent;box-shadow:none;}
+html[data-appearance="custom"] .route-live-stats[data-scrubbing=true] dd {color:color-mix(in srgb,var(--hierarchy-text) 65%,var(--hierarchy-success));}
+.route-profile-caption {display:flex;align-items:center;justify-content:space-between;gap:.45rem;color:var(--hierarchy-text);font-size:.875rem;}
+.route-profile-caption small {font-size:.72rem;color:var(--hierarchy-muted);text-align:right;font-weight:400;}
+.interactive-route-profile {touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;}
+.interactive-route-profile:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.route-detail-modal .route-detail-header {align-items:center;position:sticky;top:0;z-index:10;background:var(--overlay-surface);padding:.25rem 0 .45rem;margin:0;}
+html body dialog.route-detail-modal .route-detail-header h2 {overflow-wrap:anywhere;line-height:1.3;}
+html body dialog.route-detail-modal .route-detail-header > .ui-icon-button {flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;}
+html body dialog.route-detail-modal .route-visualization {margin:0;gap:.65rem;}
+html body dialog.route-detail-modal .route-live-stats dt {font-size:.8rem;min-height:2.6em;}
+html body dialog.route-detail-modal .route-live-stats dd {font-size:1.05rem;}
+html body dialog.route-detail-modal .route-detail-description {padding:0;border:0;margin:0;color:var(--hierarchy-text);}
+html body dialog.route-detail-modal .route-elevation-profile {background:transparent!important;border:0!important;border-radius:0;padding:0;box-shadow:none;}
+html body dialog.route-detail-modal .route-elevation-profile svg {height:112px;touch-action:pan-y;}
+html body dialog.route-detail-modal .route-elevation-axis {font-size:.72rem;color:var(--hierarchy-muted);}
+html body dialog.route-detail-modal .route-detail-map .route-map-shell {height:clamp(240px,38dvh,440px);min-height:240px;border-radius:12px;}
+html body dialog.route-detail-modal .route-detail-actions {display:flex;flex-wrap:nowrap;align-items:stretch;gap:.5rem;}
+html body dialog.route-detail-modal .route-detail-actions a {display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:.35rem;box-sizing:border-box;min-width:0;min-height:48px;padding:.6rem .35rem;border-radius:12px;text-align:center;font-size:.875rem;font-weight:750;line-height:1.25;}
+html body dialog.route-detail-modal .route-detail-actions a svg {flex:none;}
+html body dialog.route-detail-modal .route-detail-actions a span {min-width:0;overflow-wrap:anywhere;}
+html body dialog.route-detail-modal .route-detail-actions .route-primary-action {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;}
+html body dialog.route-detail-modal .route-detail-actions .route-secondary-action {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;border:1px solid var(--hierarchy-line)!important;}
+html body .container.routes-page .routes-sort-toolbar {margin-bottom:.55rem;}
+
+
+/* Notification rows: readable hierarchy without a separate tile around every message. */
+html body dialog.notification-panel .notification-panel-header {gap:.6rem;padding:.65rem .75rem;border-bottom:1px solid var(--hierarchy-line);}
+html body dialog.notification-panel .notification-panel-header > div {min-width:0;}
+html body dialog.notification-panel .notification-panel-header h2 {color:var(--hierarchy-text);font-size:1.125rem;}
+html body dialog.notification-panel .notification-panel-header small {color:var(--hierarchy-muted);font-size:.8rem;}
+html body dialog.notification-panel .notification-group-title {padding:.45rem .75rem .25rem;margin:0;color:var(--hierarchy-muted);font-size:.8rem;}
+html body dialog.notification-panel .notification-item {box-sizing:border-box;min-width:0;min-height:64px;border-radius:0;border-top:1px solid var(--hierarchy-line);}
+html body dialog.notification-panel .notification-item.is-unread {border-inline-start:3px solid var(--hierarchy-accent);background:var(--hierarchy-selected);}
+html body dialog.notification-panel .notification-copy {min-width:0;overflow-wrap:anywhere;line-height:1.4;}
+html body dialog.notification-panel .notification-copy strong {color:var(--hierarchy-text);}
+html body dialog.notification-panel .notification-copy :is(span,time) {color:var(--hierarchy-muted);}
+html body dialog.notification-panel .notification-settings {display:flex;justify-content:center;align-items:center;gap:.45rem;color:var(--hierarchy-text);border-top:1px solid var(--hierarchy-line);min-height:44px;}
+html body dialog.notification-panel .notification-mark-all {color:var(--hierarchy-text);font-weight:650;}
+html body dialog.notification-panel :is(button):focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-2px;}
+html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16s ease;}
+
+/* Shared close control for normal forms and content dialogs.
+   Calendar navigation and full-screen photo controls keep their own layout. */
+html body button.app-close-button,
+html body .container button.app-close-button,
+html body dialog button.app-close-button {
+  display:inline-grid!important;place-items:center;box-sizing:border-box;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  flex:0 0 44px!important;padding:0!important;margin:0;
+  border:1px solid var(--hierarchy-line)!important;border-radius:12px!important;
+  background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;
+  box-shadow:none!important;cursor:pointer;
+}
+html body button.app-close-button > svg {width:21px;height:21px;flex:none;color:currentColor;}
+html body button.app-close-button:disabled {opacity:.5;cursor:default;}
+html body button.app-close-button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.social-modal-backdrop .social-modal-note[role=alert] {color:var(--hierarchy-danger);font-weight:650;}
+html body dialog.social-modal-backdrop .social-modal-header > div {min-width:0;}
+html body dialog.notification-panel .notification-panel-header > div {overflow-wrap:anywhere;}
+
+/* Training goals share the existing field and action palette, with one full-width save. */
+html body .container .training-goals-editor {margin:.3rem 0 .65rem;}
+html body .container .training-goals-trigger {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;list-style:none;padding:.35rem 0;color:var(--hierarchy-text);font-weight:700;cursor:pointer;}
+.training-goals-trigger::-webkit-details-marker {display:none;}
+.training-goals-trigger svg {flex:none;}
+.training-goals-editor[open] .training-goals-trigger svg {transform:rotate(180deg);}
+.training-goals-trigger:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container .progress-goal-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.65rem .55rem;padding:.3rem 0 .55rem;}
+html body .container .progress-goal-inputs > .professional-form-field {min-width:0;gap:.35rem;}
+html body .container :is(.progress-goal-inputs,.trainer-bulk-panel) input[type=number] {box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:.65rem .7rem;border:1px solid var(--control-outline,var(--hierarchy-line))!important;border-radius:16px;background:var(--picker-field-bg)!important;color:var(--picker-field-ink)!important;font-size:1rem;font-weight:600;text-align:left;}
+html body .container .goal-save-action {grid-column:1/-1;width:100%;min-height:48px;margin:0;}
+html body .container .goal-save-action:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;}
+html body .container .goal-save-action:disabled {background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-muted)!important;border-color:var(--hierarchy-line)!important;box-shadow:none;}
+html body .container .goal-field-validation {grid-column:1/-1;display:flex;align-items:center;gap:.35rem;margin:0;font-size:.875rem;line-height:1.4;color:var(--hierarchy-danger);}
+.goal-field-validation svg {flex:none;}
+html body .container .goal-save-notice {margin:.65rem 0 0;}
+html body .container :is(.progress-goal-inputs,.trainer-bulk-panel) input[aria-invalid=true] {border-color:var(--hierarchy-danger)!important;}
+html body dialog .trainer-day-modal .trainer-km-field:has(input[aria-invalid=true]) {border-color:var(--hierarchy-danger)!important;}
+/* One focus ring for ordinary form fields rather than a border, glow and outline at once. */
+html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=file],[type=checkbox],[type=radio],[type=range],[type=color]),textarea):focus {outline:2px solid var(--hierarchy-accent)!important;outline-offset:2px;box-shadow:none!important;}
+html body .container :is(.professional-form,.entry-form-fields) :is(input,textarea)[aria-invalid=true]:focus {outline-color:var(--hierarchy-danger)!important;}
+
+/* One sport picker geometry and state palette across all screens. */
+html body .container .activity-picker .activity-type-selector {
+  margin:.5rem 0 0!important; padding:0 0 .25rem;
+  gap:8px; align-items:stretch;
+}
+html body .container .activity-picker .activity-type-selector > button {
+  min-height:48px!important; flex:1 0 105px; min-width:105px; box-sizing:border-box;
+  padding:.55rem .65rem; border-radius:13px;
+  background:var(--control-surface)!important;
+  border:1px solid var(--control-outline)!important;
+  color:var(--hierarchy-text)!important;box-shadow:none!important;
+  font-weight:700; line-height:1.35;
+}
+html body .container .activity-picker .activity-type-selector > button[aria-pressed=true] {
+  background:var(--hierarchy-selected)!important;
+  border-color:var(--hierarchy-accent)!important;
+  box-shadow:inset 0 -3px 0 var(--hierarchy-accent)!important;
+  font-weight:800;
+}
+html body .container .activity-picker .activity-type-selector > button:disabled {opacity:.55;cursor:default;}
+html body .container .activity-picker .activity-type-selector > button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-3px;}
+html body .container .activity-picker .activity-type-selector > button > .activity-type-icon {width:25px;height:25px;flex:0 0 25px;}
+.activity-picker .activity-scroll-track[hidden] {display:none!important;}
+
+/* About and feedback: one compact hierarchy, private contact and semantic message types. */
+html body .container.about-page {display:grid;gap:.8rem;}
+.about-project {padding:1rem;}
+.about-project-header {text-align:center;padding:0 0 .75rem;}
+.about-project-header h1 {font-size:1.35rem;margin:.5rem 0 .25rem;line-height:1.3;}
+.about-project-header p {color:var(--hierarchy-muted);margin:.25rem 0;}
+.about-project-section {padding:.75rem 0;border-top:1px solid var(--hierarchy-line);}
+.about-project-section h2 {display:flex;align-items:center;gap:.5rem;font-size:1.05rem;margin:0 0 .35rem;line-height:1.4;}
+.about-project-section h2 svg {flex:none;color:var(--hierarchy-accent);}
+.about-project-section h2 .lucide-heart {color:var(--icon-target);}
+.about-project-section h2 .lucide-users {color:var(--icon-community);}
+.about-project-section p {margin:0;line-height:1.55;color:var(--hierarchy-text);font-size:.9rem;}
+.about-project-motto {text-align:center;font-weight:700;margin:.5rem 0 0;}
+.about-feedback-note {color:var(--hierarchy-muted);font-size:.8rem;line-height:1.45;}
+.about-contact {border-top:1px solid var(--hierarchy-line);margin-top:.9rem;padding-top:.75rem;}
+.about-contact h3 {font-size:1rem;margin:0 0 .35rem;}
+.about-contact p {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:0 0 .65rem;}
+.about-contact button {width:100%;min-height:44px;}
+.feedback-admin-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+.feedback-admin-toolbar > * {min-width:0;}
+.feedback-admin-toolbar .feedback-refresh {grid-column:1/-1;min-height:44px;}
+.feedback-item-heading {display:flex;align-items:center;gap:.4rem;font-size:.85rem;margin-bottom:.3rem;color:var(--hierarchy-text);}
+.feedback-item-heading svg {flex:none;}
+.feedback-item-heading[data-feedback-kind=bug] svg {color:var(--hierarchy-danger);}
+.feedback-item-heading[data-feedback-kind=praise] svg {color:var(--hierarchy-success);}
+.feedback-item-heading[data-feedback-kind=idea] svg {color:var(--icon-award);}
+.feedback-item-heading[data-feedback-kind=contact] svg {color:var(--icon-community);}
+
+/* Privacy information uses the same content hierarchy and form/link palette. */
+html body .container.privacy-page {display:grid;gap:.65rem;max-width:740px;margin-inline:auto;padding-bottom:1.5rem;}
+.privacy-card {min-width:0;padding:1rem;}
+.privacy-heading {text-align:center;padding:.3rem 0 .8rem;}
+.privacy-heading > svg {color:var(--hierarchy-success);}
+.privacy-heading h1 {font-size:1.35rem;line-height:1.35;margin:.35rem 0;}
+.privacy-heading p {font-size:.875rem;color:var(--hierarchy-muted);margin:0;}
+.privacy-section {padding:.75rem 0;border-top:1px solid var(--hierarchy-line);}
+.privacy-section h2 {display:flex;align-items:center;gap:.5rem;font-size:1rem;line-height:1.4;margin:0 0 .4rem;}
+.privacy-section h2 svg {width:20px;height:20px;flex:none;color:var(--hierarchy-accent);}
+.privacy-section p,.privacy-detail-body p {font-size:.875rem;line-height:1.55;margin:.25rem 0 .4rem;overflow-wrap:anywhere;color:var(--hierarchy-text);}
+.privacy-section a,.privacy-inline-link {color:var(--hierarchy-text);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}
+.privacy-details {border-top:1px solid var(--hierarchy-line);padding:.35rem 0;}
+.privacy-details summary {display:flex;align-items:center;min-height:44px;gap:.5rem;list-style:none;cursor:pointer;font-size:1rem;font-weight:700;}
+.privacy-details summary::-webkit-details-marker {display:none;}
+.privacy-details summary > span {flex:1;min-width:0;}
+.privacy-details summary svg {flex:none;color:var(--hierarchy-accent);}
+.privacy-details[open] summary svg:last-child {transform:rotate(180deg);}
+.privacy-detail-body h3 {font-size:.9rem;margin:.75rem 0 .25rem;}
+.privacy-updated {font-size:.75rem;color:var(--hierarchy-muted);}
+.privacy-draft {font-size:.8rem;line-height:1.45;color:var(--hierarchy-danger);}
+.privacy-auth-footer {margin-top:.7rem;padding-top:.7rem;border-top:1px solid currentColor;}
+.privacy-auth-link,.privacy-section-link,.privacy-back-link {display:flex;align-items:center;gap:.5rem;min-height:44px;color:inherit;text-decoration:none;box-sizing:border-box;font-size:.875rem;overflow-wrap:anywhere;}
+.privacy-auth-link {justify-content:center;text-decoration:underline;text-underline-offset:3px;}
+.privacy-section-link {padding:.6rem .8rem;border:1px solid var(--hierarchy-line);border-radius:12px;background:var(--control-surface,var(--ui-bg-soft));color:var(--hierarchy-text);}
+.privacy-section-link span {flex:1;min-width:0;}
+.privacy-section-link svg,.privacy-auth-link svg,.privacy-back-link svg {flex:none;}
+.privacy-section-link svg:first-child {color:var(--hierarchy-success);}
+.privacy-section-link:focus-visible,.privacy-auth-link:focus-visible,.privacy-details summary:focus-visible,.privacy-back-link:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+
+/* Required acceptance is a single explicit checkbox, not a blanket GDPR consent. */
+html body .auth-card .auth-legal-acceptance {display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:.65rem;text-align:left;padding:.6rem 0;}
+html body .auth-card .auth-legal-acceptance input[type=checkbox] {appearance:auto;-webkit-appearance:checkbox;width:22px!important;height:22px!important;min-height:0!important;min-width:0!important;margin:2px 0 0!important;padding:0!important;accent-color:var(--hierarchy-success);cursor:pointer;}
+html body .auth-card .auth-legal-acceptance label {display:block;font-size:.875rem;line-height:1.55;font-weight:600;cursor:pointer;}
+.auth-legal-links {display:flex;flex-wrap:wrap;gap:.2rem .85rem;margin-top:.25rem;}
+.auth-legal-links a {display:inline-flex;align-items:center;min-height:36px;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;color:inherit;}
+.auth-legal-acceptance input:focus-visible,.auth-legal-links a:focus-visible {outline:2px solid currentColor;outline-offset:3px;}
+
+/* Shared controls must win over legacy page-specific dimensions and colors. */
+html body .container.profile-page .profile-session-actions > button.profile-logout-button {min-height:50px!important;}
+html body .container.profile-page .profile-danger-zone > button.profile-delete-account-button {width:auto!important;max-width:100%;}
+html body .container .route-visualization:not(.route-visualization-compact) .route-live-stats dd {font-size:1rem;}
+html body :is(.container,dialog) button.ui-icon-button.app-close-button,
+html body dialog .trainer-day-modal-header button.ui-icon-button.app-close-button,
+html body button.ui-icon-button.app-close-button {
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex:0 0 44px!important;
+ border:1px solid var(--hierarchy-line)!important;background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;
+ transition:transform .16s ease!important;
+}
+html body .container .activity-picker .activity-type-selector > button {transition:transform .16s ease!important;}
+html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16s ease!important;}
+
+/* Keep the selected primary action readable before the custom palette hydrates. */
+html body .container .app-period-actions .app-period-apply,html body dialog .trainer-day-modal .trainer-confirm-action:not(:disabled) {min-height:48px!important;background:var(--picker-primary-bg,#eef2f5)!important;color:var(--picker-primary-ink,#17232b)!important;}
+
+/* Legal destinations use the standard account card and the same back control as other detail pages. */
+html body .container .legal-links-group {display:block;min-width:0;padding:.3rem .9rem!important;margin:.65rem 0;background:var(--card-background,var(--hierarchy-card))!important;border:1px solid var(--hierarchy-line)!important;border-radius:var(--card-radius,18px)!important;box-shadow:none!important;}
+html body .container .legal-links-group > .privacy-section-link {display:flex;align-items:center;gap:.65rem;min-height:48px;box-sizing:border-box;width:100%;margin:0;padding:.65rem .15rem;border:0;border-radius:0;background:transparent!important;color:var(--hierarchy-text)!important;font-size:.9375rem;font-weight:650;line-height:1.35;}
+html body .container .legal-links-group > .privacy-section-link + .privacy-section-link {border-top:1px solid var(--hierarchy-line);}
+html body .container .legal-links-group > .privacy-section-link:hover {background:var(--ui-bg-soft)!important;}
+html body .container .legal-links-group > .privacy-section-link > svg:last-child {color:var(--hierarchy-muted);}
+html body .container.about-page > .legal-links-group {margin:0;}
+html body .container.privacy-page {padding-top:1rem!important;margin-top:1rem;gap:.35rem;}
+html body .container.privacy-page > .app-back-control {margin:0 0 .25rem;}
+
+/* Let scrollable sport buttons grow with their actual text, including enlarged system fonts. */
+html body .container .activity-picker .activity-type-selector > button {
+ flex:1 0 auto; width:max-content; min-width:105px; max-width:none;
+ white-space:nowrap; overflow-wrap:normal; word-break:normal;
+}
+html body .container .activity-picker .activity-type-selector > button > span:not(.activity-type-icon) {
+ flex:0 0 auto; min-width:max-content; white-space:nowrap; overflow-wrap:normal; word-break:normal;
+}
+/* Community totals use the available width rather than breaking individual words. */
+html body .container .community-pulse {container:community-pulse / inline-size;min-width:0;}
+html body .container .community-pulse [data-metric-layout="row"] > .app-metric {padding-inline:.2rem!important;}
+html body .container .community-pulse .app-metric .app-metric-heading {
+ flex-direction:column;justify-content:center!important;gap:.22rem!important;min-height:0;
+}
+html body .container .community-pulse .app-metric .app-metric-heading > span:not(.app-metric-icon) {
+ min-width:0;max-width:100%;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+@container community-pulse (max-width:16rem) {
+ html body .container .community-pulse [data-metric-layout="row"] {
+  grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;
+ }
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child {grid-column:1/-1;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child::before {content:none;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child::after {content:"";}
+}
+@container community-pulse (max-width:10rem) {
+ html body .container .community-pulse [data-metric-layout="row"] {grid-template-columns:minmax(0,1fr)!important;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n)::before {content:none;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n+2)::after {content:"";}
+}
+
+/* GPX handoff spans the row so all three actions stay legible on mobile. */
+html body dialog.route-detail-modal .route-detail-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+html body dialog.route-detail-modal .route-detail-actions .route-open-app {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:48px;width:100%;font-size:.875rem;line-height:1.35;}
+html body dialog.route-detail-modal .route-detail-actions > a:only-child {grid-column:1/-1;}
+
+html body dialog.route-detail-modal .route-detail-actions .route-open-notice {grid-column:1/-1;margin:0;padding:.3rem .15rem;font-size:.85rem;line-height:1.45;color:var(--hierarchy-text);overflow-wrap:break-word;}
+
+/* Final visual audit: preserve type scale and adapt dense cards before words split. */
+html body .container :is(.activity-card-modern:not(.community-pulse),.activity-recorder,.admin-overview) {container:metric-card / inline-size;min-width:0;}
+@container metric-card (max-width:24rem) {
+ html body .container [data-metric-layout="row"] > .app-metric {padding-inline:.2rem!important;}
+ html body .container [data-metric-layout="row"] .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;}
+ html body .container [data-metric-layout="row"] .app-metric .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;}
+ html body .container [data-metric-layout="row"] .app-metric strong.app-metric-value {max-width:100%;overflow-wrap:normal;word-break:normal;}
+
+}
+@container metric-card (max-width:14rem) {
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd)::before {content:none;}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(n+3)::after {content:"";}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd):last-child {grid-column:1/-1;}
+}
+@container metric-card (max-width:12rem) {
+ html body .container [data-metric-layout], html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:auto;}
+ html body .container [data-metric-layout] > .app-metric:nth-child(n)::before {content:none;}
+ html body .container [data-metric-layout] > .app-metric:nth-child(n+2)::after {content:"";}
+}
+html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {white-space:normal;}
+html body .container .activity-recorder-actions > .gps-action-finish {grid-column:1/-1;}
+html body .container .activity-recorder-actions > .gps-discard-action {grid-column:1/-1;justify-self:center;width:auto;}
+html body .container .activity-recorder-actions > .activity-recorder-gps {grid-column:1/-1;}
+html body .container .activity-recorder-header > div {min-width:0;}
+html body .container .activity-recorder-status {max-width:100%;white-space:normal;overflow-wrap:break-word;}
+html body :is(.container,dialog.route-detail-modal) .route-visualization {container:route-stats / inline-size;min-width:0;}
+html body :is(.container,dialog.route-detail-modal) .route-compact-stats :is(dt,dd) {overflow-wrap:normal;word-break:normal;}
+@container route-stats (max-width:16rem) {
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div:last-child {grid-column:1/-1;border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
+}
+@container route-stats (max-width:12rem) {
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:minmax(0,1fr);}
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div+div {border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
+}
+html body dialog.route-detail-modal .route-detail-actions :is(a,button) span {overflow-wrap:normal;word-break:normal;}
+html body dialog.route-detail-modal {height:min(100dvh,var(--overlay-height,100dvh));max-height:var(--overlay-height,100dvh);}
+html body .container:is(.teams-page,.challenges-page) .teams-header {margin:.3rem 0 .75rem;}
+html body .container:is(.teams-page,.challenges-page) .teams-header p {margin:0;font-size:.875rem;line-height:1.45;}
+html body .network-status {background:var(--overlay-surface,#253443);color:var(--hierarchy-text,#fff);border-color:var(--hierarchy-line,#718096);overflow-wrap:normal;pointer-events:none;line-height:1.4;padding:.5rem .75rem;}
+html body .network-status-dot {background:#fbbf24;}
+html body .network-status > span:last-child {min-width:0;overflow-wrap:break-word;}
+@media (prefers-reduced-motion:reduce) {html body .loading-skeleton-metrics span {animation:none!important;}}
+
+/* UI audit: adapt appearance choices and keep chat errors actionable. */
+html body .container .appearance-settings {container:appearance-choices / inline-size;min-width:0;}
+html body .container .appearance-preset > span:not(.appearance-preview) {overflow-wrap:normal;word-break:normal;line-height:1.35;}
+@container appearance-choices (max-width:15rem) {html body .container .appearance-presets {grid-template-columns:repeat(4,minmax(0,1fr));}html body .container .appearance-settings .appearance-preset {grid-column:span 2;}html body .container .appearance-settings .appearance-preset:last-child:nth-child(odd) {grid-column:2/4;}}
+@container appearance-choices (max-width:12rem) {html body .container .appearance-presets {grid-template-columns:minmax(0,1fr);}html body .container .appearance-settings .appearance-preset:nth-child(n),html body .container .appearance-settings .appearance-preset:last-child:nth-child(odd) {grid-column:1/-1;}}
+html body .chat-picker-error {display:grid;gap:.5rem;padding:.65rem;overflow-wrap:break-word;}
+html body .chat-picker-error p {margin:0;}
+html body .chat-picker-error button {min-height:44px;}
+html body .chat-hint {display:flex;justify-content:space-between;gap:.5rem;}
+@media (pointer:coarse) {html body .chat-keyboard-hint {display:none;}html body .chat-hint {justify-content:flex-end;}}
+html body dialog.notification-panel {max-height:min(620px,calc(var(--overlay-height,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));}

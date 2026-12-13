@@ -23,7 +23,7 @@ const { default: Card, RecordMetrics } = require('../app/components/RecordCard')
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 const {customPalette}=require('../app/lib/appearance');
-const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n');
+const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
 
 test('mobile record and summary layouts across themes', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
@@ -242,7 +242,7 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
         '<section class="app-fallback-card">Stránka nebyla nalezena</section>' +
         '<section class="trainer-day-modal">Trénink</section><section class="social-modal">Komentáře</section>' +
         '<dialog open class="activity-awards-dialog">Body za běh</dialog>' +
-        '<dialog open class="chat-activity-picker">Výběr záznamu</dialog></main></body></html>');
+        '<dialog open class="chat-activity-picker">Výběr záznamu</dialog><dialog open class="app-confirm-dialog">Smazat záznam</dialog></main></body></html>');
       await page.addStyleTag({ content: css });
       const panel = page.getByRole('region', { name: 'Vzhled' });
       assert.equal(await panel.locator('.appearance-preset').count(), 7);
@@ -250,7 +250,7 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).getByRole('button').count(),2);
       assert.equal(await panel.locator('.appearance-preset[aria-pressed="true"]').count(), 1);
       assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).locator('[aria-pressed="true"]').count(),1);
-      assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).isEnabled(), !['light', 'dark'].includes(theme));
+      assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).count(), ['light','dark'].includes(theme)?0:1);
       const previewInk = await panel.locator('.appearance-preview svg').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color));
       assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)', 'rgb(110, 69, 151)', 'rgb(23, 33, 43)']);
       const pageGradient = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundImage);
@@ -527,4 +527,718 @@ test('foreground weather overlay does not intercept clicks', async()=>{
     await overlay.evaluate(el=>el.dataset.layer='background');
     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).zIndex),'0');
   } finally {await browser.close();}
+});
+
+test('notification surfaces fit narrow and short mobile viewports', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+  try {
+    const page = await browser.newPage();
+    for (const [width, height] of [[320, 420], [393, 770]]) {
+      await page.setViewportSize({ width, height });
+      for (const theme of ['white', 'dark', 'custom']) {
+        await page.setContent(`<html data-theme="${theme}"><body>
+          <section class="tile notification-permission-offer"><strong>Upozornění v telefonu</strong><p>Zprávy a připomínky můžeš dostávat i mimo aplikaci.</p><div class="notification-permission-actions"><button>Teď ne</button><button>Povolit upozornění</button></div></section>
+          <dialog class="notification-panel"><header class="notification-panel-header"><h2>Upozornění</h2><button>Zavřít</button></header><div class="notification-list">${'<button class="notification-item">Delší text upozornění na nový příspěvek</button>'.repeat(20)}</div><button class="notification-settings">Nastavení upozornění</button></dialog>
+        </body></html>`);
+        await page.addStyleTag({ content: css });
+        const inside = async selector => {
+          const box = await page.locator(selector).boundingBox();
+          assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `${selector} · ${width} · ${theme}`);
+        };
+        await inside('.notification-permission-offer');
+        await inside('.notification-permission-actions button:last-child');
+        await page.locator('dialog').evaluate(dialog => dialog.showModal());
+        await inside('.notification-panel');
+        await inside('.notification-settings');
+        assert.equal(await page.locator('.notification-list').evaluate(list => list.scrollHeight > list.clientHeight), true);
+      }
+    }
+  } finally { await browser.close(); }
+});
+
+
+test('result sorting controls fill their row and refresh stays compact across appearance modes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','custom','kids']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container unified-results"><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button aria-pressed="false">Tempo</button></div><div class="results-context-row"><p class="results-context">Výsledky týmů · 1. 12. 2026 – 31. 12. 2026</p><button class="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky">↻</button></div></main></html>');
+   await page.addStyleTag({content:css});
+   const group=page.locator('.results-ranking-tabs'), buttons=group.locator('button');
+   const a=await buttons.nth(0).boundingBox(),b=await buttons.nth(1).boundingBox(),g=await group.boundingBox();
+   assert.ok(Math.abs(a.width-b.width)<2);
+   assert.ok(a.width+b.width>g.width*.85);
+   assert.ok(a.height>=44&&b.height>=44);
+   const refresh=await page.locator('.results-refresh-button').boundingBox();
+   assert.ok(refresh.width>=44&&refresh.width<=46&&refresh.height>=44);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('password reveal and duration controls fit narrow screens with visible labels',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780}});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'"><main class="container"><section class="auth-card"><div class="auth-form"><div class="auth-password-field"><label for="pw">Heslo</label><div class="auth-password-control"><input id="pw" type="password" value="abcdef123"><button class="auth-password-toggle" aria-label="Zobrazit heslo">◉</button></div></div></div></section><section class="entry-form-panel"><div class="professional-form entry-form-fields"><div class="run-form-time-fields"><label class="run-form-unit-field"><span class="duration-unit-label">Minuty</span><input type="number" value="30"></label><label class="run-form-unit-field"><span class="duration-unit-label">Sekundy</span><input type="number" value="15"></label></div></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   const input=await page.locator('#pw').boundingBox(),button=await page.locator('.auth-password-toggle').boundingBox();
+   assert.ok(button.width>=44&&button.height>=44);
+   assert.ok(button.x+button.width<=input.x+input.width+1);
+   assert.ok(await page.locator('#pw').evaluate(e=>parseFloat(getComputedStyle(e).paddingRight)>=50));
+   assert.ok(await page.getByText('Minuty',{exact:true}).isVisible());
+   assert.ok(await page.getByText('Sekundy',{exact:true}).isVisible());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('team member metrics are centered and filters have no enclosing card; help and route data fit narrow screens',async()=>{
+ const Profile=require('../app/components/RouteElevationProfile').default;
+ const Help=require('../app/components/TeamRules').default;
+ const Rules=require('../app/components/RunningPointsRules').default;
+ const person=render(Row,{person:{uid:'u',name:'Radek',km:5,count:1,pace:6,minutes:30,rank:1},type:'běh',mine:true});
+ const profile=render(Profile,{samples:[{distanceKm:0,elevation:247,lat:49,lon:18},{distanceKm:8.9,elevation:307,lat:49.01,lon:18.01}],min:247,max:307,gain:176,onSelect:()=>{}});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+render(Help,{})+'<article class="tile route-card"><div class="route-visualization"><dl class="route-compact-stats route-live-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl>'+profile+'</div></article>'+render(Rules,{})+'</main></html>');
+   await page.addStyleTag({content:css});
+   const card=await page.locator('.results-person').boundingBox(),grid=await page.locator('.results-person .app-metric-grid').boundingBox();
+   assert.ok(Math.abs(card.x+card.width/2-grid.x-grid.width/2)<2,'team metrics centered '+theme);
+   const cells=await page.locator('.results-person .app-metric').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().width));
+   assert.ok(Math.abs(cells[0]-cells[1])<1);
+   const group=await page.locator('.results-main-tabs').evaluate(e=>({border:getComputedStyle(e).borderTopWidth,padding:getComputedStyle(e).paddingTop,bg:getComputedStyle(e).backgroundColor}));
+   assert.equal(group.border,'0px');assert.equal(group.padding,'0px');assert.equal(group.bg,'rgba(0, 0, 0, 0)');
+   await page.locator('.team-rules-compact').evaluate(e=>e.open=true);
+   await page.locator('.running-points-rules').evaluate(e=>e.open=true);
+   assert.match(await page.locator('.running-rules-deduction').textContent(),/10 % bodů/);
+   assert.ok(await page.locator('.team-rules-compact').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.locator('.route-live-stats dd').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16));
+   assert.equal(await page.locator('.route-live-stats dd').count(),3);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('shared comfort scale keeps labels readable and controls tappable at small widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const person=render(Row,{person:{uid:'u',name:'Dlouhé jméno účastníka',km:123.45,count:32,pace:6.25,minutes:1234,rank:1},type:'běh',mine:true});
+ try {
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container unified-results">'+person+'<p class="chart-hint">Výsledky zahrnují všechny zaznamenané aktivity.</p><div class="results-main-tabs"><button aria-pressed="true">Jednotlivci</button><button>Já</button><button>Týmy</button></div><div class="entry-form-panel"><div class="run-form-heading"><div><h3>Upravit aktivitu</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><label class="professional-form-field"><span>Popis <small>volitelné</small></span><input type="text"></label><button class="run-primary-button">Uložit změny</button></div></div><div class="settings-notification-copy"><small>Připomínka dnešního tréninku.</small></div></main></html>');
+   await page.addStyleTag({content:css});
+   for(const selector of ['.chart-hint','.app-metric-heading','.professional-form-field small','.settings-notification-copy small']){
+    const font=await page.locator(selector).first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+    assert.ok(font>=14,theme+' '+width+' '+selector+' '+font);
+   }
+   for(const selector of ['.results-main-tabs button','.run-primary-button','.run-form-close']){
+    const box=await page.locator(selector).first().boundingBox();assert.ok(box.height>=44,theme+' '+selector);
+   }
+   const value=await page.locator('.app-metric-value').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+   assert.ok(value>=20);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
+
+
+test('menu tiles accommodate enlarged text and photo navigation preserves all original controls',async()=>{
+ const Viewer=require('../app/components/PhotoViewer').default;
+ const props={url:'https://example.test/photo.jpg',onClose:()=>{},onMove:()=>{},onDelete:()=>{}};
+ const photo=render(Viewer,props);
+ assert.match(photo,/Předchozí fotografie/);assert.match(photo,/Další fotografie/);
+ assert.match(photo,/Přiblížit fotografii/);assert.match(photo,/Oddálit fotografii/);assert.match(photo,/Smazat fotografii/);assert.match(photo,/Zavřít fotografii/);
+ assert.doesNotMatch(render(Viewer,{...props,canNavigate:false}),/Další fotografie/);
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:600}});
+  for(const size of [16,20,24]){
+   await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><div class="site-sidebar-overlay"><nav class="site-sidebar-panel"><div class="site-sidebar-groups"><section class="site-sidebar-section"><h2>Moje aktivita</h2><div class="site-sidebar-grid">'+['Tréninkový plán','Doporučené trasy','Moje záznamy'].map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span class="sidebar-item-label">'+label+'</span></button>').join('')+'</div></section></div></nav></div></body></html>');
+   await page.addStyleTag({content:css});
+   await page.locator('.site-sidebar-panel').evaluate(require('../app/lib/sidebarGeometry').measureSidebarTiles);
+   assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>nodes.every(e=>e.scrollHeight<=e.clientHeight+2)));
+   assert.ok(await page.locator('.site-sidebar-item').evaluateAll(nodes=>Math.max(...nodes.map(e=>e.getBoundingClientRect().height))-Math.min(...nodes.map(e=>e.getBoundingClientRect().height))<2));
+  }
+  await page.setContent(photo);await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.equal(await page.locator('.shared-photo-toolbar button').count(),6);
+  assert.ok(await page.locator('.shared-photo-toolbar button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth+1;})));
+ }finally{await browser.close();}
+});
+
+
+test('all navigation groups share the same tile geometry',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage({viewport:{width:320,height:600}});
+ for(const size of [16,20,24]){
+  await page.setContent('<html data-theme="white" style="font-size:'+size+'px"><body><nav class="site-sidebar-panel"><div class="site-sidebar-groups">'+[['Tréninkový plán','Moje záznamy','Můj pokrok'],['Týmy','Výzvy a akce','Výsledky'],['Doporučené trasy','Moje galerie','Počasí'],['O projektu','Nastavení','Administrace']].map(labels=>'<section class="site-sidebar-section"><div class="site-sidebar-grid">'+labels.map(label=>'<button class="site-sidebar-item"><svg width="22" height="22"></svg><span class="sidebar-item-label">'+label+'</span></button>').join('')+'</div></section>').join('')+'</div></nav></body></html>');
+  await page.addStyleTag({content:css});
+  await page.locator('.site-sidebar-panel').evaluate(require('../app/lib/sidebarGeometry').measureSidebarTiles);
+  const sizes=await page.locator('.site-sidebar-item').evaluateAll(nodes=>nodes.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height,scroll:e.scrollHeight,client:e.clientHeight})));
+  assert.ok(sizes.every(s=>Math.abs(s.h-sizes[0].h)<1&&Math.abs(s.w-sizes[0].w)<1&&s.scroll<=s.client+2));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('GPS metrics keep the distance label intact on narrow displays',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage();
+ for(const width of [320,360,393]){
+  await page.setViewportSize({width,height:800});
+  await page.setContent('<html data-theme="dark"><main class="container"><section class="run-form-panel entry-form-panel"><section class="activity-recorder"><div data-metric-layout="row" class="activity-recorder-metrics">'+render(Metric,{tone:'distance',label:'Vzdálenost',value:'0',unit:'km'})+render(Metric,{tone:'time',label:'Čas',value:'0:00'})+render(Metric,{tone:'pace',label:'Tempo',value:'—'})+'</div></section></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon)').evaluateAll(nodes=>nodes.every(e=>{const cell=e.closest('.app-metric').getBoundingClientRect(),r=e.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+1&&r.left>=cell.left-1&&r.right<=cell.right+1;})));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('account photo stays circular and weather refresh stays aligned across mobile widths and themes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile settings-avatar"><button class="activity-avatar user-avatar settings-avatar-preview"><svg width="20" height="20"></svg></button><div class="settings-avatar-copy"><h3>Profilová fotografie</h3><p>Fotografie se zobrazuje u tvých aktivit.</p><label class="avatar-upload-button">Změnit fotografii</label><small>Před uložením uprav výřez.</small></div></section><section class="tile"><div class="profile-email-row"><div><strong>E-mail</strong><span>velmi.dlouha.adresa.uzivatele@example.test</span></div></div><div class="settings-password-grid"><div class="auth-password-field"><label for="pw">Nové heslo</label><div class="auth-password-control"><input id="pw" type="password"><button class="auth-password-toggle">◉</button></div></div></div></section><section class="tile weather-card weather-card-improved"><div class="weather-location-selector"><button>Dolní Lhota</button><button><svg width="16" height="16"></svg><span class="weather-location-label">Moje poloha (GPS)</span></button><button class="ui-icon-button weather-refresh-button">↻</button></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   const avatar=await page.locator('.settings-avatar-preview').boundingBox();
+   assert.ok(Math.abs(avatar.width-avatar.height)<1,theme+' '+width+' avatar '+JSON.stringify(avatar));
+   assert.ok(await page.locator('.settings-avatar-preview').evaluate(e=>getComputedStyle(e).borderRadius==='50%'));
+   const controls=await page.locator('.weather-location-selector button').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
+   assert.ok(controls.every(e=>Math.abs(e.y-controls[0].y)<1&&Math.abs(e.h-controls[0].h)<1&&e.h>=44),theme+' '+width+' '+JSON.stringify(controls));
+   assert.ok(Math.abs(controls[0].w-controls[1].w)<1);
+   assert.ok(controls[2].w>=44);
+   assert.ok(await page.locator('.profile-email-row span').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('form placeholders and responsive avatar crop remain readable at narrow widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [280,320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:700});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container"><div class="professional-form"><input placeholder="Název výzvy"><textarea placeholder="Popis výzvy"></textarea><select><option>Celé období</option></select></div><div class="results-search"><input placeholder="Najít účastníka"></div></main><dialog class="avatar-crop-dialog" open><h2>Uprav profilovou fotku</h2><p>Kruh ukazuje výsledný výřez.</p><div class="avatar-crop-frame"><img alt="" style="width:200%;height:100%;left:75%;top:50%;transform:translate(-50%,-50%)"></div><div class="avatar-crop-actions"><button class="tile-button">Zrušit</button><button class="tile-button">Uložit fotografii</button></div></dialog></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.professional-form input').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16&&getComputedStyle(e,'::placeholder').opacity==='1'));
+   assert.ok(await page.locator('.professional-form input').evaluate(e=>e.getBoundingClientRect().height>=44));
+   const frame=await page.locator('.avatar-crop-frame').boundingBox(),dialog=await page.locator('.avatar-crop-dialog').boundingBox(),image=await page.locator('.avatar-crop-frame img').boundingBox();
+   assert.ok(Math.abs(frame.width-frame.height)<1);
+   assert.ok(frame.x>=dialog.x-1&&frame.x+frame.width<=dialog.x+dialog.width+1);
+   assert.ok(Math.abs(image.width/frame.width-2)<.03);
+   assert.ok(await page.locator('.avatar-crop-actions button').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('visual hierarchy distinguishes navigation tabs, secondary filters and sport tiles without losing actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><header class="site-navbar is-visible"><div class="site-navbar-inner"><button class="site-navbar-button">⌂</button><span>Výsledky</span><button class="site-navbar-button">☰</button></div></header><main class="container team-detail-page unified-results"><button class="ui-icon-button team-back-button">←</button><div class="activity-type-selector"><button aria-pressed="true">Běh</button><button>Chůze</button></div><div class="results-main-tabs results-scope-tabs"><button aria-pressed="true">Jednotlivci</button><button>Já</button><button>Týmy</button></div><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button>Tempo</button><button>Abecedně</button></div><div class="results-context-row"><p class="results-context">Všichni účastníci · Celé období</p><div class="results-inline-actions"><button class="run-secondary-button results-pdf-button ui-quiet-action">PDF celkových výsledků</button><button class="ui-icon-button results-refresh-button">↻</button></div></div><div class="tile date-filter"><label class="date-field">Od data<input type="date"></label><label class="date-field">Do data<input type="date"></label></div><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button aria-pressed="true">Tento měsíc</button><button>Celkem</button></div></main></html>');
+   await page.addStyleTag({content:css});
+   const style=selector=>page.locator(selector).first().evaluate(e=>{const s=getComputedStyle(e);return {bg:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,weight:Number(s.fontWeight),height:e.getBoundingClientRect().height};});
+   const activeTab=await style('.results-scope-tabs button'),inactiveTab=await style('.results-scope-tabs button:nth-child(2)'),activeFilter=await style('.results-ranking-tabs button'),inactiveFilter=await style('.results-ranking-tabs button:nth-child(2)'),sport=await style('.activity-type-selector button');
+   assert.equal(activeTab.bg,'rgba(0, 0, 0, 0)');assert.equal(inactiveTab.bg,activeTab.bg);assert.equal(activeTab.border,'0px');assert.notEqual(activeTab.shadow,inactiveTab.shadow);
+   assert.equal(inactiveFilter.bg,'rgba(0, 0, 0, 0)');assert.notEqual(activeFilter.bg,inactiveFilter.bg);assert.ok(activeFilter.weight>inactiveFilter.weight);
+   assert.notEqual(sport.border,'0px');
+   for(const selector of ['.results-scope-tabs button','.results-ranking-tabs button','.team-period-tabs button','.results-inline-actions button','.team-back-button']){
+    assert.ok(await page.locator(selector).evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)),theme+' '+width+' '+selector);
+   }
+   const back=await page.locator('.team-back-button').boundingBox(),nav=await page.locator('.site-navbar-inner').boundingBox();
+   assert.ok(back.y>=nav.y+nav.height-1,theme+' '+width+' back button under navbar');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
+
+
+test('calendar day numbers and completion marks never overlap and chat remains reachable',async()=>{
+ const Calendar=require('../app/components/ActivityCalendar').default;
+ const now=new Date(),date=new Date(now.getFullYear(),now.getMonth(),1,12);
+ const calendar=render(Calendar,{runs:[{id:'a',timestamp:date,km:123.45,minuty:60}],activityType:'běh'});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><div class="app-content-layer"><main class="container">'+calendar+'<div class="trainer-bulk-panel"><div><strong>5 dní</strong><span>Společný cíl pro vybrané dny</span></div><label>km / den<input type="number" value="10"></label><button class="progress-save">Naplánovat</button></div></main></div><button class="floating-chat" aria-label="Otevřít společný chat">Chat</button></body></html>');
+   await page.addStyleTag({content:css});
+   const cell=page.locator('.activity-month-calendar .done').first();
+   assert.ok(await cell.evaluate(e=>{const day=e.querySelector('span').getBoundingClientRect(),value=e.querySelector('small').getBoundingClientRect(),mark=e.querySelector('svg').getBoundingClientRect();return day.bottom<=value.top+1&&value.bottom<=mark.top+1&&e.scrollWidth<=e.clientWidth+1;}),theme+' '+width);
+   assert.ok(await page.locator('.trainer-calendar-day').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+   assert.ok(await page.locator('.trainer-bulk-panel input').evaluate(e=>e.getBoundingClientRect().height>=44));
+   const chat=await page.locator('.floating-chat').boundingBox();
+   assert.ok(chat.width>=44&&chat.height>=44&&chat.x+chat.width<=width);
+   if(width<=480)assert.ok(chat.width<=48.5);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
+
+
+test('notification permissions and forecast explanation use compact mobile layouts',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container settings-page"><section class="tile settings-notification-section"><h2>Upozornění</h2><div class="settings-notification-row settings-device-permission"><span class="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Povol oznámení mimo aplikaci.</small></span><button class="run-secondary-button">Povolit</button></div><label class="settings-notification-row"><span class="settings-notification-copy"><span class="settings-notification-title"><svg width="18" height="18"></svg>Chat v aplikaci</span><small>Nové zprávy při používání aplikace.</small></span><input type="checkbox" checked></label><label class="settings-notification-row"><span class="settings-notification-copy"><span class="settings-notification-title">Výzvy</span><small>Začátek a výsledky tvých výzev, změny účastníků u výzev, které pořádáš.</small></span><input type="checkbox"></label><div class="settings-notification-row settings-trainer-day-row"><span class="settings-notification-copy"><strong>Dnešní plán</strong><small>Připomínka dnešního tréninku.</small></span><select class="settings-time-input"><option>08:00</option></select><input type="checkbox"></div></section><section class="tile weather-card weather-card-improved"><div class="weather-current-grid"><div class="weather-current-main"><div class="weather-current-icon-block">Dolní Lhota</div><div class="weather-current-copy"><div class="weather-current-caption"><small>Aktuálně</small><button class="ui-icon-button weather-model-info" aria-label="Proč sněžení při 0,0 mm?" aria-haspopup="dialog">ⓘ</button></div><strong class="weather-temperature">−1°C</strong><span class="weather-description">Slabé sněžení</span><small>Pocitově −4°C</small></div></div></div><section class="weather-hour-section"><h3>Předpověď na 24 hodin</h3></section></section></main></html>');
+   await page.addStyleTag({content:css});
+   const permit=await page.getByRole('button',{name:'Povolit'}).boundingBox();
+   assert.ok(permit.height>=44&&permit.width>=72);
+   assert.ok(await page.locator('.settings-device-permission button').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap'));
+   const rows=await page.locator('.settings-notification-row').evaluateAll(nodes=>nodes.map(e=>({border:getComputedStyle(e).borderLeftWidth,overflow:e.scrollWidth>e.clientWidth+1})));
+   assert.ok(rows.every(r=>r.border==='0px'&&!r.overflow),theme+' '+width);
+   const checks=await page.locator('label.settings-notification-row input').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().right));
+   assert.ok(Math.abs(checks[0]-checks[1])<1);
+   const info=await page.locator('.weather-model-info').boundingBox();
+   assert.ok(info.width>=44&&info.height>=44);
+   assert.equal(await page.locator('.weather-model-dialog').count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
+
+
+test('feedback messages wrap with accessible dismissal at small widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({reducedMotion:"reduce"});
+  for(const width of [280,320,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:600});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><div class="app-toast app-toast-error"><div class="app-toast-content" role="alert"><svg width="22" height="22"></svg><span>Záznam se nepodařilo uložit. Zkontroluj připojení k internetu a zkus to znovu.</span></div><button class="app-toast-close" aria-label="Zavřít oznámení">×</button></div></body></html>');
+   await page.addStyleTag({content:css});
+   const {toast,button}=await page.locator(".app-toast").evaluate(e=>{const box=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {toast:box(e),button:box(e.querySelector(".app-toast-close"))};});
+   assert.ok(toast.x>=0&&toast.x+toast.width<=width+1,theme+' '+width);
+   assert.ok(button.width>=44&&button.height>=44&&button.x+button.width<=toast.x+toast.width+1,theme+" "+width+" "+JSON.stringify({toast,button}));
+   assert.ok(await page.locator('.app-toast-content span').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&parseFloat(getComputedStyle(e).fontSize)>=14));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('confirmation and loading states stay readable and tappable across appearances',async()=>{
+ const Skeleton=require('../app/components/LoadingSkeleton').default;
+ const markup=render(Skeleton,{count:2,label:"Načítám doporučené trasy…"});
+ assert.match(markup,/Načítám doporučené trasy/);
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({reducedMotion:"reduce"});
+  for(const width of [280,320,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:600});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><main class="container">'+markup+'<div class="tile activity-empty-state"><strong>Žádné aktivity v tomto období</strong><p>Změň filtr nebo přidej novou aktivitu.</p></div></main><dialog open class="app-confirm-dialog"><h2>Smazat záznam</h2><p>Záznam i jeho fotografie budou trvale odstraněny.</p><div class="app-confirm-actions"><button class="run-secondary-button">Zrušit</button><button class="run-danger-button">Smazat záznam</button></div></dialog></body></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.app-confirm-actions button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1;})),theme+' '+width);
+   assert.ok(await page.locator('.app-confirm-dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.locator('.loading-skeleton-label').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=14));
+   assert.ok(await page.locator('.activity-empty-state p').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=14&&getComputedStyle(e).opacity==='1'));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('secondary departure and delete controls are quieter than primary actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780},reducedMotion:"reduce"});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container challenge-detail-page"><section class="challenge-action-row"><button class="run-primary-button">Přidat se k výzvě</button></section><section id="ucastnici" class="tile">Účastníci</section><section class="tile challenge-results-section">Výsledky</section><section class="detail-secondary-actions"><button class="detail-quiet-action">Odejít z výzvy</button><button class="detail-quiet-action is-danger">Smazat výzvu</button></section></main></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.detail-secondary-actions').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.challenge-results-section').getBoundingClientRect().bottom));
+   assert.ok(await page.locator('.detail-quiet-action').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('detail editing and draft discard stay secondary on small screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780},reducedMotion:"reduce"});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container challenge-detail-page"><section class="challenge-edit-card detail-edit-section"><button class="detail-quiet-action detail-edit-launch">Upravit výzvu</button></section><section class="run-form-panel entry-form-panel"><div class="professional-form entry-form-fields"><div class="run-form-actions run-form-actions-single"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.detail-edit-section').evaluate(e=>getComputedStyle(e).borderTopWidth==='0px'&&getComputedStyle(e).boxShadow==='none'));
+   assert.ok(await page.locator('.detail-edit-launch,.draft-discard-action').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)));
+   assert.ok(await page.locator('.draft-discard-action').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.run-primary-button').getBoundingClientRect().bottom));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('themed calendar fits narrow screens and keeps selected and unavailable days distinct',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:680}});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><dialog class="app-date-time-dialog"><div class="picker-heading"><h2>Datum a čas aktivity</h2><button class="picker-icon">×</button></div><div class="picker-month-nav"><button class="picker-icon">«</button><button class="picker-icon">‹</button><strong>Prosinec 2026</strong><button class="picker-icon">›</button><button class="picker-icon" disabled>»</button></div><div class="picker-days">'+['Po','Út','St','Čt','Pá','So','Ne'].map(d=>'<span class="picker-weekday">'+d+'</span>').join('')+Array.from({length:42},(_,i)=>'<button class="picker-day" aria-pressed="'+(i===12)+'" '+(i>12?'disabled':'')+'>'+(i%31+1)+'</button>').join('')+'</div><div class="picker-time"><label>Hodiny<input value="08"></label>:<label>Minuty<input value="30"></label></div><p class="picker-summary">13. 12. 2026 · 08:30</p><div class="picker-actions"><button class="run-secondary-button">Zrušit</button><button class="run-primary-button">Potvrdit</button></div></dialog></body></html>');
+   await page.addStyleTag({content:css});
+   await page.locator('dialog').evaluate(e=>e.showModal());
+   assert.ok(await page.locator('dialog').evaluate(e=>e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height<=innerHeight));
+   assert.ok(await page.locator('.picker-day[aria-pressed=true]').evaluate(e=>getComputedStyle(e).boxShadow!=='none'));
+   assert.ok(await page.locator('.picker-day:disabled').first().evaluate(e=>Number(getComputedStyle(e).opacity)<.6));
+   assert.ok(await page.locator('.picker-actions button').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('date fields, green selected day and primary confirmation have explicit contrasting colors',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:680}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'" style="--custom-field:#283b4c;--custom-ink:#fff;--custom-muted:#d9e3eb;--custom-accent:#83d9e9;--custom-button-ink:#17232b"><main class="container"><div class="professional-form entry-form-fields"><input value="Datum"><button class="app-date-time-field">13. 12. 2026</button></div></main><dialog class="app-date-time-dialog"><div class="picker-days"><button class="picker-day" aria-pressed="true">13</button><button class="picker-day" disabled>14</button></div><div class="picker-time picker-wheel-time"><div class="time-wheel"><div class="time-wheel-frame"><div class="time-wheel-selection"></div><div class="time-wheel-scroll">'+Array.from({length:60},(_,i)=>'<div class="time-wheel-option" data-selected="'+(i===27)+'">'+i+'</div>').join('')+'</div></div></div></div><div class="picker-actions"><button class="run-primary-button">Potvrdit</button></div></dialog></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('.picker-actions .run-primary-button').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor&&s.opacity==='1';}));
+  assert.ok(await page.locator('.picker-day[aria-pressed=true]').evaluate(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).borderTopWidth==='2px'&&Math.abs(r.width-r.height)<2;}));
+  assert.ok(await page.locator('.time-wheel-scroll').evaluate(e=>{const row=e.querySelector('.time-wheel-option').getBoundingClientRect().height;e.scrollTop=27*row;return row===56&&Math.abs(e.scrollTop-27*row)<2&&e.scrollHeight>e.clientHeight;}));
+  assert.ok(await page.locator('.time-wheel-frame').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&e.getBoundingClientRect().height===168;}));
+  assert.ok(await page.locator('dialog').evaluate(e=>{const day=getComputedStyle(e.querySelector('.picker-day[aria-pressed=true]')),wheel=getComputedStyle(e.querySelector('.time-wheel-selection')),number=getComputedStyle(e.querySelector('.time-wheel-option[data-selected=true]'));return day.backgroundColor===wheel.backgroundColor&&day.color===number.color&&day.borderTopColor===wheel.borderTopColor;}));
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('square calendar days and enlarged wheels fit mobile widths including six-week months',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,360,384,430]){
+  await page.setViewportSize({width,height:720});
+  await page.setContent('<html><body><dialog class="app-date-time-dialog"><div class="picker-heading"><h2>Datum a čas aktivity</h2><button class="picker-icon">×</button></div><div class="picker-month-nav"><button>«</button><button>‹</button><strong>Srpen 2026</strong><button>›</button><button>»</button></div><div class="picker-days">'+['Po','Út','St','Čt','Pá','So','Ne'].map(d=>'<span class="picker-weekday">'+d+'</span>').join('')+Array.from({length:42},(_,i)=>'<button class="picker-day">'+(i%31+1)+'</button>').join('')+'</div><div class="picker-time picker-wheel-time">'+['Hodiny','Minuty'].map(label=>'<div class="time-wheel"><span class="time-wheel-label">'+label+'</span><div class="time-wheel-frame"><div class="time-wheel-selection"></div><div class="time-wheel-scroll">'+Array.from({length:60},(_,i)=>'<div class="time-wheel-option" data-selected="'+(i===27)+'">'+i+'</div>').join('')+'</div></div></div>').join('<span class="picker-time-colon">:</span>')+'</div><p class="picker-summary">13. 8. 2026 · 08:27</p><div class="picker-actions"><button class="run-secondary-button">Zrušit</button><button class="run-primary-button">Potvrdit</button></div></dialog></body></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('.picker-day').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-r.height)<2;})));
+  assert.ok(await page.locator('.time-wheel-scroll').evaluateAll(nodes=>nodes.every(e=>e.clientHeight===168&&e.clientWidth>=100)));
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height<=innerHeight));
+  const confirm=page.getByRole('button',{name:'Potvrdit'});await confirm.scrollIntoViewIfNeeded();assert.ok(await confirm.isVisible());
+ }
+ }finally{await browser.close();}
+});
+
+test('invalid time is red while calendar selection remains green',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:384,height:800}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><dialog class="app-date-time-dialog"><div class="picker-days"><button class="picker-day" aria-pressed="true">13</button></div><div class="picker-wheel-time" data-invalid="true"><div class="time-wheel-selection"></div><div class="time-wheel-option" data-selected="true">11</div></div><p class="picker-summary" data-invalid="true">Datum a čas nesmí být v budoucnosti.</p><div class="picker-actions"><button class="run-primary-button" disabled>Potvrdit</button></div></dialog></body></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('dialog').evaluate(e=>{const day=getComputedStyle(e.querySelector('.picker-day')),wheel=getComputedStyle(e.querySelector('.time-wheel-selection')),number=getComputedStyle(e.querySelector('.time-wheel-option'));return day.backgroundColor!==wheel.backgroundColor&&day.color!==number.color&&wheel.backgroundColor==='rgb(251, 226, 228)'&&number.color==='rgb(148, 45, 59)';}));
+  assert.ok(await page.getByRole('button',{name:'Potvrdit'}).isDisabled());
+  await page.locator('.picker-wheel-time').evaluate(e=>e.dataset.invalid='false');
+  assert.ok(await page.locator('dialog').evaluate(e=>getComputedStyle(e.querySelector('.picker-day')).backgroundColor===getComputedStyle(e.querySelector('.time-wheel-selection')).backgroundColor));
+ }
+ }finally{await browser.close();}
+});
+
+
+test('settings switches share a green on state and reminders fit narrow phones',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container settings-page"><section class="tile settings-notification-section"><label class="settings-notification-row"><span class="settings-notification-copy"><strong>Výzvy</strong><small>Začátek a výsledky tvých výzev.</small></span><input class="app-setting-switch" role="switch" type="checkbox" checked></label><div class="settings-notification-row settings-trainer-day-row"><span class="settings-notification-copy"><strong>Zítřejší plán</strong><small>Připomínka zítřejšího tréninku.</small></span><button class="app-date-time-field settings-time-input">08:00</button><input class="app-setting-switch" role="switch" type="checkbox" aria-label="Připomínka"></div></section><section class="tile appearance-settings"><label class="appearance-background"><span>Animace počasí</span><input class="app-setting-switch" role="switch" type="checkbox" checked></label></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.app-setting-switch').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.width===48&&r.height===28;})));
+  assert.ok(await page.locator('.app-setting-switch:checked').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)')));
+  assert.ok(await page.locator('.settings-notification-row').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)));
+  const reminder=page.getByRole('switch',{name:'Připomínka'});await reminder.check();assert.equal(await reminder.isChecked(),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});
+
+test('profile identity, collapsed password and avatar actions fit small screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile profile-card"><div class="settings-avatar profile-avatar-row"><span class="activity-avatar user-avatar settings-avatar-preview"></span><div class="settings-avatar-copy"><h3>Dlouhá uživatelská přezdívka</h3><label class="avatar-upload-button">Změnit fotografii</label></div></div><label class="settings-field-label">Přezdívka<input value="Uživatel"></label><button class="run-primary-button settings-save-button" disabled>Uložit přezdívku</button><div class="profile-email-row"><div><strong>E-mail</strong><span>dlouha.adresa.uzivatele@example.test</span></div></div></section><details class="tile settings-password-section profile-password-disclosure"><summary class="settings-section-heading"><svg width="20" height="20"></svg><div><h2>Změna hesla</h2></div><svg width="18" height="18"></svg></summary><div class="settings-password-grid"><input type="password"></div></details></main><dialog class="avatar-crop-dialog"><div class="avatar-crop-actions"><button class="run-secondary-button">Zrušit</button><button class="run-primary-button">Uložit fotografii</button></div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.profile-avatar-row').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).borderLeftWidth==='0px'));
+  assert.equal(await page.locator('.profile-password-disclosure').evaluate(e=>e.open),false);
+  await page.locator('.profile-password-disclosure summary').click();assert.equal(await page.locator('.profile-password-disclosure').evaluate(e=>e.open),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());assert.ok(await page.locator('.avatar-crop-actions .run-primary-button').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor;}));
+ }
+ }finally{await browser.close();}
+});
+
+test('logout is a full width high contrast non-destructive account action',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'" style="--custom-button-ink:#17232b;--custom-accent:#a8e4ed"><main class="container profile-page"><section class="profile-account-actions profile-session-actions"><button class="run-secondary-button profile-logout-button">Odhlásit se</button></section><section class="profile-account-actions profile-danger-zone detail-secondary-actions"><button class="profile-delete-account-button detail-quiet-action is-danger">Smazat účet</button></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.profile-logout-button').evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return Math.abs(r.width-e.parentElement.clientWidth)<2&&r.height>=50&&s.backgroundColor!=='rgba(0, 0, 0, 0)'&&s.color!==s.backgroundColor;}));
+  assert.ok(await page.locator('.profile-delete-account-button').evaluate(e=>e.getBoundingClientRect().width<e.parentElement.clientWidth));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});
+
+test('choice dialogs and feedback status remain readable on mobile',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:680}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container"><button class="app-choice-field" data-empty="true">Vyber člena</button><div class="feedback-notice">Děkujeme za zpětnou vazbu.</div><div class="feedback-notice" data-error="true">Odeslání se nezdařilo.</div></main><dialog class="app-choice-dialog app-date-time-dialog"><div class="picker-heading"><h2>Nový správce týmu</h2><button class="picker-icon">×</button></div><div class="app-choice-options">'+Array.from({length:25},(_,i)=>'<button aria-pressed="'+(i===2)+'"><span>'+('Velmi dlouhá přezdívka člena týmu '+i)+'</span></button>').join('')+'</div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.feedback-notice').evaluateAll(nodes=>getComputedStyle(nodes[0]).backgroundColor!==getComputedStyle(nodes[1]).backgroundColor));
+  await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height<=innerHeight));
+  assert.ok(await page.locator('.app-choice-options button[aria-pressed=true]').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'));
+  assert.ok(await page.locator('.app-choice-options button').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=48&&e.scrollWidth<=e.clientWidth+1)));
+ }
+ }finally{await browser.close();}
+});
+
+test('period filters and gallery summaries fit narrow screens with clear active states',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container myruns-page"><details class="activity-date-range app-period-disclosure" data-filtered="true" open><summary class="app-period-trigger"><svg width="18" height="18"></svg><div><strong>Období</strong><small>1. 12. 2026 – 31. 12. 2026</small></div><svg width="18" height="18"></svg></summary><div class="date-filter app-period-fields"><label>Od data<button class="app-date-time-field">1. 12. 2026</button></label><label>Do data<button class="app-date-time-field">31. 12. 2026</button></label></div></details><div class="results-filter-panel app-period-fields"><div class="results-filter-actions app-period-actions"><button>Zrušit filtry</button><button class="run-primary-button app-period-apply">Hotovo</button></div></div><div class="gallery-overview"><div><svg width="19" height="19"></svg><span>Načtené fotografie</span><strong>20</strong></div><div><svg width="19" height="19"></svg><span>Načtené záznamy s fotkami</span><strong>12</strong></div></div></main></html>');
+  if(theme==='custom') await page.evaluate(variables=>{for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);},customPalette('#251047').variables);
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.app-period-trigger').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'&&e.getBoundingClientRect().height>=48));
+  assert.ok(await page.locator('.app-date-time-field,.gallery-overview,.app-period-actions').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)));
+  assert.ok(await page.locator('.app-period-apply').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor;}));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});
+
+test('trainer controls and route management preserve clear hierarchy on narrow screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:720}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container trainer-page routes-page"><button class="trainer-bulk-toggle active">Zrušit výběr</button><article class="tile route-card"><details class="route-management-disclosure route-card-management"><summary>Správa trasy</summary><div class="route-admin-actions"><button>Upravit</button><button>Deaktivovat</button><button class="detail-quiet-action is-danger">Smazat</button></div></details></article></main><dialog><div class="trainer-day-modal"><div class="trainer-day-modal-actions"><button class="run-primary-button trainer-confirm-action">Naplánovat</button><button class="trainer-remove-action">Odebrat trénink</button></div></div></dialog></html>');
+  if(theme==='custom') await page.evaluate(variables=>{for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);},customPalette('#251047').variables);
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.trainer-bulk-toggle').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'));
+  assert.equal(await page.locator('.route-card-management').evaluate(e=>e.open),false);
+  await page.locator('.route-card-management summary').click();assert.ok(await page.getByRole('button',{name:'Upravit'}).isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());assert.ok(await page.locator('.trainer-confirm-action').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor&&e.getBoundingClientRect().height>=48;}));
+ }
+ }finally{await browser.close();}
+});
+
+test('compact routes keep chart and map, and trainer input uses one focusable field',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container routes-page"><article class="tile route-card"><div class="route-visualization route-visualization-compact"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl><p class="route-compact-description">Popis trasy</p><div class="route-elevation-profile route-elevation-compact"><svg role="img"></svg></div><div class="route-map-shell"><div class="route-map"></div></div></div><button class="route-compact-detail">Detail trasy</button></article></main><dialog><div class="trainer-day-modal"><div class="trainer-km-field"><input type="number" placeholder="Např. 5"><b>km</b></div></div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.route-compact-stats').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.ok(await page.locator('.route-elevation-compact svg').evaluate(e=>e.getBoundingClientRect().height===50));
+  assert.ok(await page.locator('.route-map-shell').evaluate(e=>e.getBoundingClientRect().height===130));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());await page.locator('.trainer-km-field input').focus();
+  assert.ok(await page.locator('.trainer-km-field input').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.boxShadow==='none'&&s.outlineStyle==='none';}));
+  assert.ok(await page.locator('.trainer-km-field').evaluate(e=>getComputedStyle(e).outlineStyle==='solid'&&e.scrollWidth<=e.clientWidth+1));
+ }
+ }finally{await browser.close();}
+});
+
+test('live route metrics remain compact and profile accepts touch in directory and detail',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container routes-page"><article class="route-card"><dl class="route-compact-stats route-live-stats" data-scrubbing="true"><div><dt>Bod na trase</dt><dd>3,23 km</dd></div><div><dt>Stoupání dosud</dt><dd>+58 m</dd></div><div><dt>Nadm. výška</dt><dd>256 m n. m.</dd></div></dl><div class="route-elevation-profile route-elevation-compact"><svg class="interactive-route-profile" role="slider" tabindex="0"></svg></div></article></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.route-live-stats').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  const active=await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {color:s.color,background:s.backgroundColor,shadow:s.boxShadow,x:r.x,y:r.y,width:r.width,height:r.height};}));
+  assert.ok(active.every(e=>e.background==='rgba(0, 0, 0, 0)'&&e.shadow==='none'),theme+' active values must have no tile');
+  await page.locator('.route-live-stats').evaluate(e=>e.dataset.scrubbing='false');
+  const idle=await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {color:s.color,x:r.x,y:r.y,width:r.width,height:r.height};}));
+  assert.ok(active.every((e,i)=>e.color!==idle[i].color&&e.x===idle[i].x&&e.y===idle[i].y&&e.width===idle[i].width&&e.height===idle[i].height),theme+' only the text color changes');
+  assert.ok(await page.locator('.interactive-route-profile').evaluate(e=>getComputedStyle(e).pointerEvents!=='none'&&getComputedStyle(e).touchAction==='pan-y'));
+ }
+ }finally{await browser.close();}
+});
+
+test('route and result sorting share the same active and inactive styles',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:360,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><main class="container unified-results"><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button aria-pressed="false">Tempo</button></div></main><main class="container routes-page"><div class="routes-toolbar"><div class="routes-sort-toolbar"><button aria-pressed="true">Nejkratší</button><button aria-pressed="false">Nejdelší</button></div></div></main></body></html>');
+  await page.addStyleTag({content:css});
+  const styles=selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopColor,shadow:s.boxShadow,weight:s.fontWeight,radius:s.borderTopLeftRadius};}));
+  assert.deepEqual(await styles('.routes-sort-toolbar button'),await styles('.results-ranking-tabs button'),theme);
+ }
+ }finally{await browser.close();}
+});
+
+test('route detail uses shared close button and equal map and GPX actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,360,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><button class="ui-icon-button app-close-button" id="reference">×</button><dialog class="route-detail-modal" style="width:100%;max-width:100%;box-sizing:border-box;padding:12px"><div class="route-detail-header"><div><h2>Trasa</h2></div><button class="ui-icon-button app-close-button" aria-label="Zavřít podrobnosti">×</button></div><div class="route-card-actions route-detail-actions"><a class="route-primary-action run-primary-button" href="#"><svg width="19" height="19"></svg><span>Mapy.com</span></a><a class="route-secondary-action run-secondary-button" href="#"><svg width="19" height="19"></svg><span>Stáhnout GPX</span></a></div></dialog></body></html>');
+  await page.addStyleTag({content:css});
+  await page.locator('dialog').evaluate(e=>e.showModal());
+  const style=selector=>page.locator(selector).evaluate(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,border:s.borderTopColor,radius:s.borderTopLeftRadius};});
+  assert.deepEqual(await style('.route-detail-header button'),await style('#reference'));
+  const actions=await page.locator('.route-detail-actions a').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,y:r.y,overflow:e.scrollWidth>e.clientWidth+1};}));
+  assert.ok(actions.every(e=>e.height>=48&&!e.overflow)&&Math.abs(actions[0].width-actions[1].width)<1&&Math.abs(actions[0].height-actions[1].height)<1&&actions[0].y===actions[1].y,theme+' '+width);
+ }
+ }finally{await browser.close();}
+});
+
+test('shared close control has the same size, color and surface in ordinary dialogs and forms',async()=>{
+ const CloseButton=require('../app/components/CloseButton').default;
+ const close=label=>render(CloseButton,{label,onClick:()=>{},className:label==='Formulář'?'run-form-close':label==='Komentáře'?'social-modal-close':''});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><main class="container"><div class="run-form-heading">'+close('Formulář')+'</div></main><dialog open class="social-modal-backdrop"><section class="social-modal"><header class="social-modal-header">'+close('Komentáře')+'</header></section></dialog><dialog open class="notification-panel"><header class="notification-panel-header">'+close('Upozornění')+'</header></dialog><dialog open class="route-detail-modal"><header class="route-detail-header">'+close('Trasa')+'</header></dialog><dialog open class="trainer-day-modal-overlay"><div class="trainer-day-modal"><header class="trainer-day-modal-header">'+close('Trenér')+'</header></div></dialog></body></html>');
+  await page.addStyleTag({content:css});
+  const controls=await page.locator('.app-close-button').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {width:r.width,height:r.height,color:s.color,background:s.backgroundColor,border:s.borderTopColor,radius:s.borderTopLeftRadius};}));
+  assert.equal(controls.length,5);assert.ok(controls.every(e=>e.width===44&&e.height===44),theme);
+  controls.forEach(e=>assert.deepEqual(e,controls[0],theme));
+ }
+ }finally{await browser.close();}
+});
+
+test('training goal editor uses shared field dimensions and full width save on phones',async()=>{
+ const FormField=require('../app/components/FormField').default;
+ const field=(label,value)=>render(FormField,{label,hint:'km',children:React.createElement('input',{type:'number',defaultValue:value})});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container trainer-page"><section class="tile progress-goal-settings"><details class="training-goals-editor" open><summary class="training-goals-trigger"><span>Upravit cíle</span><svg width="18" height="18"></svg></summary><div class="progress-goal-inputs professional-form">'+field('Týdenní cíl',25)+field('Měsíční cíl',100)+'<button class="run-primary-button goal-save-action">Uložit cíle</button></div></details></section></main></html>');
+  await page.addStyleTag({content:css});
+  const fields=await page.locator('.progress-goal-inputs input').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,y:r.y};}));
+  assert.ok(fields.every(e=>e.height>=48)&&Math.abs(fields[0].width-fields[1].width)<1&&fields[0].y===fields[1].y,theme+' '+width);
+  assert.ok(await page.locator('.goal-save-action').evaluate(e=>Math.abs(e.getBoundingClientRect().width-e.parentElement.clientWidth)<2));
+  await page.locator('.progress-goal-inputs input').first().focus();
+  assert.ok(await page.locator('.progress-goal-inputs input').first().evaluate(e=>getComputedStyle(e).boxShadow==='none'&&getComputedStyle(e).outlineStyle==='solid'));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});
+
+test('sport pickers match across home trainer results and challenge forms in all appearances',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ const picker='<div class="activity-picker"><div class="activity-type-selector" role="group"><button class="active" aria-pressed="true"><span class="activity-type-icon" data-sport="běh"></span><span>Běh</span></button><button aria-pressed="false"><svg class="activity-type-icon" data-sport="chůze"></svg><span>Chůze</span></button><button aria-pressed="false"><svg class="activity-type-icon" data-sport="dřepy"></svg><span>Dřepy</span></button></div><div class="activity-scroll-track" hidden><span></span></div></div>';
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body>'+['home-page','trainer-page','statistics-page unified-results','challenges-page'].map((cls,i)=>'<main id="picker'+i+'" class="container '+cls+'">'+(i===3?'<section class="challenges-create professional-form">'+picker+'</section>':picker)+'</main>').join('')+'<main class="container"><div class="app-metric" data-metric-tone="count"><span class="app-metric-icon"><svg class="lucide-list-checks"></svg></span></div><h2 class="progress-section-title"><svg class="lucide-list-checks"></svg></h2></main></body></html>');
+  await page.addStyleTag({content:css});
+  const styles=selector=>page.locator(selector).evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundColor,color:s.color,border:s.borderTopColor,shadow:s.boxShadow,weight:s.fontWeight,radius:s.borderTopLeftRadius,height:e.getBoundingClientRect().height};}));
+  const reference=await styles('#picker0 .activity-type-selector button');
+  for(const id of [1,2,3])assert.deepEqual(await styles('#picker'+id+' .activity-type-selector button'),reference,theme+' screen '+id);
+  assert.ok(reference.every(s=>s.height>=48));
+  assert.ok(await page.locator('.activity-scroll-track').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).display==='none')));
+  const colors=await page.locator('.lucide-list-checks').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).color));
+  assert.equal(colors[0],colors[1],theme);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});
+
+test('legal documents share one account card and standard back control on narrow screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780}});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile"><h2>Změna hesla</h2></section><nav class="tile legal-links-group"><a class="privacy-section-link" href="/privacy?from=profile"><svg width="20" height="20"></svg><span>Ochrana osobních údajů</span><svg width="18" height="18"></svg></a><a class="privacy-section-link" href="/terms?from=profile"><svg width="20" height="20"></svg><span>Podmínky používání</span><svg width="18" height="18"></svg></a></nav></main><main class="container privacy-page"><a class="app-back-control" href="/profile"><svg width="18" height="18"></svg>Zpět na můj účet</a><article class="tile privacy-card">Podmínky používání</article></main></html>');
+   if(theme==='custom')await page.evaluate(variables=>{for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);},customPalette('#251047').variables);
+   await page.addStyleTag({content:css});
+   const rows=await page.locator('.legal-links-group > a').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),b=e.getBoundingClientRect();return {height:b.height,width:b.width,background:s.backgroundColor,border:s.borderTopWidth};}));
+   assert.equal(rows.length,2);
+   assert.ok(rows.every(x=>x.height>=48&&x.background==='rgba(0, 0, 0, 0)'),theme);
+   assert.ok(Math.abs(rows[0].width-rows[1].width)<1,theme);
+   assert.equal(rows[0].border,'0px');assert.equal(rows[1].border,'1px');
+   assert.ok(await page.locator('.app-back-control').evaluate(e=>e.getBoundingClientRect().height>=44));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme);
+  }
+ }finally{await browser.close();}
+});
+
+
+test('sport selector and community metrics preserve whole words at enlarged font sizes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const picker='<div class="activity-picker"><div class="activity-type-selector" role="group">'+['Běh','Chůze','Dřepy','Kliky'].map(label=>'<button aria-pressed="false"><svg class="activity-type-icon" width="25" height="25"></svg><span>'+label+'</span></button>').join('')+'</div></div>';
+  const metrics=[['count','Sportovci',12],['distance','Vzdálenost','12,3'],['repetitions','Opakování',35]].map(([tone,label,value])=>render(Metric,{tone,label,value,unit:tone==='distance'?'km':undefined})).join('');
+  for(const width of [320,360,393,480])for(const size of [16,20,24,28]){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html lang="cs" data-theme="dark" style="font-size:'+size+'px"><body><main class="container home-page">'+picker+'<article class="tile activity-card-modern community-pulse"><div class="progress-section-title"><h2>Dnešní pohyb Lhoty</h2></div><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article></main></body></html>');
+   await page.addStyleTag({content:css});
+   const problems=await page.locator('.activity-type-selector > button > span:not(.activity-type-icon),.community-pulse .app-metric-heading > span:not(.app-metric-icon)').evaluateAll(nodes=>nodes.flatMap(e=>{
+    const rect=e.getBoundingClientRect(),parent=e.closest('button,.app-metric').getBoundingClientRect(),style=getComputedStyle(e),range=document.createRange();range.selectNodeContents(e);
+    const lines=Array.from(range.getClientRects());return lines.length!==1||rect.left<parent.left-1||rect.right>parent.right+1||e.scrollWidth>e.clientWidth+1||style.whiteSpace!=='nowrap'?[e.textContent]:[];
+   }));
+   assert.deepEqual(problems,[],width+'px / font '+size+'px');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+'px / font '+size+'px');
+  }
+ }finally{await browser.close();}
+});
+
+test('large-font dense cards preserve labels and allow additional rows',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ const metrics=[['distance','Vzdálenost','56,37','km'],['time','Čas','4:06:30'],['pace','Tempo','4′22″','/km']].map(([tone,label,value,unit])=>render(Metric,{tone,label,value,unit})).join('');
+ for(const width of [320,360,393])for(const size of [16,24,28])for(const theme of ['white','dark','weather']){
+  await page.setViewportSize({width,height:800});
+  await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+size+'px"><main class="container"><article class="tile activity-card-modern"><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article><section class="activity-recorder"><div class="activity-recorder-metrics" data-metric-layout="row">'+metrics+'</div><div class="activity-recorder-actions"><button class="run-primary-button gps-action gps-action-finish">Použít měření a vytvořit záznam</button><button class="detail-quiet-action is-danger gps-discard-action">Zahodit měření</button></div></section><div class="route-visualization"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl></div></main></html>');
+  await page.addStyleTag({content:css});
+  const bad=await page.locator('.app-metric-heading > span:not(.app-metric-icon),.route-compact-stats dt').evaluateAll(nodes=>nodes.filter(e=>{const r=document.createRange();r.selectNodeContents(e);return e.scrollWidth>e.clientWidth+1||(!e.textContent.includes(' ')&&r.getClientRects().length!==1);}).map(e=>({label:e.textContent,context:e.closest('.activity-recorder,.activity-card-modern,.route-visualization')?.className,width:e.clientWidth,scroll:e.scrollWidth})));
+  assert.deepEqual(bad,[],width+' '+size+' '+theme);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+size+' '+theme);
+  const primary=await page.locator('.gps-action-finish').boundingBox(),actions=await page.locator('.activity-recorder-actions').boundingBox();assert.ok(Math.abs(primary.width-actions.width)<2);
+ }
+ }finally{await browser.close();}
+});
+
+
+test('appearance choices remain readable with enlarged type',async()=>{
+ const AppearanceSettings=require('../app/components/AppearanceSettings').default;
+ const {DEFAULT_APPEARANCE}=require('../app/lib/appearance');
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage();for(const width of [320,360,393])for(const size of [16,24,28]){
+  await page.setViewportSize({width,height:800});
+  const settings=render(AppearanceSettings,{appearance:{...DEFAULT_APPEARANCE,theme:'dark'},onSave(){}});
+  await page.setContent('<html lang="cs" data-theme="dark" data-appearance="dark" style="font-size:'+size+'px"><body><main class="container settings-page">'+settings+'</main></body></html>');await page.addStyleTag({content:css});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+size);
+  assert.ok(await page.locator('.appearance-preset > span:not(.appearance-preview)').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)),width+' '+size);
+ }}finally{await browser.close();}
 });

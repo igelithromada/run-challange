@@ -44,9 +44,17 @@ export type ChallengeList = { items: ChallengeData[]; joinedIds: string[]; myRes
 export interface ChallengeData {
   deleting?: boolean;
   id:string; organizationId?:string; name:string; description?:string; createdBy?:string; avatarUrl?:string;
-  avatarPublicId?:string; kind:ChallengeKind; activityType:ActivityType; goal:number;
+  avatarPublicId?:string; scope?:"teams"; teamIds?:string[]; teamStandings?:TeamChallengeEntry[]; kind:ChallengeKind; activityType:ActivityType; goal:number;
   startDate:string; endDate:string; state:ChallengeState; participantCount?:number;
   sharedProgress?:number; winnerId?:string; goalReached?:boolean; goalReachedAt?:FirestoreTimestamp;
+}
+
+export interface TeamChallengeEntry {
+  id: string;
+  name: string;
+  joinedAt: FirestoreTimestamp;
+  result: number;
+  rank: number;
 }
 
 export interface ChallengeParticipant {

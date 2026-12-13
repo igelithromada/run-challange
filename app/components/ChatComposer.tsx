@@ -6,6 +6,8 @@ import { auth } from '../lib/firebase';
 import type { ChatRecord, ChatReply } from '../lib/chat';
 import { activityLabel } from '../lib/activity';
 import ChatActivityPreview from './ChatActivityPreview';
+import CloseButton from './CloseButton';
+import {lockOverlayScroll} from '../lib/overlayScrollLock';
 
 export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
   uid: string;
@@ -19,6 +21,7 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
   const [records, setRecords] = useState<ChatRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [attempt,setAttempt]=useState(0);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const pickerPanel = useRef<HTMLDialogElement>(null);
@@ -30,9 +33,7 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
   useEffect(() => { if (reply) input.current?.focus(); }, [reply]);
 
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!picker || !user || user.uid !== uid) return;
-    const controller = new AbortController();
+    if (!picker) return;
     const panel = pickerPanel.current;
     const viewport = window.visualViewport;
     function fitPicker() {
@@ -41,12 +42,22 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
     }
     input.current?.blur();
     fitPicker();
-    panel?.showModal();
+    if(panel&&!panel.open)panel.showModal();
+    const unlock=lockOverlayScroll();
     viewport?.addEventListener('resize', fitPicker);
     viewport?.addEventListener('scroll', fitPicker);
-    setLoading(true);
-    setError('');
-    setRecords([]);
+    return () => {
+      panel?.close();unlock();
+      viewport?.removeEventListener('resize', fitPicker);
+      viewport?.removeEventListener('scroll', fitPicker);
+    };
+  }, [picker]);
+
+  useEffect(()=>{
+    const user=auth.currentUser;
+    if(!picker||!user||user.uid!==uid)return;
+    const controller=new AbortController();
+    setLoading(true);setError('');setRecords([]);
 
     async function load() {
       try {
@@ -65,13 +76,8 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
       }
     }
     void load();
-    return () => {
-      controller.abort();
-      panel?.close();
-      viewport?.removeEventListener('resize', fitPicker);
-      viewport?.removeEventListener('scroll', fitPicker);
-    };
-  }, [picker, uid]);
+    return()=>controller.abort();
+  }, [picker, uid, attempt]);
 
   function closePicker(selected?: ChatRecord) {
     if (selected) setRecord(selected);
@@ -119,10 +125,10 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
       }}>
       <header>
         <strong id="chat-picker-title">Poslední záznamy</strong>
-        <button type="button" className="ui-icon-button" aria-label="Zavřít výběr záznamu" onClick={() => closePicker()}><X size={18}/></button>
+        <CloseButton label="Zavřít výběr záznamu" onClick={()=>closePicker()}/>
       </header>
       <div className="chat-record-picker-list">
-        {loading ? <p role="status">Načítám záznamy…</p> : error ? <p role="alert">{error}</p> : records.length
+        {loading ? <p role="status">Načítám záznamy…</p> : error ? <div className="chat-picker-error" role="alert"><p>{error}</p><button type="button" className="run-secondary-button" onClick={()=>setAttempt(v=>v+1)}>Zkusit znovu</button></div> : records.length
           ? records.map(item => <div key={item.id} className="chat-record-option">
               <ChatActivityPreview record={item}/>
               <button type="button" onClick={() => closePicker(item)}
@@ -158,6 +164,6 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
         <Send size={20}/><span>{busy ? 'Odesílám…' : 'Odeslat'}</span>
       </button>
     </form>
-    <small className="chat-hint">Enter odešle · {text.length}/1000</small>
+    <small className="chat-hint"><span className="chat-keyboard-hint">Enter odešle</span><span>{text.length}/1000</span></small>
   </>;
 }

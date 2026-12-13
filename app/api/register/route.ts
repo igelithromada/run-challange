@@ -1,6 +1,7 @@
 import { getAdminServices } from "../../lib/firebaseAdmin";
 import { configuredRegistrationCode, matchesRegistrationCode, registrationCode } from "../../lib/registrationCode";
 import { consumeRateLimit } from "../../../lib/rateLimit";
+import {TERMS_VERSION,PRIVACY_VERSION,validLegalAcceptance} from "../../lib/legalVersions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +32,21 @@ export async function POST(request: Request) {
       return Response.json({ error: "Registrační kód už není platný. Zadej aktuální kód." }, { status: 403 });
     }
 
+    // Validate the actual document versions on the server, not just the checkbox UI.
+    if(!validLegalAcceptance(body?.legalAcceptance)){
+      return Response.json({error:"Přečti si aktuální podmínky a informace o ochraně osobních údajů a potvrď je."},{status:400});
+    }
     const user = await adminAuth.createUser({ email, password });
+    // Private server-only subcollection; removed by existing account deletion.
+    // Do not write IP, email, password or an invented consent record.
+    const acceptanceRef=adminDb.collection("users").doc(user.uid).collection("legal").doc("registration");
+    try{
+      await acceptanceRef.set({termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION,termsAccepted:true,privacyAcknowledged:true,acceptedAt:Date.now()});
+    }catch(error){
+      // Do not report success for a registration without its acceptance evidence.
+      try{await adminAuth.deleteUser(user.uid);await acceptanceRef.delete();}catch(cleanupError){console.error("Úklid nedokončené registrace selhal:",cleanupError);}
+      throw error;
+    }
     if (body.signIn === "password") return Response.json({ ok: true });
 
     // Older tabs still expect a custom token after creating the account.

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, requireAdmin, authErrorResponse } from "../../lib/apiAuth";
+import {isFeedbackKind,feedbackMessage} from "../../lib/feedbackKinds";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const fail=(error:unknown)=>{const a=authErrorResponse(error);return NextResponse.json({error:a?.message||"Operaci se nepodařilo dokončit."},{status:a?.status||500});};
@@ -8,8 +9,8 @@ export async function POST(request:Request){
  const {decoded,adminDb,profile}=await requireUser(request);
  if(!profile?.exists)return NextResponse.json({error:"Nejdříve dokonči registraci."},{status:403});
  const b=await request.json().catch(()=>null);
- const message=typeof b?.message==="string"?b.message.trim():"";
- if(!["bug","idea"].includes(b?.kind)||!message||message.length>500)return NextResponse.json({error:"Vyplň podnět do 500 znaků."},{status:400});
+ const message=feedbackMessage(b?.message);
+ if(!isFeedbackKind(b?.kind)||!message)return NextResponse.json({error:"Vyplň podnět do 500 znaků."},{status:400});
  const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const counter=adminDb.collection("feedbackLimits").doc(decoded.uid);
  const item=adminDb.collection("feedback").doc();

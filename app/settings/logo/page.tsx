@@ -1,9 +1,8 @@
 "use client";
+import BackButton from "../../components/BackButton";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import styles from "./preview.module.css";
@@ -57,7 +56,7 @@ export default function LogoProposals() {
     <Sidebar visible={menu} onClose={() => setMenu(false)} />
     <main className="container">
       <h1 className="sr-only">Návrhy loga</h1>
-      <Link className={styles.back} href="/settings"><ArrowLeft size={18} /> Zpět do nastavení</Link>
+      <BackButton href="/settings">Zpět do nastavení</BackButton>
       <div className={styles.grid}><section className={styles.card}><h2>Hranice obce – dvoubarevné logo</h2><BoundaryLogo /></section><section className={styles.card}><h2>Hranice obce – bílé logo</h2><BoundaryLogo mono /></section><section className={styles.card}><h2>Samostatná ikona</h2><div style={{maxWidth:180,margin:"auto"}}><BoundaryLogo icon /></div></section><section className={styles.card}><h2>Bílá ikona bez textu</h2><div style={{maxWidth:220,margin:'auto'}}><BoundaryLogo mono icon /></div></section><section className={styles.card}><h2>Bílá ikona – START a CÍL</h2><div style={{maxWidth:220,margin:'auto'}}><span className="app-crest brand-preview" role="img" aria-label="Dolní Lhota v pohybu – START a CÍL" /></div></section>{concepts.map(({ id, title, description }) =>
         <section key={id} className={styles.card}>
           <h2>{title}</h2>

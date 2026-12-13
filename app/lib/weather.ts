@@ -48,6 +48,20 @@ export function upcomingWeatherHours(hours: WeatherHour[] = [], now = Date.now()
   }).sort((a, b) => Date.parse(a.interval!.startTime!) - Date.parse(b.interval!.startTime!)).slice(0, limit);
 }
 
+/** Future full-hour slots, excluding the current partial hour, then limit. */
+export function nextForecastHours(hours: WeatherHour[] = [], now = Date.now(), limit = 24) {
+  return upcomingWeatherHours(hours, now, hours.length).filter(item => Date.parse(item.interval?.startTime || "") > now).slice(0, limit);
+}
+
+/** Normalize the complete forecast, retaining gaps for unknown temperatures. */
+export function forecastTemperaturePoints(hours: WeatherHour[]): (number|null)[] {
+  const values=hours.map(hour=>typeof hour.temperature?.degrees==="number"&&Number.isFinite(hour.temperature.degrees)?hour.temperature.degrees:null);
+  const known=values.filter((value):value is number=>value!==null);
+  if(!known.length)return values;
+  const min=Math.min(...known),max=Math.max(...known),range=Math.max(max-min,1);
+  return values.map(value=>value===null?null:26-(value-min)/range*22);
+}
+
 export function formatPrecipitation(value?: number | null, includeUnit = true) {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "—";
   const amount = value > 0 && value < 0.1

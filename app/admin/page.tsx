@@ -1,7 +1,9 @@
 "use client";
+import BackButton from "../components/BackButton";
+import { requestConfirmation } from "../components/AppConfirmation";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, LayoutDashboard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
@@ -15,6 +17,7 @@ import AdminUsage from "../components/AdminUsage";
 import AdminMediaAudit from "../components/AdminMediaAudit";
 import Sidebar from "../components/Sidebar";
 import FormField from "../components/FormField";
+import ChoiceField from "../components/ChoiceField";
 import { RecordMetrics } from "../components/RecordCard";
 import Metric from "../components/Metric";
 import { showAppToast } from "../components/AppToast";
@@ -28,6 +31,7 @@ export default function AdminPage() {
   const [search,setSearch] = useState("");
   const [userFilter,setUserFilter] = useState("all");
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const restoreUser=useRef(true);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +62,15 @@ export default function AdminPage() {
       list.sort((a,b) => (a.nickname || a.email).localeCompare(b.nickname || b.email, "cs"));
       if (!isActive()) return;
       setUsers(list);
-      if (selectedUser) setSelectedUser(list.find(u => u.id === selectedUser.id) || null);
+      if(restoreUser.current){
+        restoreUser.current=false;
+        const requested=new URLSearchParams(window.location.search).get("user");
+        if(requested){
+          setSection("users");
+          setSelectedUser(list.find(u=>u.id===requested)||null);
+          window.history.replaceState(window.history.state,"",window.location.pathname);
+        }
+      } else if (selectedUser) setSelectedUser(list.find(u => u.id === selectedUser.id) || null);
     } catch {
       if (isActive()) setError("Seznam uživatelů se nepodařilo načíst.");
     } finally {
@@ -130,21 +142,21 @@ export default function AdminPage() {
 
   const handleToggleAdmin = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorskou roli zde neměň."); return; }
-    if (!window.confirm(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`,u.role === "admin" ? "Odebrat roli" : "Přidělit roli"))) return;
     await updateUser(u.id, { role: u.role === "admin" ? "" : "admin" });
   };
 
   const handleBlock = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet nemůžeš zablokovat."); return; }
     const next = !u.blocked;
-    if (!window.confirm(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`,next?"Zablokovat":"Odblokovat",next))) return;
     await updateUser(u.id, { blocked: next });
   };
 
   const handleDeleteAccount = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorský účet zde nemaž."); return; }
     const label = u.nickname || u.email || "uživatele";
-    if (!window.confirm(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`)) return;
+    if (!(await requestConfirmation(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`, "Smazat účet",true))) return;
 
     setBusy(true); setError("");
     try {
@@ -174,7 +186,7 @@ export default function AdminPage() {
 
   const handleDeleteData = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet zde nemaž."); return; }
-    if (!window.confirm(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`)) return;
+    if (!(await requestConfirmation(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`, "Smazat data aktivit",true))) return;
 
     setBusy(true); setError("");
     try {
@@ -217,21 +229,20 @@ export default function AdminPage() {
 
 
         {!selectedUser && <nav className="admin-section-nav" aria-label="Sekce administrace">
-          {([{id:"overview",label:"Přehled",Icon:MessageSquare},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
+          {([{id:"overview",label:"Přehled",Icon:LayoutDashboard},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
         </nav>}
         {!selectedUser && <div hidden={section!=="overview"} className="admin-section-stack">
           <section className="tile admin-overview"><div className="admin-section-heading"><Users size={20}/><div><h2>Uživatelé</h2><span>Stav účtů</span></div></div><RecordMetrics><Metric label="Celkem" value={loading?"—":users.length}/><Metric label="Aktivní" value={loading?"—":users.filter(u=>!u.blocked).length}/><Metric label="Blokovaní" value={loading?"—":users.filter(u=>u.blocked).length}/></RecordMetrics><button type="button" className="run-secondary-button" onClick={()=>setSection("users")}>Spravovat uživatele</button></section>
           <AdminFeedback/>
-          <AdminChatSettings/>
         </div>}
-        {!selectedUser && <div hidden={section!=="overview"&&section!=="services"} className="admin-section-stack"><AdminUsage/></div>}
+        {!selectedUser && <div hidden={section!=="overview"&&section!=="services"} className="admin-section-stack"><AdminUsage showNotifications={section==="services"}/></div>}
         {!selectedUser && section==="services" && <AdminMediaAudit/>}
         {!selectedUser ? (section==="users" ? (
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
             <RecordMetrics><Metric icon={<Users/>} tone="count" label="Celkem" value={loading&&!users.length?"—":users.length}/><Metric icon={<UserCheck/>} tone="count" label="Aktivní" value={loading&&!users.length?"—":users.filter(u=>!u.blocked).length}/><Metric icon={<Ban/>} tone="count" label="Blokovaní" value={loading&&!users.length?"—":users.filter(u=>u.blocked).length}/></RecordMetrics>
-            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu"><select value={userFilter} onChange={e=>setUserFilter(e.target.value)}><option value="all">Všechny</option><option value="active">Aktivní</option><option value="blocked">Blokované</option><option value="admin">Administrátoři</option></select></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>void loadUsers()}><RefreshCw size={16}/> Obnovit</button></div>
-            {loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
+            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu" group><ChoiceField label="Typ účtu" value={userFilter} onChange={setUserFilter} options={[{value:"all",label:"Všechny"},{value:"active",label:"Aktivní"},{value:"blocked",label:"Blokované"},{value:"admin",label:"Administrátoři"}]}/></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>void loadUsers()}><RefreshCw size={16}/> Obnovit</button></div>
+            {error && !users.length ? <p role="alert" className="admin-inline-warning">{error}</p> : loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
               <div className="admin-user-list">
                 {!filteredUsers.length && <p className="admin-muted">Žádný odpovídající účet.</p>}
                 {filteredUsers.map(u => (
@@ -247,27 +258,29 @@ export default function AdminPage() {
           </section>
         ) : null) : (
           <section className="tile admin-detail">
-            <button type="button" className="ui-icon-button admin-back-button" disabled={busy} onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
+            <BackButton disabled={busy} onClick={() => setSelectedUser(null)}>Zpět na seznam</BackButton>
             <div className="admin-detail-heading">
               <UserAvatar name={selectedUser.nickname || selectedUser.email} url={selectedUser.avatarUrl} className="admin-user-avatar large" expandable/>
               <div><h2>{selectedUser.nickname || "Beze jména"}</h2><p>{selectedUser.email}</p><div className="admin-detail-status">{selectedUser.blocked ? <span className="admin-status-badge blocked">BLOKOVÁN</span> : <span className="admin-status-badge">AKTIVNÍ</span>}</div></div>
             </div>
 
-            <div className="admin-actions">
-              <button type="button" className="admin-action-button" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
-              <button type="button" className={`admin-action-button ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
-              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><ListChecks size={18}/> Zobrazit záznamy</button>
-              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/gallery`)}><Camera size={18}/> Zobrazit galerii</button>
+            <div className="admin-user-actions-group"><h3>Obsah uživatele</h3>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><ListChecks size={18}/> Zobrazit záznamy</button>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => router.push(`/admin/${selectedUser.id}/gallery`)}><Camera size={18}/> Zobrazit galerii</button>
             </div>
-            <div className="admin-danger-zone"><h3>Nevratné akce</h3>
+            <div className="admin-user-actions-group"><h3>Účet a oprávnění</h3>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
+              <button type="button" className={`admin-action-button admin-list-action ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
+            </div>
+            <details key={selectedUser.id} className="admin-danger-zone admin-disclosure"><summary>Nevratné akce <ChevronRight size={17}/></summary>
               <button type="button" className="admin-action-button danger" onClick={() => void handleDeleteData(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat data aktivit</button>
               <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat účet a všechna data</button>
-            </div>
-
-            <p className="admin-muted admin-note">Smazání účtu odstraní přihlášení, profil a aktivity. Fotografie jsou zařazeny k bezpečnému úklidu úložiště.</p>
+              <p className="admin-muted admin-note">Smazání aktivit současně zablokuje účet. Smazání účtu odstraní přihlášení, profil a aktivity. Fotografie jsou zařazeny k bezpečnému úklidu úložiště.</p>
+            </details>
           </section>
         )}
         {!selectedUser && section==="settings" && <>
+        <AdminChatSettings/>
         <AdminRunningPointsSettings/>
 
 

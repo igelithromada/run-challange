@@ -1,10 +1,11 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 import { localDateKey } from "../lib/calendarDates";
-import { isStrengthActivity } from "../lib/activity";
+import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, FileDown, Trophy } from "lucide-react";
+import { Search, SlidersHorizontal, FileDown, Trophy, RefreshCw } from "lucide-react";
 import useAdminGuard from "../lib/useAdminGuard";
 import { showAppToast } from "../components/AppToast";
 import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
@@ -16,8 +17,11 @@ import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import ActivityTypeSelector from "../components/ActivityTypeSelector";
 import LoadingSkeleton from "../components/LoadingSkeleton";
+import { useCommunityResults } from "../lib/useCommunityResults";
+import { mergeSportMetrics } from "../lib/resultsLedger";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 import { filteredRunsQuery } from "../lib/services/runs";
+import { readCommunity } from "../lib/services/community";
 import { getPublicProfiles } from "../lib/services/publicProfiles";
 import {
   RESULT_ALPHABET,
@@ -35,7 +39,7 @@ export default function StatisticsPage() {
   const [menuVisible, setMenuVisible] = useState(false),
     [uid, setUid] = useState(""),
     [selectedType, setSelectedType] = useState<ActivityType>("běh"),
-    [view, setView] = useState<"já" | "jednotlivci">("jednotlivci"),
+    [view, setView] = useState<"já" | "jednotlivci" | "týmy">("jednotlivci"),
     [metric, setMetric] = useState<"km" | "tempo" | "repetitions">("km"),
     [sort, setSort] = useState<"rank" | "alpha">("rank"),
     [startDate, setStartDate] = useState(""),
@@ -43,15 +47,24 @@ export default function StatisticsPage() {
     [search, setSearch] = useState(""),
     [profiles, setProfiles] = useState<Record<string, PublicProfileData>>({}),
     [activeLetter, setActiveLetter] = useState("");
+  const [teamData,setTeamData] = useState<{bySport:Record<ActivityType,ResultPerson[]>;joinedIds:string[];key:string} | null>(null);
+  const [teamError,setTeamError] = useState(false);
+  const [datesReady,setDatesReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const adminAccess=useAdminGuard(false);
   const [exporting,setExporting]=useState(false);
+  const [draftFrom,setDraftFrom]=useState("");
+  const [draftTo,setDraftTo]=useState("");
   const listRef = useRef<HTMLElement>(null);
   const applyDates = (from: string, to: string) => {
     setStartDate(from);
     setEndDate(to);
     try { localStorage.setItem(RESULTS_DATE_FILTER_KEY, JSON.stringify({ from, to })); } catch {}
+  };
+  const closeFilters = () => {
+    applyDates(draftFrom,draftTo);
+    setFiltersOpen(false);
   };
   useEffect(() => {
     try {
@@ -63,6 +76,7 @@ export default function StatisticsPage() {
         setEndDate(saved.to);
       }
     } catch {}
+    setDatesReady(true);
   }, []);
   useEffect(() => {
     try {
@@ -86,18 +100,22 @@ export default function StatisticsPage() {
       ),
     [startDate, endDate, invalidDates],
   );
+  const individual = useCommunityResults(uid,startDate,endDate,attempt,datesReady&&!invalidDates&&view!=="týmy");
+  const fallback = individual.status==="fallback";
+  const individualPeople = individual.bySport?.[selectedType];
   const state = useSharedFirestoreQuery<RunData>(
     `runs:statistics:${attempt}:${invalidDates ? "invalid" : startDate || "all"}:${endDate || "all"}`,
     query,
-    !invalidDates,
+    datesReady && !invalidDates && view!=="týmy" && fallback,
   );
   const filtered = useMemo(
     () => resultRuns(state.data, selectedType, startDate, endDate),
     [state.data, selectedType, startDate, endDate],
   );
   useEffect(() => {
+    if(view==="týmy" || !datesReady) return;
     let active = true;
-    const ids = [...new Set(filtered.map((run) => run.uid))];
+    const ids = [...new Set(individualPeople?.map(person=>person.uid) ?? filtered.map(run=>run.uid))];
     if (!ids.length) {
       setProfiles({});
       return;
@@ -108,12 +126,24 @@ export default function StatisticsPage() {
     return () => {
       active = false;
     };
-  }, [filtered]);
+  }, [filtered,individualPeople,view,datesReady,uid]);
+  const teamKey = JSON.stringify([uid,startDate,endDate,attempt]);
+  useEffect(()=>{
+    if(view!=="týmy" || !uid || invalidDates || !datesReady) return;
+    const controller=new AbortController();
+    setTeamError(false);
+    void readCommunity<{bySport:Record<ActivityType,ResultPerson[]>;joinedIds:string[]}>("teamResults",undefined,{signal:controller.signal,filters:{activityType:"all",from:startDate,to:endDate}}).then(data=>{
+      if(!controller.signal.aborted) setTeamData({...data,key:teamKey});
+    }).catch(()=>{if(!controller.signal.aborted)setTeamError(true);});
+    return ()=>controller.abort();
+  },[view,uid,invalidDates,datesReady,startDate,endDate,teamKey]);
   const strength = isStrengthActivity(selectedType);
   const effectiveMetric = strength ? "repetitions" : metric === "repetitions" ? "km" : metric;
-  const aggregated = useMemo(() => aggregateResultPeople(filtered, profiles), [filtered, profiles]);
-  const people = useMemo(() => rankResultPeople(aggregated, effectiveMetric), [aggregated, effectiveMetric]);
+  const aggregated = useMemo(() => individualPeople ? individualPeople.map(person=>({...person,name:profiles[person.uid]?.nickname?.trim()||person.name,avatarUrl:profiles[person.uid]?.avatarUrl||person.avatarUrl})) : aggregateResultPeople(filtered, profiles), [filtered, profiles,individualPeople]);
+  const people = useMemo(() => rankResultPeople(view==="týmy" ? (teamData?.key===teamKey ? teamData.bySport[selectedType] || [] : []) : aggregated, effectiveMetric), [aggregated, effectiveMetric, view, teamData, teamKey, selectedType]);
   const scope = useMemo(() => view === "já" ? filtered.filter((run) => run.uid === uid) : filtered, [view, filtered, uid]);
+  const individualTotals = useMemo(()=>individual.status==="ready" ? mergeSportMetrics(view==="já"?aggregated.filter(p=>p.uid===uid):aggregated,selectedType):undefined,[individual.status,aggregated,view,uid,selectedType]);
+  const historyTypes = useMemo(()=>individual.bySport?ACTIVITY_TYPES.filter(type=>individual.bySport?.[type]?.length).map(type=>({type})):state.data,[individual.bySport,state.data]);
   const filterCount = Number(!!(startDate || endDate));
   const periodLabel =
     startDate || endDate
@@ -122,7 +152,7 @@ export default function StatisticsPage() {
   const visible = useMemo(() => visiblePeople(view === "já" ? people.filter(p => p.uid === uid) : people, view === "já" ? "" : search, sort === "alpha"), [people, view, uid, search, sort]);
   const letters = new Set(visible.map((p) => resultLetter(p.name)));
   const showPodium =
-    view === "jednotlivci" && sort === "rank" && !search.trim();
+    view !== "já" && sort === "rank" && !search.trim();
   const ranked = people.filter((p) =>
     effectiveMetric === "km"
         ? p.km > 0
@@ -148,9 +178,10 @@ export default function StatisticsPage() {
       key={person.uid}
       person={person}
       alpha={sort === "alpha" || view === "já"}
-      mine={person.uid === uid}
+      mine={view==="týmy" ? !!teamData?.joinedIds.includes(person.uid) : person.uid === uid}
+      team={view==="týmy"}
       winner={winner}
-      onOpen={() => router.push("/user/" + encodeURIComponent(person.uid))}
+      onOpen={() => router.push((view==="týmy" ? "/teams/" : "/user/") + encodeURIComponent(person.uid))}
     />
   );
   return (
@@ -167,15 +198,16 @@ export default function StatisticsPage() {
       <main
         className="container statistics-page unified-results"
       >
-        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={state.data}/>
-        <div className="results-main-tabs results-scope-tabs" role="group" aria-label="Rozsah výsledků">
+        <ActivityTypeSelector value={selectedType} onChange={setSelectedType} history={historyTypes} types={view==="týmy" ? ACTIVITY_TYPES : undefined}/>
+        <div className="results-main-tabs results-scope-tabs" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))"}} role="group" aria-label="Rozsah výsledků">
           <button type="button" aria-pressed={view==="jednotlivci"} onClick={()=>{setView("jednotlivci");setSearch("");}}>Jednotlivci</button>
           <button type="button" aria-pressed={view==="já"} onClick={()=>{setView("já");setSearch("");}}>Já</button>
+          <button type="button" aria-pressed={view==="týmy"} onClick={()=>{setView("týmy");setSearch("");}}>Týmy</button>
         </div>
         <div
           className="results-main-tabs results-ranking-tabs"
           role="group"
-          aria-label="Hodnocené podle"
+          aria-label="Řazení výsledků"
         >
           {(
             [
@@ -191,16 +223,16 @@ export default function StatisticsPage() {
               {item.label}
             </button>
           ))}
-          {view==="jednotlivci" && <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>}
+          {view!=="já" && <button type="button" aria-pressed={sort==="alpha"} onClick={()=>setSort("alpha")}>Abecedně</button>}
         </div>
         <div className="results-tools">
-          {view==="jednotlivci" && <label className="results-search">
+          {view!=="já" && <label className="results-search">
             <Search size={18} />
             <input
               type="search"
               value={search}
-              placeholder="Najít člověka…"
-              aria-label="Hledat uživatele podle přezdívky"
+              placeholder={view==="týmy" ? "Najít tým…" : "Najít účastníka…"}
+              aria-label={view==="týmy" ? "Hledat tým podle názvu" : "Hledat uživatele podle přezdívky"}
               onChange={(event) => {
                 setSearch(event.target.value);
               }}
@@ -208,10 +240,14 @@ export default function StatisticsPage() {
           </label>}
           <button
             type="button"
-            className="results-filter-toggle"
+            className="results-filter-toggle ui-quiet-action app-period-filter-button"
+            data-filtered={filterCount>0}
             aria-expanded={!!filtersOpen}
             aria-controls="results-filters"
-            onClick={() => setFiltersOpen((value) => !value)}
+            onClick={() => {
+              if(filtersOpen) closeFilters();
+              else {setDraftFrom(startDate);setDraftTo(endDate);setFiltersOpen(true);}
+            }}
           >
             <SlidersHorizontal size={18} />
             Filtry{filterCount > 0 && <span>{filterCount}</span>}
@@ -219,44 +255,50 @@ export default function StatisticsPage() {
         </div>
         <section
           id="results-filters"
-          className="results-filter-panel"
+          className="results-filter-panel app-period-fields"
           hidden={!filtersOpen}
           aria-label="Filtry výsledků"
         >
           <label>
             Od data
-            <input
-              type="date"
-              value={startDate}
-              max={endDate || localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value,value&&endDate&&value>endDate?"":endDate);}}
+            <DateTimeField
+              type="date" label="Od data" clearable
+              value={filtersOpen ? draftFrom : startDate}
+              max={draftTo || localDateKey(new Date())}
+              onChange={(value) => {if(value>localDateKey(new Date()))return;setDraftFrom(value);if(value&&draftTo&&value>draftTo)setDraftTo("");}}
             />
           </label>
           <label>
             Do data
-            <input
-              type="date"
-              value={endDate}
-              min={startDate || undefined}
+            <DateTimeField
+              type="date" label="Do data" clearable
+              value={filtersOpen ? draftTo : endDate}
+              min={draftFrom || undefined}
               max={localDateKey(new Date())}
-              onChange={(event) => {const value=event.target.value;if(value>localDateKey(new Date()))return;applyDates(value&&startDate&&value<startDate?"":startDate,value);}}
+              onChange={(value) => {if(value>localDateKey(new Date()))return;setDraftTo(value);if(value&&draftFrom&&value<draftFrom)setDraftFrom("");}}
             />
           </label>
-          <div className="results-filter-actions">
+          <div className="results-filter-actions app-period-actions">
             <button
               type="button"
               onClick={() => {
-                applyDates("", "");
+                setDraftFrom("");setDraftTo("");
               }}
             >
               Zrušit filtry
             </button>
-            <button type="button" onClick={() => setFiltersOpen(false)}>
+            <button type="button" className="run-primary-button app-period-apply" onClick={closeFilters}>
               Hotovo
             </button>
           </div>
         </section>
-        {adminAccess==="allowed" && <button className="run-secondary-button results-pdf-button" type="button" disabled={exporting||invalidDates} onClick={async()=>{
+        <div className="results-context-row"><p className="results-context">
+          {view === "já" ? "Moje výsledky" : view==="týmy" ? "Výsledky týmů" : "Všichni účastníci"} ·{" "}
+          {periodLabel}
+          {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
+        </p>
+        <div className="results-inline-actions">
+        {adminAccess==="allowed" && <button className="run-secondary-button results-pdf-button ui-quiet-action" type="button" disabled={exporting||invalidDates} onClick={async()=>{
           if(exporting)return;
           const user=auth.currentUser;if(!user)return;
           const popup=window.open("","_blank");
@@ -276,15 +318,11 @@ export default function StatisticsPage() {
           }catch(error){popup.close();showAppToast(error instanceof Error?error.message:"Export se nezdařil.","error");}
           finally{setExporting(false);}
         }}><FileDown size={18}/>{exporting?"Připravuji PDF…":"PDF celkových výsledků"}</button>}
-        <p className="results-context">
-          {view === "já" ? "Moje výsledky" : "Všichni účastníci"} ·{" "}
-          {periodLabel}
-          {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
-        </p>
+        {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div></div>
         {invalidDates && (
-          <p role="alert">Datum od nesmí být později než datum do.</p>
+          <p className="app-period-error" role="alert">Začátek nesmí být po konci období.</p>
         )}
-        {state.error && (
+        {view!=="týmy" && fallback && state.error && (
           <p role="status">
             Výsledky se nepodařilo obnovit.
             {state.data.length
@@ -293,19 +331,14 @@ export default function StatisticsPage() {
             <button className="run-secondary-button" onClick={() => setAttempt(value => value + 1)}>Zkusit znovu</button>
           </p>
         )}
-        {!invalidDates && (state.loading && !state.data.length ? (
+        {!invalidDates && (view==="týmy" && teamError ? <p role="alert">Výsledky týmů se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>{setTeamError(false);setAttempt(v=>v+1);}}>Zkusit znovu</button></p> : (view==="týmy" ? teamData?.key!==teamKey : (individual.status==="loading" || (fallback && state.loading && !state.data.length))) ? (
           <LoadingSkeleton count={3} />
         ) : (
           <>
-            <ResultsSummary
-              runs={scope}
-              type={selectedType}
-              mine={view === "já"}
-            />
+            {view!=="týmy" && <ResultsSummary runs={scope} type={selectedType} mine={view==="já"} totals={individualTotals} participants={individualTotals?aggregated.length:undefined}/>}
             {search.trim() && (
               <p className="chart-hint">
-                Nalezeno: {visible.length}. Souhrn nahoře platí pro celé zvolené
-                období.
+                Nalezeno: {visible.length}.{view!=="týmy" && " Souhrn nahoře platí pro celé zvolené období."}
               </p>
             )}
             {!!podium.length && (
@@ -316,7 +349,7 @@ export default function StatisticsPage() {
                 </div>
               </section>
             )}
-            {sort==="alpha" && view==="jednotlivci" && visible.length>0 && <nav className="results-alphabet" aria-label="Abecední navigace">
+            {sort==="alpha" && view!=="já" && visible.length>0 && <nav className="results-alphabet" aria-label="Abecední navigace">
               {RESULT_ALPHABET.map(letter=><button type="button" key={letter} disabled={!letters.has(letter)} aria-label={`Přejít na ${letter}`} aria-current={letters.has(letter)&&activeLetter===letter?"location":undefined} onClick={()=>jump(letter)}>{letter}</button>)}
             </nav>}
             {view === "já" ? <RecordCard className="results-my-ranking">
@@ -324,19 +357,18 @@ export default function StatisticsPage() {
               {myRank ? <>
                 <div className="results-my-position"><strong>{myRankIndex + 1}. místo</strong><small>z {ranked.length} účastníků · {effectiveMetric === "tempo" ? "podle tempa" : effectiveMetric === "repetitions" ? "podle opakování" : "podle kilometrů"}</small></div>
                 {myRankIndex === 0 ? <p>Jsi na prvním místě.</p> : <div className="results-my-gap"><span>Ztráta na první místo</span><strong>{effectiveMetric === "tempo" ? formatCompactActivityTime(gap) + " /km" : formatMetricNumber(gap, effectiveMetric === "repetitions" ? 0 : 2) + (effectiveMetric === "km" ? " km" : " opak.")}</strong></div>}
-              </> : <p>Pro toto období zatím nemáš hodnotitelný výsledek.</p>}
+              </> : <p>V tomto období zatím nemáš výsledek.</p>}
             </RecordCard> : <section
               ref={listRef}
               className="unified-results-list results-compact-list"
               aria-label="Seznam účastníků a výsledků"
             >
               {!visible.length ? (
-                <p>Pro tento výběr nebyl nalezen žádný uživatel.</p>
+                <p>{view==="týmy" ? "Žádný tým neodpovídá výběru." : "Žádný účastník neodpovídá výběru."}</p>
               ) : (
                 rows.map((person, index) => (
                   <React.Fragment key={person.uid}>
-                    {view === "jednotlivci" &&
-                      sort === "alpha" &&
+                    {sort === "alpha" &&
                       (index === 0 ||
                         resultLetter(rows[index - 1].name) !==
                           resultLetter(person.name)) && (

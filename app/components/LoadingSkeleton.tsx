@@ -1,10 +1,11 @@
 "use client";
 
-export default function LoadingSkeleton({ count = 3, variant = "default" }: { count?: number; variant?: "default" | "activity" }) {
+export default function LoadingSkeleton({ count = 3, variant = "default", label = "Načítám obsah…" }: { count?: number; variant?: "default" | "activity"; label?: string }) {
   return (
-    <div className={`loading-skeleton-list loading-skeleton-${variant}`} role="status" aria-label="Načítám obsah">
+    <div className={`loading-skeleton-list loading-skeleton-${variant}`} role="status">
+      <p className="loading-skeleton-label">{label}</p>
       {Array.from({ length: count }, (_, index) => (
-        <div className="loading-skeleton-card" key={index}>
+        <div className="loading-skeleton-card" key={index} aria-hidden="true">
           <span className="loading-skeleton-avatar" />
           <div className="loading-skeleton-lines">
             <span /><span /><span />

@@ -91,7 +91,6 @@ body {
   margin: var(--card-margin);
   box-shadow: var(--card-shadow);
   -webkit-backdrop-filter: blur(var(--card-blur));
-  backdrop-filter: blur(var(--card-blur));
   box-sizing: border-box;
 }
 .list-container { display: flex; flex-direction: column; gap: .65rem; }
@@ -271,7 +270,7 @@ body {
   display: flex; align-items: center; gap: .85rem; padding: 1rem 1.1rem;
   margin: .5rem 0 1.1rem; border-radius: 18px;
   background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.13);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .run-weather-icon { display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.16); }
 .run-weather-copy { min-width: 0; }
@@ -1169,7 +1168,6 @@ body > * { position: relative; z-index: 1; }
   padding: 16px !important;
   background: rgba(4, 12, 20, .78) !important;
   -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 .site-sidebar-panel {
   position: relative !important;
@@ -1280,7 +1278,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display:grid; grid-template-columns:44px minmax(0,1fr) 44px 44px; align-items:center; gap:.45rem;
   background:rgba(9,20,30,.5); border:1px solid var(--ui-border);
   border-radius:17px; box-shadow:0 10px 30px rgba(0,0,0,.16);
-  -webkit-backdrop-filter:blur(18px) saturate(130%); backdrop-filter:blur(18px) saturate(130%);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);
   pointer-events:auto;
 }
 .site-navbar-button {
@@ -1294,7 +1292,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .container { padding-top:5.75rem; }
 .tile {
   background:var(--ui-bg); border-color:var(--ui-border);
-  box-shadow:var(--ui-shadow); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  box-shadow:var(--ui-shadow); -webkit-backdrop-filter:blur(12px);
 }
 .tile-button {
   min-height:52px; border-radius:var(--ui-radius-md); border-color:var(--ui-border);
@@ -1371,7 +1369,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media(max-width:520px) { .run-form-panel { padding:.85rem; } .run-primary-button { width:100%; } }
 
 .auth-page { min-height:100dvh; display:grid; place-items:center; padding:1.25rem; background:var(--main-gradient,linear-gradient(180deg,#36D1DC,#5B86E5)); }
-.auth-card { width:min(100%,430px); padding:clamp(1.25rem,5vw,2rem); border:1px solid var(--ui-border); border-radius:24px; background:var(--overlay-surface); color:var(--ui-text); box-shadow:var(--ui-shadow-strong); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.auth-card { width:min(100%,430px); padding:clamp(1.25rem,5vw,2rem); border:1px solid var(--ui-border); border-radius:24px; background:var(--overlay-surface); color:var(--ui-text); box-shadow:var(--ui-shadow-strong); -webkit-backdrop-filter:blur(18px); }
 .auth-brand { display:flex; align-items:center; gap:.75rem; margin-bottom:1.7rem; }
 .app-crest {
   display:inline-block;
@@ -1425,7 +1423,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media(max-width:600px) { .admin-actions { grid-template-columns:1fr; } .admin-action-button { justify-content:flex-start; padding:.7rem .8rem; } }
 
 .app-fallback-page { min-height:100dvh; display:grid; place-items:center; padding:1.25rem; box-sizing:border-box; background:var(--main-gradient); color:var(--ui-text); }
-.app-fallback-card { width:min(100%,520px); padding:2rem; text-align:center; border:1px solid var(--ui-border); border-radius:24px; background:var(--overlay-surface); box-shadow:var(--ui-shadow-strong); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.app-fallback-card { width:min(100%,520px); padding:2rem; text-align:center; border:1px solid var(--ui-border); border-radius:24px; background:var(--overlay-surface); box-shadow:var(--ui-shadow-strong); -webkit-backdrop-filter:blur(18px); }
 .app-fallback-icon { display:block; font-size:2.4rem; margin-bottom:.8rem; }
 .app-fallback-card h1 { margin:.3rem 0; font-size:clamp(1.7rem,7vw,2.25rem); }
 .app-fallback-card p { color:var(--ui-muted); line-height:1.55; }
@@ -1779,19 +1777,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .trainer-page .trainer-day-editor.selected.missed { background: rgba(220,90,90,.10) !important; border-color: rgba(223,154,154,.62) !important; }
 .trainer-page .trainer-day-editor.selected.waiting { background: rgba(90,145,190,.10) !important; border-color: rgba(155,185,213,.62) !important; }
 
-.trainer-page .activity-type-selector {
-  margin: .9rem 0 !important;
-}
-.trainer-page .activity-type-selector button {
-  background: rgba(255,255,255,.055) !important;
-  border-color: rgba(255,255,255,.13) !important;
-  color: #fff !important;
-}
-.trainer-page .activity-type-selector button.active {
-  background: rgba(255,255,255,.17) !important;
-  border-color: rgba(255,255,255,.34) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 22px rgba(0,0,0,.12) !important;
-}
 .trainer-page .trainer-day-toggle {
   color: #fff !important;
   border: 1px solid rgba(255,255,255,.10) !important;
@@ -2439,7 +2424,6 @@ button { touch-action:manipulation; }
 .site-sidebar-logout {
   aspect-ratio:auto !important;
   min-height:54px !important;
-  height:54px !important;
   margin-top:.2rem;
   border-radius:16px !important;
   background:rgba(255,255,255,.07) !important;
@@ -3771,7 +3755,6 @@ body::before {
   border-radius: 13px;
   background: rgba(12,25,35,.82);
   -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   box-shadow: 0 7px 22px rgba(0,0,0,.24);
   color: #fff;
   pointer-events: none;
@@ -4205,7 +4188,6 @@ html[data-theme="white"] .route-map-minimal .maplibregl-canvas {
   pointer-events: none;
   background: rgba(12,25,35,.78);
   -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 .route-map-interactive .route-map-info {
   display: none !important;
@@ -4462,32 +4444,6 @@ html[data-theme="white"] .route-map-minimal .maplibregl-canvas {
 /* ================================================================
    Audit 2026-11-14 – sjednocení vzhledu, notifikací, tras a počasí
    ================================================================ */
-
-/* 1–2: notifikace musí být čitelné a nesmí se rozpadat do úzkého sloupce */
-.notification-panel {
-  position: fixed !important;
-  top: 72px !important;
-  right: 12px !important;
-  left: auto !important;
-  width: min(390px, calc(100vw - 24px)) !important;
-  max-width: calc(100vw - 24px) !important;
-  max-height: calc(100vh - 88px) !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
-}
-.notification-list { max-height: calc(100vh - 150px) !important; overflow-x: hidden !important; }
-.notification-item { min-width: 0 !important; box-sizing: border-box !important; }
-.notification-copy { flex: 1 1 auto !important; min-width: 0 !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
-.notification-copy span, .notification-copy strong { overflow-wrap:anywhere !important; }
-@media (max-width: 600px) {
-  .notification-panel {
-    left: 12px !important;
-    right: 12px !important;
-    width: auto !important;
-    max-width: none !important;
-    top: 70px !important;
-  }
-}
 
 /* 4–5: na stránce tras je titul už jen ve vrchním panelu a zůstává pouze řazení */
 .routes-header { display:none !important; }
@@ -4773,7 +4729,6 @@ html[data-theme="white"] .run-weather-recommendation {
   border-color:var(--card-outline) !important;
   box-shadow:0 2px 10px rgba(18,38,52,.07) !important;
   -webkit-backdrop-filter:none !important;
-  backdrop-filter:none !important;
 }
 
 /* Textová hierarchie */

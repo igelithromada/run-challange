@@ -25,14 +25,21 @@ export default function ChallengeCountdown({ startDate, endDate, completed, meet
   useEffect(() => {
     if (completed || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
     let timer: ReturnType<typeof setInterval> | undefined;
+    const stop = () => { if (timer !== undefined) { clearInterval(timer); timer = undefined; } };
     const tick = () => {
       const current = Date.now();
       setNow(current);
-      if (current >= end && timer !== undefined) clearInterval(timer);
+      if (current >= end) stop();
     };
-    tick();
-    if (Date.now() < end) timer = setInterval(tick, 1000);
-    return () => { if (timer !== undefined) clearInterval(timer); };
+    const syncVisibility = () => {
+      stop();
+      if (document.hidden) return;
+      tick();
+      if (Date.now() < end) timer = setInterval(tick, 1000);
+    };
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => { stop(); document.removeEventListener("visibilitychange", syncVisibility); };
   }, [start, end, completed]);
   if (completed || now === null || !Number.isFinite(start) || !Number.isFinite(end) || end <= start || now >= end) return null;
   const planned = now < start;

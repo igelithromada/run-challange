@@ -1,4 +1,6 @@
 "use client";
+import CloseButton from "../components/CloseButton";
+
 import OverlayDialog from "../components/OverlayDialog";
 import Metric from "../components/Metric";
 import { formatMetricNumber } from "../lib/activityMetrics";
@@ -9,7 +11,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Save } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Save, Trash2, ListChecks } from "lucide-react";
 import { auth } from "../lib/firebase";
 import TrainingGoals from "../components/TrainingGoals";
 import Navbar from "../components/Navbar";
@@ -246,13 +248,13 @@ export default function TrainerPage(){
    openDayEditor(s.key);
  };
 
- if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkového plánu…</p></div></main></>;
+ if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkový plán…</p></div></main></>;
 
  return <>
   <Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
   <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
   <main className="container progress-page trainer-page">
-   <header className="progress-header"><h1>Tréninkový plán</h1></header>
+   <h1 className="sr-only">Tréninkový plán</h1>
 
    <ActivityTypeSelector value={type} onChange={v=>{if(saving)return;setType(v);setModalOpen(false);setBulkMode(false);setBulkDates([]);}} ariaLabel="Typ tréninku"/>
    {runsState.error && <p role="status">Aktivity se nepodařilo načíst. Souhrny mohou být neúplné.</p>}
@@ -262,27 +264,27 @@ export default function TrainerPage(){
      <p>Tréninkový plán se nepodařilo načíst.</p>
      <button type="button" className="tile-button" onClick={() => setReloadProfile(current => current + 1)}>Zkusit znovu</button>
    </section> : <section className="tile trainer-plan-card">
-    <div className="progress-section-title"><MetricCalendar className="training-plan-icon" aria-hidden="true"/><div><h2>Plán na měsíc</h2><p>{monthTitle(month)} · {type}</p></div></div>
+    <div className="progress-section-title"><MetricCalendar className="training-plan-icon" aria-hidden="true"/><div><h2>Plán na měsíc</h2></div></div>
 
     <div className="trainer-month-nav">
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label="Předchozí měsíc"><ChevronLeft size={19}/></button>
-      <strong>{monthTitle(month)}</strong>
+      <strong aria-live="polite">{monthTitle(month)}</strong>
       <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label="Další měsíc"><ChevronRight size={19}/></button>
     </div>
-    <div className="trainer-calendar-weekdays">{WEEKDAYS.map(d=><span key={d}>{d}</span>)}</div>
     <div className="trainer-calendar-toolbar">
-      <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>
-        {bulkMode?"Zrušit výběr":"Hromadný výběr"}
+      <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} aria-pressed={bulkMode} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>
+        <ListChecks size={17} aria-hidden="true"/> {bulkMode?"Zrušit výběr":"Hromadný výběr"}
       </button>
-      {bulkMode&&<span>Vyber dny, které chceš naplánovat</span>}
+      {bulkMode&&<span>Vyber dnešní nebo budoucí dny.</span>}
     </div>
+    <div className="trainer-calendar-weekdays">{WEEKDAYS.map(d=><span key={d}>{d}</span>)}</div>
     <div className={`trainer-calendar ${bulkMode?"bulk-mode":""}`}>
       {weeks.map((week,i)=><div className="trainer-calendar-week" key={i}>{week.map(d=>{
         const s=cellInfo(d), bulkSelected=bulkDates.includes(s.key);
-        return <button type="button" key={s.key} disabled={!s.inMonth || saving} aria-label={`${d.toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" })} – ${statusLabel(s.status)}`} aria-pressed={bulkMode && s.inMonth ? bulkSelected : undefined} className={`trainer-calendar-day ${s.inMonth?"":"outside"} ${s.selected?"selected":""} ${s.status} ${s.key<todayKey?"past":""} ${bulkSelected?"bulk-selected":""}`}
+        return <button type="button" key={s.key} disabled={!s.inMonth || saving || (bulkMode && s.key<todayKey)} aria-current={s.inMonth && s.key===todayKey ? "date" : undefined} aria-label={`${d.toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" })} – ${statusLabel(s.status)}`} aria-pressed={bulkMode && s.inMonth ? bulkSelected : undefined} className={`trainer-calendar-day ${s.inMonth?"":"outside"} ${s.selected?"selected":""} ${s.status} ${s.key<todayKey?"past":""} ${bulkSelected?"bulk-selected":""}`}
           onPointerDown={e=>beginLongPress(s.key,e)} onPointerUp={cancelLongPress} onPointerLeave={cancelLongPress} onPointerCancel={cancelLongPress}
           onContextMenu={e=>e.preventDefault()} onClick={()=>handleDayClick(s)}>
-          <span>{d.getDate()}</span>{s.selected&&<small>{s.target.toFixed(strength ? 0 : 1)} {strength ? "×" : unit}</small>}{s.selected&&s.status==="done"&&<Check size={13}/>}
+          <span>{d.getDate()}</span>{s.selected&&<small>{formatMetricNumber(s.target,strength ? 0 : 1)} {strength ? "×" : unit}</small>}{s.selected&&s.status==="done"&&<Check size={13}/>}
         </button>
       })}</div>)}
     </div>
@@ -298,20 +300,20 @@ export default function TrainerPage(){
       </div>,
       document.body
     )}
-    {bulkMode&&<div className="trainer-bulk-panel">
-      <div><strong>{bulkDates.length} {bulkDates.length===1?"den":"dny"}</strong><span>Společný cíl pro vybrané dny</span></div>
-      <label><span>{unit} / den</span><input type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode="decimal" value={bulkKm} onChange={e=>setBulkKm(e.target.value)}/></label>
-      <button type="button" className="progress-save" disabled={!bulkDates.length||saving} onClick={()=>void saveBulk()}><Save size={17}/> {saving?"Ukládám…":"Naplánovat"}</button>
+    {bulkMode&&<div className="trainer-bulk-panel professional-form">
+      <div><strong>{bulkDates.length} {bulkDates.length===1?"den":bulkDates.length>=2&&bulkDates.length<=4?"dny":"dní"}</strong><span>Společný cíl pro vybrané dny</span></div>
+      <label><span>{unit} / den</span><input type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode={strength?"numeric":"decimal"} aria-invalid={!validTarget(num(bulkKm))} value={bulkKm} onChange={e=>setBulkKm(e.target.value)}/></label>
+      <button type="button" className="progress-save run-primary-button" disabled={!bulkDates.length||saving||!validTarget(num(bulkKm))} onClick={()=>void saveBulk()}><Save size={17}/> {saving?"Ukládám…":"Naplánovat"}</button>
     </div>}
 
-    {bulkMode && saveError && <p className="trainer-save-error" role="alert">{saveError}</p>}
+    {bulkMode && (saveError||!validTarget(num(bulkKm))) && <p className="trainer-save-error" role="alert">{saveError||targetError}</p>}
     <div data-metric-layout="summary" className="trainer-plan-summary" aria-label="Souhrn měsíčního plánu">
       <Metric icon={<MetricTarget/>} tone="target" label="Naplánováno" value={formatMetricNumber(plannedTotal, strength ? 0 : 2)} unit={unit}/>
       <Metric icon={<MetricCheck/>} tone="success" label="Splněno z plánu" value={formatMetricNumber(completed, strength ? 0 : 2)} unit={unit}/>
       <Metric icon={<MetricPercent/>} tone="pace" label="Plnění plánu" value={formatMetricNumber(planPercent, 0)} unit="%"/>
       <Metric icon={<MetricCalendar/>} tone="time" label="Tréninkové dny" value={dates.length}/>
     </div>
-    <p className="chart-hint">Tady se počítají pouze naplánované tréninky. V cílech nahoře se počítají všechny tvoje aktivity.</p>
+    <p className="chart-hint">Zde se počítají jen naplánované tréninky. Cíle nahoře zahrnují všechny aktivity.</p>
 
    </section>}
   </main>
@@ -319,13 +321,13 @@ export default function TrainerPage(){
     <div className={`trainer-day-modal ${modalStatus}`}>
       <div className="trainer-day-modal-header">
         <div><span>Vybraný den</span><h3 id="trainer-day-modal-title">{selectedDate?new Date(selectedDate+"T00:00:00").toLocaleDateString("cs-CZ",{weekday:"long",day:"numeric",month:"long"}):"—"}</h3></div>
-        <button type="button" className="ui-icon-button" disabled={saving} onClick={()=>setModalOpen(false)} aria-label="Zavřít">×</button>
+        <CloseButton autoFocus disabled={saving} onClick={()=>setModalOpen(false)} label="Zavřít"/>
       </div>
       <div className={`trainer-modal-status ${modalStatus}`}><i/>{statusLabel(modalStatus)}{selectedInfo.selected&&modalStatus!=="draft"&&<span> · {selectedInfo.actual.toFixed(strength ? 0 : 1)} / {selectedInfo.target.toFixed(strength ? 0 : 1)} {unit}</span>}</div>
       {selectedIsPast ? <div className="trainer-day-readonly"><strong>{selectedInfo.selected ? statusLabel(selectedInfo.status) : "Volný den"}</strong><span>{selectedInfo.selected ? selectedInfo.actual.toFixed(strength ? 0 : 1)+" / "+selectedInfo.target.toFixed(strength ? 0 : 1)+" "+unit : "Tento den nebyl naplánovaný."}</span></div> : <div className="trainer-day-modal-form">
-        <label><span>Cíl dne</span><div className={`trainer-km-field ${selectedInfo.status}`}><input className={selectedInfo.status} autoFocus type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode="decimal" placeholder="5" value={selectedKmValue} onChange={e=>setDayDraft(e.target.value)}/><b>{unit}</b></div></label>
-        {saveError&&<p className="trainer-save-error" role="alert">{saveError}</p>}
-        <div className="trainer-day-modal-actions">{selectedInfo.selected && <button type="button" className="tile-button" disabled={saving} onClick={() => void saveSelected(true)}>Odebrat trénink</button>}<button type="button" className={`progress-save trainer-status-action ${modalStatus}`} disabled={!selectedKmValue||num(selectedKmValue)<=0||saving} onClick={()=>void saveSelected()}><Save size={17}/> {saving?"Ukládám…":selectedInfo.selected?"Uložit":"Naplánovat"}</button></div>
+        <label><span>Cíl dne</span><div className={`trainer-km-field ${selectedInfo.status}`}><input className={selectedInfo.status} type="number" min={strength ? "1" : ".5"} step={strength ? "1" : ".5"} inputMode={strength?"numeric":"decimal"} aria-invalid={!!selectedKmValue&&!validTarget(num(selectedKmValue))} placeholder={strength?"Např. 20":"Např. 5"} value={selectedKmValue} onChange={e=>setDayDraft(e.target.value)}/><b>{unit}</b></div></label>
+        {(saveError||(selectedKmValue&&!validTarget(num(selectedKmValue))))&&<p className="trainer-save-error" role="alert">{saveError||targetError}</p>}
+        <div className="trainer-day-modal-actions"><button type="button" className="run-primary-button trainer-confirm-action" disabled={!selectedKmValue||!validTarget(num(selectedKmValue))||saving} onClick={()=>void saveSelected()}><Save size={17}/> {saving?"Ukládám…":selectedInfo.selected?"Uložit":"Naplánovat"}</button>{selectedInfo.selected && <button type="button" className="trainer-remove-action" disabled={saving} onClick={() => void saveSelected(true)}><Trash2 size={17} aria-hidden="true"/> Odebrat trénink</button>}</div>
       </div>}
     </div>
   </OverlayDialog>}

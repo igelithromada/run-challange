@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v11";
+const CACHE_NAME = "lhota-shell-v12";
 const SHELL_URLS = ["/offline.html", "/lhota-brand.svg"];
 
 self.addEventListener("install", event => {
@@ -82,12 +82,12 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const url = event.notification?.data?.url || "/trainer";
+  let url = "/trainer";
+  try { const destination = new URL(event.notification?.data?.url || url, self.location.origin); if (destination.origin === self.location.origin) url = destination.pathname + destination.search + destination.hash; } catch {}
   event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     for (const client of list) {
       if ("focus" in client) {
-        client.navigate(url);
-        return client.focus();
+        return client.navigate(url).then(navigated => (navigated || client).focus());
       }
     }
     return clients.openWindow(url);

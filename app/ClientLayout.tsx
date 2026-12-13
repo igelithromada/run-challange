@@ -1,16 +1,18 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
 import { auth } from "./lib/firebase";
+import {syncNativeGpsOwner} from "./lib/nativeGps";
 import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
 import ActivityOutbox from "./components/ActivityOutbox";
 import NetworkStatus from "./components/NetworkStatus";
 import { setHapticsEnabled, triggerHaptic } from "./lib/haptics";
-import { mergePublicProfile } from "./lib/services/publicProfiles";
+import { getPublicProfile, mergePublicProfile } from "./lib/services/publicProfiles";
 import { getUserProfile, mergeUserProfile } from "./lib/services/users";
 import { ChatAvailability, useChatLive } from "./lib/chatLive";
 import FloatingChat from "./components/FloatingChat";
 import AppToast from "./components/AppToast";
+import AppConfirmation from "./components/AppConfirmation";
 import WeatherEffects from "./components/WeatherEffects";
 import NotificationPermissionOffer from "./components/NotificationPermissionOffer";
 import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
@@ -18,7 +20,7 @@ import { removeChatPush, removeTrainerPush, removeAdminUsagePush } from "./lib/p
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   const [chatUid, setChatUid] = useState("");
-  useEffect(() => onAuthStateChanged(auth, user => setChatUid(user?.uid || "")), []);
+  useEffect(() => onAuthStateChanged(auth, user => {setChatUid(user?.uid || "");syncNativeGpsOwner(user?.uid || "");}), []);
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
@@ -26,6 +28,15 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   useEffect(() => beforeAuthStateChanged(auth, async nextUser => {
     if (auth.currentUser && nextUser?.uid !== auth.currentUser.uid) {
       await Promise.allSettled([removeChatPush(),removeTrainerPush(),removeAdminUsagePush()]);
+      // Remove the local device subscription as well if a server request failed.
+      // Prevent notifications belonging to the former account on a shared device.
+      if ("serviceWorker" in navigator) {
+        try {
+          const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+          const subscription = await registration?.pushManager.getSubscription();
+          await subscription?.unsubscribe();
+        } catch { /* The backend cleanup remains the fallback. */ }
+      }
     }
   }), []);
 
@@ -122,6 +133,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
       try {
         const profile = await getUserProfile(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
         const defaultNickname = user.email?.split("@")[0] || "uživatel";
 
         if (!profile) {
@@ -136,6 +148,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
             trainerNotifications: { enabled: true, today: true, tomorrow: true, todayTime: "07:00", tomorrowTime: "18:00" },
             socialNotifications: { likes: true, comments: true, teams: true, challenges: true, chat: true }
           });
+          if (auth.currentUser?.uid !== user.uid) return;
           await mergePublicProfile(user.uid, {
             nickname: defaultNickname,
             avatarUrl: "",
@@ -172,12 +185,12 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
           await mergeUserProfile(user.uid, update);
         }
 
-        await mergePublicProfile(user.uid, {
-          nickname: typeof update.nickname === "string"
-            ? update.nickname
-            : (data.nickname || defaultNickname),
-          activityType: (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh",
-        });
+        if (auth.currentUser?.uid !== user.uid) return;
+        const nickname = typeof update.nickname === "string" ? update.nickname : (data.nickname || defaultNickname);
+        const activityType = (data.defaultActivity === "dřepy" || data.defaultActivity === "kliky" || data.defaultActivity === "chůze") ? data.defaultActivity : "běh";
+        const published = await getPublicProfile(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
+        if (published?.nickname !== nickname || published?.activityType !== activityType) await mergePublicProfile(user.uid, {nickname,activityType});
       } catch (error) {
         // Profilová synchronizace nesmí shodit zbytek aplikace.
         // Například při krátkém výpadku Firestore má uživatel stále
@@ -195,8 +208,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />
+        <AppConfirmation key={`confirmation:${chatUid}`}/>
         <ActivityOutbox />
-        <NotificationPermissionOffer key={chatUid} uid={chatUid} chatEnabled={chatEnabled===true}/>
+        <NotificationPermissionOffer key={`permission:${chatUid}`} uid={chatUid} chatEnabled={chatEnabled===true}/>
         <ChatAvailability.Provider value={chatEnabled}>
           {children}
           {chatEnabled && <FloatingChat/>}

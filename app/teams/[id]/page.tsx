@@ -1,5 +1,8 @@
 "use client";
-import TeamRules from "../../components/TeamRules";
+import ChoiceField from "../../components/ChoiceField";
+import BackButton from "../../components/BackButton";
+import { requestConfirmation } from "../../components/AppConfirmation";
+import LoadingSkeleton from "../../components/LoadingSkeleton";
 import TeamPerformance from "../../components/TeamPerformance";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import FormField from "../../components/FormField";
@@ -10,11 +13,10 @@ import CoverField, { useCoverDraft } from "../../components/CoverField";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Pencil, Save, Trash2 } from "lucide-react";
+import { Pencil, Save, Trash2 } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
-import PeopleList from "../../components/PeopleList";
 import type { TeamData, PublicProfileData } from "../../types";
 import { getPublicProfiles } from "../../lib/services/publicProfiles";
 import { getTeam, getTeamMemberIds } from "../../lib/services/teams";
@@ -142,7 +144,7 @@ export default function TeamDetailPage() {
 
   const leave = async () => {
     if (!isMember || isManager) return;
-    if (!window.confirm("Opravdu chceš odejít z tohoto týmu?")) return;
+    if (!(await requestConfirmation("Opravdu chceš odejít z tohoto týmu?", "Odejít z týmu"))) return;
     try {
       await request("leave");
       showAppToast("Z týmu jsi odešel.", "success");
@@ -155,8 +157,8 @@ export default function TeamDetailPage() {
   const transferAndLeave = async () => {
     if (!isManager || !selectedManager || saving || deleting) return;
     const target = members.find(member => member.id === selectedManager);
-    if (!target) return;
-    if (!window.confirm(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`)) return;
+    if (!target || target.id === user?.uid) return;
+    if (!(await requestConfirmation(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`, "Předat správu a odejít"))) return;
     try {
       await request("transfer", { newManagerId: selectedManager, leaveCurrentManager: true });
       showAppToast("Správa byla předána a z týmu jsi odešel.", "success");
@@ -167,7 +169,7 @@ export default function TeamDetailPage() {
   };
 
   const deleteTeam = async () => {
-    if (!isManager || saving || deleting || !window.confirm("Opravdu chceš tento tým trvale smazat?")) return;
+    if (!isManager || saving || deleting || !(await requestConfirmation("Tým bude trvale odstraněn.", "Smazat tým", true))) return;
     setDeleting(true);
     try {
       await request("delete");
@@ -180,10 +182,10 @@ export default function TeamDetailPage() {
   };
 
   if (loading) {
-    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><div className="tile"><p>Načítám tým…</p></div></main></>;
+    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><LoadingSkeleton count={3} label="Načítám tým…"/></main></>;
   }
 
-  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><button className="run-secondary-button" onClick={()=>router.push("/teams")}>Zpět na týmy</button></div></main></>;
+  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><BackButton onClick={()=>router.push("/teams")}>Zpět na týmy</BackButton></div></main></>;
 
   const otherMembers = members.filter(member => member.id !== user?.uid);
 
@@ -193,16 +195,15 @@ export default function TeamDetailPage() {
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container team-detail-page">
-        <button className="ui-icon-button team-back-button" type="button" onClick={() => router.push("/teams")} aria-label="Zpět na týmy" title="Zpět na týmy"><ArrowLeft size={19} /></button>
+        <BackButton onClick={() => router.push("/teams")}>Zpět na týmy</BackButton>
 
         <RecordCard className="record-summary-card">
           <TeamCardContent team={team} detail/>
         </RecordCard>
 
-        {user&&<TeamPerformance id={id} uid={user.uid}/>}
-        <TeamRules/>
+        {user && <TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
         {isManager && (
-          <div className="team-settings-card">
+          <div className="team-settings-card detail-edit-section">
             {editing ? (
               <EntryFormPanel title="Upravit tým" onClose={closeEdit} busy={saving}>
                 <FormField label="Název týmu">
@@ -217,38 +218,34 @@ export default function TeamDetailPage() {
                 </button>
               </EntryFormPanel>
             ) : (
-              <button type="button" className="run-secondary-button" onClick={openEdit} disabled={deleting}>
+              <button type="button" className="detail-quiet-action detail-edit-launch" onClick={openEdit} disabled={deleting}>
                 <Pencil size={17} aria-hidden="true" /> Upravit tým
               </button>
             )}
           </div>
         )}
 
-        {membersError?<div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>:<PeopleList id="clenove" title="Členové" people={members} managerId={team.managerId}
-          description="Každý člen má vlastní profil."/>}
+        {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
 
-        {isMember && !membersError && (
-          <section className={isManager ? "tile team-management-actions" : "team-management-actions"}>
+        {isMember && !membersError && (!isManager || editing) && (
+          <section className="team-management-actions detail-secondary-actions">
             {isManager ? (
               otherMembers.length ? (
                 <div className="team-transfer-actions">
                   <strong>Předat správu a odejít</strong>
                   <p>Nejdříve vyber nového správce.</p>
-                  <select value={selectedManager} onChange={e => setSelectedManager(e.target.value)}>
-                    <option value="">Vyber člena</option>
-                    {otherMembers.map(member => <option key={member.id} value={member.id}>{member.nickname || "Uživatel"}</option>)}
-                  </select>
-                  <button className="run-secondary-button" disabled={!selectedManager || saving || deleting} onClick={() => void transferAndLeave()}>Předat správu a odejít</button>
+                  <ChoiceField label="Nový správce týmu" placeholder="Vyber člena" value={selectedManager} disabled={saving||deleting} onChange={setSelectedManager} options={otherMembers.map(member=>({value:member.id,label:member.nickname||"Uživatel"})).sort((a,b)=>a.label.localeCompare(b.label,"cs"))}/> 
+                  <button className="run-secondary-button" disabled={!otherMembers.some(member=>member.id===selectedManager) || saving || deleting} onClick={() => void transferAndLeave()}>Předat správu a odejít</button>
                 </div>
               ) : (
                 <p>Jsi jediný člen. Pokud chceš tým opustit, můžeš ho smazat.</p>
               )
             ) : (
-              <button type="button" className="trainer-secondary-button team-leave-button" onClick={() => void leave()}>Odejít z týmu</button>
+              <button type="button" className="detail-quiet-action team-leave-button" onClick={() => void leave()}>Odejít z týmu</button>
             )}
 
             {isManager && (
-              <button type="button" className="run-danger-button team-detail-delete" disabled={saving || deleting} onClick={() => void deleteTeam()}>
+              <button type="button" className="detail-quiet-action is-danger team-detail-delete" disabled={saving || deleting} onClick={() => void deleteTeam()}>
                 <Trash2 size={17} aria-hidden="true" /> {deleting ? "Mažu tým…" : "Smazat tým"}
               </button>
             )}

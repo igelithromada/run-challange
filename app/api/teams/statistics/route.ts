@@ -1,18 +1,41 @@
 import {requireUser,authErrorResponse} from "../../../lib/apiAuth";
-import {teamSummary,type Period,type TeamActivity,type TeamPeriodMember} from "../../../lib/teams/standings";
+import {periodStart,teamDay,teamSummary,type Period,type TeamActivity,type TeamPeriodMember} from "../../../lib/teams/standings";
+import {teamChallengeRuns} from "../../../lib/challenges/teams";
+import type {ChallengeData} from "../../../types";
 import type {Firestore} from "firebase-admin/firestore";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 async function summarize(db:Firestore,id:string,period:Period,now:Date){
  const ref=db.collection("teams").doc(id);
- const [team,members,rows]=await Promise.all([ref.get(),ref.collection("members").where("active","==",true).select("userId","active").get(),ref.collection("activityContributions").select("userId","type","km","repetitions","minutes","timestamp","createdAt").get()]);
+ const [team, members, challengeDocs] = await Promise.all([
+   ref.get(),
+   ref.collection("members").where("active", "==", true).select("userId", "active").get(),
+   db.collection("challenges").where("teamIds", "array-contains", id)
+     .select("deleting", "scope", "name", "kind", "activityType", "state", "startDate", "endDate", "teamStandings").get(),
+ ]);
  if(!team.exists||team.data()?.deleting)return null;
- const contributions=rows.docs.map(d=>({id:d.id,...d.data()}) as TeamActivity & {id:string});
- // Recover exact dates and times from existing runs without changing stored history.
- const missing=contributions.filter(r=>!r.timestamp);
- for(let i=0;i<missing.length;i+=100){const group=missing.slice(i,i+100);const snapshots=await db.getAll(...group.map(r=>db.collection("runs").doc(r.id)),{fieldMask:["timestamp","minuty","deleting"]});for(const [index,snapshot] of snapshots.entries()){const run=snapshot.data();if(run&&!run.deleting){group[index].timestamp=run.timestamp;group[index].minutes=run.minuty;}}}
- const summary=teamSummary(contributions,members.docs.map(d=>({...d.data(),userId:d.id}) as TeamPeriodMember),period,now);
- return {id,name:String(team.data()?.name||"Tým"),...summary};
+ const start = periodStart(period, now);
+ const contributions = new Map<string, TeamActivity>();
+ for (const doc of challengeDocs.docs) {
+   const challenge = doc.data() as ChallengeData;
+   if (challenge.scope !== "teams" || challenge.deleting || challenge.endDate < start || challenge.startDate > teamDay(now)) continue;
+   const teams = await teamChallengeRuns(db, challenge, now);
+   const own = teams.find(team => team.entry.id === id);
+   for (const run of own?.runs || []) contributions.set(run.id, run.data() as TeamActivity);
+ }
+ const summary=teamSummary([...contributions.values()],members.docs.map(d=>({...d.data(),userId:d.id}) as TeamPeriodMember),period,now);
+ const challenges = challengeDocs.docs.flatMap(doc => {
+   const challenge = doc.data() as ChallengeData;
+   const standings = challenge.teamStandings || [];
+   const entry = standings.find(team => team.id === id);
+   if (challenge.scope !== "teams" || challenge.deleting || !entry || challenge.endDate < start) return [];
+   return [{
+     id: doc.id, name: challenge.name, kind: challenge.kind, state: challenge.state,
+     startDate: challenge.startDate, result: entry.result, rank: entry.rank,
+     teamCount: standings.length,
+   }];
+ }).sort((a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name, "cs"));
+ return {id,name:String(team.data()?.name||"Tým"),...summary,challenges};
 }
 export async function GET(request:Request){
  try{

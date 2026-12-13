@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState,type CSSProperties} from "react";
 import {appearanceHour,weatherPalette} from "../lib/appearance";
-import type {WeatherResponse} from "../lib/weather";
+import {fetchVillageWeather} from "../lib/villageWeatherClient";
 export const WEATHER_EFFECT_KEY="dolni-lhota-weather-effects-v1";
 export const WEATHER_EFFECT_EVENT="dolni-lhota:weather-effects";
 export function readWeatherEffects(){try{return localStorage.getItem(WEATHER_EFFECT_KEY)!=="false";}catch{return true;}}
@@ -36,9 +36,7 @@ export default function WeatherEffects(){
     const timeout=window.setTimeout(()=>request.abort(),12000);
     void (async()=>{
       try{
-        const response=await fetch("/api/weather",{cache:"no-cache",signal:request.signal});
-        if(!response.ok) return;
-        const result:WeatherResponse=await response.json();
+        const result=await fetchVillageWeather(request.signal);
         if(request.signal.aborted||controller!==request)return;
         const age=Date.now()-Date.parse(result.observedAt||result.fetchedAt||"");
         const palette=result.current&&!result.error&&Number.isFinite(age)&&age>=-5*60_000&&age<60*60_000&&weatherPalette(result.current,appearanceHour(new Date()));

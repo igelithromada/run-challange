@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../../../components/AppConfirmation";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -7,6 +8,8 @@ import useAdminGuard from "../../../lib/useAdminGuard";
 import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
 import ActivityCard from "../../../components/ActivityCard";
+import BackButton from "../../../components/BackButton";
+import PhotoViewer from "../../../components/PhotoViewer";
 import ActivityTypeSelector from "../../../components/ActivityTypeSelector";
 import { showAppToast } from "../../../components/AppToast";
 import type { RunData } from "../../../types";
@@ -30,7 +33,7 @@ export default function RecordsPage() {
   const [lightbox,setLightbox] = useState<{urls:string[];index:number}|null>(null);
 
   const runsQuery = useMemo(() => userRunsQuery(id || "__none__"), [id]);
-  const runsState = useSharedFirestoreQuery<Run>(`admin-records:${id || "none"}`, runsQuery);
+  const runsState = useSharedFirestoreQuery<Run>(`admin-records:${id || "none"}`, runsQuery, adminAccess==="allowed" && !!id);
 
   const runs = useMemo(() => [...runsState.data].sort((a,b) => {
     const toMillis = (value: Run["timestamp"]) => {
@@ -43,7 +46,7 @@ export default function RecordsPage() {
   }), [runsState.data]);
 
   const handleDelete = async (runId:string) => {
-    if (!window.confirm("Opravdu smazat tento záznam? Fotografie se odstraní také.")) return;
+    if (!(await requestConfirmation("Opravdu smazat tento záznam? Fotografie se odstraní také.", "Smazat záznam", true))) return;
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Nejsi přihlášen.");
@@ -71,14 +74,12 @@ export default function RecordsPage() {
     <Navbar title="Záznamy uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} />
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} />
     <main className="container admin-records-page">
-      <div className="admin-page-intro">
-        <span className="admin-eyebrow">ADMINISTRACE</span>
-        <h1>Záznamy uživatele</h1>
-        <p>Aktivity, fotografie a možnost moderace.</p>
-      </div>
+      <BackButton href={"/admin?user="+encodeURIComponent(id)}>Zpět na uživatele</BackButton>
 
       <ActivityTypeSelector value={selectedType} onChange={setSelectedType} />
 
+      {runsState.loading&&<p role="status">Načítám záznamy…</p>}
+      {runsState.error&&<div className="tile" role="alert">Záznamy se nepodařilo načíst. <button type="button" className="run-secondary-button" onClick={()=>window.location.reload()}>Zkusit znovu</button></div>}
       <div className="list-container">
         {runs.filter(r => (r.type||"běh")===selectedType).map(run => {
 
@@ -90,18 +91,10 @@ export default function RecordsPage() {
             onDelete={()=>void handleDelete(run.id)}
           />;
         })}
-        {runs.filter(r => (r.type||"běh")===selectedType).length===0 && <div className="tile empty-state"><strong>Žádné záznamy</strong><span>Uživatel zatím nemá žádnou aktivitu tohoto typu.</span></div>}
+        {!runsState.loading&&!runsState.error&&runs.filter(r => (r.type||"běh")===selectedType).length===0 && <div className="tile empty-state"><strong>Žádné záznamy</strong><span>Uživatel zatím nemá žádnou aktivitu tohoto typu.</span></div>}
       </div>
     </main>
 
-    {lightbox && <div className="admin-lightbox" role="dialog" aria-modal="true" onClick={()=>setLightbox(null)}>
-      <button className="admin-lightbox-close" onClick={()=>setLightbox(null)} aria-label="Zavřít">×</button>
-      <img src={lightbox.urls[lightbox.index]} alt="Fotografie aktivity" onClick={e=>e.stopPropagation()} />
-      {lightbox.urls.length>1 && <>
-        <button className="admin-lightbox-prev" onClick={e=>{e.stopPropagation();setLightbox(s=>s&&({...s,index:(s.index-1+s.urls.length)%s.urls.length}))}} aria-label="Předchozí">‹</button>
-        <button className="admin-lightbox-next" onClick={e=>{e.stopPropagation();setLightbox(s=>s&&({...s,index:(s.index+1)%s.urls.length}))}} aria-label="Další">›</button>
-        <span className="admin-lightbox-count">{lightbox.index+1} / {lightbox.urls.length}</span>
-      </>}
-    </div>}
+    {lightbox&&lightbox.urls[lightbox.index]&&<PhotoViewer url={lightbox.urls[lightbox.index]} onClose={()=>setLightbox(null)} canNavigate={lightbox.urls.length>1} onMove={lightbox.urls.length>1?direction=>setLightbox(s=>s&&({...s,index:(s.index+direction+s.urls.length)%s.urls.length})):undefined} footer={<strong>{lightbox.index+1} / {lightbox.urls.length}</strong>}/>}
   </>;
 }

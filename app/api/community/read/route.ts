@@ -1,3 +1,9 @@
+import { readIndividualResults } from "../../../lib/resultsLedgerServer";
+import { pragueMidnight } from "../../../lib/calendarDates";
+import { activityMetrics } from "../../../lib/activityMetrics";
+import { ACTIVITY_TYPES, recordActivityType } from "../../../lib/activity";
+import { parseActivityDate } from "../../../lib/runData";
+import { teamDay } from "../../../lib/teams/standings";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { getActiveTeamMemberships } from "../../../lib/teams/server";
@@ -17,6 +23,51 @@ export async function POST(request: Request) {
     const snapshotData = (snap: { id: string; data(): unknown }) => ({ ...(snap.data() as Record<string, unknown>), id: snap.id });
     const reply = (data: unknown) => NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
     if (resource === "teamMemberships") return reply(await getActiveTeamMemberships(adminDb, decoded.uid));
+    if (resource === "individualResults") {
+      const {from="",to=""}=body.filters??{};
+      if(typeof from!=="string"||typeof to!=="string"||(from&&!isValidDateOnly(from))||(to&&!isValidDateOnly(to))||(from&&to&&from>to))return NextResponse.json({error:"Neplatný filtr."},{status:400});
+      return reply(await readIndividualResults(adminDb,from,to));
+    }
+    if (resource === "teamResults") {
+      const { activityType, from = "", to = "" } = body.filters ?? {};
+      if ((activityType !== "all" && !isActivityType(activityType)) || (from && !isValidDateOnly(from)) || (to && !isValidDateOnly(to)) || (from && to && from > to)) return NextResponse.json({error:"Neplatný filtr."},{status:400});
+      const now = new Date();
+      if (id && (id.includes("/") || id === "." || id === "..")) return NextResponse.json({error:"Neplatný tým."},{status:400});
+      const directory = id ? null : await adminDb.collection("teams").select("name","avatarUrl","deleting").get();
+      const teams = (id ? [await adminDb.collection("teams").doc(id).get()] : directory!.docs).filter(doc => doc.exists && !doc.data()?.deleting);
+      const joinedIds = directory ? await getActiveTeamMemberships(adminDb, decoded.uid, directory.docs) : [];
+      const results = await Promise.all(teams.map(async team => {
+        let query = team.ref.collection("activityContributions").select("timestamp","type","activityType","km","repetitions","minutes","userId");
+        // Exact Czech calendar boundaries, including daylight saving changes.
+        if (from) query = query.where("timestamp", ">=", pragueMidnight(from));
+        if (to) query = query.where("timestamp", "<", pragueMidnight(to,true));
+        const contributions = await query.get();
+        const runs = contributions.docs.map(doc => doc.data()).filter(run => {
+          const date = parseActivityDate(run.timestamp);
+          if (!date || +date > +now) return false;
+          const day = teamDay(date);
+          return (!from || day >= from) && (!to || day <= to);
+        }).map(run => ({userId:run.userId,type:run.type,activityType:run.activityType,km:run.km,repetitions:run.repetitions,minuty:run.minutes}));
+        const sports = new Map<string, typeof runs>();
+        for (const run of runs) { const sport = recordActivityType(run); const group = sports.get(sport); if (group) group.push(run); else sports.set(sport,[run]); }
+        const summarize = (sport: string) => {
+          const selected = sports.get(sport) || [];
+          const totals = {uid:team.id,name:String(team.data()?.name || "Tým"),avatarUrl:String(team.data()?.avatarUrl || ""),rank:0,...activityMetrics(selected)};
+          if (!id) return totals;
+          const groups = new Map<string, typeof selected>();
+          for (const run of selected) {
+            if (typeof run.userId !== "string" || !run.userId) continue;
+            const group = groups.get(run.userId) || [];
+            group.push(run);
+            groups.set(run.userId,group);
+          }
+          return {...totals, memberResults:Array.from(groups, ([uid,items])=>({uid,...activityMetrics(items)}))};
+        };
+        return (activityType === "all" ? ACTIVITY_TYPES : [activityType]).map(summarize);
+      }));
+      if (activityType === "all") return reply({bySport:Object.fromEntries(ACTIVITY_TYPES.map((sport,index)=>[sport,results.map(team=>team[index])])),joinedIds});
+      return reply({results:results.map(team=>team[0]),joinedIds});
+    }
     if (resource === "teamDirectory") {
       const snapshot = await adminDb.collection("teams").get();
       const teams = snapshot.docs.filter(doc => !doc.data().deleting);
@@ -45,7 +96,15 @@ export async function POST(request: Request) {
       const joinedIds: string[] = [];
       const myResults: Record<string,number> = {};
       // Batch the caller's memberships without re-reading the challenge documents.
-      const membershipRefs = visible.map(doc => doc.ref.collection("participants").doc(decoded.uid));
+      const teamChallenges = items.filter(item => item.scope === "teams");
+      if (teamChallenges.length) {
+        const teamIds = await getActiveTeamMemberships(adminDb, decoded.uid);
+        for (const challenge of teamChallenges) {
+          if (challenge.teamIds?.some(id => teamIds.includes(id))) joinedIds.push(challenge.id);
+        }
+      }
+      const membershipRefs = visible.filter(doc => doc.data().scope !== "teams")
+        .map(doc => doc.ref.collection("participants").doc(decoded.uid));
       const batchSize = 200;
       for (let offset = 0; offset < membershipRefs.length; offset += batchSize) {
         const memberships = await adminDb.getAll(...membershipRefs.slice(offset, offset + batchSize));

@@ -1,5 +1,5 @@
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, type SetOptions } from "firebase/firestore";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import type { UserData } from "../../types";
 
 const USER_PROFILE_CACHE_TTL = 10_000;
@@ -7,7 +7,7 @@ const userProfileCache = new Map<string, { data: UserData | null; expiresAt: num
 const userProfileRequests = new Map<string, Promise<UserData | null>>();
 
 export function invalidateUserProfileCache(uid: string): void {
-  userProfileCache.delete(uid);
+  for (const key of userProfileCache.keys()) if (key.endsWith(":"+uid)) userProfileCache.delete(key);
 }
 
 export async function getAllUserProfiles(): Promise<UserData[]> {
@@ -16,23 +16,28 @@ export async function getAllUserProfiles(): Promise<UserData[]> {
 }
 
 export async function getUserProfile(uid: string): Promise<UserData | null> {
-  const cached = userProfileCache.get(uid);
+  const viewer = auth.currentUser?.uid;
+  if (!viewer) throw new Error("Nejsi přihlášen.");
+  const key = viewer + ":" + uid;
+  const cached = userProfileCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
 
-  const pending = userProfileRequests.get(uid);
+  const pending = userProfileRequests.get(key);
   if (pending) return pending;
 
   const request = getDoc(doc(db, "users", uid))
     .then(snapshot => {
       const data = snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as UserData) : null;
-      userProfileCache.set(uid, { data, expiresAt: Date.now() + USER_PROFILE_CACHE_TTL });
+      if (auth.currentUser?.uid !== viewer) throw new Error("Přihlášení se změnilo.");
+      userProfileCache.set(key, { data, expiresAt: Date.now() + USER_PROFILE_CACHE_TTL });
+      while (userProfileCache.size > 128) userProfileCache.delete(userProfileCache.keys().next().value!);
       return data;
     })
     .finally(() => {
-      userProfileRequests.delete(uid);
+      userProfileRequests.delete(key);
     });
 
-  userProfileRequests.set(uid, request);
+  userProfileRequests.set(key, request);
   return request;
 }
 

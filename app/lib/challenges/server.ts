@@ -1,7 +1,9 @@
+import { reconcileTeamChallenge } from "./teams";
 import { activityAmount, recordActivityType } from "../activity";
 import { isActivityType } from "../validation";
+import { parseActivityDate } from "../runData";
 import { notifyChallengeState } from "../notifications/community";
-import { Timestamp, type QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { Timestamp, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 
 const pragueFormatter = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"});
 function pragueDate(value: unknown): string {
@@ -13,21 +15,23 @@ function pragueDate(value: unknown): string {
 
 function inPeriod(date:string,start:string,end:string){return date>=start&&date<=end;}
 
-async function calculateParticipantResult(adminDb:any, challenge:any, participant:any, transaction?:any) {
+async function calculateParticipantResult(adminDb:Firestore, challenge:any, participant:any, transaction?:any) {
   const userId=String(participant.userId||"");
   if(!userId)return {result:0,targetReachedAt:null};
   // Keep legacy string timestamps eligible; project only fields needed for scoring.
   const runsQuery=adminDb.collection("runs").where("uid","==",userId).select("timestamp","type","activityType","km","repetitions","deleting");
-  const runsSnap=transaction ? await transaction.get(runsQuery) : await runsQuery.get();
-  const joinedAt=participant.joinedAt;
-  const joinedMillis=joinedAt?.toMillis ? joinedAt.toMillis() : 0;
+  const read = <T>(ref: { get(): Promise<T> }): Promise<T> => transaction ? transaction.get(ref) : ref.get();
+  const runsSnap = await read(runsQuery);
+  const joinedMillis=parseActivityDate(participant.joinedAt)?.getTime() ?? 0;
   const now=Date.now();
   const values=runsSnap.docs.flatMap((d:any)=>{
     const data=d.data(), timestamp=data.timestamp;
     if(data.deleting || recordActivityType(data)!==challenge.activityType)return [];
-    const millis=timestamp?.toMillis ? timestamp.toMillis() : new Date(timestamp).getTime();
-    if(!Number.isFinite(millis)||millis>now||millis<joinedMillis)return [];
-    const day=pragueDate(new Date(millis));
+    const date=parseActivityDate(timestamp);
+    if(!date)return [];
+    const millis=date.getTime();
+    if(millis>now||millis<joinedMillis)return [];
+    const day=pragueDate(date);
     if(!inPeriod(day,challenge.startDate,challenge.endDate))return [];
     return [{id:d.id,data,millis,day,amount:activityAmount(data)}];
   }).sort((a:any,b:any)=>a.millis-b.millis);
@@ -53,7 +57,7 @@ async function calculateParticipantResult(adminDb:any, challenge:any, participan
   return {result,targetReachedAt};
 }
 
-export async function reconcileChallengesForUser(adminDb:any, userId:string) {
+export async function reconcileChallengesForUser(adminDb:any, userId:string, activityOnly=false) {
   const today=pragueDate(new Date());
   const lifecycle=await adminDb.collection("challenges").where("state","in",["planned","active"]).get();
   for(const challengeDoc of lifecycle.docs){
@@ -62,26 +66,38 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string) {
       await reconcileChallengeState(adminDb,challengeDoc.id);
     }
   }
-  const snapshot=await adminDb.collection("challenges").where("state","==","active").get();
-  for(const challengeDoc of snapshot.docs){
+  // Reuse the lifecycle snapshot. The per-participant transaction rechecks the current state.
+  for(const challengeDoc of lifecycle.docs){
     const challenge=challengeDoc.data()||{};
-    if(challenge.deleting)continue;
+    if(challenge.deleting || String(challenge.startDate||"") > today || String(challenge.endDate||"") < today)continue;
     if(!isActivityType(challenge.activityType))continue;
+    if (challenge.scope === "teams") {
+      if(challenge.state==="planned")continue; // Already reconciled above when due.
+      await reconcileTeamChallenge(adminDb, challengeDoc.ref);
+      continue;
+    }
     const recalculate = async (memberId:string) => {
       const memberRef=challengeDoc.ref.collection("participants").doc(memberId);
-      await adminDb.runTransaction(async (tx:any) => {
+      return await adminDb.runTransaction(async (tx:any) => {
         const [currentChallenge, member]=await Promise.all([tx.get(challengeDoc.ref),tx.get(memberRef)]);
         const current=currentChallenge.data();
-        if(!current || current.deleting || current.state!=="active" || member.data()?.active!==true)return;
+        if(!current || current.deleting || current.state!=="active" || member.data()?.active!==true)return false;
         // Reading runs inside the transaction prevents an older calculation
         // overwriting a result after an activity or membership changes.
         const calculated=await calculateParticipantResult(adminDb,current,{...member.data(),userId:memberId},tx);
-        tx.set(memberRef,calculated,{merge:true});
+        const previous=member.data();
+        const millis=(value:unknown)=>parseActivityDate(value)?.getTime() ?? null;
+        if(Number(previous?.result||0)!==calculated.result || millis(previous?.targetReachedAt)!==millis(calculated.targetReachedAt)) tx.set(memberRef,calculated,{merge:true});
+        return true;
       });
     };
     if(challenge.kind==="sharedDistance"||challenge.kind==="sharedRepetitions"){
-      const members=await challengeDoc.ref.collection("participants").where("active","==",true).get();
-      for(const member of members.docs)await recalculate(member.id);
+      if(activityOnly) {
+        if(!await recalculate(userId))continue;
+      } else {
+        const members=await challengeDoc.ref.collection("participants").where("active","==",true).get();
+        for(const member of members.docs)await recalculate(member.id);
+      }
       await adminDb.runTransaction(async (tx:any) => {
         const [currentChallenge,members]=await Promise.all([
           tx.get(challengeDoc.ref),
@@ -90,7 +106,7 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string) {
         const current=currentChallenge.data();
         if(!current || current.deleting || current.state!=="active")return;
         const shared=members.docs.reduce((sum:number,p:any)=>sum+Number(p.data().result||0),0);
-        tx.update(challengeDoc.ref,{sharedProgress:shared,participantCount:members.size});
+        if(Number(current.sharedProgress||0)!==shared || current.participantCount!==members.size) tx.update(challengeDoc.ref,{sharedProgress:shared,participantCount:members.size});
       });
     }else{
       await recalculate(userId);
@@ -104,6 +120,10 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
   if(!snap.exists)return;
   const challenge=snap.data()||{};
   if(challenge.deleting)return;
+  if (challenge.scope === "teams") {
+    await reconcileTeamChallenge(adminDb, ref);
+    return;
+  }
   const today=pragueDate(new Date());
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.startDate<=today && challenge.endDate>=today) {
@@ -112,11 +132,16 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.endDate<today) {
     const participants=await ref.collection("participants").where("active","==",true).get();
-    const finalized=await Promise.all(participants.docs.map(async (d: QueryDocumentSnapshot)=>{
-      const data=d.data()||{};
-      const calculated=await calculateParticipantResult(adminDb,challenge,{...data,userId:d.id});
-      return {doc:d, data:{...data,...calculated}};
-    }));
+    // Bound concurrent historical queries without truncating participant results.
+    const finalized=[];
+    for(let offset=0;offset<participants.docs.length;offset+=20){
+      const group=await Promise.all(participants.docs.slice(offset,offset+20).map(async (d: QueryDocumentSnapshot)=>{
+        const data=d.data()||{};
+        const calculated=await calculateParticipantResult(adminDb,challenge,{...data,userId:d.id});
+        return {doc:d,data:{...data,...calculated}};
+      }));
+      finalized.push(...group);
+    }
     if(challenge.kind==="sharedDistance"||challenge.kind==="sharedRepetitions") {
       const shared=finalized.reduce((sum:number,p:any)=>sum+Number(p.data.result||0),0);
       for(let start=0;start<finalized.length;start+=450){
@@ -133,8 +158,8 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
       const all=finalized.map((p:any)=>({id:p.doc.id,...p.data})).sort((a:any,b:any)=>{
         const diff=Number(b.result||0)-Number(a.result||0);
         if(diff!==0)return diff;
-        const ta=a.targetReachedAt?.toMillis ? a.targetReachedAt.toMillis() : Number.MAX_SAFE_INTEGER;
-        const tb=b.targetReachedAt?.toMillis ? b.targetReachedAt.toMillis() : Number.MAX_SAFE_INTEGER;
+        const ta=parseActivityDate(a.targetReachedAt)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+        const tb=parseActivityDate(b.targetReachedAt)?.getTime() ?? Number.MAX_SAFE_INTEGER;
         if(ta!==tb)return ta-tb;
         return String(a.id).localeCompare(String(b.id));
       });

@@ -68,6 +68,8 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
   if(adding&&(data.uid!==uid||data.state==="deleting"||data.state==="deleted"))throw new Error("MEDIA_UNAVAILABLE");
   if(!adding&&(data.state==="deleting"||data.state==="deleted"))return [];
   const owners=new Set<string>(Array.isArray(data.references)?data.references.filter((v:unknown)=>typeof v==="string"):[]);
+  if(adding&&owners.has(reference)&&data.state==="attached")return [];
+  if(!adding&&!owners.has(reference))return [];
   if(adding)owners.add(reference);else owners.delete(reference);
   const references=[...owners];
   return [{ref:snap.ref,references,state:references.length?"attached":"detached",managed:data.lifecycleVersion===2}];
