@@ -52,14 +52,14 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
     useEffect: (fn, deps) => { const i = hook++; const previous = slots[i]; if (!previous || deps.some((v, n) => v !== previous.deps[n])) { effects.push(() => { previous?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; }); } } };
   class Clock extends Date { static now() { return now; } }
   const position = () => ({ coords: { latitude: 49, longitude: 18, accuracy: 5 }, timestamp: now });
-  const Component = load('app/components/ActivityRecorder.tsx', { react: hooks, './InstallPwaPrompt': () => null }, {
+  const Component = load('app/components/ActivityRecorder.tsx', { react: hooks, './InstallPwaPrompt': () => null, './AppConfirmation':{requestConfirmation:async()=>true} }, {
     Date: Clock, document,
     window: { setInterval: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; }, clearInterval: id => timers.delete(id), addEventListener(name,fn){if(!windowListeners.has(name))windowListeners.set(name,new Set());windowListeners.get(name).add(fn);}, removeEventListener(name,fn){windowListeners.get(name)?.delete(fn);} },
     navigator: { wakeLock, permissions: { query: async () => ({ state: permissionState }) }, geolocation: {
       getCurrentPosition: (yes, no, options) => {assert.equal(options.maximumAge,0);locationRequests++;return enabled ? yes(position()) : no({ code: 2 });},
       watchPosition: (yes, no) => { watcher = { yes, no }; return ++watches; }, clearWatch() {},
     } },
-  }).default;
+  }).WebActivityRecorder;
   function render() { hook = 0; const tree = Component({ type: 'běh' }); effects.splice(0).forEach(fn => fn()); return tree; }
   const tick = async ms => { const timer = [...timers.values()].find(t => t.ms === ms); assert.ok(timer, `timer ${ms}`); timer.fn(); await new Promise(resolve => setImmediate(resolve)); };
   render(); await new Promise(resolve => setImmediate(resolve));
@@ -101,7 +101,7 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   button(render(), 'Pokračovat').props.onClick();
   await flush();
   assert.match(text(render()), /Displej zůstává zapnutý/);
-  button(render(), 'Ukončit').props.onClick();
+  await button(render(), 'Ukončit').props.onClick();
   assert.equal(locks.at(-1).released,true);
 });
 

@@ -1,5 +1,6 @@
 "use client";
 import Metric from "./Metric";
+import { requestConfirmation } from "./AppConfirmation";
 import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
 
 import { useEffect, useRef, useState } from "react";
@@ -365,8 +366,11 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     }
   };
 
-  const stop=()=>{
+  const stop=async()=>{
     if(!runningRef.current) return;
+    const started=startedAtRef.current;
+    if(!await requestConfirmation("Opravdu chceš ukončit měření GPS? Naměřené údaje zůstanou k dispozici.", "Ukončit měření")) return;
+    if(!runningRef.current || startedAtRef.current!==started) return;
     stopGps();
     releaseWakeLock();
     const end=Date.now();
@@ -558,7 +562,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
         setGpsError("Měření bylo obnoveno a je pozastavené. Při pokračování znovu ověříme GPS.");
       }else setGpsError("Dokončené měření bylo obnoveno. Můžeš ho použít pro záznam.");
     }
-    return()=>{stopGps();releaseWakeLock();};
+    return()=>{startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
   },[ownerUid,type]);
 
   const finishDraft=()=>{

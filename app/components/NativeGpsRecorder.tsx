@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Footprints,MapPin,Play,Pause,Square} from "lucide-react";
 import Metric from "./Metric";
+import { requestConfirmation } from "./AppConfirmation";
 import {formatCompactActivityTime,formatMetricNumber} from "../lib/activityMetrics";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
 import {saveRecorderDraft,clearRecovery} from "../lib/activityRecovery";
@@ -41,6 +42,10 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   }catch(e){if(generation===epoch.current)setError(e instanceof Error?e.message:"Příkaz se nepodařilo provést.");}
   finally{if(generation===epoch.current){busyRef.current=false;setBusy(false);}}
  };
+ const confirmStop=async()=>{
+  const generation=epoch.current;
+  if(await requestConfirmation("Opravdu chceš ukončit měření GPS? Naměřené údaje zůstanou k dispozici.", "Ukončit měření") && generation===epoch.current) await command("stop");
+ };
  const finishMeasurement=async()=>{
   if(!ownerUid||!onFinished||busyRef.current||!state||state.seconds<=0)return;
   if(state.phase!=="finished"&&state.phase!=="interrupted")return;
@@ -68,7 +73,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
    {state&&!state.busyOther&&phase==="idle"&&<button type="button" className="run-primary-button gps-action-full" disabled={busy||!ownerUid} onClick={()=>void command("start")}><Play size={18}/> Spustit {name.toLowerCase()}</button>}
    {phase==="waiting"&&<span className="activity-recorder-gps"><MapPin size={17}/> Získávám polohu…</span>}
    {(phase==="running"||phase==="paused")&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command(phase==="paused"?"resume":"pause")}>{phase==="paused"?<Play size={18}/>:<Pause size={18}/>} {phase==="paused"?"Pokračovat":"Pozastavit"}</button>}
-   {measuring&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void command("stop")}><Square size={17}/> Ukončit</button>}
+   {measuring&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void confirmStop()}><Square size={17}/> Ukončit</button>}
    {complete&&seconds>0&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void finishMeasurement()}>Použít měření a vytvořit záznam</button>}
    {complete&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command("discard")}>Zahodit měření</button>}
   </div>

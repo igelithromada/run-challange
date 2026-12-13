@@ -143,11 +143,11 @@ test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
   for(const endpoint of ['http://127.0.0.1/private','https://fcm.googleapis.com.evil.example/a','https://example.com/push','https://user:pass@fcm.googleapis.com/a'])assert.equal(isValidPushSubscription({endpoint,keys}),false);
 });
 
-test('GPS: stopping while paused counts each pause once',()=>{
-  let now=1_000_000,hook=0,fix;const slots=[];let draft;
+test('GPS: cancelling stop preserves measurement and confirmed stop counts each pause once',async()=>{
+  let now=1_000_000,hook=0,fix,confirmed=false;const slots=[];let draft;
   class Clock extends Date {static now(){return now;}}
   const hooks={useState:value=>{const index=hook++;if(!(index in slots))slots[index]=typeof value==='function'?value():value;return [slots[index],next=>slots[index]=typeof next==='function'?next(slots[index]):next];},useRef:value=>{const index=hook++;return slots[index]||(slots[index]={current:value});},useEffect:()=>{hook++;}};
-  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null,'./NativeGpsRecorder':()=>null,'../lib/nativeGps':{hasNativeGps:()=>false}},
+  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null,'./NativeGpsRecorder':()=>null,'../lib/nativeGps':{hasNativeGps:()=>false},'./AppConfirmation':{requestConfirmation:async()=>confirmed}},
     {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).WebActivityRecorder;
   const render=()=>{hook=0;return component({type:'běh',onFinished:value=>draft=value});};
   const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):Array.isArray(node)?node.map(text).join(''):typeof node?.type==='function'&&node.type.name==='Metric'?text(node.type(node.props)):node?.props?text(node.props.children):'';
@@ -155,7 +155,9 @@ test('GPS: stopping while paused counts each pause once',()=>{
   button(render(),'Spustit').props.onClick();
   fix({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});
   now+=10_000;button(render(),'Pozastavit').props.onClick();
-  now+=5_000;button(render(),'Ukončit').props.onClick();
+  now+=5_000;await button(render(),'Ukončit').props.onClick();
+  assert.ok(button(render(),'Pokračovat'));assert.equal(button(render(),'Použít měření'),null);
+  confirmed=true;await button(render(),'Ukončit').props.onClick();
   button(render(),'Použít měření').props.onClick();assert.equal(draft.seconds,10);
 });
 test('API authentication checks token revocation and rejects accounts during deletion',async()=>{
