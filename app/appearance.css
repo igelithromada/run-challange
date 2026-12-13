@@ -1335,18 +1335,21 @@ html body dialog.route-detail-modal .route-detail-actions .route-open-notice {gr
 
 /* Final visual audit: preserve type scale and adapt dense cards before words split. */
 html body .container :is(.activity-card-modern:not(.community-pulse),.activity-recorder,.admin-overview) {container:metric-card / inline-size;min-width:0;}
-@container metric-card (max-width:14rem) {
+@container metric-card (max-width:18rem) {
+ html body .container [data-metric-layout="row"] > .app-metric {padding-inline:.2rem!important;}
  html body .container [data-metric-layout="row"] .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;}
  html body .container [data-metric-layout="row"] .app-metric .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;}
  html body .container [data-metric-layout="row"] .app-metric strong.app-metric-value {max-width:100%;overflow-wrap:normal;word-break:normal;}
 
+}
+@container metric-card (max-width:14rem) {
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd)::before {content:none;}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(n+3)::after {content:"";}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd):last-child {grid-column:1/-1;}
 }
 @container metric-card (max-width:12rem) {
- html body .container [data-metric-layout] {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:auto;}
+ html body .container [data-metric-layout], html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:auto;}
  html body .container [data-metric-layout] > .app-metric:nth-child(n)::before {content:none;}
  html body .container [data-metric-layout] > .app-metric:nth-child(n+2)::after {content:"";}
 }
@@ -1379,7 +1382,7 @@ html body .network-status > span:last-child {min-width:0;overflow-wrap:break-wor
 html body .container .appearance-settings {container:appearance-choices / inline-size;min-width:0;}
 html body .container .appearance-preset > span:not(.appearance-preview) {overflow-wrap:normal;word-break:normal;line-height:1.35;}
 @container appearance-choices (max-width:15rem) {html body .container .appearance-presets {grid-template-columns:repeat(4,minmax(0,1fr));}html body .container .appearance-settings .appearance-preset {grid-column:span 2;}html body .container .appearance-settings .appearance-preset:last-child:nth-child(odd) {grid-column:2/4;}}
-@container appearance-choices (max-width:10rem) {html body .container .appearance-presets {grid-template-columns:minmax(0,1fr);}html body .container .appearance-settings .appearance-preset:nth-child(n) {grid-column:auto;}}
+@container appearance-choices (max-width:12rem) {html body .container .appearance-presets {grid-template-columns:minmax(0,1fr);}html body .container .appearance-settings .appearance-preset:nth-child(n),html body .container .appearance-settings .appearance-preset:last-child:nth-child(odd) {grid-column:1/-1;}}
 html body .chat-picker-error {display:grid;gap:.5rem;padding:.65rem;overflow-wrap:break-word;}
 html body .chat-picker-error p {margin:0;}
 html body .chat-picker-error button {min-height:44px;}

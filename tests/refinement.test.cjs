@@ -55,7 +55,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
  const h = hooks();
  const record = { id: 'shared', nickname: 'Verča', type: 'kliky', repetitions: 25 };
  const sent = [];
- const document = { activeElement: null };
+ const document = { activeElement: null,body:{style:{overflow:""}} };
  const field = {
    value: 'Pěkný výkon! ',
    blur() {},
@@ -91,6 +91,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
  tree = render();
  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Připojit záznam').props.onClick();
  render();
+ assert.equal(document.body.style.overflow,"hidden");
  await new Promise(resolve => setImmediate(resolve));
  tree = render();
  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Připojit záznam: Verča, Kliky').props.onClick();
