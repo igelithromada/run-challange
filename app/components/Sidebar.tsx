@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { measureSidebarTiles } from "../lib/sidebarGeometry";
 import WeatherVisual from "./WeatherVisual";
 import { UserRound, X } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -86,23 +87,10 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
     const root = panel.current;
     if (!visible || !root) return;
     const tiles = Array.from(root.querySelectorAll<HTMLButtonElement>(".site-sidebar-grid > .site-sidebar-item"));
-    const measure = () => {
-      let tallest = 0;
-      for (const tile of tiles) {
-        const label = tile.querySelector<HTMLElement>(":scope > .sidebar-item-label");
-        const icon = tile.querySelector<HTMLElement>(":scope > svg, :scope > .sidebar-weather-symbol");
-        if (!label) continue;
-        const style = getComputedStyle(tile);
-        const px = (value: string) => parseFloat(value) || 0;
-        const height = label.scrollHeight + (icon?.getBoundingClientRect().height || 22) + px(style.rowGap) + px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth);
-        tallest = Math.max(tallest, Math.ceil(height) + 2);
-      }
-      const next = `${tallest}px`;
-      if (root.style.getPropertyValue("--sidebar-measured-height") !== next) root.style.setProperty("--sidebar-measured-height", next);
-    };
+    const measure = () => measureSidebarTiles(root);
     const observer = new ResizeObserver(measure);
     observer.observe(root);
-    tiles.forEach(tile => {const label=tile.querySelector<HTMLElement>(":scope > span");if(label)observer.observe(label);});
+    tiles.forEach(tile => {const label=tile.querySelector<HTMLElement>(":scope > .sidebar-item-label");if(label)observer.observe(label);});
     measure();
     return () => {observer.disconnect();root.style.removeProperty("--sidebar-measured-height");};
   }, [visible, isAdmin]);
