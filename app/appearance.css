@@ -1330,3 +1330,5 @@ html body .container .community-pulse .app-metric .app-metric-heading > span:not
 html body dialog.route-detail-modal .route-detail-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
 html body dialog.route-detail-modal .route-detail-actions .route-open-app {grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:48px;width:100%;font-size:.875rem;line-height:1.35;}
 html body dialog.route-detail-modal .route-detail-actions > a:only-child {grid-column:1/-1;}
+
+html body dialog.route-detail-modal .route-detail-actions .route-open-notice {grid-column:1/-1;margin:0;padding:.3rem .15rem;font-size:.85rem;line-height:1.45;color:var(--hierarchy-text);overflow-wrap:break-word;}
