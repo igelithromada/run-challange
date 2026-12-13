@@ -816,3 +816,20 @@ test('notification permissions and forecast explanation use compact mobile layou
   }
  }finally{await browser.close();}
 });
+
+
+test('feedback messages wrap with accessible dismissal at small widths',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [280,320,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:600});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><div class="app-toast app-toast-error"><div class="app-toast-content" role="alert"><svg width="22" height="22"></svg><span>Záznam se nepodařilo uložit. Zkontroluj připojení k internetu a zkus to znovu.</span></div><button class="app-toast-close" aria-label="Zavřít oznámení">×</button></div></body></html>');
+   await page.addStyleTag({content:css});
+   const toast=await page.locator('.app-toast').boundingBox(),button=await page.locator('.app-toast-close').boundingBox();
+   assert.ok(toast.x>=0&&toast.x+toast.width<=width+1,theme+' '+width);
+   assert.ok(button.width>=44&&button.height>=44&&button.x+button.width<=toast.x+toast.width);
+   assert.ok(await page.locator('.app-toast-content span').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&parseFloat(getComputedStyle(e).fontSize)>=14));
+  }
+ }finally{await browser.close();}
+});
