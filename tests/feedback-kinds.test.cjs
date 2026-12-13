@@ -14,3 +14,11 @@ test('feedback messages retain the existing non-empty 500 character validation',
  assert.equal(feedbackMessage('a'.repeat(500)).length,500);
  for(const bad of [' ','a'.repeat(501),null,123])assert.equal(feedbackMessage(bad),null);
 });
+
+test('contact uses the single feedback form without a duplicate contact section',()=>{
+ const page=fs.readFileSync('app/about/page.tsx','utf8');
+ assert.equal(FEEDBACK_KINDS.filter(k=>k.value==='contact').length,1);
+ assert.match(page,/FEEDBACK_KINDS\.map/);
+ assert.match(page,/kind==="contact"&&/);
+ assert.doesNotMatch(page,/className="about-contact"|Kontakt na autora/);
+});

@@ -579,7 +579,7 @@ html[data-appearance="custom"] {
   --ui-bg:var(--card-background);
   --ui-bg-soft:var(--custom-inner,var(--card-background));
   --ui-bg-hover:var(--custom-hover,var(--ui-bg-soft));
-  --hierarchy-accent:var(--custom-accent,var(--ui-text));
+  --hierarchy-accent:var(--custom-accent,#83d9e9);
   --ui-accent:var(--hierarchy-accent);
   --hierarchy-selected:var(--custom-selected,var(--ui-bg-hover));
   --ui-text:var(--custom-ink,#fff);
@@ -630,7 +630,7 @@ html[data-appearance="custom"] :is(.container,.auth-card,.social-modal,.chat-com
   background:var(--custom-field)!important;color:var(--ui-text)!important;border-color:var(--control-outline)!important;
 }
 html[data-appearance="custom"] :is(.run-primary-button,.auth-primary,.route-primary-action):not(.danger):not(.is-danger){
-  background:var(--hierarchy-accent)!important;color:var(--custom-button-ink)!important;border-color:var(--hierarchy-accent)!important;
+  background:var(--hierarchy-accent)!important;color:var(--custom-button-ink,#17232b)!important;border-color:var(--hierarchy-accent)!important;
 }
 
 
@@ -1281,3 +1281,6 @@ html body button.ui-icon-button.app-close-button {
 }
 html body .container .activity-picker .activity-type-selector > button {transition:transform .16s ease!important;}
 html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16s ease!important;}
+
+/* Keep the selected primary action readable before the custom palette hydrates. */
+html body .container .app-period-actions .app-period-apply,html body dialog .trainer-day-modal .trainer-confirm-action:not(:disabled) {min-height:48px!important;background:var(--picker-primary-bg,#eef2f5)!important;color:var(--picker-primary-ink,#17232b)!important;}

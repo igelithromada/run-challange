@@ -8,7 +8,6 @@ on:
       - challenge-countdown-20261209
       - feature/team-challenges
       - review/privacy-notice
-      - review/gdpr-regression-fixes-20261213
   pull_request:
     branches:
       - main
