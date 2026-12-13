@@ -316,13 +316,13 @@ export default function SettingsPage() {
   const socialNotificationSection = (
     <section id="notifications" className="tile settings-notification-section">
       <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění.</p></div></div>
-      {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row">
-        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Pro upozornění mimo aplikaci povol oznámení v telefonu.</small></span>
-        <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()}>Povolit upozornění</button>
+      {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row settings-device-permission">
+        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Povol oznámení mimo aplikaci.</small></span>
+        <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()} aria-label="Povolit upozornění v telefonu">Povolit</button>
       </div>}
       {chatEnabled && <>
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Upozorni mě na nové zprávy během používání aplikace.</small></span>
+        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Nové zprávy při používání aplikace.</small></span>
         <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
@@ -330,7 +330,7 @@ export default function SettingsPage() {
           <span className="settings-notification-title"><Smartphone size={18} /> Chat v liště telefonu</span>
           <small>{chatPush?.ready === false
             ? "Systémová upozornění tu momentálně nejsou dostupná."
-            : "Na tomto zařízení, i když aplikaci nemáš otevřenou."}</small>
+            : "Nové zprávy, i když aplikaci nemáš otevřenou."}</small>
         </span>
         <input type="checkbox" disabled={!appearanceReady || chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
           checked={chatPush?.enabled ?? false} onChange={e => void toggleChatPush(e.target.checked)} />
