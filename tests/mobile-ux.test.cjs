@@ -64,10 +64,10 @@ test('GPS and screen wake lock recover from unavailable services, hiding and int
   const tick = async ms => { const timer = [...timers.values()].find(t => t.ms === ms); assert.ok(timer, `timer ${ms}`); timer.fn(); await new Promise(resolve => setImmediate(resolve)); };
   render(); await new Promise(resolve => setImmediate(resolve));
   assert.match(text(render()), /Poloha nedostupná/);
-  enabled = true; await tick(6000); assert.match(text(render()), /Připraveno/);
-  enabled=false; await tick(6000); assert.match(text(render()), /Poloha nedostupná/); assert.doesNotMatch(text(render()), /Přesnost GPS/);
+  enabled = true; await tick(2000); assert.match(text(render()), /Připraveno/);
+  enabled=false; await tick(2000); assert.match(text(render()), /Poloha nedostupná/); assert.doesNotMatch(text(render()), /Přesnost GPS/);
   enabled=true; windowListeners.get("focus").forEach(fn=>fn()); await flush(); assert.match(text(render()), /Připraveno/);
-  permissionState="prompt"; await tick(6000); assert.match(text(render()), /Poloha neověřena/); assert.doesNotMatch(text(render()), /Připraveno/);
+  permissionState="prompt"; await tick(2000); assert.match(text(render()), /Poloha neověřena/); assert.doesNotMatch(text(render()), /Připraveno/);
   permissionState="granted"; button(render(),"Ověřit polohu").props.onClick(); await flush(); assert.match(text(render()), /Připraveno/);
   button(render(), 'Spustit').props.onClick();
   assert.equal(requests, 1, 'requests the screen lock before the first GPS fix');
