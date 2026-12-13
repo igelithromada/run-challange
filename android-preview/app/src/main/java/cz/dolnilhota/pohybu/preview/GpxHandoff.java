@@ -53,7 +53,9 @@ final class GpxHandoff {
       boolean canSend=send.resolveActivity(activity.getPackageManager())!=null;
       boolean canView=view.resolveActivity(activity.getPackageManager())!=null;
       if(!canSend&&!canView){reply(proxy,"V telefonu není aplikace pro GPX. Použij Stažení GPX.");return;}
-      activity.startActivity(Intent.createChooser(canSend?send:view,"Otevřít trasu v aplikaci"));reply(proxy,null);
+      Intent chooser=Intent.createChooser(canView?view:send,"Otevřít trasu v aplikaci");
+      if(canView&&canSend)chooser.putExtra(Intent.EXTRA_ALTERNATE_INTENTS,new Intent[]{send});
+      activity.startActivity(chooser);reply(proxy,null);
      }catch(Exception e){reply(proxy,"GPX nelze otevřít. Použij Stažení GPX.");}});}
    }catch(Exception e){if(file!=null)file.delete();activity.runOnUiThread(()->reply(proxy,"GPX se nepodařilo připravit. Zkus to znovu."));}
   }).start();
