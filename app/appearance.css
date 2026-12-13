@@ -1201,3 +1201,31 @@ html body .container .activity-picker .activity-type-selector > button:disabled 
 html body .container .activity-picker .activity-type-selector > button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-3px;}
 html body .container .activity-picker .activity-type-selector > button > .activity-type-icon {width:25px;height:25px;flex:0 0 25px;}
 .activity-picker .activity-scroll-track[hidden] {display:none!important;}
+
+/* About and feedback: one compact hierarchy, private contact and semantic message types. */
+html body .container.about-page {display:grid;gap:.8rem;}
+.about-project {padding:1rem;}
+.about-project-header {text-align:center;padding:0 0 .75rem;}
+.about-project-header h1 {font-size:1.35rem;margin:.5rem 0 .25rem;line-height:1.3;}
+.about-project-header p {color:var(--hierarchy-muted);margin:.25rem 0;}
+.about-project-section {padding:.75rem 0;border-top:1px solid var(--hierarchy-line);}
+.about-project-section h2 {display:flex;align-items:center;gap:.5rem;font-size:1.05rem;margin:0 0 .35rem;line-height:1.4;}
+.about-project-section h2 svg {flex:none;color:var(--hierarchy-accent);}
+.about-project-section h2 .lucide-heart {color:var(--icon-target);}
+.about-project-section h2 .lucide-users {color:var(--icon-community);}
+.about-project-section p {margin:0;line-height:1.55;color:var(--hierarchy-text);font-size:.9rem;}
+.about-project-motto {text-align:center;font-weight:700;margin:.5rem 0 0;}
+.about-feedback-note {color:var(--hierarchy-muted);font-size:.8rem;line-height:1.45;}
+.about-contact {border-top:1px solid var(--hierarchy-line);margin-top:.9rem;padding-top:.75rem;}
+.about-contact h3 {font-size:1rem;margin:0 0 .35rem;}
+.about-contact p {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);margin:0 0 .65rem;}
+.about-contact button {width:100%;min-height:44px;}
+.feedback-admin-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+.feedback-admin-toolbar > * {min-width:0;}
+.feedback-admin-toolbar .feedback-refresh {grid-column:1/-1;min-height:44px;}
+.feedback-item-heading {display:flex;align-items:center;gap:.4rem;font-size:.85rem;margin-bottom:.3rem;color:var(--hierarchy-text);}
+.feedback-item-heading svg {flex:none;}
+.feedback-item-heading[data-feedback-kind=bug] svg {color:var(--hierarchy-danger);}
+.feedback-item-heading[data-feedback-kind=praise] svg {color:var(--hierarchy-success);}
+.feedback-item-heading[data-feedback-kind=idea] svg {color:var(--icon-award);}
+.feedback-item-heading[data-feedback-kind=contact] svg {color:var(--icon-community);}
