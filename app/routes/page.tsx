@@ -2,7 +2,7 @@
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useRef, useState } from "react";
-import { ExternalLink, Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X } from "lucide-react";
+import { ExternalLink, Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -232,14 +232,14 @@ export default function RoutesPage() {
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
           .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           .route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
-          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
+          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto auto auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
           .route-detail-modal[open]{display:grid}
           .route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
           .route-detail-header span{font-size:.72rem;opacity:.7}
           .route-detail-header h2{margin:.15rem 0;font-size:1.45rem}
           .route-detail-header p{margin:0;opacity:.75}
           .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.12);color:inherit;font-size:1.8rem;line-height:1;cursor:pointer}
-          .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow:auto;max-height:4.2rem}
+          .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
           .route-detail-map{min-height:0;display:flex}
           .route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
           .route-detail-actions{margin-top:.55rem;padding:0 0 .15rem}
@@ -307,25 +307,16 @@ export default function RoutesPage() {
                   <MapPinned size={23} />
                 </div>
                 <div className="route-card-info">
-                  <div className="route-card-title"><h2>{route.name}</h2><span className="route-distance-after-name">{route.distance}</span></div>
-                  <p>{route.description}</p>
+                  <div className="route-card-title"><h2>{route.name}</h2></div>
                 </div>
               </button>
-              <button
-                type="button"
-                className="route-map-preview-button"
-                onClick={() => setSelectedRoute({ route, groupTitle })}
-                aria-label={`Otevřít detail trasy ${route.name}`}
-              >
-                {route.gpxUrl ? (
-                  <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} interactive={false} mapStyle="standard" />
-                ) : (
-                  <div className="route-map-unavailable">
-                    <MapPinned size={18} />
-                    <span>Náhled mapy není k dispozici.</span>
-                  </div>
-                )}
-              </button>
+              {route.gpxUrl ? (
+                <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} interactive={false} mapStyle="standard" compact previewDistance={route.distance} previewDescription={route.description} onOpenPreview={()=>setSelectedRoute({route,groupTitle})}/>
+              ) : (
+                <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl>
+                {route.description&&<p className="route-compact-description">{route.description}</p>}</>
+              )}
+              <button type="button" className="route-compact-detail" aria-label={`Otevřít detail trasy ${route.name}`} onClick={()=>setSelectedRoute({route,groupTitle})}>Detail trasy <ChevronRight size={18} aria-hidden="true"/></button>
               {adminAccess === "allowed" && route.id && (() => {
                 const managed = adminRoutes.find(item => item.id === route.id);
                 if (!managed) return null;

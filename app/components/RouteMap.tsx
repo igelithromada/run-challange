@@ -13,6 +13,10 @@ type Props = {
   laps?: number;
   interactive?: boolean;
   mapStyle?: "standard" | "minimal";
+  compact?: boolean;
+  previewDistance?: string;
+  previewDescription?: string;
+  onOpenPreview?: () => void;
 };
 
 type Coordinate = [number, number];
@@ -111,7 +115,7 @@ function calculateStats(coordinates: Coordinate[], elevations: (number | null)[]
   };
 }
 
-export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard" }: Props) {
+export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const routeSvgRef = useRef<SVGSVGElement | null>(null);
@@ -351,7 +355,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
               if (!alive || !map) return;
               map.resize();
               map.fitBounds(bounds, {
-                padding: { top: 78, bottom: 54, left: 34, right: 34 },
+                padding: compact ? { top: 22, bottom: 22, left: 24, right: 24 } : { top: 78, bottom: 54, left: 34, right: 34 },
                 duration: 0,
                 maxZoom: 16,
               });
@@ -395,11 +399,19 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
       mapRef.current = null;
       updateOverlay.current = null;
     };
-  }, [gpxUrl, laps, interactive, nearViewport, routeColor]);
+  }, [gpxUrl, laps, interactive, nearViewport, routeColor, compact]);
   return (
-    <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}`}>
+    <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}${compact?" route-visualization-compact":""}`}>
+      {compact&&<>
+        <dl className="route-compact-stats">
+          <div><dt>Vzdálenost</dt><dd>{stats?stats.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})+" km":previewDistance||"—"}</dd></div>
+          <div><dt>Stoupání</dt><dd>{stats?.elevationGain!=null?`+${Math.round(stats.elevationGain)} m`:"—"}</dd></div>
+          <div><dt>Nadm. výška</dt><dd>{stats?.minElevation!=null&&stats.maxElevation!=null?`${Math.round(stats.minElevation)}–${Math.round(stats.maxElevation)} m`:"—"}</dd></div>
+        </dl>
+        {previewDescription&&<p className="route-compact-description">{previewDescription}</p>}
+      </>}
       {stats && (
-        <RouteElevationProfile key={gpxUrl+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
+        <RouteElevationProfile compact={compact} key={gpxUrl+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
           selectedCoordinate.current = sample.coordinate;
           const map = mapRef.current;
           if (map) { const point = map.project(sample.coordinate), bounds = map.getContainer().getBoundingClientRect(); if (point.x < 20 || point.x > bounds.width-20 || point.y < 20 || point.y > bounds.height-20) map.panTo(sample.coordinate, { duration: 0 }); }
@@ -407,6 +419,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
         }} />
       )}
 
+      {compact&&stats&&stats.minElevation===null&&<p className="route-compact-unavailable">Výškový profil není v GPX uveden.</p>}
       <div className={`route-map-shell route-map-${mapStyle} ${interactive ? "route-map-interactive" : "route-map-preview"}`}>
         <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}>
           <svg ref={routeSvgRef} className="route-map-route-overlay" aria-hidden="true">
@@ -420,6 +433,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
           </svg>
         </div>
 
+        {compact&&onOpenPreview&&<button type="button" className="route-compact-map-open" aria-label={"Otevřít mapu trasy "+name} onClick={onOpenPreview}/>}
         {state === "loading" && (interactive || nearViewport) && (
           <div className="route-map-state route-map-loading-state">
             <div className="route-map-loading-placeholder" aria-hidden="true"><span /><span /><span /></div>

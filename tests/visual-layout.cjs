@@ -1047,3 +1047,21 @@ test('trainer controls and route management preserve clear hierarchy on narrow s
  }
  }finally{await browser.close();}
 });
+
+test('compact routes keep chart and map, and trainer input uses one focusable field',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container routes-page"><article class="tile route-card"><div class="route-visualization route-visualization-compact"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl><p class="route-compact-description">Popis trasy</p><div class="route-elevation-profile route-elevation-compact"><svg role="img"></svg></div><div class="route-map-shell"><div class="route-map"></div></div></div><button class="route-compact-detail">Detail trasy</button></article></main><dialog><div class="trainer-day-modal"><div class="trainer-km-field"><input type="number" placeholder="Např. 5"><b>km</b></div></div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.route-compact-stats').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.ok(await page.locator('.route-elevation-compact svg').evaluate(e=>e.getBoundingClientRect().height===50));
+  assert.ok(await page.locator('.route-map-shell').evaluate(e=>e.getBoundingClientRect().height===130));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());await page.locator('.trainer-km-field input').focus();
+  assert.ok(await page.locator('.trainer-km-field input').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.boxShadow==='none'&&s.outlineStyle==='none';}));
+  assert.ok(await page.locator('.trainer-km-field').evaluate(e=>getComputedStyle(e).outlineStyle==='solid'&&e.scrollWidth<=e.clientWidth+1));
+ }
+ }finally{await browser.close();}
+});

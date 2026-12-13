@@ -12,12 +12,14 @@ export default function RouteElevationProfile({
   min,
   max,
   onSelect,
+  compact=false,
 }: {
   samples: RouteSample[];
   gain: number | null;
   min: number | null;
   max: number | null;
   onSelect: (sample: RouteSample) => void;
+  compact?: boolean;
 }) {
   const [selected, setSelected] = useState<RouteSample | null>(null);
   const distance = samples.at(-1)?.distanceKm || 0;
@@ -46,8 +48,8 @@ export default function RouteElevationProfile({
     }
   };
   return (
-    <div className="route-elevation-profile">
-      <div className="route-elevation-header">
+    <div className={`route-elevation-profile${compact?" route-elevation-compact":""}`}>
+      {compact?<div className="route-compact-profile-label">Výškový profil</div>:<><div className="route-elevation-header">
         <strong>Výškový profil</strong>
         <dl className="route-profile-stats">
           <div><dt>Vzdálenost</dt><dd>{distance.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})} km</dd></div>
@@ -57,23 +59,23 @@ export default function RouteElevationProfile({
       </div>
       <p className="chart-hint">
         Posunem prstu zobrazíš místo na mapě.
-      </p>
+      </p></>}
       <svg
         className="interactive-route-profile"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        role="slider"
-        tabIndex={0}
-        aria-label="Bod na trase podle vzdálenosti"
-        aria-valuemin={0}
-        aria-valuemax={distance}
-        aria-valuenow={active?.distanceKm || 0}
+        role={compact?"img":"slider"}
+        tabIndex={compact?undefined:0}
+        aria-label={compact?"Výškový profil trasy":"Bod na trase podle vzdálenosti"}
+        aria-valuemin={compact?undefined:0}
+        aria-valuemax={compact?undefined:distance}
+        aria-valuenow={compact?undefined:active?.distanceKm || 0}
         aria-valuetext={
-          active
+          compact ? undefined : active
             ? `${active.distanceKm.toFixed(2)} km, ${active.elevation === null ? "výška neznámá" : `${Math.round(active.elevation)} metrů`}`
             : "Posouvej prst po profilu"
         }
-        onKeyDown={(event) => {
+        onKeyDown={compact?undefined:(event) => {
           let i = selected ? nearestDistance(samples, selected.distanceKm) : 0;
           if (event.key === "ArrowRight") i++;
           else if (event.key === "ArrowLeft") i--;
@@ -83,7 +85,7 @@ export default function RouteElevationProfile({
           event.preventDefault();
           select(Math.max(0, Math.min(samples.length - 1, i)));
         }}
-        onPointerDown={(event) => {
+        onPointerDown={compact?undefined:(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           const rect = event.currentTarget.getBoundingClientRect();
           selectDistance(
@@ -91,7 +93,7 @@ export default function RouteElevationProfile({
               distance,
           );
         }}
-        onPointerMove={(event) => {
+        onPointerMove={compact?undefined:(event) => {
           if (
             event.pointerType === "mouse" ||
             event.currentTarget.hasPointerCapture(event.pointerId)
@@ -118,7 +120,7 @@ export default function RouteElevationProfile({
           strokeWidth="3"
           vectorEffect="non-scaling-stroke"
         />
-        {active && (
+        {!compact&&active && (
           <>
             <line
               x1={px(active)}
@@ -143,11 +145,11 @@ export default function RouteElevationProfile({
         )}
       </svg>
       <div className="route-elevation-axis" aria-hidden="true">
-        {[0, 0.25, 0.5, 0.75, 1].map((r) => (
+        {(compact?[0,0.5,1]:[0, 0.25, 0.5, 0.75, 1]).map((r) => (
           <span key={r}>{(distance * r).toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})} km</span>
         ))}
       </div>
-      {active && <output className="chart-readout route-profile-readout">
+      {!compact&&active && <output className="chart-readout route-profile-readout">
         {`${active.distanceKm.toFixed(2)} km · ${active.elevation === null ? "Výška není v GPX uvedena" : `${Math.round(active.elevation)} m n. m.`}`}
       </output>}
     </div>
