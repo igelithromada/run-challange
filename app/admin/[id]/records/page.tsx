@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../../../components/AppConfirmation";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ export default function RecordsPage() {
   }), [runsState.data]);
 
   const handleDelete = async (runId:string) => {
-    if (!window.confirm("Opravdu smazat tento záznam? Fotografie se odstraní také.")) return;
+    if (!(await requestConfirmation("Opravdu smazat tento záznam? Fotografie se odstraní také.", "Smazat záznam", true))) return;
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Nejsi přihlášen.");

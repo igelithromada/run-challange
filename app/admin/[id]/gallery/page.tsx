@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../../../components/AppConfirmation";
 import MyGalleryViewer from "../../../components/MyGalleryViewer";
 import GalleryThumbnail from "../../../components/GalleryThumbnail";
 import type { GalleryPhoto } from "../../../lib/myGallery";
@@ -57,7 +58,7 @@ export default function GalleryPage() {
   const deleteCurrentPhoto = async () => {
     if (lightbox === null || deleting) return;
     const photo = photos[lightbox];
-    if (!photo || !window.confirm("Opravdu chceš tuto fotografii trvale smazat?")) return;
+    if (!photo || !(await requestConfirmation("Opravdu chceš tuto fotografii trvale smazat?", "Smazat fotografii", true))) return;
     setDeleting(true); setError("");
     try {
       const user = auth.currentUser;

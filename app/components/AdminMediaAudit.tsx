@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "./AppConfirmation";
 import {useState,useRef,useEffect} from "react";
 import {HardDrive, ChevronDown, RefreshCw, Camera, Trash2} from "lucide-react";
 import {auth} from "../lib/firebase";
@@ -39,7 +40,7 @@ export default function AdminMediaAudit(){
  const activeUses=(a:Asset)=>[...new Set((a.references||[]).filter(r=>r.active).map(r=>r.kind+" · "+r.label))];
  async function remove(a:Asset){
   if(deleting||busy||!a.canDelete)return;
-  if(!window.confirm("Trvale odstranit tuto fotografii z Cloudinary? Kontrola nezahrnuje všechny historické odkazy ani místní koncepty. Tuto akci nelze vrátit."))return;
+  if(!(await requestConfirmation("Trvale odstranit tuto fotografii z Cloudinary? Kontrola nezahrnuje všechny historické odkazy ani místní koncepty. Tuto akci nelze vrátit.", "Trvale odstranit fotografii", true)))return;
   setDeleting(true);setError("");
   try{
    const user=auth.currentUser;if(!user)throw new Error("Nejsi přihlášen.");
