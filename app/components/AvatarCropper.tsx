@@ -204,9 +204,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
                 height: event.currentTarget.naturalHeight,
               })
             }
-            onError={() =>
-              setError("Fotografii se nepodařilo načíst. Zkus jinou.")
-            }
+            onError={() => {setDimensions(null);setError("Fotografii se nepodařilo načíst. Zkus jinou.");}}
             style={
               crop
                 ? {
@@ -225,7 +223,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
       <div className="avatar-crop-actions">
         <button
           type="button"
-          className="tile-button"
+          className="run-secondary-button"
           disabled={working}
           onClick={onCancel}
         >
@@ -233,8 +231,8 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
         </button>
         <button
           type="button"
-          className="tile-button"
-          disabled={working || !crop || !!error}
+          className="run-primary-button"
+          disabled={working || !crop}
           onClick={() => void save()}
         >
           {working ? "Ukládám…" : "Uložit fotografii"}

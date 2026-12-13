@@ -970,3 +970,19 @@ test('settings switches share a green on state and reminders fit narrow phones',
  }
  }finally{await browser.close();}
 });
+
+test('profile identity, collapsed password and avatar actions fit small screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile profile-card"><div class="settings-avatar profile-avatar-row"><span class="activity-avatar user-avatar settings-avatar-preview"></span><div class="settings-avatar-copy"><h3>Dlouhá uživatelská přezdívka</h3><label class="avatar-upload-button">Změnit fotografii</label></div></div><label class="settings-field-label">Přezdívka<input value="Uživatel"></label><button class="run-primary-button settings-save-button" disabled>Uložit přezdívku</button><div class="profile-email-row"><div><strong>E-mail</strong><span>dlouha.adresa.uzivatele@example.test</span></div></div></section><details class="tile settings-password-section profile-password-disclosure"><summary class="settings-section-heading"><svg width="20" height="20"></svg><div><h2>Změna hesla</h2></div><svg width="18" height="18"></svg></summary><div class="settings-password-grid"><input type="password"></div></details></main><dialog class="avatar-crop-dialog"><div class="avatar-crop-actions"><button class="run-secondary-button">Zrušit</button><button class="run-primary-button">Uložit fotografii</button></div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.profile-avatar-row').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).borderLeftWidth==='0px'));
+  assert.equal(await page.locator('.profile-password-disclosure').evaluate(e=>e.open),false);
+  await page.locator('.profile-password-disclosure summary').click();assert.equal(await page.locator('.profile-password-disclosure').evaluate(e=>e.open),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('dialog').evaluate(e=>e.showModal());assert.ok(await page.locator('.avatar-crop-actions .run-primary-button').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor;}));
+ }
+ }finally{await browser.close();}
+});

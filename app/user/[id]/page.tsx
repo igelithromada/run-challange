@@ -46,7 +46,7 @@ export default function UserPage() {
   const [visibleCount, setVisibleCount] = useState(30);
 
   const runsQuery = useMemo(() => userRunsQuery(id || "__none__"), [id]);
-  const runsState = useSharedFirestoreQuery<RunData>(`user-runs:${id || "none"}`, runsQuery);
+  const runsState = useSharedFirestoreQuery<RunData>(`user-runs:${id || "none"}`, runsQuery, !!authUid&&!!id);
   const teamsQuery = useMemo(() => allTeamsQuery(1000), []);
   const hasLegacyTeams = runsState.data.some(run => !!run.teamId);
   const teamsState = useSharedFirestoreQuery<{ id: string; name?: string }>("teams:all:1000", teamsQuery, hasLegacyTeams);
@@ -121,7 +121,9 @@ export default function UserPage() {
         </div>
 
         {filteredRuns.length > visibleCount && <button type="button" className="run-secondary-button" onClick={()=>setVisibleCount(n=>n+30)}>Načíst další záznamy ({filteredRuns.length-visibleCount})</button>}
-        {!runsState.loading && !filteredRuns.length && <div className="tile activity-empty-state"><strong>Žádné záznamy</strong><p>Tento uživatel zatím nemá pro zvolený typ aktivity žádný záznam.</p></div>}
+        {runsState.loading&&<p role="status">Načítám aktivity…</p>}
+        {runsState.error&&<div className="tile" role="alert">Aktivity se nepodařilo načíst. <button type="button" className="run-secondary-button" onClick={()=>window.location.reload()}>Zkusit znovu</button></div>}
+        {!runsState.loading && !runsState.error && !filteredRuns.length && <div className="tile activity-empty-state"><strong>Žádné záznamy</strong><p>Tento uživatel zatím nemá pro zvolený typ aktivity žádný záznam.</p></div>}
       </main>
 
       {showImages && showImages.length>0 && <PhotoViewer canNavigate={showImages.length>1} url={showImages[currentImageIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
