@@ -1,8 +1,9 @@
 "use client";
+import BackButton from "../components/BackButton";
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
+import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
@@ -248,7 +249,7 @@ export default function AdminPage() {
           </section>
         ) : null) : (
           <section className="tile admin-detail">
-            <button type="button" className="ui-icon-button admin-back-button" disabled={busy} onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
+            <BackButton disabled={busy} onClick={() => setSelectedUser(null)}>Zpět na seznam</BackButton>
             <div className="admin-detail-heading">
               <UserAvatar name={selectedUser.nickname || selectedUser.email} url={selectedUser.avatarUrl} className="admin-user-avatar large" expandable/>
               <div><h2>{selectedUser.nickname || "Beze jména"}</h2><p>{selectedUser.email}</p><div className="admin-detail-status">{selectedUser.blocked ? <span className="admin-status-badge blocked">BLOKOVÁN</span> : <span className="admin-status-badge">AKTIVNÍ</span>}</div></div>

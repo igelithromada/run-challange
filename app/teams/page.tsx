@@ -9,7 +9,7 @@ import CoverField, { useCoverDraft } from "../components/CoverField";
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Plus, Users } from "lucide-react";
+import { ChevronRight, Plus, Search, Users } from "lucide-react";
 import { auth } from "../lib/firebase";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -17,6 +17,7 @@ import LoadingSkeleton from "../components/LoadingSkeleton";
 import { showAppToast } from "../components/AppToast";
 import FormField from "../components/FormField";
 import type { TeamData } from "../types";
+import { normalizeName, RESULT_ALPHABET, resultLetter } from "../lib/results";
 import { fetchTeamDirectory } from "../lib/services/teams";
 
 type Tab = "mine" | "all";
@@ -34,6 +35,8 @@ export default function TeamsPage() {
   const [creating, setCreating] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [letter, setLetter] = useState("");
   const [teams, setTeams] = useState<TeamData[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
   const [teamsError, setTeamsError] = useState<Error | null>(null);
@@ -74,6 +77,8 @@ export default function TeamsPage() {
 
   const chooseTab = (value: Tab) => {
     setTab(value);
+    setSearch("");
+    setLetter("");
     setPage(1);
   };
 
@@ -133,7 +138,19 @@ export default function TeamsPage() {
   };
 
   const ownTeams = teams.filter(team => myTeamIds.includes(team.id));
-  const scopedTeams = tab === "mine" ? ownTeams : [...ownTeams, ...teams.filter(team => !myTeamIds.includes(team.id))];
+  const words = normalizeName(search).split(/\s+/).filter(Boolean);
+  const alphabetOrder = (a: TeamData, b: TeamData) =>
+    RESULT_ALPHABET.indexOf(resultLetter(a.name)) - RESULT_ALPHABET.indexOf(resultLetter(b.name))
+      || a.name.localeCompare(b.name, "cs") || a.id.localeCompare(b.id);
+  const searchedTeams = teams.filter(team => words.every(word => normalizeName(team.name).includes(word)));
+  const letters = new Set(searchedTeams.map(team => resultLetter(team.name)));
+  const alphabetTeams = searchedTeams.filter(team => !letter || resultLetter(team.name) === letter).sort(alphabetOrder);
+  // Keep the member's team prominent without ranking teams by their performance.
+  const scopedTeams = tab === "mine" ? ownTeams.sort(alphabetOrder) : [
+    ...alphabetTeams.filter(team => myTeamIds.includes(team.id)),
+    ...alphabetTeams.filter(team => !myTeamIds.includes(team.id)),
+  ];
+  const filtering = tab === "all" && (!!words.length || !!letter);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(scopedTeams.length / PAGE_SIZE)));
   const pageTeams = scopedTeams.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasMoreTeams = currentPage * PAGE_SIZE < scopedTeams.length;
@@ -191,6 +208,19 @@ export default function TeamsPage() {
           <div className="tile teams-empty"><strong>Týmy se nepodařilo načíst</strong><button type="button" className="tile-button" onClick={() => setReload(current => current + 1)}>Zkusit znovu</button></div>
         ) : (
           <>
+            {tab === "all" && teams.length > 0 && <div className="teams-directory-tools">
+              <label className="results-search">
+                <Search size={18} aria-hidden="true"/>
+                <input type="search" aria-label="Hledat tým podle názvu" placeholder="Najít tým…" value={search}
+                  onChange={event => { setSearch(event.target.value); setLetter(""); setPage(1); }}/>
+              </label>
+              {(teams.length > PAGE_SIZE || !!letter) && <nav className="results-alphabet" aria-label="Filtrovat týmy podle abecedy">
+                <button type="button" aria-pressed={!letter} onClick={() => {setLetter("");setPage(1);}}>Vše</button>
+                {RESULT_ALPHABET.map(value => <button key={value} type="button" disabled={!letters.has(value)}
+                  aria-pressed={letter === value} onClick={() => {setLetter(letter === value ? "" : value);setPage(1);}}>{value}</button>)}
+              </nav>}
+              {filtering && <p className="chart-hint" role="status">Nalezeno: {scopedTeams.length}</p>}
+            </div>}
             <section className="teams-grid">
               {pageTeams.map(team => {
                 const joined = myTeamIds.includes(team.id);
@@ -212,8 +242,8 @@ export default function TeamsPage() {
               {!pageTeams.length && (
                 <div className="tile teams-empty">
                   <Users size={30} />
-                  <strong>{tab === "mine" ? "Zatím nejsi členem žádného týmu" : "Zatím nebyl vytvořen žádný tým"}</strong>
-                  <p>{tab === "mine" ? "Přidej se k existujícímu týmu nebo vytvoř vlastní." : "Vytvoř první tým a začni budovat komunitu."}</p>
+                  <strong>{filtering ? "Žádný tým neodpovídá hledání" : tab === "mine" ? "Zatím nejsi členem žádného týmu" : "Zatím nebyl vytvořen žádný tým"}</strong>
+                  {filtering ? <button type="button" className="run-secondary-button" onClick={() => {setSearch("");setLetter("");setPage(1);}}>Zrušit filtr</button> : <p>{tab === "mine" ? "Přidej se k existujícímu týmu nebo vytvoř vlastní." : "Vytvoř první tým a začni budovat komunitu."}</p>}
                   {tab === "mine" && <button className="run-primary-button" onClick={() => chooseTab("all")}>Prohlédnout všechny týmy</button>}
                 </div>
               )}

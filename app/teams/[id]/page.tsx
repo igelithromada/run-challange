@@ -1,4 +1,5 @@
 "use client";
+import BackButton from "../../components/BackButton";
 import { requestConfirmation } from "../../components/AppConfirmation";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import TeamPerformance from "../../components/TeamPerformance";
@@ -11,7 +12,7 @@ import CoverField, { useCoverDraft } from "../../components/CoverField";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Pencil, Save, Trash2 } from "lucide-react";
+import { Pencil, Save, Trash2 } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -183,7 +184,7 @@ export default function TeamDetailPage() {
     return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><LoadingSkeleton count={3} label="Načítám tým…"/></main></>;
   }
 
-  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><button className="run-secondary-button" onClick={()=>router.push("/teams")}>Zpět na týmy</button></div></main></>;
+  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><BackButton onClick={()=>router.push("/teams")}>Zpět na týmy</BackButton></div></main></>;
 
   const otherMembers = members.filter(member => member.id !== user?.uid);
 
@@ -193,7 +194,7 @@ export default function TeamDetailPage() {
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container team-detail-page">
-        <button className="ui-icon-button team-back-button" type="button" onClick={() => router.push("/teams")} aria-label="Zpět na týmy" title="Zpět na týmy"><ArrowLeft size={19} /></button>
+        <BackButton onClick={() => router.push("/teams")}>Zpět na týmy</BackButton>
 
         <RecordCard className="record-summary-card">
           <TeamCardContent team={team} detail/>

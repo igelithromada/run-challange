@@ -1,8 +1,9 @@
 "use client";
+import BackButton from "../../../components/BackButton";
 import {useEffect,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 import {onAuthStateChanged} from "firebase/auth";
-import {ArrowLeft,Save,LogOut,Users,UserCheck,Activity} from "lucide-react";
+import {Save,LogOut,Users,UserCheck,Activity} from "lucide-react";
 import {auth} from "../../../lib/firebase";
 import Navbar from "../../../components/Navbar";
 import Sidebar from "../../../components/Sidebar";
@@ -53,7 +54,7 @@ export default function EventDetailPage(){
   catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}finally{setBusy(false);}
  };
  return <><Navbar title="Společná aktivita" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
- <main className="container challenge-detail-page"><button className="back-button" onClick={()=>router.push("/challenges")}><ArrowLeft size={18}/> Zpět na výzvy a akce</button>
+ <main className="container challenge-detail-page"><BackButton onClick={()=>router.push("/challenges")}>Zpět na výzvy a akce</BackButton>
  {loading?<LoadingSkeleton count={3}/>:error||!item?<div className="tile teams-empty"><strong>{error?"Aktivitu se nepodařilo načíst.":"Aktivita nebyla nalezena."}</strong>{error&&<button className="run-secondary-button" onClick={()=>setReload(v=>v+1)}>Zkusit znovu</button>}</div>:<>
  <EventCard now={now} e={item} uid={uid} history={finished} detail/>
  {owner&&!started&&<section className="tile challenge-edit-card">{editing?<EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>setEditing(false)}><EventFields now={now} draft={draft} field={(k,v)=>setDraft(d=>({...d,[k]:v}))}/><button className="run-primary-button" disabled={busy||!valid} onClick={()=>void action({...draft,distance:isStrengthActivity(draft.type)?"":draft.distance,pace:isStrengthActivity(draft.type)?"":draft.pace,startsAt:Date.parse(draft.when),endsAt:Date.parse(draft.until),action:"edit"})}><Save size={17}/> Uložit změny</button></EntryFormPanel>:<button className="run-secondary-button" onClick={()=>{setDraft({name:item.name,description:item.description,place:item.place,type:item.type,when:localTime(item.startsAt),until:localTime(item.endsAt??item.startsAt+7200000),repetitions:item.repetitions||"",distance:item.distance,pace:item.pace});setEditing(true);}}><Save size={17}/> Upravit aktivitu</button>}</section>}
