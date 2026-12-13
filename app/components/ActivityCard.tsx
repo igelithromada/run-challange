@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "./AppConfirmation";
 import UserAvatar from "./UserAvatar";
 import { parseActivityDate } from "../lib/runData";
 import { useRouter } from "next/navigation";
@@ -233,7 +234,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   };
 
   const deleteComment = async (commentId: string) => {
-    if (socialBusy || !window.confirm("Opravdu chceš tento komentář smazat?")) return;
+    if (socialBusy || !(await requestConfirmation("Opravdu chceš tento komentář smazat?", "Smazat komentář", true))) return;
     setSocialBusy(true);
     setSocialError("");
     try {
