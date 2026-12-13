@@ -207,7 +207,7 @@ export default function WeatherCard() {
   return <section className="tile weather-card weather-card-improved" aria-label="Předpověď počasí" aria-busy={refreshing}>
     <div className="weather-location-selector" role="group" aria-label="Místo předpovědi">
       <button type="button" aria-pressed={!followLocation} onClick={() => chooseLocation(false)}>Dolní Lhota</button>
-      <button type="button" aria-pressed={followLocation} disabled={!!locating} onClick={() => chooseLocation(true)}><MapPin size={16} />{locating ? "Zjišťuji polohu…" : "Moje poloha (GPS)"}</button>
+      <button type="button" aria-pressed={followLocation} disabled={!!locating} onClick={() => chooseLocation(true)}><MapPin size={16} aria-hidden="true"/><span className="weather-location-label">{locating ? "Zjišťuji polohu…" : "Moje poloha (GPS)"}</span></button>
       <button type="button" className="ui-icon-button weather-refresh-button" disabled={refreshing} onClick={() => void loadWeather(true)} aria-label="Obnovit počasí" title="Obnovit počasí"><RefreshCw size={18} />{refreshing && <span className="sr-only">Obnovuji počasí…</span>}</button>
     </div>
     {(locationError || locationStatus) && <p className="weather-precipitation-note" role="status">{locationError || locationStatus}{locationError && usingGps ? " Zobrazuji počasí pro poslední zjištěnou polohu." : ""}</p>}
