@@ -1335,7 +1335,7 @@ html body dialog.route-detail-modal .route-detail-actions .route-open-notice {gr
 
 /* Final visual audit: preserve type scale and adapt dense cards before words split. */
 html body .container :is(.activity-card-modern:not(.community-pulse),.activity-recorder,.admin-overview) {container:metric-card / inline-size;min-width:0;}
-@container metric-card (max-width:18rem) {
+@container metric-card (max-width:24rem) {
  html body .container [data-metric-layout="row"] > .app-metric {padding-inline:.2rem!important;}
  html body .container [data-metric-layout="row"] .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;}
  html body .container [data-metric-layout="row"] .app-metric .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;}
@@ -1361,7 +1361,7 @@ html body .container .activity-recorder-header > div {min-width:0;}
 html body .container .activity-recorder-status {max-width:100%;white-space:normal;overflow-wrap:break-word;}
 html body :is(.container,dialog.route-detail-modal) .route-visualization {container:route-stats / inline-size;min-width:0;}
 html body :is(.container,dialog.route-detail-modal) .route-compact-stats :is(dt,dd) {overflow-wrap:normal;word-break:normal;}
-@container route-stats (max-width:14rem) {
+@container route-stats (max-width:16rem) {
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div:last-child {grid-column:1/-1;border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
 }

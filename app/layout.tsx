@@ -34,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="cs" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{__html:`(function(){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__lhotaInstallPrompt=e;});window.addEventListener("appinstalled",function(){window.__lhotaInstallPrompt=null;});})();`}}/>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{
           var s=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_CACHE_KEY)})||"null");
           if(!s)return;
