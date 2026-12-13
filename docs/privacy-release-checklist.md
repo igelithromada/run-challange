@@ -52,3 +52,6 @@ Zkrácena rozbalovací část veřejného dokumentu, ponechány právní základ
 
 ## Úprava formulace v7 (13. 12. 2026)
 Z hlavního odstavce o komunitním sdílení odstraněna požadovaná formulace. Stručná informace o možné dostupnosti fotografií bez přihlášení ponechána u externích služeb; skutečné nastavení doručování fotografií se nemění. Předchozí znění je v commitu 5f07803ff47614100cad8a76744a1ef4a02540a1.
+
+## Stručnější rozsah dalších informací v8 (13. 12. 2026)
+Odstraněn technický popis rozsahu GPS záznamu, lhůty vyjádřeny kritérii uchování namísto interního stavu kontroly. Zachována pravdivá informace o přístupu k fotografiím bez přihlášení a o nepotvrzeném rozsahu záruk pro ostatní služby. Žádné změny zpracování, zabezpečení nebo smluv. Předchozí znění je v commitu 52ca0cbec2cbdef7386bc20b61d3511f21b127b7.
