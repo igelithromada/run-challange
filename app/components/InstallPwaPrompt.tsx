@@ -33,7 +33,7 @@ export default function InstallPwaPrompt({compact=false, type="běh"}:{compact?:
     setEvent(null);
   };
   return <div className={`pwa-install-prompt ${compact?"pwa-install-prompt-compact":""}`}>
-    <div className="pwa-install-copy"><ActivityTypeIcon type={type} size={24}/><div><strong>Pro GPS měření doporučujeme nainstalovat aplikaci</strong><span>Instalace na plochu usnadní měření a umožní nám lépe využít funkce telefonu.</span></div></div>
+    <div className="pwa-install-copy"><ActivityTypeIcon type={type} size={24}/><div><strong>Přidej aplikaci na plochu</strong><span>Aplikaci pak otevřeš přímo z plochy. Při měření GPS nech displej zapnutý.</span></div></div>
     <button type="button" className="run-secondary-button" onClick={install}><Download size={17}/> Nainstalovat aplikaci</button>
   </div>;
 }

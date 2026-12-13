@@ -1373,3 +1373,15 @@ html body .network-status {background:var(--overlay-surface,#253443);color:var(-
 html body .network-status-dot {background:#fbbf24;}
 html body .network-status > span:last-child {min-width:0;overflow-wrap:break-word;}
 @media (prefers-reduced-motion:reduce) {html body .loading-skeleton-metrics span {animation:none!important;}}
+
+/* UI audit: adapt appearance choices and keep chat errors actionable. */
+html body .container .appearance-settings {container:appearance-choices / inline-size;min-width:0;}
+html body .container .appearance-preset > span:not(.appearance-preview) {overflow-wrap:normal;word-break:normal;line-height:1.35;}
+@container appearance-choices (max-width:15rem) {html body .container .appearance-presets {grid-template-columns:repeat(4,minmax(0,1fr));}html body .container .appearance-settings .appearance-preset {grid-column:span 2;}html body .container .appearance-settings .appearance-preset:last-child:nth-child(odd) {grid-column:2/4;}}
+@container appearance-choices (max-width:10rem) {html body .container .appearance-presets {grid-template-columns:minmax(0,1fr);}html body .container .appearance-settings .appearance-preset:nth-child(n) {grid-column:auto;}}
+html body .chat-picker-error {display:grid;gap:.5rem;padding:.65rem;overflow-wrap:break-word;}
+html body .chat-picker-error p {margin:0;}
+html body .chat-picker-error button {min-height:44px;}
+html body .chat-hint {display:flex;justify-content:space-between;gap:.5rem;}
+@media (pointer:coarse) {html body .chat-keyboard-hint {display:none;}html body .chat-hint {justify-content:flex-end;}}
+html body dialog.notification-panel {max-height:min(620px,calc(var(--overlay-height,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));}

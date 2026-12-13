@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { measureSidebarTiles } from "../lib/sidebarGeometry";
 import WeatherVisual from "./WeatherVisual";
 import { UserRound, X } from "lucide-react";
@@ -52,8 +53,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
 
   useEffect(() => {
     if (!visible) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockOverlayScroll();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
       if (event.key !== "Tab" || !panel.current) return;
@@ -68,7 +68,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlock();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [visible, onClose]);
@@ -88,6 +88,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
     if (!visible || !root) return;
     const tiles = Array.from(root.querySelectorAll<HTMLButtonElement>(".site-sidebar-grid > .site-sidebar-item"));
     const measure = () => measureSidebarTiles(root);
+    if (typeof ResizeObserver === "undefined") {measure();window.addEventListener("resize",measure);return()=>window.removeEventListener("resize",measure);}
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     tiles.forEach(tile => {const label=tile.querySelector<HTMLElement>(":scope > .sidebar-item-label");if(label)observer.observe(label);});
@@ -159,10 +160,6 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
           })}
         </div>
 
-        <button type="button" className="site-sidebar-item sidebar-close" onClick={onClose}>
-          <X size={20} aria-hidden="true" />
-          <span>Zavřít</span>
-        </button>
       </nav>
     </div>,
     document.body

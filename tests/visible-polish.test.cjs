@@ -1,0 +1,3 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const read=p=>fs.readFileSync('app/components/'+p+'.tsx','utf8');
+test('overlay surfaces share scroll lock, chat picker allows retry',()=>{for(const p of ['Sidebar','Navbar','ChatComposer'])assert.match(read(p),/lockOverlayScroll\(\)/);assert.doesNotMatch(read('Sidebar'),/className="site-sidebar-item sidebar-close"/);assert.match(read('ChatComposer'),/setAttempt\(v=>v\+1\)/);});
+test('PWA install copy does not promise background GPS, gradient choice only for supported themes',()=>{assert.match(read('InstallPwaPrompt'),/nech displej zapnutý/);assert.match(read('AppearanceSettings'),/\{canBlend&&<label/);});

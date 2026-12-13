@@ -1,5 +1,6 @@
 "use client";
 import CloseButton from "./CloseButton";
+import { lockOverlayScroll } from "../lib/overlayScrollLock";
 
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -190,7 +191,8 @@ function NotificationsBell() {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
     if (!dialog.open) dialog.showModal();
-    return () => { if (dialog.open) dialog.close(); };
+    const unlock = lockOverlayScroll();
+    return () => { if (dialog.open) dialog.close(); unlock(); };
   }, [open]);
 
   const markRead = async (notification?: AppNotification) => {

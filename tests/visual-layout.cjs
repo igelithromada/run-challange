@@ -250,7 +250,7 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).getByRole('button').count(),2);
       assert.equal(await panel.locator('.appearance-preset[aria-pressed="true"]').count(), 1);
       assert.equal(await panel.getByRole('group',{name:'Umístění animace'}).locator('[aria-pressed="true"]').count(),1);
-      assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).isEnabled(), !['light', 'dark'].includes(theme));
+      assert.equal(await panel.getByRole('switch',{name:'Barevný přechod'}).count(), ['light','dark'].includes(theme)?0:1);
       const previewInk = await panel.locator('.appearance-preview svg').evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color));
       assert.deepEqual(previewInk, ['rgb(40, 53, 67)', 'rgb(244, 245, 246)', 'rgb(224, 250, 255)', 'rgb(255, 255, 255)', 'rgb(255, 240, 188)', 'rgb(110, 69, 151)', 'rgb(23, 33, 43)']);
       const pageGradient = await page.locator('html').evaluate(root => getComputedStyle(root).backgroundImage);
@@ -1227,4 +1227,16 @@ test('large-font dense cards preserve labels and allow additional rows',async()=
   const primary=await page.locator('.gps-action-finish').boundingBox(),actions=await page.locator('.activity-recorder-actions').boundingBox();assert.ok(Math.abs(primary.width-actions.width)<2);
  }
  }finally{await browser.close();}
+});
+
+
+test('appearance choices remain readable with enlarged type',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{const page=await browser.newPage();for(const width of [320,360,393])for(const size of [16,24,28]){
+  await page.setViewportSize({width,height:800});
+  const settings=render(AppearanceSettings,{appearance:{...DEFAULT_APPEARANCE,theme:'dark'},onSave(){}});
+  await page.setContent('<html lang="cs" data-theme="dark" data-appearance="dark" style="font-size:'+size+'px"><body><main class="container settings-page">'+settings+'</main></body></html>');await page.addStyleTag({content:css});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+size);
+  assert.ok(await page.locator('.appearance-preset > span:not(.appearance-preview)').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)),width+' '+size);
+ }}finally{await browser.close();}
 });
