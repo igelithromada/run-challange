@@ -150,11 +150,11 @@ test('zero precipitation with rain or snow is explained without replacing provid
   assert.equal(helpers.precipitationContext(),null);
 });
 
-test('weather displays the original rain icon, zero amount and a collapsed explanation together',()=>{
+test('weather displays the original rain icon, zero amount and an on-demand explanation together',()=>{
   const weather={source:'Open-Meteo',current:{temperature:{degrees:7},weatherCondition:{type:'RAIN',description:{text:'Slabý déšť'}},precipitation:{amount:0}},hourly:[]};let state=0;
   const hooks={...React,useState:()=>[[weather,base,false,''][state++],()=>{}],useRef:value=>({current:value}),useEffect(){},useCallback:fn=>fn};
   const Card=load('app/components/WeatherCard.tsx',{react:hooks,'../lib/weather':helpers,'../lib/useThemeLoader':{applyVillageWeather(){}},'./WeatherVisual':visuals,'../lib/firebase':{auth:{currentUser:null}},'../lib/location':load('app/lib/location.ts')}).default;
-  const html=renderToStaticMarkup(React.createElement(Card));assert.match(html,/Slabý déšť/);assert.match(html,/0,0 mm/);assert.match(html,/Stav podle modelu/);assert.match(html,/<details class="weather-model-note"><summary>Proč déšť při 0,0 mm\?/);assert.match(html,/<span>Srážky<\/span>/);assert.doesNotMatch(html,/<details[^>]*open/);
+  const html=renderToStaticMarkup(React.createElement(Card));assert.match(html,/Slabý déšť/);assert.match(html,/0,0 mm/);assert.match(html,/aria-label="Proč déšť při 0,0 mm\?"/);assert.match(html,/aria-haspopup="dialog"/);assert.doesNotMatch(html,/class="weather-model-note"/);assert.match(html,/<span>Srážky<\/span>/);assert.doesNotMatch(html,/<details[^>]*open/);
 });
 
 
