@@ -701,3 +701,25 @@ test('GPS metrics keep the distance label intact on narrow displays',async()=>{
  }
  }finally{await browser.close();}
 });
+
+
+test('account photo stays circular and weather refresh stays aligned across mobile widths and themes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile settings-avatar"><button class="activity-avatar user-avatar settings-avatar-preview"><svg width="20" height="20"></svg></button><div class="settings-avatar-copy"><h3>Profilová fotografie</h3><p>Fotografie se zobrazuje u tvých aktivit.</p><label class="avatar-upload-button">Změnit fotografii</label><small>Před uložením uprav výřez.</small></div></section><section class="tile"><div class="profile-email-row"><div><strong>E-mail</strong><span>velmi.dlouha.adresa.uzivatele@example.test</span></div></div><div class="settings-password-grid"><div class="auth-password-field"><label for="pw">Nové heslo</label><div class="auth-password-control"><input id="pw" type="password"><button class="auth-password-toggle">◉</button></div></div></div></section><section class="tile weather-card weather-card-improved"><div class="weather-location-selector"><button>Dolní Lhota</button><button><svg width="16" height="16"></svg><span class="weather-location-label">Moje poloha (GPS)</span></button><button class="ui-icon-button weather-refresh-button">↻</button></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   const avatar=await page.locator('.settings-avatar-preview').boundingBox();
+   assert.ok(Math.abs(avatar.width-avatar.height)<1,theme+' '+width+' avatar '+JSON.stringify(avatar));
+   assert.ok(await page.locator('.settings-avatar-preview').evaluate(e=>getComputedStyle(e).borderRadius==='50%'));
+   const controls=await page.locator('.weather-location-selector button').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
+   assert.ok(controls.every(e=>Math.abs(e.y-controls[0].y)<1&&Math.abs(e.h-controls[0].h)<1&&e.h>=44),theme+' '+width+' '+JSON.stringify(controls));
+   assert.ok(Math.abs(controls[0].w-controls[1].w)<1);
+   assert.ok(controls[2].w>=44);
+   assert.ok(await page.locator('.profile-email-row span').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
