@@ -239,7 +239,7 @@ export default function StatisticsPage() {
           </label>}
           <button
             type="button"
-            className="results-filter-toggle"
+            className="results-filter-toggle ui-quiet-action"
             aria-expanded={!!filtersOpen}
             aria-controls="results-filters"
             onClick={() => {
@@ -290,7 +290,13 @@ export default function StatisticsPage() {
             </button>
           </div>
         </section>
-        {adminAccess==="allowed" && <button className="run-secondary-button results-pdf-button" type="button" disabled={exporting||invalidDates} onClick={async()=>{
+        <div className="results-context-row"><p className="results-context">
+          {view === "já" ? "Moje výsledky" : view==="týmy" ? "Výsledky týmů" : "Všichni účastníci"} ·{" "}
+          {periodLabel}
+          {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
+        </p>
+        <div className="results-inline-actions">
+        {adminAccess==="allowed" && <button className="run-secondary-button results-pdf-button ui-quiet-action" type="button" disabled={exporting||invalidDates} onClick={async()=>{
           if(exporting)return;
           const user=auth.currentUser;if(!user)return;
           const popup=window.open("","_blank");
@@ -310,12 +316,7 @@ export default function StatisticsPage() {
           }catch(error){popup.close();showAppToast(error instanceof Error?error.message:"Export se nezdařil.","error");}
           finally{setExporting(false);}
         }}><FileDown size={18}/>{exporting?"Připravuji PDF…":"PDF celkových výsledků"}</button>}
-        <div className="results-context-row"><p className="results-context">
-          {view === "já" ? "Moje výsledky" : view==="týmy" ? "Výsledky týmů" : "Všichni účastníci"} ·{" "}
-          {periodLabel}
-          {sort === "alpha" && view !== "já" ? " · Abecedně" : ""}
-        </p>
-        {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div>
+        {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div></div>
         {invalidDates && (
           <p role="alert">Začátek období musí být před jeho koncem nebo ve stejný den.</p>
         )}
