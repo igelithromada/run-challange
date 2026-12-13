@@ -8,7 +8,6 @@ import {
 } from "../lib/routeProfile";
 export default function RouteElevationProfile({
   samples,
-  gain,
   min,
   max,
   onSelect,
