@@ -1033,3 +1033,22 @@ html body .container .weather-location-selector > .weather-refresh-button {
 }
 html body .container .weather-location-selector > button:not(.weather-refresh-button) {font-size:clamp(.8rem,3.8vw,.9375rem)!important;}
 html body .container .weather-location-selector .weather-location-label {min-width:0;overflow-wrap:normal;}
+
+
+/* Form readability and responsive crop: no changes to features or navigation. */
+html body .container :is(.professional-form,.entry-form-fields,.results-search,.settings-field-label,.settings-password-grid,.admin-route-form,.admin-registration-form) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea)::placeholder {
+ color:var(--hierarchy-muted,var(--ui-muted))!important;opacity:1;
+}
+html body .container :is(.professional-form,.entry-form-fields,.settings-field-label,.settings-password-grid) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) {
+ min-width:0;max-width:100%;font-size:1rem;box-sizing:border-box;
+}
+html body .container :is(.professional-form,.entry-form-fields) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select) {min-height:44px;}
+html body .container .appearance-preset {font-size:.875rem;line-height:1.35;overflow-wrap:anywhere;min-height:44px;}
+html body .container .appearance-presets {grid-auto-rows:1fr;}
+html body .container .appearance-background small {font-size:.875rem;line-height:1.5;}
+html body .container .appearance-weather-layer small {font-size:.875rem;line-height:1.5;}
+html body dialog.avatar-crop-dialog {box-sizing:border-box;max-width:calc(100vw - 16px);max-height:92dvh;}
+html body .avatar-crop-frame {width:min(260px,100%);height:auto;aspect-ratio:1/1;box-sizing:border-box;}
+html body .avatar-crop-dialog p {font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere;}
+html body .avatar-crop-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+html body .avatar-crop-actions button {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;}
