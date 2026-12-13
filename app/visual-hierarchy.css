@@ -998,3 +998,38 @@ html body .container .activity-recorder-metrics .app-metric .app-metric-heading 
 html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:nowrap;}
 html body .container .activity-recorder-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
 @media(max-width:350px){html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon){font-size:.75rem;}}
+
+
+/* Account avatar is a square even inside flex layouts and legacy avatar rules. */
+html body .container.profile-page .settings-avatar > .user-avatar.settings-avatar-preview {
+ --profile-avatar-size:88px;
+ flex:0 0 var(--profile-avatar-size)!important;
+ width:var(--profile-avatar-size)!important;height:var(--profile-avatar-size)!important;
+ min-width:var(--profile-avatar-size)!important;min-height:var(--profile-avatar-size)!important;
+ max-width:var(--profile-avatar-size);max-height:var(--profile-avatar-size);
+ aspect-ratio:1/1;box-sizing:border-box;padding:0!important;border-radius:50%!important;
+}
+@media(max-width:480px){html body .container.profile-page .settings-avatar > .user-avatar.settings-avatar-preview {--profile-avatar-size:68px;}}
+html body .container.profile-page .settings-avatar-copy :is(p,small) {font-size:.875rem;line-height:1.5;color:var(--hierarchy-muted);opacity:1;}
+html body .container.profile-page .settings-avatar-copy .avatar-upload-button {min-height:44px;box-sizing:border-box;max-width:100%;text-align:center;white-space:normal;}
+html body .container.profile-page .profile-email-row span {white-space:normal;overflow-wrap:anywhere;line-height:1.4;}
+html body .container.profile-page .settings-password-grid {grid-template-columns:minmax(0,1fr);}
+html body .container.profile-page .settings-password-grid label {font-size:.9375rem;}
+html body .container.profile-page .settings-password-grid input {background:var(--control-surface)!important;color:var(--hierarchy-text)!important;border-color:var(--control-outline)!important;font-size:1rem;}
+html body .container.profile-page .settings-password-grid .auth-password-control input {padding-inline-end:3.5rem!important;}
+html body .container.profile-page .auth-password-toggle {color:var(--hierarchy-text);}
+html body .container .weather-location-selector {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;
+ gap:.4rem;align-items:stretch;min-width:0;
+}
+html body .container .weather-location-selector > button {
+ min-width:0;width:100%;margin:0;box-sizing:border-box;padding:.35rem .2rem;
+ white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center;
+}
+html body .container .weather-location-selector > button > svg {flex-shrink:0;}
+html body .container .weather-location-selector > .weather-refresh-button {
+ width:44px!important;height:auto!important;min-height:44px;min-width:44px;padding:0;
+ align-self:stretch;
+}
+html body .container .weather-location-selector > button:not(.weather-refresh-button) {font-size:clamp(.8rem,3.8vw,.9375rem)!important;}
+html body .container .weather-location-selector .weather-location-label {min-width:0;overflow-wrap:normal;}
