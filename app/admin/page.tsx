@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "../components/AppConfirmation";
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
@@ -130,21 +131,21 @@ export default function AdminPage() {
 
   const handleToggleAdmin = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorskou roli zde neměň."); return; }
-    if (!window.confirm(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`,u.role === "admin" ? "Odebrat roli" : "Přidělit roli"))) return;
     await updateUser(u.id, { role: u.role === "admin" ? "" : "admin" });
   };
 
   const handleBlock = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet nemůžeš zablokovat."); return; }
     const next = !u.blocked;
-    if (!window.confirm(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`,next?"Zablokovat":"Odblokovat",next))) return;
     await updateUser(u.id, { blocked: next });
   };
 
   const handleDeleteAccount = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorský účet zde nemaž."); return; }
     const label = u.nickname || u.email || "uživatele";
-    if (!window.confirm(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`)) return;
+    if (!(await requestConfirmation(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`, "Smazat účet",true))) return;
 
     setBusy(true); setError("");
     try {
@@ -174,7 +175,7 @@ export default function AdminPage() {
 
   const handleDeleteData = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet zde nemaž."); return; }
-    if (!window.confirm(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`)) return;
+    if (!(await requestConfirmation(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`, "Smazat data aktivit",true))) return;
 
     setBusy(true); setError("");
     try {
