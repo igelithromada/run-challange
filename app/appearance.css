@@ -990,3 +990,41 @@ html body dialog.app-choice-dialog .picker-heading {position:sticky;top:0;z-inde
 .feedback-notice {display:flex;align-items:flex-start;gap:.45rem;line-height:1.4;font-weight:650;font-size:.875rem;color:var(--picker-selected-ink);background:var(--picker-selected-bg);border-radius:8px;padding:.65rem .75rem;}
 .feedback-notice svg {flex:none;margin-top:1px;}
 .feedback-notice[data-error=true] {color:#942d3b;background:#fbe2e4;}
+
+/* Consistent period filters, compact summaries and section hierarchy.
+   Layout only: no changes to filtering, scoring or data fetching. */
+html body .container .app-period-disclosure {margin:.45rem 0 .65rem;}
+html body .container .app-period-disclosure > .app-period-trigger {display:flex;align-items:center;gap:.6rem;min-height:48px;padding:.55rem .65rem;list-style:none;border:1px solid var(--hierarchy-line);border-radius:12px;background:var(--control-surface,var(--ui-bg-soft));color:var(--hierarchy-text);font-size:.9375rem;}
+.app-period-trigger::-webkit-details-marker {display:none;}
+.app-period-trigger > svg {flex:none;}
+.app-period-trigger > div {flex:1;min-width:0;display:grid;gap:.1rem;}
+.app-period-trigger strong {font-weight:700;}
+.app-period-trigger small {font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;color:inherit;opacity:.85;}
+.app-period-disclosure[open] .app-period-chevron {transform:rotate(180deg);}
+html body .container .app-period-disclosure[data-filtered=true] > .app-period-trigger,html body .container button.app-period-filter-button[data-filtered=true] {background:var(--picker-selected-bg)!important;color:var(--picker-selected-ink)!important;border:1px solid var(--picker-selected-border)!important;}
+html body .container .app-period-trigger:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body .container .app-period-fields {grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.65rem 0!important;margin:.25rem 0 .5rem;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-bottom:1px solid var(--hierarchy-line)!important;border-radius:0;background:transparent!important;box-shadow:none;}
+html body .container .app-period-fields label {display:flex;flex-direction:column;gap:.3rem;min-width:0;font-size:.875rem;color:var(--hierarchy-text);}
+html body .container .app-period-fields .app-date-time-field {padding:.6rem .45rem;font-size:.875rem;gap:.25rem;}
+html body .container .app-period-fields .app-date-time-field svg {width:15px;height:15px;}
+html body .container .app-period-actions {gap:.5rem;}
+html body .container .app-period-actions button {flex:1;min-height:44px;font-size:.875rem;}
+html body .container .app-period-actions .app-period-apply {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;font-weight:750;}
+html body .container .app-period-fields .date-clear {min-height:44px;padding:.3rem .4rem;color:var(--hierarchy-text)!important;background:transparent!important;border:0!important;box-shadow:none;text-decoration:underline;text-underline-offset:3px;}
+.app-period-error {display:flex;align-items:center;gap:.4rem;color:var(--hierarchy-danger);font-size:.875rem;line-height:1.4;}
+.app-period-error svg {flex:none;}
+html body .container .app-list-heading {display:flex;align-items:center;gap:.5rem;margin:.9rem 0 .55rem;font-size:1.125rem;line-height:1.35;color:var(--hierarchy-text);}
+.app-list-heading svg {color:var(--icon-neutral,var(--hierarchy-accent));flex:none;}
+html body .container .app-list-more {width:100%;margin:.65rem 0;min-height:44px;}
+.gallery-overview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.1rem 0 .75rem;padding:.5rem 0;border-bottom:1px solid var(--hierarchy-line);}
+.gallery-overview > div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.3rem .4rem;padding:.15rem .5rem;}
+.gallery-overview > div + div {border-left:1px solid var(--hierarchy-line);}
+.gallery-overview svg {color:var(--hierarchy-accent);}
+.gallery-overview span {color:var(--hierarchy-muted);font-size:.8rem;line-height:1.35;overflow-wrap:anywhere;}
+.gallery-overview strong {grid-column:1/-1;text-align:center;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--hierarchy-text);}
+html body .container.my-gallery-page .my-gallery-empty {gap:.65rem;}
+html body .container.my-gallery-page .my-gallery-empty > svg {color:var(--hierarchy-accent);}
+html body .container.progress-page .progress-section-title {gap:.6rem;margin-bottom:.7rem;}
+html body .container.progress-page .progress-section-title h2 {font-size:1.125rem;line-height:1.4;}
+html body .container.progress-page .progress-section-title > svg {width:23px;height:23px;flex:none;}
+html body .container.progress-page .progress-point-summary .progress-section-title > svg {color:var(--icon-award,var(--hierarchy-accent));}

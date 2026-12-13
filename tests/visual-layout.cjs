@@ -1016,3 +1016,18 @@ test('choice dialogs and feedback status remain readable on mobile',async()=>{
  }
  }finally{await browser.close();}
 });
+
+test('period filters and gallery summaries fit narrow screens with clear active states',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container myruns-page"><details class="activity-date-range app-period-disclosure" data-filtered="true" open><summary class="app-period-trigger"><svg width="18" height="18"></svg><div><strong>Období</strong><small>1. 12. 2026 – 31. 12. 2026</small></div><svg width="18" height="18"></svg></summary><div class="date-filter app-period-fields"><label>Od data<button class="app-date-time-field">1. 12. 2026</button></label><label>Do data<button class="app-date-time-field">31. 12. 2026</button></label></div></details><div class="results-filter-panel app-period-fields"><div class="results-filter-actions app-period-actions"><button>Zrušit filtry</button><button class="run-primary-button app-period-apply">Hotovo</button></div></div><div class="gallery-overview"><div><svg width="19" height="19"></svg><span>Načtené fotografie</span><strong>20</strong></div><div><svg width="19" height="19"></svg><span>Načtené záznamy s fotkami</span><strong>12</strong></div></div></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.app-period-trigger').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'&&e.getBoundingClientRect().height>=48));
+  assert.ok(await page.locator('.app-date-time-field,.gallery-overview,.app-period-actions').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)));
+  assert.ok(await page.locator('.app-period-apply').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor;}));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Camera } from "lucide-react";
+import { Camera, Images, ListChecks } from "lucide-react";
 import { auth } from "../lib/firebase";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -109,9 +109,10 @@ function GalleryContents({ uid }: { uid: string }) {
 
   return <>
     {photos.length > 0 && <>
-      <p className="chart-hint">
-        {cursor ? "Načtené fotografie" : "Fotografie"}: {photos.length} · Záznamy s fotografiemi: {new Set(photos.map(item => item.runId)).size}
-      </p>
+      <div className="gallery-overview" aria-label="Souhrn galerie">
+        <div><Images size={19} aria-hidden="true"/><span>{cursor?"Načtené fotografie":"Fotografie"}</span><strong>{photos.length}</strong></div>
+        <div><ListChecks size={19} aria-hidden="true"/><span>{cursor?"Načtené záznamy s fotkami":"Záznamy s fotkami"}</span><strong>{new Set(photos.map(item=>item.runId)).size}</strong></div>
+      </div>
       <section className="admin-gallery-grid" aria-label="Fotografie mých záznamů">
         {photos.map(item => <GalleryThumbnail key={item.key} url={item.url} date={item.date} onOpen={() => setActive(item.key)} />)}
       </section>
@@ -122,11 +123,11 @@ function GalleryContents({ uid }: { uid: string }) {
       ? <p>V této části historie nejsou fotografie. Zkus načíst další záznamy.</p>
       : <div className="tile my-gallery-empty">
           <Camera size={30} />
-          <p>Zatím nemáš žádné fotografie.</p>
-          <button type="button" className="tile-button" onClick={() => router.push("/myruns")}>Moje aktivity</button>
+          <strong>Zatím nemáš žádné fotografie.</strong><p>Fotografie přidané k aktivitám se objeví tady.</p>
+          <button type="button" className="run-secondary-button" onClick={() => router.push("/myruns")}>Moje aktivity</button>
         </div>)}
     <div ref={positioned}>
-      {cursor && <button type="button" className="tile-button" disabled={loading} onClick={() => void loadPage(cursor)}>
+      {cursor && <button type="button" className="run-secondary-button app-list-more" disabled={loading} onClick={() => void loadPage(cursor)}>
         {error ? "Zkusit znovu" : "Načíst další záznamy"}
       </button>}
     </div>

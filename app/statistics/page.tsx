@@ -240,7 +240,8 @@ export default function StatisticsPage() {
           </label>}
           <button
             type="button"
-            className="results-filter-toggle ui-quiet-action"
+            className="results-filter-toggle ui-quiet-action app-period-filter-button"
+            data-filtered={filterCount>0}
             aria-expanded={!!filtersOpen}
             aria-controls="results-filters"
             onClick={() => {
@@ -254,7 +255,7 @@ export default function StatisticsPage() {
         </div>
         <section
           id="results-filters"
-          className="results-filter-panel"
+          className="results-filter-panel app-period-fields"
           hidden={!filtersOpen}
           aria-label="Filtry výsledků"
         >
@@ -277,7 +278,7 @@ export default function StatisticsPage() {
               onChange={(value) => {if(value>localDateKey(new Date()))return;setDraftTo(value);if(value&&draftFrom&&value<draftFrom)setDraftFrom("");}}
             />
           </label>
-          <div className="results-filter-actions">
+          <div className="results-filter-actions app-period-actions">
             <button
               type="button"
               onClick={() => {
@@ -286,7 +287,7 @@ export default function StatisticsPage() {
             >
               Zrušit filtry
             </button>
-            <button type="button" onClick={closeFilters}>
+            <button type="button" className="run-primary-button app-period-apply" onClick={closeFilters}>
               Hotovo
             </button>
           </div>
@@ -319,7 +320,7 @@ export default function StatisticsPage() {
         }}><FileDown size={18}/>{exporting?"Připravuji PDF…":"PDF celkových výsledků"}</button>}
         {!invalidDates && (view==="týmy" ? teamData?.key===teamKey : individual.status==="ready") && <button type="button" className="ui-icon-button results-refresh-button" aria-label="Obnovit výsledky" title="Obnovit výsledky" onClick={()=>setAttempt(v=>v+1)}><RefreshCw size={18} aria-hidden="true"/></button>}</div></div>
         {invalidDates && (
-          <p role="alert">Začátek období musí být před jeho koncem nebo ve stejný den.</p>
+          <p className="app-period-error" role="alert">Začátek nesmí být po konci období.</p>
         )}
         {view!=="týmy" && fallback && state.error && (
           <p role="status">

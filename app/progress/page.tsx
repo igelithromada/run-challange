@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { CalendarDays, MapPin, Trophy, Flame } from "lucide-react";
+import { CalendarDays, MapPin, Trophy, Flame, Shield } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { parseActivityDate } from "../lib/runData";
 import ActivityCalendar from "../components/ActivityCalendar";
@@ -93,7 +93,7 @@ export default function ProgressPage() {
       <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) &&
         <section className="tile progress-point-summary" aria-labelledby="progress-points-title">
-          <h2 id="progress-points-title">Body a úroveň</h2>
+          <div className="progress-section-title"><Shield aria-hidden="true"/><div><h2 id="progress-points-title">Body a úroveň</h2></div></div>
           {score ? <>
             <ActivityPointSummary score={score} collapsible details={<RunningPointsRules rules={score.rules}/>}/>
           </> : <p role="status">{rulesError ? "Pravidla bodování se nepodařilo načíst." : "Načítám pravidla bodování…"}</p>}
@@ -104,7 +104,7 @@ export default function ProgressPage() {
 
       <ProgressChart key={`chart-${goalType}`} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
       <section className="tile progress-records">
-        <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší výkony v kategorii {goalType}.</p></div></div>
+        <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší vlastní výkony.</p></div></div>
         <RecordMetrics layout="summary">
           <Metric icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
             label={strength ? "Nejvíce v jedné aktivitě" : "Nejdelší aktivita"}

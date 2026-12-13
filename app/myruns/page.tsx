@@ -20,7 +20,7 @@ import Sidebar from "../components/Sidebar";
 import ActivityCard from "../components/ActivityCard";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import ActivityTypeSelector, { ActivityTypeIcon } from "../components/ActivityTypeSelector";
-import { ListChecks } from "lucide-react";
+import { ListChecks, SlidersHorizontal, ChevronDown, AlertCircle } from "lucide-react";
 import { formatResultDuration } from "../lib/results";
 import { activityMetrics, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
 import { showAppToast } from "../components/AppToast";
@@ -215,15 +215,15 @@ export default function MyRunsPage() {
       <div className="control-caption">Typ aktivity</div>
       <ActivityTypeSelector history={runs} value={selectedType as import("../types").ActivityType} onChange={setSelectedType} />
 
-      <details className="activity-date-range">
-        <summary>Období{(dateFrom || dateTo) && <span>{dateFrom ? dateFrom.split("-").reverse().join(". ") : "začátek"} – {dateTo ? dateTo.split("-").reverse().join(". ") : "dnes"}</span>}</summary>
-        <div className="tile date-filter">
+      <details className="activity-date-range app-period-disclosure" data-filtered={!!(dateFrom||dateTo)}>
+        <summary className="app-period-trigger"><SlidersHorizontal size={18} aria-hidden="true"/><div><strong>Období</strong><small>{dateFrom||dateTo ? (dateFrom?dateFrom.split("-").reverse().join(". "):"Začátek")+" – "+(dateTo?dateTo.split("-").reverse().join(". "):"dnes") : "Celé období"}</small></div><ChevronDown size={18} className="app-period-chevron" aria-hidden="true"/></summary>
+        <div className="date-filter app-period-fields">
           <label className="date-field"><span>Od data</span><DateTimeField type="date" label="Od data" value={dateFrom} onChange={setDateFrom} clearable/></label>
           <label className="date-field"><span>Do data</span><DateTimeField type="date" label="Do data" value={dateTo} onChange={setDateTo} clearable/></label>
           {(dateFrom || dateTo) && <button className="date-clear" onClick={() => { setDateFrom(""); setDateTo(""); }}>Zrušit filtr</button>}
         </div>
       </details>
-      {invalidDates && <p role="alert">Začátek období musí být před jeho koncem nebo ve stejný den.</p>}
+      {invalidDates && <p className="app-period-error" role="alert"><AlertCircle size={18} aria-hidden="true"/> Začátek nesmí být po konci období.</p>}
       <div data-metric-layout="summary" className="tile-group activity-summary-grid">
         {strength
           ? <Metric icon={<ActivityTypeIcon type={selectedType}/>} label="Celkem opakování" tone="repetitions" value={summaryUnavailable ?? formatMetricNumber(metrics.repetitions, 0)}/>
@@ -232,7 +232,7 @@ export default function MyRunsPage() {
         {!strength && <Metric label="Prům. tempo" tone="pace" value={summaryUnavailable ?? (avgTempo > 0 ? formatCompactActivityTime(avgTempo) : "—")} unit={!summaryUnavailable && avgTempo > 0 ? "/km" : undefined}/>}
         <Metric icon={<ListChecks/>} label="Počet aktivit" tone="count" value={summaryUnavailable ?? formatMetricNumber(filteredRuns.length, 0)}/>
       </div>
-      <h2 className="centered-title">Historie aktivit</h2>
+      <h2 className="app-list-heading"><ListChecks size={21} aria-hidden="true"/> Historie aktivit</h2>
 
       <div className="list-container myruns-list">
         {filteredRuns.slice(0, visibleCount).map(run => editingId === run.id ? <EntryFormPanel key={run.id} title="Upravit aktivitu" busy={busy} onClose={()=>{setEditingId(null);setFile(null);setActionError("");}}>
@@ -248,7 +248,7 @@ export default function MyRunsPage() {
       </div>
       {showImageUrls && showImageUrls.length>0 && <PhotoViewer canNavigate={showImageUrls.length>1} url={showImageUrls[currentImageIndex]} onClose={()=>{setShowImageUrls(null);setShowImageRunId(null);setCurrentImageIndex(0);}} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImageUrls.length)%showImageUrls.length)} onDelete={()=>void handleDeletePhoto()} deleting={deletingPhoto}/>}
       {loading && runs.length === 0 && <LoadingSkeleton count={3} />}
-      {visibleCount < filteredRuns.length && <button className="activity-load-more" onClick={() => setVisibleCount(count => count + 30)}>Zobrazit další záznamy</button>}
+      {visibleCount < filteredRuns.length && <button type="button" className="activity-load-more app-list-more" onClick={() => setVisibleCount(count => count + 30)}>Zobrazit další záznamy</button>}
 
       {!invalidDates && !loading && !runsState.error && filteredRuns.length === 0 && <div className="tile activity-empty-state"><strong>Žádné aktivity v tomto období</strong><p>Změň filtr nebo přidej novou aktivitu.</p></div>}
     </div>
