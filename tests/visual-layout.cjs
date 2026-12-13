@@ -1190,3 +1190,24 @@ test('legal documents share one account card and standard back control on narrow
   }
  }finally{await browser.close();}
 });
+
+
+test('sport selector and community metrics preserve whole words at enlarged font sizes',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const picker='<div class="activity-picker"><div class="activity-type-selector" role="group">'+['Běh','Chůze','Dřepy','Kliky'].map(label=>'<button aria-pressed="false"><svg class="activity-type-icon" width="25" height="25"></svg><span>'+label+'</span></button>').join('')+'</div></div>';
+  const metrics=[['count','Sportovci',12],['distance','Vzdálenost','12,3'],['repetitions','Opakování',35]].map(([tone,label,value])=>render(Metric,{tone,label,value,unit:tone==='distance'?'km':undefined})).join('');
+  for(const width of [320,360,393,480])for(const size of [16,20,24,28]){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html lang="cs" data-theme="dark" style="font-size:'+size+'px"><body><main class="container home-page">'+picker+'<article class="tile activity-card-modern community-pulse"><div class="progress-section-title"><h2>Dnešní pohyb Lhoty</h2></div><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article></main></body></html>');
+   await page.addStyleTag({content:css});
+   const problems=await page.locator('.activity-type-selector > button > span:not(.activity-type-icon),.community-pulse .app-metric-heading > span:not(.app-metric-icon)').evaluateAll(nodes=>nodes.flatMap(e=>{
+    const rect=e.getBoundingClientRect(),parent=e.closest('button,.app-metric').getBoundingClientRect(),style=getComputedStyle(e),range=document.createRange();range.selectNodeContents(e);
+    const lines=Array.from(range.getClientRects());return lines.length!==1||rect.left<parent.left-1||rect.right>parent.right+1||e.scrollWidth>e.clientWidth+1||style.whiteSpace!=='nowrap'?[e.textContent]:[];
+   }));
+   assert.deepEqual(problems,[],width+'px / font '+size+'px');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+'px / font '+size+'px');
+  }
+ }finally{await browser.close();}
+});

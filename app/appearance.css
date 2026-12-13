@@ -1294,3 +1294,34 @@ html body .container .legal-links-group > .privacy-section-link > svg:last-child
 html body .container.about-page > .legal-links-group {margin:0;}
 html body .container.privacy-page {padding-top:1rem!important;margin-top:1rem;gap:.35rem;}
 html body .container.privacy-page > .app-back-control {margin:0 0 .25rem;}
+
+/* Let scrollable sport buttons grow with their actual text, including enlarged system fonts. */
+html body .container .activity-picker .activity-type-selector > button {
+ flex:1 0 auto; width:max-content; min-width:105px; max-width:none;
+ white-space:nowrap; overflow-wrap:normal; word-break:normal;
+}
+html body .container .activity-picker .activity-type-selector > button > span:not(.activity-type-icon) {
+ flex:0 0 auto; min-width:max-content; white-space:nowrap; overflow-wrap:normal; word-break:normal;
+}
+/* Community totals use the available width rather than breaking individual words. */
+html body .container .community-pulse {container:community-pulse / inline-size;min-width:0;}
+html body .container .community-pulse [data-metric-layout="row"] > .app-metric {padding-inline:.2rem!important;}
+html body .container .community-pulse .app-metric .app-metric-heading {
+ flex-direction:column;justify-content:center!important;gap:.22rem!important;min-height:0;
+}
+html body .container .community-pulse .app-metric .app-metric-heading > span:not(.app-metric-icon) {
+ min-width:0;max-width:100%;white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+@container community-pulse (max-width:16rem) {
+ html body .container .community-pulse [data-metric-layout="row"] {
+  grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;
+ }
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child {grid-column:1/-1;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child::before {content:none;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:last-child::after {content:"";}
+}
+@container community-pulse (max-width:10rem) {
+ html body .container .community-pulse [data-metric-layout="row"] {grid-template-columns:minmax(0,1fr)!important;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n)::before {content:none;}
+ html body .container .community-pulse [data-metric-layout="row"] > .app-metric:nth-child(n+2)::after {content:"";}
+}
