@@ -1,10 +1,12 @@
 "use client";
+import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useRef, useState } from "react";
 import { ExternalLink, Map, Download, MapPinned, FileUp, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import LoadingSkeleton from "../components/LoadingSkeleton";
 import RouteMap from "../components/RouteMap";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
@@ -132,7 +134,7 @@ export default function RoutesPage() {
         : action === "delete"
           ? `Opravdu trvale smazat trasu „${name}“? Tuto akci už nepůjde vrátit.`
           : `Znovu aktivovat trasu „${name}“?`;
-    if (!window.confirm(message)) return;
+    if (!(await requestConfirmation(message,action==="delete"?"Smazat trasu":action==="deactivate"?"Deaktivovat trasu":"Aktivovat trasu",action==="delete"))) return;
     setRouteBusy(true);
     try {
       const currentUser = auth.currentUser;
@@ -284,7 +286,7 @@ export default function RoutesPage() {
           </section>
         )}
 
-        {routesLoading ? <div className="tile routes-loading">Načítám doporučené trasy…</div> : null}
+        {routesLoading ? <LoadingSkeleton count={2} label="Načítám doporučené trasy…"/> : null}
         {routesError && <div className="tile routes-loading" role="alert">
           <p>Trasy se nepodařilo načíst.</p>
           <button type="button" className="tile-button" onClick={() => setReloadRoutes(value => value + 1)}>Zkusit znovu</button>
