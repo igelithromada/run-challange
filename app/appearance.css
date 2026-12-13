@@ -1136,3 +1136,22 @@ html body dialog.notification-panel .notification-settings {display:flex;justify
 html body dialog.notification-panel .notification-mark-all {color:var(--hierarchy-text);font-weight:650;}
 html body dialog.notification-panel :is(button):focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:-2px;}
 html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16s ease;}
+
+/* Shared close control for normal forms and content dialogs.
+   Calendar navigation and full-screen photo controls keep their own layout. */
+html body button.app-close-button,
+html body .container button.app-close-button,
+html body dialog button.app-close-button {
+  display:inline-grid!important;place-items:center;box-sizing:border-box;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  flex:0 0 44px!important;padding:0!important;margin:0;
+  border:1px solid var(--hierarchy-line)!important;border-radius:12px!important;
+  background:var(--control-surface,var(--ui-bg-soft))!important;color:var(--hierarchy-text)!important;
+  box-shadow:none!important;cursor:pointer;
+}
+html body button.app-close-button > svg {width:21px;height:21px;flex:none;color:currentColor;}
+html body button.app-close-button:disabled {opacity:.5;cursor:default;}
+html body button.app-close-button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.social-modal-backdrop .social-modal-note[role=alert] {color:var(--hierarchy-danger);font-weight:650;}
+html body dialog.social-modal-backdrop .social-modal-header > div {min-width:0;}
+html body dialog.notification-panel .notification-panel-header > div {overflow-wrap:anywhere;}

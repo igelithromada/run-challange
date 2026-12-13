@@ -1,8 +1,10 @@
 "use client";
+import CloseButton from "./CloseButton";
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Flag, Heart, Home, Menu, MessageCircle, Settings, Users, X } from "lucide-react";
+import { Bell, Flag, Heart, Home, Menu, MessageCircle, Settings, Users } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { cachedNotificationCount, clearNotificationCount, loadNotificationCount, NOTIFICATION_REFRESH_MS, rememberNotificationCount } from "../lib/notificationCount";
@@ -243,8 +245,8 @@ function NotificationsBell() {
       onCancel={event => { event.preventDefault(); close(); }}
       onClick={event => { if (event.target === event.currentTarget) {const bounds=event.currentTarget.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)close();} }}>
       <header className="notification-panel-header">
-        <div><h2 id="notification-panel-title">Upozornění</h2><small>{unreadCount ? `${unreadCount} nepřečtených` : "Všechno přečteno"}</small></div>
-        <button type="button" className="ui-icon-button" onClick={close} aria-label="Zavřít upozornění"><X size={18}/></button>
+        <div><h2 id="notification-panel-title">Upozornění</h2><small>{unreadCount===1?"1 nepřečtené upozornění":unreadCount>1?`${unreadCount} ${unreadCount<5?"nepřečtená upozornění":"nepřečtených upozornění"}`:"Žádná nepřečtená upozornění"}</small></div>
+        <CloseButton onClick={close} label="Zavřít upozornění"/>
       </header>
       {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}>Označit vše jako přečtené</button>}
       {error && <div className="notification-error" role="alert">{error}<button type="button" disabled={busy || loading} onClick={() => void load()}>Zkusit znovu</button></div>}

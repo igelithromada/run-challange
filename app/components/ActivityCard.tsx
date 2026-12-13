@@ -1,4 +1,6 @@
 "use client";
+import CloseButton from "./CloseButton";
+
 import { requestConfirmation } from "./AppConfirmation";
 import UserAvatar from "./UserAvatar";
 import { parseActivityDate } from "../lib/runData";
@@ -12,7 +14,7 @@ import ActivityGallery from "./ActivityGallery";
 import type { ActivityPoints } from "../lib/activityPoints";
 import ActivityRunHeading from "./ActivityRunHeading";
 import { auth } from "../lib/firebase";
-import { Heart, MessageCircle, Pencil, Trash2, X, Send } from "lucide-react";
+import { Heart, MessageCircle, Pencil, Trash2, Send } from "lucide-react";
 import { getPublicProfiles } from "../lib/services/publicProfiles";
 import { showAppToast } from "./AppToast";
 
@@ -301,11 +303,11 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
           <section className="social-modal" onClick={event => event.stopPropagation()}>
             <header className="social-modal-header">
               <div><h2>{socialOpen === "likes" ? `To se mi líbí · ${likeCount}` : `Komentáře · ${commentCount}`}</h2></div>
-              <button type="button" className="social-modal-close" onClick={() => setSocialOpen(null)} aria-label="Zavřít"><X size={20}/></button>
+              <CloseButton className="social-modal-close" onClick={() => setSocialOpen(null)} label="Zavřít"/>
             </header>
 
             {socialError && <p className="social-modal-note" role="alert">{socialError}</p>}
-            {socialLoading ? <p className="social-modal-empty">Načítám…</p> : socialOpen === "likes" ? (
+            {socialLoading ? <p className="social-modal-empty" role="status">Načítám…</p> : socialOpen === "likes" ? (
               likeUsers.length ? (
                 <>
                   <div className="social-user-list">
@@ -313,7 +315,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
                   </div>
                   {likesTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 reakcí.</p>}
                 </>
-              ) : <p className="social-modal-empty">Zatím žádné reakce.</p>
+              ) : !socialError && <p className="social-modal-empty">Zatím žádné reakce.</p>
             ) : (
               <>
                 <div className="social-comment-list">
@@ -336,7 +338,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
 
                       </div>
                     </article>
-                  )) : <p className="social-modal-empty">Zatím žádné komentáře.</p>}
+                  )) : !socialError && <p className="social-modal-empty">Zatím žádné komentáře.</p>}
                 </div>
                 {commentsTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 komentářů.</p>}
                 <div className="social-comment-form">

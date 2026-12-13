@@ -1,7 +1,9 @@
 "use client";
+import CloseButton from "./CloseButton";
+
 
 import { useRef, useState } from "react";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ActivityPoints } from "../lib/activityPoints";
 import ActivityPointSummary, { formatPoints, LevelShield } from "./ActivityPointSummary";
 import RunningPointsRules from "./RunningPointsRules";
@@ -34,7 +36,7 @@ export default function ActivityLevelButton({ score, nickname, recordId, activit
     {open && <OverlayDialog label={`${title} · ${nickname}`} className="activity-awards-dialog activity-level-dialog" onDismiss={dismiss}>
       <section>
         <header><div><h2>{title}</h2><small>{nickname}</small></div>
-          <button type="button" className="ui-icon-button" aria-label="Zavřít přehled" onClick={dismiss}><X size={18}/></button>
+          <CloseButton label="Zavřít přehled" onClick={dismiss}/>
         </header>
         <ActivityPointSummary score={score} record={record}/>
         <RunningPointsRules rules={score.rules} activityType={record ? activityType : undefined}/>

@@ -1,8 +1,10 @@
 "use client";
+import CloseButton from "../components/CloseButton";
+
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useRef, useState } from "react";
-import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, X, ChevronRight } from "lucide-react";
+import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -344,7 +346,7 @@ export default function RoutesPage() {
                 <div>
                   <h2>{selectedRoute.route.name}</h2>
                 </div>
-                <button type="button" className="ui-icon-button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti"><X size={21} aria-hidden="true"/></button>
+                <CloseButton autoFocus onClick={closeRouteDetail} label="Zavřít podrobnosti"/>
               </div>
               {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">

@@ -1,5 +1,6 @@
+import CloseButton from "./CloseButton";
 import type { ReactNode, Ref } from "react";
-import { X } from "lucide-react";
+
 
 export default function EntryFormPanel({ title, description, eyebrow, busy, onClose, panelRef, children }: {
   title: string;
@@ -17,9 +18,7 @@ export default function EntryFormPanel({ title, description, eyebrow, busy, onCl
         <h3>{title}</h3>
         {description && <p>{description}</p>}
       </div>
-      <button type="button" className="run-form-close" disabled={busy} onClick={onClose} aria-label="Zavřít formulář">
-        <X size={19} aria-hidden="true" />
-      </button>
+      <CloseButton className="run-form-close" disabled={busy} onClick={onClose} label="Zavřít formulář"/>
     </div>
     <div className="professional-form entry-form-fields">{children}</div>
   </section>;

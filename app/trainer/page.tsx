@@ -1,4 +1,6 @@
 "use client";
+import CloseButton from "../components/CloseButton";
+
 import OverlayDialog from "../components/OverlayDialog";
 import Metric from "../components/Metric";
 import { formatMetricNumber } from "../lib/activityMetrics";
@@ -9,7 +11,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Save, X, Trash2, ListChecks } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Save, Trash2, ListChecks } from "lucide-react";
 import { auth } from "../lib/firebase";
 import TrainingGoals from "../components/TrainingGoals";
 import Navbar from "../components/Navbar";
@@ -319,7 +321,7 @@ export default function TrainerPage(){
     <div className={`trainer-day-modal ${modalStatus}`}>
       <div className="trainer-day-modal-header">
         <div><span>Vybraný den</span><h3 id="trainer-day-modal-title">{selectedDate?new Date(selectedDate+"T00:00:00").toLocaleDateString("cs-CZ",{weekday:"long",day:"numeric",month:"long"}):"—"}</h3></div>
-        <button type="button" autoFocus className="ui-icon-button" disabled={saving} onClick={()=>setModalOpen(false)} aria-label="Zavřít"><X size={21} aria-hidden="true"/></button>
+        <CloseButton autoFocus disabled={saving} onClick={()=>setModalOpen(false)} label="Zavřít"/>
       </div>
       <div className={`trainer-modal-status ${modalStatus}`}><i/>{statusLabel(modalStatus)}{selectedInfo.selected&&modalStatus!=="draft"&&<span> · {selectedInfo.actual.toFixed(strength ? 0 : 1)} / {selectedInfo.target.toFixed(strength ? 0 : 1)} {unit}</span>}</div>
       {selectedIsPast ? <div className="trainer-day-readonly"><strong>{selectedInfo.selected ? statusLabel(selectedInfo.status) : "Volný den"}</strong><span>{selectedInfo.selected ? selectedInfo.actual.toFixed(strength ? 0 : 1)+" / "+selectedInfo.target.toFixed(strength ? 0 : 1)+" "+unit : "Tento den nebyl naplánovaný."}</span></div> : <div className="trainer-day-modal-form">
