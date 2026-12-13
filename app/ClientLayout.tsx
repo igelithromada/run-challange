@@ -11,6 +11,7 @@ import { getUserProfile, mergeUserProfile } from "./lib/services/users";
 import { ChatAvailability, useChatLive } from "./lib/chatLive";
 import FloatingChat from "./components/FloatingChat";
 import AppToast from "./components/AppToast";
+import AppConfirmation from "./components/AppConfirmation";
 import WeatherEffects from "./components/WeatherEffects";
 import NotificationPermissionOffer from "./components/NotificationPermissionOffer";
 import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
@@ -206,6 +207,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />
+        <AppConfirmation key={chatUid}/>
         <ActivityOutbox />
         <NotificationPermissionOffer key={chatUid} uid={chatUid} chatEnabled={chatEnabled===true}/>
         <ChatAvailability.Provider value={chatEnabled}>
