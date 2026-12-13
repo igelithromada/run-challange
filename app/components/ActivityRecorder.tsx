@@ -11,7 +11,7 @@ import InstallPwaPrompt from "./InstallPwaPrompt";
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
 const GPS_BACKGROUND_GAP_MS = 10000;
-const GPS_READY_CHECK_MS = 6000;
+const GPS_READY_CHECK_MS = 2000;
 
 type Point = { lat:number; lon:number; accuracy:number; timestamp:number };
 
