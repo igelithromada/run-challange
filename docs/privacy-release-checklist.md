@@ -40,3 +40,6 @@ Veřejné informace byly zjednodušeny podle čl. 12 GDPR; technické detaily z�
 
 ## Jazyková úprava v3 (13. 12. 2026)
 Upozornění na dostupnost fotografií mimo komunitu přeformulováno do přirozeného jazyka bez technických podrobností. Způsob doručování médií se nemění. Předchozí znění v2 je v commitu 25d8ed19b62a4be8fd01fb738a8b8f216883ee5e.
+
+## Jazykové sjednocení v4 (13. 12. 2026)
+Text sjednocen v přirozeném jazyce; upozornění na možné zpřístupnění fotografií mimo komunitu je součástí odstavce o sdílení. Zachovány podstatné informace o příjemcích, účelech, právních základech, době uchování a neověřených smluvních zárukách. Beze změny podmínek používání, zpracování dat či zabezpečení. Předchozí znění v3 v commitu b203d104b27cbbbc3e902fdfa780bc118a3bae94.
