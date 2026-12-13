@@ -744,3 +744,27 @@ test('form placeholders and responsive avatar crop remain readable at narrow wid
   }
  }finally{await browser.close();}
 });
+
+
+test('visual hierarchy distinguishes navigation tabs, secondary filters and sport tiles without losing actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><header class="site-navbar is-visible"><div class="site-navbar-inner"><button class="site-navbar-button">⌂</button><span>Výsledky</span><button class="site-navbar-button">☰</button></div></header><main class="container team-detail-page unified-results"><button class="ui-icon-button team-back-button">←</button><div class="activity-type-selector"><button aria-pressed="true">Běh</button><button>Chůze</button></div><div class="results-main-tabs results-scope-tabs"><button aria-pressed="true">Jednotlivci</button><button>Já</button><button>Týmy</button></div><div class="results-main-tabs results-ranking-tabs"><button aria-pressed="true">Kilometry</button><button>Tempo</button><button>Abecedně</button></div><div class="results-context-row"><p class="results-context">Všichni účastníci · Celé období</p><div class="results-inline-actions"><button class="run-secondary-button results-pdf-button ui-quiet-action">PDF celkových výsledků</button><button class="ui-icon-button results-refresh-button">↻</button></div></div><div class="tile date-filter"><label class="date-field">Od data<input type="date"></label><label class="date-field">Do data<input type="date"></label></div><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button aria-pressed="true">Tento měsíc</button><button>Celkem</button></div></main></html>');
+   await page.addStyleTag({content:css});
+   const style=selector=>page.locator(selector).first().evaluate(e=>{const s=getComputedStyle(e);return {bg:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,weight:Number(s.fontWeight),height:e.getBoundingClientRect().height};});
+   const activeTab=await style('.results-scope-tabs button'),inactiveTab=await style('.results-scope-tabs button:nth-child(2)'),activeFilter=await style('.results-ranking-tabs button'),inactiveFilter=await style('.results-ranking-tabs button:nth-child(2)'),sport=await style('.activity-type-selector button');
+   assert.equal(activeTab.bg,'rgba(0, 0, 0, 0)');assert.equal(inactiveTab.bg,activeTab.bg);assert.equal(activeTab.border,'0px');assert.notEqual(activeTab.shadow,inactiveTab.shadow);
+   assert.equal(inactiveFilter.bg,'rgba(0, 0, 0, 0)');assert.notEqual(activeFilter.bg,inactiveFilter.bg);assert.ok(activeFilter.weight>inactiveFilter.weight);
+   assert.notEqual(sport.border,'0px');
+   for(const selector of ['.results-scope-tabs button','.results-ranking-tabs button','.team-period-tabs button','.results-inline-actions button','.team-back-button']){
+    assert.ok(await page.locator(selector).evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)),theme+' '+width+' '+selector);
+   }
+   const back=await page.locator('.team-back-button').boundingBox(),nav=await page.locator('.site-navbar-inner').boundingBox();
+   assert.ok(back.y>=nav.y+nav.height-1,theme+' '+width+' back button under navbar');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
