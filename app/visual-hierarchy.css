@@ -961,7 +961,7 @@ html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer
 html body .container :is(.trainer-calendar-day,.activity-month-calendar .trainer-calendar-day) > small {font-size:.75rem;line-height:1.2;overflow-wrap:anywhere;}
 html body .container .weather-hour-card > small.weather-hour-time {font-size:var(--readable-caption)!important;opacity:1;}
 html body .site-sidebar-section h2 {font-size:var(--readable-caption);line-height:1.4;letter-spacing:.02em;}
-html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {font-size:var(--readable-caption);line-height:1.3!important;overflow-wrap:anywhere;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {font-size:var(--readable-caption);line-height:1.3!important;overflow-wrap:anywhere;}
 html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {min-width:0;}
 html body .shared-photo-footer small {font-size:var(--readable-caption);line-height:1.5;opacity:1;}
 html body .shared-photo-toolbar button {min-width:44px;min-height:44px;}
@@ -974,7 +974,7 @@ html body .container .activity-picker .activity-type-selector {min-width:0;overs
 
 /* Allow menu labels to wrap without clipping; photo controls retain all gestures. */
 html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item {height:var(--sidebar-uniform-height)!important;max-height:none;min-height:var(--sidebar-uniform-height)!important;}
-html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > span {min-width:0;white-space:normal;flex:0 0 auto;}
+html body .site-sidebar-section .site-sidebar-grid > .site-sidebar-item > .sidebar-item-label {min-width:0;white-space:normal;flex:0 0 auto;}
 html body .shared-photo-toolbar {flex-wrap:wrap;gap:6px;}
 html body .shared-photo-toolbar button {flex:0 0 44px;width:44px;height:44px;padding:0;box-sizing:border-box;}
 html body .shared-photo-footer {max-height:45dvh;overflow-y:auto;overflow-wrap:anywhere;}
@@ -992,3 +992,9 @@ html body .container.chat-page .chat-compose textarea {font-size:1rem;line-heigh
 html body .container.chat-page :is(.chat-hint,.chat-empty,.chat-error,.chat-record-link) {font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;}
 html body .container.chat-page .chat-record-link {min-height:44px;}
 html body .container .trainer-month-nav .ui-icon-button {min-width:44px;min-height:44px;flex-shrink:0;}
+
+/* Narrow three-column measurement rows: keep each word intact, icon above label. */
+html body .container .activity-recorder-metrics .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;min-height:3rem;line-height:1.35;}
+html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:nowrap;}
+html body .container .activity-recorder-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
+@media(max-width:350px){html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon){font-size:.75rem;}}
