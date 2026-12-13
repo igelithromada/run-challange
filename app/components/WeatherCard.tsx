@@ -6,6 +6,7 @@ import OverlayDialog from "./OverlayDialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Wind, Droplets, RefreshCw, MapPin, Info } from "lucide-react";
 import type { WeatherResponse } from "../lib/weather";
+import {fetchVillageWeather} from "../lib/villageWeatherClient";
 import { precipitationContext, formatPrecipitation, nextForecastHours, forecastTemperaturePoints, weatherIsNight, weatherTime } from "../lib/weather";
 import { auth } from "../lib/firebase";
 import { weatherCoordinates, weatherLocationMoved } from "../lib/weatherLocation";
@@ -57,9 +58,12 @@ export default function WeatherCard() {
       const query = new URLSearchParams();
       if (locationRef.current) { query.set("lat", String(locationRef.current.lat)); query.set("lon", String(locationRef.current.lon)); }
       if (forceRefresh) { query.set("refresh", "1"); query.set("request", String(Date.now())); }
-      const response = await fetch(`/api/weather${query.size ? `?${query}` : ""}`, { cache: forceRefresh ? "no-store" : "no-cache", signal: controller.signal });
-      const result: WeatherResponse = await response.json();
-      if (!response.ok || result.error || !result.current) throw new Error(result.error || "Počasí se nepodařilo načíst.");
+      const result: WeatherResponse = !locationRef.current ? await fetchVillageWeather(controller.signal,forceRefresh) : await (async()=>{
+        const response = await fetch(`/api/weather?${query}`, { cache: forceRefresh ? "no-store" : "no-cache", signal: controller.signal });
+        const data:WeatherResponse=await response.json();
+        if (!response.ok || data.error || !data.current) throw new Error(data.error || "Počasí se nepodařilo načíst.");
+        return data;
+      })();
       if (mounted.current && request.current === controller) {
         if (forceRefresh) setRefreshStatus(lastObserved.current && lastObserved.current === result.observedAt
           ? `Novější údaje zatím nejsou dostupné · čas dat ${weatherTime(result.observedAt, result.timeZone?.id)}`
