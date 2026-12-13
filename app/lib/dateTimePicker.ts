@@ -23,3 +23,11 @@ export function pickerLabel(value:string,type:PickerType) {
   if(type==="time")return value;
   return new Date(value.slice(0,10)+"T12:00:00").toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric"})+(type==="datetime-local"?" · "+value.slice(11):"");
 }
+
+/** Explain the actual invalid bound instead of a generic range warning. */
+export function pickerError(value:string,type:PickerType,min?:string,max?:string,messages?:{min?:string;max?:string}) {
+  if(!validPickerValue(value,type))return type==="date"?"Neplatné datum.":type==="time"?"Neplatný čas.":"Neplatné datum nebo čas.";
+  if(min&&value<min)return messages?.min || (type==="time"?"Nejdříve ":"Nejdřívější termín: ")+pickerLabel(min,type)+".";
+  if(max&&value>max)return messages?.max || (type==="time"?"Nejpozději ":"Nejzazší termín: ")+pickerLabel(max,type)+".";
+  return "";
+}

@@ -25,8 +25,8 @@ export function EventFields({draft,field,commonFields=true,now}:{draft:typeof em
  return <>
  {commonFields&&<><FormField label="Název"><input maxLength={60} value={draft.name} onChange={e=>field("name",e.target.value)}/></FormField>
  <FormField label="Typ aktivity" group><ActivityTypeSelector value={draft.type} onChange={v=>field("type",v)}/></FormField></>}
- <FormField label="Začátek (datum a čas)"><DateTimeField type="datetime-local" label="Začátek společné aktivity" min={localTime(Math.ceil((now+1000)/60000)*60000)} max={localTime(now+90*86400000)} value={draft.when} onChange={value=>{field("when",value);const start=Date.parse(value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
- <FormField label="Konec (datum a čas)"><DateTimeField type="datetime-local" label="Konec společné aktivity" min={draft.when} value={draft.until} onChange={value=>field("until",value)}/></FormField>
+ <FormField label="Začátek (datum a čas)"><DateTimeField type="datetime-local" label="Začátek společné aktivity" min={localTime(Math.ceil((now+1000)/60000)*60000)} max={localTime(now+90*86400000)} minMessage="Začátek musí být v budoucnosti." maxMessage="Nejvýše 90 dní dopředu." value={draft.when} onChange={value=>{field("when",value);const start=Date.parse(value);if(Number.isFinite(start)&&(!Number.isFinite(Date.parse(draft.until))||Date.parse(draft.until)<=start))field("until",localTime(start+7200000));}}/></FormField>
+ <FormField label="Konec (datum a čas)"><DateTimeField type="datetime-local" label="Konec společné aktivity" min={draft.when} minMessage="Konec nesmí být před začátkem." value={draft.until} onChange={value=>field("until",value)}/></FormField>
  {!validEventWindow(draft)&&<p role="status">Aktivita může trvat nejvýše 24 hodin. Konec musí být po začátku.</p>}
  <p>Aktivity účastníků v tomto termínu se započítají automaticky.</p>
  {invalidTime && <p role="status" style={{margin:0,fontSize:".85rem"}}>Vyber budoucí datum a čas srazu (nejvýše 90 dní dopředu).</p>}

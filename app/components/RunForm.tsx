@@ -315,7 +315,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving} max={localDateTime()} value={activityDate} onChange={setActivityDate}/>
+                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving} max={localDateTime()} maxMessage="Datum a čas nesmí být v budoucnosti." value={activityDate} onChange={setActivityDate}/>
               </FormField>
 
               <label className="run-form-upload">

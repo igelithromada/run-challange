@@ -1,15 +1,15 @@
 "use client";
 import {useState} from "react";
 import {createPortal} from "react-dom";
-import {CalendarDays,Clock3,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,X,Check} from "lucide-react";
+import {CalendarDays,Clock3,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,X,Check,AlertCircle} from "lucide-react";
 import OverlayDialog from "./OverlayDialog";
 import TimeWheel from "./TimeWheel";
 import {calendarMonthWeeks,localDateKey,WEEKDAYS} from "../lib/calendarDates";
-import {allowedPickerDay,initialPickerValue,pickerLabel,validPickerValue,type PickerType} from "../lib/dateTimePicker";
+import {allowedPickerDay,initialPickerValue,pickerLabel,pickerError,type PickerType} from "../lib/dateTimePicker";
 
-type Props={type:PickerType;label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string;disabled?:boolean;clearable?:boolean;hourly?:boolean;className?:string;fieldKey?:string};
+type Props={type:PickerType;label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string;disabled?:boolean;clearable?:boolean;hourly?:boolean;className?:string;fieldKey?:string;minMessage?:string;maxMessage?:string};
 const pad=(n:number)=>String(n).padStart(2,"0");
-export default function DateTimeField({type,label,value,onChange,min,max,disabled,clearable,hourly,className="",fieldKey}:Props) {
+export default function DateTimeField({type,label,value,onChange,min,max,disabled,clearable,hourly,className="",fieldKey,minMessage,maxMessage}:Props) {
   const [open,setOpen]=useState(false);
   const [day,setDay]=useState("");
   const [hour,setHour]=useState("00");
@@ -26,7 +26,9 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
   }
   const time=hour.padStart(2,"0")+":"+minute.padStart(2,"0");
   const next=type==="time"?time:type==="date"?day:day+"T"+time;
-  const valid=(!hasTime||(hour.length>0&&minute.length>0))&&validPickerValue(next,type,min,max)&&(!hourly||minute==="00");
+  const error=pickerError(next,type,min,max,{min:minMessage,max:maxMessage}) || (hourly&&minute!=="00"?"Vyber celou hodinu.":"");
+  const valid=!error;
+  const timeInvalid=hasTime&&!valid;
   const today=localDateKey(new Date());
   const Icon=type==="time"?Clock3:CalendarDays;
   function canMove(delta:number) {
@@ -67,12 +69,12 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
           })}
         </div>
       </div>}
-      {hasTime&&<div className="picker-time picker-wheel-time">
+      {hasTime&&<div className="picker-time picker-wheel-time" data-invalid={timeInvalid}>
         <TimeWheel label="Hodiny" count={24} value={Number(hour)} onChange={value=>setHour(pad(value))}/>
         {!hourly&&<><span className="picker-time-colon" aria-hidden="true">:</span><TimeWheel label="Minuty" count={60} value={Number(minute)} onChange={value=>setMinute(pad(value))}/></>}
         {hourly&&<span className="picker-hourly-minutes" aria-hidden="true">: 00</span>}
       </div>}
-      <p className="picker-summary" role="status">{valid?pickerLabel(next,type):"Vyber platné datum a čas v povoleném rozsahu."}</p>
+      <p className="picker-summary" data-invalid={!valid} role="status">{valid?pickerLabel(next,type):<><AlertCircle size={16} aria-hidden="true"/><span>{error}</span></>}</p>
       <div className="picker-actions">
         {clearable&&<button type="button" className="picker-clear" onClick={()=>{onChange("");close();}}>Vymazat</button>}
         <button type="button" className="run-secondary-button" onClick={close}>Zrušit</button>

@@ -937,3 +937,18 @@ test('square calendar days and enlarged wheels fit mobile widths including six-w
  }
  }finally{await browser.close();}
 });
+
+test('invalid time is red while calendar selection remains green',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:384,height:800}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><dialog class="app-date-time-dialog"><div class="picker-days"><button class="picker-day" aria-pressed="true">13</button></div><div class="picker-wheel-time" data-invalid="true"><div class="time-wheel-selection"></div><div class="time-wheel-option" data-selected="true">11</div></div><p class="picker-summary" data-invalid="true">Datum a čas nesmí být v budoucnosti.</p><div class="picker-actions"><button class="run-primary-button" disabled>Potvrdit</button></div></dialog></body></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('dialog').evaluate(e=>{const day=getComputedStyle(e.querySelector('.picker-day')),wheel=getComputedStyle(e.querySelector('.time-wheel-selection')),number=getComputedStyle(e.querySelector('.time-wheel-option'));return day.backgroundColor!==wheel.backgroundColor&&day.color!==number.color&&wheel.backgroundColor==='rgb(251, 226, 228)'&&number.color==='rgb(148, 45, 59)';}));
+  assert.ok(await page.getByRole('button',{name:'Potvrdit'}).isDisabled());
+  await page.locator('.picker-wheel-time').evaluate(e=>e.dataset.invalid='false');
+  assert.ok(await page.locator('dialog').evaluate(e=>getComputedStyle(e.querySelector('.picker-day')).backgroundColor===getComputedStyle(e.querySelector('.time-wheel-selection')).backgroundColor));
+ }
+ }finally{await browser.close();}
+});

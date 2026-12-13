@@ -900,3 +900,8 @@ html body dialog.app-date-time-dialog .picker-actions > .run-secondary-button {b
  html body dialog.app-date-time-dialog {inset:auto 0 0;width:100%;max-width:100%;max-height:calc(var(--overlay-height,100dvh) - 8px);margin:0 auto;border-radius:20px 20px 0 0;padding-bottom:max(.75rem,env(safe-area-inset-bottom));}
  html body dialog.app-date-time-dialog .picker-actions {position:sticky;bottom:0;background:var(--overlay-surface,var(--hierarchy-card));padding-top:.45rem;padding-bottom:.1rem;}
 }
+
+/* Invalid time is distinct from a selected, allowed calendar day. */
+.app-date-time-dialog .picker-wheel-time[data-invalid=true] {--picker-selected-bg:#fbe2e4;--picker-selected-ink:#942d3b;--picker-selected-border:#af5361;}
+.app-date-time-dialog .picker-summary[data-invalid=true] {display:flex;align-items:center;justify-content:center;gap:.35rem;color:var(--hierarchy-danger);line-height:1.35;}
+.app-date-time-dialog .picker-summary[data-invalid=true] svg {flex:none;}
