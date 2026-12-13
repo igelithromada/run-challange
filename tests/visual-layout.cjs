@@ -768,3 +768,27 @@ test('visual hierarchy distinguishes navigation tabs, secondary filters and spor
   }
  }finally{await browser.close();}
 });
+
+
+test('calendar day numbers and completion marks never overlap and chat remains reachable',async()=>{
+ const Calendar=require('../app/components/ActivityCalendar').default;
+ const now=new Date(),date=new Date(now.getFullYear(),now.getMonth(),1,12);
+ const calendar=render(Calendar,{runs:[{id:'a',timestamp:date,km:123.45,minuty:60}],activityType:'běh'});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><div class="app-content-layer"><main class="container">'+calendar+'<div class="trainer-bulk-panel"><div><strong>5 dní</strong><span>Společný cíl pro vybrané dny</span></div><label>km / den<input type="number" value="10"></label><button class="progress-save">Naplánovat</button></div></main></div><button class="floating-chat" aria-label="Otevřít společný chat">Chat</button></body></html>');
+   await page.addStyleTag({content:css});
+   const cell=page.locator('.activity-month-calendar .done').first();
+   assert.ok(await cell.evaluate(e=>{const day=e.querySelector('span').getBoundingClientRect(),value=e.querySelector('small').getBoundingClientRect(),mark=e.querySelector('svg').getBoundingClientRect();return day.bottom<=value.top+1&&value.bottom<=mark.top+1&&e.scrollWidth<=e.clientWidth+1;}),theme+' '+width);
+   assert.ok(await page.locator('.trainer-calendar-day').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+   assert.ok(await page.locator('.trainer-bulk-panel input').evaluate(e=>e.getBoundingClientRect().height>=44));
+   const chat=await page.locator('.floating-chat').boundingBox();
+   assert.ok(chat.width>=44&&chat.height>=44&&chat.x+chat.width<=width);
+   if(width<=480)assert.ok(chat.width<=48.5);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
