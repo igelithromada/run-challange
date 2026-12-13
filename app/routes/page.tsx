@@ -291,7 +291,7 @@ export default function RoutesPage() {
           <p>Trasy se nepodařilo načíst.</p>
           <button type="button" className="tile-button" onClick={() => setReloadRoutes(value => value + 1)}>Zkusit znovu</button>
         </div>}
-        {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nemáš nahranou žádnou doporučenou trasu.</div> : null}
+        {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nejsou žádné doporučené trasy.</div> : null}
 
         <div className="routes-groups">
           {visibleRoutes.map(({ route, groupTitle }) => (
