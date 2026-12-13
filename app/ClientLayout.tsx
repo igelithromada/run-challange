@@ -207,9 +207,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />
-        <AppConfirmation key={chatUid}/>
+        <AppConfirmation key={`confirmation:${chatUid}`}/>
         <ActivityOutbox />
-        <NotificationPermissionOffer key={chatUid} uid={chatUid} chatEnabled={chatEnabled===true}/>
+        <NotificationPermissionOffer key={`permission:${chatUid}`} uid={chatUid} chatEnabled={chatEnabled===true}/>
         <ChatAvailability.Provider value={chatEnabled}>
           {children}
           {chatEnabled && <FloatingChat/>}
