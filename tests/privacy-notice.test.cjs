@@ -43,3 +43,5 @@ test('legal links return to their source and share a single navigation group',()
  for(const path of ['app/privacy/page.tsx','app/terms/page.tsx'])assert.match(read(path),/<LegalBackButton\/>/);
  assert.match(read('app/components/LegalNavigation.tsx'),/<BackButton href=/);
 });
+
+test('Android privacy explains active locked-screen GPS and public deletion request',()=>{const p=read('app/privacy/page.tsx'),d=read('app/delete-account/page.tsx');assert.match(p,/při zamčeném displeji/);assert.match(p,/href="\/delete-account"/);assert.match(d,/Bez přihlášení/);assert.match(d,/mailto:/);assert.match(d,/PRIVACY_CONTACT_EMAIL/);assert.doesNotMatch(d,/auth\.currentUser|requireUser/);});
