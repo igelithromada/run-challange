@@ -1231,6 +1231,8 @@ test('large-font dense cards preserve labels and allow additional rows',async()=
 
 
 test('appearance choices remain readable with enlarged type',async()=>{
+ const AppearanceSettings=require('../app/components/AppearanceSettings').default;
+ const {DEFAULT_APPEARANCE}=require('../app/lib/appearance');
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{const page=await browser.newPage();for(const width of [320,360,393])for(const size of [16,24,28]){
   await page.setViewportSize({width,height:800});
