@@ -29,5 +29,5 @@ export default function AboutPage(){
     <button className="run-primary-button" type="submit" disabled={busy||!selected||!message.trim()}>{busy?"Odesílám…":"Odeslat zprávu"}</button>
     {notice&&<div className="feedback-notice" data-error={failed} role={failed?"alert":"status"}>{failed?<AlertCircle size={18}/>:<CheckCircle2 size={18}/>}<span>{notice}</span></div>}
   </form>
-</section><PrivacyLink/><TermsLink/></main></>;
+</section><nav className="tile legal-links-group" aria-label="Právní informace"><PrivacyLink from="about"/><TermsLink from="about"/></nav></main></>;
 }

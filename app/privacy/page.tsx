@@ -1,15 +1,15 @@
 import type {Metadata} from "next";
-import Link from "next/link";
+import {LegalBackButton} from "../components/LegalNavigation";
 import {PRIVACY_VERSION} from "../lib/legalVersions";
 import {PRIVACY_CONTACT_EMAIL} from "../lib/privacyContact";
-import {ArrowLeft,ShieldCheck,Database,Target,Users,MapPin,Lock,Mail,ChevronDown,FileText} from "lucide-react";
+import {ShieldCheck,Database,Target,Users,MapPin,Lock,Mail,ChevronDown,FileText} from "lucide-react";
 
 export const metadata:Metadata={title:"Ochrana osobních údajů",robots:{index:false,follow:false}};
 
 export default function PrivacyPage(){
  const email=PRIVACY_CONTACT_EMAIL;
  return <main className="container privacy-page">
-   <Link className="privacy-back-link" href="/"><ArrowLeft size={19} aria-hidden="true"/> Zpět do aplikace</Link>
+   <LegalBackButton/>
    <article className="tile privacy-card">
      <header className="privacy-heading"><ShieldCheck size={30} aria-hidden="true"/><h1>Ochrana osobních údajů</h1><p>Dolní Lhota v pohybu</p></header>
      <section className="privacy-section"><h2><Database aria-hidden="true"/> Jaké údaje zpracováváme</h2><p>Zpracováváme údaje o účtu, sportovní aktivity, cíle, fotografie, komunitní obsah, nastavení a provozní údaje. K registraci potřebujeme e-mail, heslo a registrační kód. Přidávání fotografií, využívání polohy a upozornění jsou dobrovolné.</p></section>

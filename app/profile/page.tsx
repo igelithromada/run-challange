@@ -302,7 +302,7 @@ export default function ProfilePage() {
           </button>
         </details>
 
-        <PrivacyLink/><TermsLink/>
+        <nav className="tile legal-links-group" aria-label="Právní informace"><PrivacyLink from="profile"/><TermsLink from="profile"/></nav>
         <section className="profile-account-actions profile-session-actions">
           <button type="button" className="run-secondary-button profile-logout-button" disabled={loggingOut||deletingAccount} onClick={() => void handleLogout()}>
             <LogOut size={21} aria-hidden="true"/>

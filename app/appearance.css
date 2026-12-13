@@ -1284,3 +1284,13 @@ html body .container.trainer-page .trainer-bulk-toggle {transition:transform .16
 
 /* Keep the selected primary action readable before the custom palette hydrates. */
 html body .container .app-period-actions .app-period-apply,html body dialog .trainer-day-modal .trainer-confirm-action:not(:disabled) {min-height:48px!important;background:var(--picker-primary-bg,#eef2f5)!important;color:var(--picker-primary-ink,#17232b)!important;}
+
+/* Legal destinations use the standard account card and the same back control as other detail pages. */
+html body .container .legal-links-group {display:block;min-width:0;padding:.3rem .9rem!important;margin:.65rem 0;background:var(--card-background,var(--hierarchy-card))!important;border:1px solid var(--hierarchy-line)!important;border-radius:var(--card-radius,18px)!important;box-shadow:none!important;}
+html body .container .legal-links-group > .privacy-section-link {display:flex;align-items:center;gap:.65rem;min-height:48px;box-sizing:border-box;width:100%;margin:0;padding:.65rem .15rem;border:0;border-radius:0;background:transparent!important;color:var(--hierarchy-text)!important;font-size:.9375rem;font-weight:650;line-height:1.35;}
+html body .container .legal-links-group > .privacy-section-link + .privacy-section-link {border-top:1px solid var(--hierarchy-line);}
+html body .container .legal-links-group > .privacy-section-link:hover {background:var(--ui-bg-soft)!important;}
+html body .container .legal-links-group > .privacy-section-link > svg:last-child {color:var(--hierarchy-muted);}
+html body .container.about-page > .legal-links-group {margin:0;}
+html body .container.privacy-page {padding-top:1rem!important;margin-top:1rem;gap:.35rem;}
+html body .container.privacy-page > .app-back-control {margin:0 0 .25rem;}

@@ -1171,3 +1171,22 @@ test('sport pickers match across home trainer results and challenge forms in all
  }
  }finally{await browser.close();}
 });
+
+test('legal documents share one account card and standard back control on narrow screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780}});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container profile-page"><section class="tile"><h2>Změna hesla</h2></section><nav class="tile legal-links-group"><a class="privacy-section-link" href="/privacy?from=profile"><svg width="20" height="20"></svg><span>Ochrana osobních údajů</span><svg width="18" height="18"></svg></a><a class="privacy-section-link" href="/terms?from=profile"><svg width="20" height="20"></svg><span>Podmínky používání</span><svg width="18" height="18"></svg></a></nav></main><main class="container privacy-page"><a class="app-back-control" href="/profile"><svg width="18" height="18"></svg>Zpět na můj účet</a><article class="tile privacy-card">Podmínky používání</article></main></html>');
+   if(theme==='custom')await page.evaluate(variables=>{for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);},customPalette('#251047').variables);
+   await page.addStyleTag({content:css});
+   const rows=await page.locator('.legal-links-group > a').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),b=e.getBoundingClientRect();return {height:b.height,width:b.width,background:s.backgroundColor,border:s.borderTopWidth};}));
+   assert.equal(rows.length,2);
+   assert.ok(rows.every(x=>x.height>=48&&x.background==='rgba(0, 0, 0, 0)'),theme);
+   assert.ok(Math.abs(rows[0].width-rows[1].width)<1,theme);
+   assert.equal(rows[0].border,'0px');assert.equal(rows[1].border,'1px');
+   assert.ok(await page.locator('.app-back-control').evaluate(e=>e.getBoundingClientRect().height>=44));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme);
+  }
+ }finally{await browser.close();}
+});
