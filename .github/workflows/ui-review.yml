@@ -1,32 +1,79 @@
-name: Final UI review
+name: Závěrečný audit před nasazením
+
 on:
   push:
     branches: [review/final-ui-20261213]
+
+concurrency:
+  group: final-ui-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
-  checks:
+  build:
+    name: Instalace a sestavení aplikace
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Načtení zdrojového kódu
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+
+      - name: Nastavení Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx tsc --noEmit
-      - run: npm run lint
-      - if: ${{ !cancelled() }}
+
+      - name: Instalace a synchronizace závislostí
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Kontrola TypeScriptu
+        run: npx tsc --noEmit
+
+      - name: Kontrola ESLintu
+        run: npm run lint
+
+      - name: Regresní testy týmů a výzev
+        if: ${{ !cancelled() }}
         run: npm test
-      - if: ${{ !cancelled() }}
+
+      - name: Nastavení Javy pro Firestore emulátor
+        if: ${{ !cancelled() }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Test oprávnění a souběžných transakcí ve Firestore
+        if: ${{ !cancelled() }}
+        run: npm run test:emulator
+
+      - name: Instalace Chromium pro vizuální testy
+        if: ${{ !cancelled() }}
         run: npx playwright-core install --with-deps chromium
-      - if: ${{ !cancelled() }}
+
+      - name: Kontrola mobilního rozložení
+        if: ${{ !cancelled() }}
         run: npm run test:visual
-      - if: always()
+
+      - name: Produkční sestavení
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+      - name: Interaktivní test skutečné aplikace v Chromium
+        if: ${{ !cancelled() }}
+        run: npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node --test tests/e2e-browser.cjs"
+        env:
+          NEXT_PUBLIC_FIREBASE_E2E: '1'
+          TZ: Europe/Prague
+
+      - name: Uložit snímky z prohlížeče
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-review
+          name: browser-audit
           path: test-artifacts/
           if-no-files-found: ignore
