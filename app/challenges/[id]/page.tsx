@@ -152,16 +152,7 @@ export default function ChallengeDetailPage(){
  <main className="container challenge-detail-page"><button className="back-button" onClick={()=>router.push("/challenges")}><ArrowLeft size={18}/> Zpět na výzvy</button>
  <ChallengeSummaryCard challenge={challenge} joined={teamCompetition ? teamEnrolled : active} authorName={author?.nickname || "Uživatel"} participantsHref="#ucastnici" detail />
  {canEdit&&<section className="tile challenge-edit-card">{!editing?<button className="run-secondary-button" onClick={()=>setEditing(true)}><Save size={17}/> Upravit výzvu</button>:<EntryFormPanel title="Upravit výzvu" description="Výzvu lze upravit před jejím začátkem." busy={busy} onClose={()=>{cover.reset();setEditing(false)}}><FormField label="Typ aktivity" group><ActivityTypeSelector value={editType} onChange={setEditType} ariaLabel="Typ aktivity výzvy" /></FormField><FormField label="Název výzvy"><input maxLength={40} value={editName} onChange={e=>setEditName(e.target.value)} placeholder="Název výzvy"/></FormField><FormField label="Popis" hint="volitelné"><textarea maxLength={200} value={editDescription} onChange={e=>setEditDescription(e.target.value)} placeholder="Popis"/></FormField><ChallengeGoalChoices activityType={editType} value={editKind} onChange={setEditKind} disabled={busy} includeShared={!teamCompetition} />{!teamCompetition && <FormField label={`Cíl (${challengeUnit(challengeKindFor(editType,editKind))})`}><input type="number" min={!isStrengthActivity(editType) && (editKind==="distance"||editKind==="sharedDistance")?"0.1":"1"} max="100000" step={!isStrengthActivity(editType) && (editKind==="distance"||editKind==="sharedDistance")?"0.1":"1"} value={editGoal} onChange={e=>setEditGoal(e.target.value)}/></FormField>}<FormField label="Termín výzvy" group><div className="challenge-dates"><FormField label="Začátek"><input type="date" min={today} max={latestChallengeStart(today)} value={editStart} onChange={e=>{setEditStart(e.target.value);if(editEnd<e.target.value)setEditEnd("");}}/></FormField><FormField label="Konec"><input type="date" min={editStart || today} value={editEnd} onChange={e=>setEditEnd(e.target.value)}/></FormField></div></FormField><CoverField draft={cover} existing={challenge.avatarUrl} busy={busy}/><button className="run-primary-button" onClick={()=>void editRequest()} disabled={busy||!editName.trim()||!validEdit}><Save size={17}/>{busy?"Ukládám…":"Uložit změny"}</button></EntryFormPanel>}</section>}
- {!completed && <section className="tile challenge-action-row">
-   {teamCompetition ? (
-     teamEnrolled ? <p>Tvůj tým je přihlášený.</p> :
-     teamIds.length === 1 ? <button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>Přihlásit můj tým</button> :
-     <p>{teamIds.length ? "V sekci Týmy si nejdřív ponech jedno členství." : "Nejdřív se přidej k týmu."}</p>
-   ) : <button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>
-     {active ? <><LogOut size={17}/> Odejít z výzvy</> : "Přidat se k výzvě"}
-   </button>}
-   {isOwner && challenge.state === "planned" && <button className="run-danger-button" onClick={()=>void remove()} disabled={busy}>Smazat výzvu</button>}
- </section>}
+ {!completed && (teamCompetition ? (!teamEnrolled && <section className="challenge-action-row">{teamIds.length === 1 ? <button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>Přihlásit můj tým</button> : <p>{teamIds.length ? "V sekci Týmy si nejdřív ponech jedno členství." : "Nejdřív se přidej k týmu."}</p>}</section>) : (!active && <section className="challenge-action-row"><button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>Přidat se k výzvě</button></section>))}
  {teamCompetition ? <section id="ucastnici" className="tile challenge-results-section">
    <h2>Pořadí týmů</h2>
    <p>{challenge.kind === "activeDays"
@@ -218,5 +209,10 @@ export default function ChallengeDetailPage(){
   </div>}
  </section>
  </>}
+ {!completed && (teamEnrolled && teamCompetition || (!teamCompetition && active) || (isOwner && challenge.state === "planned")) && <section className="detail-secondary-actions" aria-label="Správa účasti a výzvy">
+   {teamCompetition && teamEnrolled && <p>Tvůj tým je přihlášený.</p>}
+   {!teamCompetition && active && <button className="detail-quiet-action" onClick={()=>void joinLeave()} disabled={busy}><LogOut size={17}/> Odejít z výzvy</button>}
+   {isOwner && challenge.state === "planned" && <button className="detail-quiet-action is-danger" onClick={()=>void remove()} disabled={busy}>Smazat výzvu</button>}
+ </section>}
  </main></>;
 }
