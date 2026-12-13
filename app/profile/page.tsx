@@ -281,15 +281,15 @@ export default function ProfilePage() {
           </button>
         </section>
 
-        <section className="tile profile-account-actions">
-          <button type="button" className="profile-logout-button" onClick={() => void handleLogout()}>
+        <section className="profile-account-actions detail-secondary-actions">
+          <button type="button" className="profile-logout-button detail-quiet-action" onClick={() => void handleLogout()}>
             <LogOut size={19} />
             Odhlásit se
           </button>
 
         </section>
-        <section className="tile profile-account-actions profile-danger-zone">
-          <button type="button" className="profile-delete-account-button" onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }} disabled={deletingAccount}>
+        <section className="profile-account-actions profile-danger-zone detail-secondary-actions">
+          <button type="button" className="profile-delete-account-button detail-quiet-action is-danger" onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }} disabled={deletingAccount}>
             <Trash2 size={19} />
             Smazat účet
           </button>
