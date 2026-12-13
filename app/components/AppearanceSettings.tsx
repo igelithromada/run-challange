@@ -115,10 +115,10 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
           <strong>Barevný přechod</strong>
           <small>{canBlend ? "Plynulý přechod barev místo jednobarevného pozadí." : "Tento režim má jednobarevné pozadí."}</small>
         </span>
-        <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
+        <input type="checkbox" role="switch" className="app-setting-switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend || editing} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
       </label>
-      {<label className="appearance-background"><span><strong>Animace počasí</strong><small>Pohybové efekty podle počasí.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
+      {<label className="appearance-background"><span><strong>Animace počasí</strong><small>Pohybové efekty podle počasí.</small></span><input type="checkbox" role="switch" className="app-setting-switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
       {effects&&<div className="appearance-weather-layer">
         <strong>Umístění animace</strong>
         <div className="settings-segmented" role="group" aria-label="Umístění animace">

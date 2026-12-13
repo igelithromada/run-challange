@@ -952,3 +952,21 @@ test('invalid time is red while calendar selection remains green',async()=>{
  }
  }finally{await browser.close();}
 });
+
+
+test('settings switches share a green on state and reminders fit narrow phones',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ for(const width of [320,384,430])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setViewportSize({width,height:780});
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container settings-page"><section class="tile settings-notification-section"><label class="settings-notification-row"><span class="settings-notification-copy"><strong>Výzvy</strong><small>Začátek a výsledky tvých výzev.</small></span><input class="app-setting-switch" role="switch" type="checkbox" checked></label><div class="settings-notification-row settings-trainer-day-row"><span class="settings-notification-copy"><strong>Zítřejší plán</strong><small>Připomínka zítřejšího tréninku.</small></span><button class="app-date-time-field settings-time-input">08:00</button><input class="app-setting-switch" role="switch" type="checkbox" aria-label="Připomínka"></div></section><section class="tile appearance-settings"><label class="appearance-background"><span>Animace počasí</span><input class="app-setting-switch" role="switch" type="checkbox" checked></label></section></main></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.app-setting-switch').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.width===48&&r.height===28;})));
+  assert.ok(await page.locator('.app-setting-switch:checked').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)')));
+  assert.ok(await page.locator('.settings-notification-row').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)));
+  const reminder=page.getByRole('switch',{name:'Připomínka'});await reminder.check();assert.equal(await reminder.isChecked(),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ }finally{await browser.close();}
+});

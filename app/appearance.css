@@ -905,3 +905,24 @@ html body dialog.app-date-time-dialog .picker-actions > .run-secondary-button {b
 .app-date-time-dialog .picker-wheel-time[data-invalid=true] {--picker-selected-bg:#fbe2e4;--picker-selected-ink:#942d3b;--picker-selected-border:#af5361;}
 .app-date-time-dialog .picker-summary[data-invalid=true] {display:flex;align-items:center;justify-content:center;gap:.35rem;color:var(--hierarchy-danger);line-height:1.35;}
 .app-date-time-dialog .picker-summary[data-invalid=true] svg {flex:none;}
+
+/* One shared on/off control for appearance, reminders, social and haptics. */
+html body .container.settings-page input.app-setting-switch[role="switch"] {appearance:none;-webkit-appearance:none;position:relative;display:block;box-sizing:border-box;flex:0 0 48px;width:48px;min-width:48px;max-width:48px;height:28px;min-height:28px;padding:0;margin:0;border:1px solid var(--hierarchy-muted)!important;border-radius:999px;background:var(--control-surface,var(--ui-bg-soft))!important;cursor:pointer;box-shadow:none;justify-self:end;align-self:center;}
+html body .container.settings-page input.app-setting-switch[role="switch"]::after {content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--hierarchy-muted);pointer-events:none;}
+html body .container.settings-page input.app-setting-switch[role="switch"]:checked {background:var(--picker-selected-bg)!important;border-color:var(--picker-selected-border)!important;}
+html body .container.settings-page input.app-setting-switch[role="switch"]:checked::after {left:23px;background:var(--picker-selected-ink);}
+html body .container.settings-page input.app-setting-switch[role="switch"]:disabled {opacity:.55;cursor:default;}
+html body .container.settings-page input.app-setting-switch[role="switch"]:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
+html body .container.settings-page .settings-notification-section > label.settings-notification-row {grid-template-columns:minmax(0,1fr) 48px;}
+html body .container.settings-page .settings-notification-section > .settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 86px 48px;gap:.45rem;}
+html body .container.settings-page .settings-notification-copy small {color:var(--hierarchy-muted);opacity:1;}
+html body .container.settings-page .settings-animation-toggle {min-height:44px;background:transparent!important;border:0!important;border-top:1px solid var(--hierarchy-line)!important;border-radius:0;padding:.65rem .15rem;gap:.55rem;}
+html body .container.settings-page .settings-animation-toggle small {color:var(--hierarchy-muted);opacity:1;}
+@media(max-width:390px){
+ html body .container.settings-page .settings-notification-section > .settings-trainer-day-row {grid-template-columns:minmax(0,1fr) 48px;grid-template-areas:"copy switch" "time switch";gap:.35rem .65rem;}
+ html body .container.settings-page .settings-trainer-day-row > .settings-notification-copy {grid-area:copy;}
+ html body .container.settings-page .settings-trainer-day-row > .settings-time-input {grid-area:time;justify-self:start;width:100px;max-width:100%;}
+ html body .container.settings-page .settings-trainer-day-row > .app-setting-switch {grid-area:switch;}
+}
+/* The regular confirmation dialog is a sibling of the calendar and needs the same contrast. */
+html body dialog.app-confirm-dialog .app-confirm-actions > .run-primary-button {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border:1px solid var(--picker-primary-bg)!important;font-weight:750;}
