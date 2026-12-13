@@ -854,3 +854,18 @@ test('confirmation and loading states stay readable and tappable across appearan
   }
  }finally{await browser.close();}
 });
+
+
+test('secondary departure and delete controls are quieter than primary actions',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:780},reducedMotion:"reduce"});
+  for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container challenge-detail-page"><section class="challenge-action-row"><button class="run-primary-button">Přidat se k výzvě</button></section><section id="ucastnici" class="tile">Účastníci</section><section class="tile challenge-results-section">Výsledky</section><section class="detail-secondary-actions"><button class="detail-quiet-action">Odejít z výzvy</button><button class="detail-quiet-action is-danger">Smazat výzvu</button></section></main></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.detail-secondary-actions').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.challenge-results-section').getBoundingClientRect().bottom));
+   assert.ok(await page.locator('.detail-quiet-action').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+ }finally{await browser.close();}
+});
