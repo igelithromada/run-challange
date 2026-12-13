@@ -1334,17 +1334,18 @@ html body dialog.route-detail-modal .route-detail-actions > a:only-child {grid-c
 html body dialog.route-detail-modal .route-detail-actions .route-open-notice {grid-column:1/-1;margin:0;padding:.3rem .15rem;font-size:.85rem;line-height:1.45;color:var(--hierarchy-text);overflow-wrap:break-word;}
 
 /* Final visual audit: preserve type scale and adapt dense cards before words split. */
-html body :is(.container,.activity-awards-dialog) .app-metric .app-metric-heading {flex-wrap:wrap;row-gap:.2rem!important;}
-html body :is(.container,.activity-awards-dialog) .app-metric .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;max-width:100%;}
-html body :is(.container,.activity-awards-dialog) .app-metric strong.app-metric-value {max-width:100%;overflow-wrap:normal;word-break:normal;}
 html body .container :is(.activity-card-modern:not(.community-pulse),.activity-recorder,.admin-overview) {container:metric-card / inline-size;min-width:0;}
-@container metric-card (max-width:13.5rem) {
+@container metric-card (max-width:14rem) {
+ html body .container [data-metric-layout="row"] .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;}
+ html body .container [data-metric-layout="row"] .app-metric .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;}
+ html body .container [data-metric-layout="row"] .app-metric strong.app-metric-value {max-width:100%;overflow-wrap:normal;word-break:normal;}
+
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd)::before {content:none;}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(n+3)::after {content:"";}
  html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd):last-child {grid-column:1/-1;}
 }
-@container metric-card (max-width:9.5rem) {
+@container metric-card (max-width:12rem) {
  html body .container [data-metric-layout] {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:auto;}
  html body .container [data-metric-layout] > .app-metric:nth-child(n)::before {content:none;}
  html body .container [data-metric-layout] > .app-metric:nth-child(n+2)::after {content:"";}
@@ -1361,7 +1362,7 @@ html body :is(.container,dialog.route-detail-modal) .route-compact-stats :is(dt,
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div:last-child {grid-column:1/-1;border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
 }
-@container route-stats (max-width:9rem) {
+@container route-stats (max-width:12rem) {
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:minmax(0,1fr);}
  html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div+div {border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
 }
