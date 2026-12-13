@@ -1,4 +1,5 @@
 "use client";
+import ChoiceField from "../../components/ChoiceField";
 import BackButton from "../../components/BackButton";
 import { requestConfirmation } from "../../components/AppConfirmation";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
@@ -156,7 +157,7 @@ export default function TeamDetailPage() {
   const transferAndLeave = async () => {
     if (!isManager || !selectedManager || saving || deleting) return;
     const target = members.find(member => member.id === selectedManager);
-    if (!target) return;
+    if (!target || target.id === user?.uid) return;
     if (!(await requestConfirmation(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`, "Předat správu a odejít"))) return;
     try {
       await request("transfer", { newManagerId: selectedManager, leaveCurrentManager: true });
@@ -233,11 +234,8 @@ export default function TeamDetailPage() {
                 <div className="team-transfer-actions">
                   <strong>Předat správu a odejít</strong>
                   <p>Nejdříve vyber nového správce.</p>
-                  <select value={selectedManager} onChange={e => setSelectedManager(e.target.value)}>
-                    <option value="">Vyber člena</option>
-                    {otherMembers.map(member => <option key={member.id} value={member.id}>{member.nickname || "Uživatel"}</option>)}
-                  </select>
-                  <button className="run-secondary-button" disabled={!selectedManager || saving || deleting} onClick={() => void transferAndLeave()}>Předat správu a odejít</button>
+                  <ChoiceField label="Nový správce týmu" placeholder="Vyber člena" value={selectedManager} disabled={saving||deleting} onChange={setSelectedManager} options={otherMembers.map(member=>({value:member.id,label:member.nickname||"Uživatel"})).sort((a,b)=>a.label.localeCompare(b.label,"cs"))}/> 
+                  <button className="run-secondary-button" disabled={!otherMembers.some(member=>member.id===selectedManager) || saving || deleting} onClick={() => void transferAndLeave()}>Předat správu a odejít</button>
                 </div>
               ) : (
                 <p>Jsi jediný člen. Pokud chceš tým opustit, můžeš ho smazat.</p>

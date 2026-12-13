@@ -1000,3 +1000,19 @@ test('logout is a full width high contrast non-destructive account action',async
  }
  }finally{await browser.close();}
 });
+
+test('choice dialogs and feedback status remain readable on mobile',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:680}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container"><button class="app-choice-field" data-empty="true">Vyber člena</button><div class="feedback-notice">Děkujeme za zpětnou vazbu.</div><div class="feedback-notice" data-error="true">Odeslání se nezdařilo.</div></main><dialog class="app-choice-dialog app-date-time-dialog"><div class="picker-heading"><h2>Nový správce týmu</h2><button class="picker-icon">×</button></div><div class="app-choice-options">'+Array.from({length:25},(_,i)=>'<button aria-pressed="'+(i===2)+'"><span>'+('Velmi dlouhá přezdívka člena týmu '+i)+'</span></button>').join('')+'</div></dialog></html>');
+  await page.addStyleTag({content:css});
+  assert.ok(await page.locator('.feedback-notice').evaluateAll(nodes=>getComputedStyle(nodes[0]).backgroundColor!==getComputedStyle(nodes[1]).backgroundColor));
+  await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height<=innerHeight));
+  assert.ok(await page.locator('.app-choice-options button[aria-pressed=true]').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)'));
+  assert.ok(await page.locator('.app-choice-options button').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=48&&e.scrollWidth<=e.clientWidth+1)));
+ }
+ }finally{await browser.close();}
+});

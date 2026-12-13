@@ -980,3 +980,13 @@ html body .container.profile-page .profile-session-actions > button.profile-logo
 html body .container.profile-page .profile-session-actions > button.profile-logout-button:disabled {opacity:.55;cursor:default;}
 html body .container.profile-page .profile-session-actions > button.profile-logout-button:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:3px;}
 html body .container.profile-page .profile-danger-zone {margin-top:.65rem;}
+
+/* Choice fields remain legible for long names and large lists. */
+html body .container button.app-choice-field[data-empty=true] {color:var(--picker-field-muted)!important;}
+html body .container button.app-choice-field:disabled {opacity:.55;cursor:default;}
+html body .container button.app-choice-field:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
+html body dialog.app-choice-dialog .app-choice-options button span {min-width:0;overflow-wrap:anywhere;line-height:1.35;}
+html body dialog.app-choice-dialog .picker-heading {position:sticky;top:0;z-index:1;background:var(--overlay-surface,var(--hierarchy-card));}
+.feedback-notice {display:flex;align-items:flex-start;gap:.45rem;line-height:1.4;font-weight:650;font-size:.875rem;color:var(--picker-selected-ink);background:var(--picker-selected-bg);border-radius:8px;padding:.65rem .75rem;}
+.feedback-notice svg {flex:none;margin-top:1px;}
+.feedback-notice[data-error=true] {color:#942d3b;background:#fbe2e4;}
