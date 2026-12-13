@@ -3,7 +3,8 @@ import CloseButton from "../components/CloseButton";
 
 import { requestConfirmation } from "../components/AppConfirmation";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
+import OverlayDialog from "../components/OverlayDialog";
 import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
@@ -26,7 +27,6 @@ export default function RoutesPage() {
   const [routesLoading, setRoutesLoading] = useState(true);
   const [routesError, setRoutesError] = useState(false);
   const [reloadRoutes, setReloadRoutes] = useState(0);
-  const routeDialog = useRef<HTMLDialogElement>(null);
   const [selectedRoute, setSelectedRoute] = useState<{ route: RouteItem; groupTitle: string } | null>(null);
   const [routeFile, setRouteFile] = useState<File | null>(null);
   const [routeName, setRouteName] = useState("");
@@ -52,13 +52,7 @@ export default function RoutesPage() {
     return () => controller.abort();
   }, [reloadRoutes]);
 
-  React.useEffect(() => {
-    if (!selectedRoute) return;
-    routeDialog.current?.showModal();
-  }, [selectedRoute]);
-
   const closeRouteDetail = () => {
-    routeDialog.current?.close();
     setSelectedRoute(null);
   };
 
@@ -338,12 +332,7 @@ export default function RoutesPage() {
         </div>
 
         {selectedRoute && (
-          <dialog ref={routeDialog} className="route-detail-modal" aria-label={selectedRoute.route.name}
-            onCancel={event => { event.preventDefault(); closeRouteDetail(); }}
-            onClick={event => { if (event.target === event.currentTarget) {
-              const box = event.currentTarget.getBoundingClientRect();
-              if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeRouteDetail();
-            } }}>
+          <OverlayDialog className="route-detail-modal" label={selectedRoute.route.name} onDismiss={closeRouteDetail}>
               <div className="route-detail-header">
                 <div>
                   <h2>{selectedRoute.route.name}</h2>
@@ -366,7 +355,7 @@ export default function RoutesPage() {
                 )}
                 {selectedRoute.route.gpxUrl && <RouteOpenButton key={selectedRoute.route.gpxUrl} url={selectedRoute.route.gpxUrl} name={selectedRoute.route.name}/>}
               </div>
-          </dialog>
+          </OverlayDialog>
         )}
       </main>
     </>

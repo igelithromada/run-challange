@@ -1211,3 +1211,20 @@ test('sport selector and community metrics preserve whole words at enlarged font
   }
  }finally{await browser.close();}
 });
+
+test('large-font dense cards preserve labels and allow additional rows',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage();
+ const metrics=[['distance','Vzdálenost','56,37','km'],['time','Čas','4:06:30'],['pace','Tempo','4′22″','/km']].map(([tone,label,value,unit])=>render(Metric,{tone,label,value,unit})).join('');
+ for(const width of [320,360,393])for(const size of [16,24,28])for(const theme of ['white','dark','weather']){
+  await page.setViewportSize({width,height:800});
+  await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+size+'px"><main class="container"><article class="tile activity-card-modern"><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article><section class="activity-recorder"><div class="activity-recorder-metrics" data-metric-layout="row">'+metrics+'</div><div class="activity-recorder-actions"><button class="run-primary-button gps-action gps-action-finish">Použít měření a vytvořit záznam</button><button class="detail-quiet-action is-danger gps-discard-action">Zahodit měření</button></div></section><div class="route-visualization"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl></div></main></html>');
+  await page.addStyleTag({content:css});
+  const bad=await page.locator('.app-metric-heading > span:not(.app-metric-icon),.route-compact-stats dt').evaluateAll(nodes=>nodes.filter(e=>{const r=document.createRange();r.selectNodeContents(e);return e.scrollWidth>e.clientWidth+1||(!e.textContent.includes(' ')&&r.getClientRects().length!==1);}).map(e=>e.textContent));
+  assert.deepEqual(bad,[],width+' '+size+' '+theme);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+size+' '+theme);
+  const primary=await page.locator('.gps-action-finish').boundingBox(),actions=await page.locator('.activity-recorder-actions').boundingBox();assert.ok(Math.abs(primary.width-actions.width)<2);
+ }
+ }finally{await browser.close();}
+});

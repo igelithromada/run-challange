@@ -168,9 +168,8 @@ export default function TeamsPage() {
 
       <main className="container teams-page">
         <header className="teams-header">
-          <span className="teams-eyebrow">SPOLEČNĚ ZA POHYBEM</span>
           <h1>Týmy</h1>
-          <p>Najdi lidi se stejným zájmem o pohyb, nebo založ vlastní tým.</p>
+          <p>Přidej se k týmu nebo založ vlastní.</p>
         </header>
 
         {membershipKnown && (myTeamIds.length > 0 ? (

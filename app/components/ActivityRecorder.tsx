@@ -1,7 +1,7 @@
 "use client";
 import Metric from "./Metric";
 import { requestConfirmation } from "./AppConfirmation";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, Footprints, MapPin, Pause, Play, Square, Smartphone } from "lucide-react";
@@ -628,7 +628,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
 
     <div data-metric-layout="row" className="activity-recorder-metrics">
       <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
-      <Metric tone="time" label="Čas" value={formatCompactActivityTime(elapsed / 60)}/>
+      <Metric tone="time" label="Čas" value={formatActivityDuration(elapsed / 60)}/>
       <Metric tone="pace" label="Tempo" value={distanceKm > 0 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm > 0 ? "/km" : undefined}/>
     </div>
 
@@ -645,8 +645,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       {running && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
       {running && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
       {running && <button type="button" className="run-primary-button gps-action" onClick={stop}><Square size={17}/> Ukončit</button>}
-      {canContinue && <button type="button" className="run-primary-button gps-action" onClick={finishDraft}>Použít měření a vytvořit záznam</button>}
-      {!running && elapsed>0 && <button type="button" className="run-secondary-button gps-action" onClick={reset}>Zahodit měření</button>}
+      {canContinue && <button type="button" className="run-primary-button gps-action gps-action-finish" onClick={finishDraft}>Použít měření a vytvořit záznam</button>}
+      {!running && elapsed>0 && <button type="button" className="detail-quiet-action is-danger gps-discard-action" onClick={async()=>{if(await requestConfirmation("Naměřené údaje budou odstraněny.", "Zahodit měření", true)&&!runningRef.current)reset();}}>Zahodit měření</button>}
     </div>
   </section>;
 }

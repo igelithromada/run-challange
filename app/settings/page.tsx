@@ -326,7 +326,7 @@ export default function SettingsPage() {
         <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Nové zprávy při používání aplikace.</small></span>
         <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
       </label>
-      <label className="settings-notification-row">
+      {(chatPush?.ready || chatPush?.enabled) && <label className="settings-notification-row">
         <span className="settings-notification-copy">
           <span className="settings-notification-title"><Smartphone size={18} /> Chat v liště telefonu</span>
           <small>{chatPush?.ready === false
@@ -335,7 +335,7 @@ export default function SettingsPage() {
         </span>
         <input type="checkbox" role="switch" className="app-setting-switch" disabled={!appearanceReady || chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
           checked={chatPush?.enabled ?? false} onChange={e => void toggleChatPush(e.target.checked)} />
-      </label>
+      </label>}
       </>}
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Když někdo dá tvé aktivitě srdíčko.</small></span>

@@ -213,7 +213,7 @@ export default function ChallengesPage() {
     <Navbar title="Výzvy a akce" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container challenges-page">
-      <header className="teams-header"><span className="teams-eyebrow">SPOLEČNÝ POHYB</span><h1>Výzvy a akce</h1><p>Vyber si výzvu nebo se přidej ke společné aktivitě.</p></header>
+      <header className="teams-header"><h1>Výzvy a akce</h1><p>Vyber si výzvu nebo společnou aktivitu.</p></header>
       {!showCreate ? (
         <button type="button" className="run-primary-button challenges-create-launch" onClick={() => {resetEvent();setFormType("competition");setShowCreate(true);}}>
           <Plus size={18}/> Vytvořit událost

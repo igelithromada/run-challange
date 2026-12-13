@@ -27,8 +27,8 @@ export default function NetworkStatus() {
   if (!visible) return null;
   return (
     <div className="network-status" role="status" aria-live="polite">
-      <span className="network-status-dot" />
-      Jsi offline – zobrazuji dostupná uložená data
+      <span className="network-status-dot" aria-hidden="true"/>
+      <span>Bez internetu · zobrazuji uložená data</span>
     </div>
   );
 }

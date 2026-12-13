@@ -1332,3 +1332,44 @@ html body dialog.route-detail-modal .route-detail-actions .route-open-app {grid-
 html body dialog.route-detail-modal .route-detail-actions > a:only-child {grid-column:1/-1;}
 
 html body dialog.route-detail-modal .route-detail-actions .route-open-notice {grid-column:1/-1;margin:0;padding:.3rem .15rem;font-size:.85rem;line-height:1.45;color:var(--hierarchy-text);overflow-wrap:break-word;}
+
+/* Final visual audit: preserve type scale and adapt dense cards before words split. */
+html body :is(.container,.activity-awards-dialog) .app-metric .app-metric-heading {flex-wrap:wrap;row-gap:.2rem!important;}
+html body :is(.container,.activity-awards-dialog) .app-metric .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;max-width:100%;}
+html body :is(.container,.activity-awards-dialog) .app-metric strong.app-metric-value {max-width:100%;overflow-wrap:normal;word-break:normal;}
+html body .container :is(.activity-card-modern:not(.community-pulse),.activity-recorder,.admin-overview) {container:metric-card / inline-size;min-width:0;}
+@container metric-card (max-width:13.5rem) {
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-columns:auto;}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd)::before {content:none;}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(n+3)::after {content:"";}
+ html body .container [data-metric-layout="row"]:has(> .app-metric:nth-child(3)) > .app-metric:nth-child(odd):last-child {grid-column:1/-1;}
+}
+@container metric-card (max-width:9.5rem) {
+ html body .container [data-metric-layout] {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:auto;}
+ html body .container [data-metric-layout] > .app-metric:nth-child(n)::before {content:none;}
+ html body .container [data-metric-layout] > .app-metric:nth-child(n+2)::after {content:"";}
+}
+html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {white-space:normal;}
+html body .container .activity-recorder-actions > .gps-action-finish {grid-column:1/-1;}
+html body .container .activity-recorder-actions > .gps-discard-action {grid-column:1/-1;justify-self:center;width:auto;}
+html body .container .activity-recorder-actions > .activity-recorder-gps {grid-column:1/-1;}
+html body .container .activity-recorder-header > div {min-width:0;}
+html body .container .activity-recorder-status {max-width:100%;white-space:normal;overflow-wrap:break-word;}
+html body :is(.container,dialog.route-detail-modal) .route-visualization {container:route-stats / inline-size;min-width:0;}
+html body :is(.container,dialog.route-detail-modal) .route-compact-stats :is(dt,dd) {overflow-wrap:normal;word-break:normal;}
+@container route-stats (max-width:14rem) {
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div:last-child {grid-column:1/-1;border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
+}
+@container route-stats (max-width:9rem) {
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats {grid-template-columns:minmax(0,1fr);}
+ html body :is(.container,dialog.route-detail-modal) .route-compact-stats > div+div {border-left:0;border-top:1px solid var(--hierarchy-line);padding-top:.35rem;margin-top:.35rem;}
+}
+html body dialog.route-detail-modal .route-detail-actions :is(a,button) span {overflow-wrap:normal;word-break:normal;}
+html body dialog.route-detail-modal {height:min(100dvh,var(--overlay-height,100dvh));max-height:var(--overlay-height,100dvh);}
+html body .container :is(.teams-page,.challenges-page) .teams-header {margin:.3rem 0 .75rem;}
+html body .container :is(.teams-page,.challenges-page) .teams-header p {margin:0;font-size:.875rem;line-height:1.45;}
+html body .network-status {background:var(--overlay-surface,#253443);color:var(--hierarchy-text,#fff);border-color:var(--hierarchy-line,#718096);overflow-wrap:normal;pointer-events:none;line-height:1.4;padding:.5rem .75rem;}
+html body .network-status-dot {background:#fbbf24;}
+html body .network-status > span:last-child {min-width:0;overflow-wrap:break-word;}
+@media (prefers-reduced-motion:reduce) {html body .loading-skeleton-metrics span {animation:none!important;}}

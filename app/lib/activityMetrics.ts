@@ -24,3 +24,10 @@ export function formatCompactActivityTime(minutes: number) {
   const seconds = Math.max(0, Math.round(numberValue(minutes) * 60));
   return `${Math.floor(seconds / 60)}′${String(seconds % 60).padStart(2, "0")}″`;
 }
+
+/** Duration in hours for long activities; pace keeps its existing minute format. */
+export function formatActivityDuration(minutes:number){
+ const seconds=Math.max(0,Math.round(numberValue(minutes)*60));
+ if(seconds<3600)return formatCompactActivityTime(minutes);
+ return `${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+}
