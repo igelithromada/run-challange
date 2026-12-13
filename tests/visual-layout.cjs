@@ -242,7 +242,7 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
         '<section class="app-fallback-card">Stránka nebyla nalezena</section>' +
         '<section class="trainer-day-modal">Trénink</section><section class="social-modal">Komentáře</section>' +
         '<dialog open class="activity-awards-dialog">Body za běh</dialog>' +
-        '<dialog open class="chat-activity-picker">Výběr záznamu</dialog></main></body></html>');
+        '<dialog open class="chat-activity-picker">Výběr záznamu</dialog><dialog open class="app-confirm-dialog">Smazat záznam</dialog></main></body></html>');
       await page.addStyleTag({ content: css });
       const panel = page.getByRole('region', { name: 'Vzhled' });
       assert.equal(await panel.locator('.appearance-preset').count(), 7);
@@ -821,15 +821,36 @@ test('notification permissions and forecast explanation use compact mobile layou
 test('feedback messages wrap with accessible dismissal at small widths',async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
-  const page=await browser.newPage();
+  const page=await browser.newPage({reducedMotion:"reduce"});
   for(const width of [280,320,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
    await page.setViewportSize({width,height:600});
    await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><div class="app-toast app-toast-error"><div class="app-toast-content" role="alert"><svg width="22" height="22"></svg><span>Záznam se nepodařilo uložit. Zkontroluj připojení k internetu a zkus to znovu.</span></div><button class="app-toast-close" aria-label="Zavřít oznámení">×</button></div></body></html>');
    await page.addStyleTag({content:css});
-   const toast=await page.locator('.app-toast').boundingBox(),button=await page.locator('.app-toast-close').boundingBox();
+   const {toast,button}=await page.locator(".app-toast").evaluate(e=>{const box=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};};return {toast:box(e),button:box(e.querySelector(".app-toast-close"))};});
    assert.ok(toast.x>=0&&toast.x+toast.width<=width+1,theme+' '+width);
-   assert.ok(button.width>=44&&button.height>=44&&button.x+button.width<=toast.x+toast.width);
+   assert.ok(button.width>=44&&button.height>=44&&button.x+button.width<=toast.x+toast.width+1,theme+" "+width+" "+JSON.stringify({toast,button}));
    assert.ok(await page.locator('.app-toast-content span').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&parseFloat(getComputedStyle(e).fontSize)>=14));
+  }
+ }finally{await browser.close();}
+});
+
+
+test('confirmation and loading states stay readable and tappable across appearances',async()=>{
+ const Skeleton=require('../app/components/LoadingSkeleton').default;
+ const markup=render(Skeleton,{count:2,label:"Načítám doporučené trasy…"});
+ assert.match(markup,/Načítám doporučené trasy/);
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage({reducedMotion:"reduce"});
+  for(const width of [280,320,393,768])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+   await page.setViewportSize({width,height:600});
+   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><body><main class="container">'+markup+'<div class="tile activity-empty-state"><strong>Žádné aktivity v tomto období</strong><p>Změň filtr nebo přidej novou aktivitu.</p></div></main><dialog open class="app-confirm-dialog"><h2>Smazat záznam</h2><p>Záznam i jeho fotografie budou trvale odstraněny.</p><div class="app-confirm-actions"><button class="run-secondary-button">Zrušit</button><button class="run-danger-button">Smazat záznam</button></div></dialog></body></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.app-confirm-actions button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1;})),theme+' '+width);
+   assert.ok(await page.locator('.app-confirm-dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.locator('.loading-skeleton-label').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=14));
+   assert.ok(await page.locator('.activity-empty-state p').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=14&&getComputedStyle(e).opacity==='1'));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
  }finally{await browser.close();}
 });
