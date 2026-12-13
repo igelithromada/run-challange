@@ -902,3 +902,19 @@ test('themed calendar fits narrow screens and keeps selected and unavailable day
   }
  }finally{await browser.close();}
 });
+
+
+test('date fields, green selected day and primary confirmation have explicit contrasting colors',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:320,height:680}});
+ for(const theme of ['white','dark','default','auto','weather','kids','custom']){
+  await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'" style="--custom-field:#283b4c;--custom-ink:#fff;--custom-muted:#d9e3eb;--custom-accent:#83d9e9;--custom-button-ink:#17232b"><main class="container"><div class="professional-form entry-form-fields"><input value="Datum"><button class="app-date-time-field">13. 12. 2026</button></div></main><dialog class="app-date-time-dialog"><div class="picker-days"><button class="picker-day" aria-pressed="true">13</button><button class="picker-day" disabled>14</button></div><div class="picker-time picker-wheel-time"><div class="time-wheel"><div class="time-wheel-frame"><div class="time-wheel-selection"></div><div class="time-wheel-scroll">'+Array.from({length:60},(_,i)=>'<div class="time-wheel-option">'+i+'</div>').join('')+'</div></div></div></div><div class="picker-actions"><button class="run-primary-button">Potvrdit</button></div></dialog></html>');
+  await page.addStyleTag({content:css});await page.locator('dialog').evaluate(e=>e.showModal());
+  assert.ok(await page.locator('.picker-actions .run-primary-button').evaluate(e=>{const s=getComputedStyle(e);return s.color!==s.backgroundColor&&s.opacity==='1';}));
+  assert.ok(await page.locator('.picker-day[aria-pressed=true]').evaluate(e=>getComputedStyle(e).borderTopWidth==='2px'));
+  assert.ok(await page.locator('.time-wheel-scroll').evaluate(e=>{e.scrollTop=27*44;return Math.abs(e.scrollTop-27*44)<2&&e.scrollHeight>e.clientHeight;}));
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2));
+ }
+ }finally{await browser.close();}
+});

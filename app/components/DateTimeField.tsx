@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
 import {createPortal} from "react-dom";
-import {CalendarDays,Clock3,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,X} from "lucide-react";
+import {CalendarDays,Clock3,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,X,Check} from "lucide-react";
 import OverlayDialog from "./OverlayDialog";
+import TimeWheel from "./TimeWheel";
 import {calendarMonthWeeks,localDateKey,WEEKDAYS} from "../lib/calendarDates";
 import {allowedPickerDay,initialPickerValue,pickerLabel,validPickerValue,type PickerType} from "../lib/dateTimePicker";
 
@@ -42,7 +43,7 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
     if(bounded.slice(0,10)===date&&bounded!==candidate){setHour(bounded.slice(11,13));setMinute(bounded.slice(14,16));}
   }
   return <>
-    <button type="button" className={"app-date-time-field "+className} data-date-time-field={fieldKey||type}
+    <button type="button" className={"app-date-time-field "+className} data-date-time-field={fieldKey||type} data-empty={!value}
       aria-label={label+": "+pickerLabel(value,type)} aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
       onClick={show}><Icon size={17} aria-hidden="true"/><span>{pickerLabel(value,type)}</span></button>
     {open&&createPortal(<OverlayDialog label={label} className="app-date-time-dialog" onDismiss={close}>
@@ -62,18 +63,15 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
             return <button type="button" className="picker-day" key={key} disabled={outside||!allowedPickerDay(key,min,max)}
               aria-label={date.toLocaleDateString("cs-CZ",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
               aria-pressed={key===day&&!outside} aria-current={key===today&&!outside?"date":undefined}
-              onClick={()=>chooseDay(key)}>{date.getDate()}</button>;
+              onClick={()=>chooseDay(key)}><span>{date.getDate()}</span>{key===day&&!outside&&<Check size={12} aria-hidden="true"/>}</button>;
           })}
         </div>
       </div>}
-      {hasTime&&(hourly?<div className="picker-hours" role="group" aria-label="Vyber hodinu">
-        {Array.from({length:24},(_,i)=>pad(i)).map(h=><button type="button" key={h} aria-pressed={hour===h} disabled={!validPickerValue(h+":00","time",min,max)} onClick={()=>{setHour(h);setMinute("00");}}>{h}:00</button>)}
-      </div>:<div className="picker-time">
-        <Clock3 size={20} aria-hidden="true"/>
-        <label><span>Hodiny</span><input type="text" inputMode="numeric" maxLength={2} value={hour} onFocus={e=>e.target.select()} onChange={e=>setHour(e.target.value.replace(/\D/g,"").slice(0,2))} onBlur={()=>{if(hour)setHour(hour.padStart(2,"0"));}}/></label>
-        <span aria-hidden="true">:</span>
-        <label><span>Minuty</span><input type="text" inputMode="numeric" maxLength={2} value={minute} onFocus={e=>e.target.select()} onChange={e=>setMinute(e.target.value.replace(/\D/g,"").slice(0,2))} onBlur={()=>{if(minute)setMinute(minute.padStart(2,"0"));}}/></label>
-      </div>)}
+      {hasTime&&<div className="picker-time picker-wheel-time">
+        <TimeWheel label="Hodiny" count={24} value={Number(hour)} onChange={value=>setHour(pad(value))}/>
+        {!hourly&&<><span className="picker-time-colon" aria-hidden="true">:</span><TimeWheel label="Minuty" count={60} value={Number(minute)} onChange={value=>setMinute(pad(value))}/></>}
+        {hourly&&<span className="picker-hourly-minutes" aria-hidden="true">: 00</span>}
+      </div>}
       <p className="picker-summary" role="status">{valid?pickerLabel(next,type):"Vyber platné datum a čas v povoleném rozsahu."}</p>
       <div className="picker-actions">
         {clearable&&<button type="button" className="picker-clear" onClick={()=>{onChange("");close();}}>Vymazat</button>}
