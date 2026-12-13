@@ -11,6 +11,7 @@ import InstallPwaPrompt from "./InstallPwaPrompt";
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
 const GPS_BACKGROUND_GAP_MS = 10000;
+const GPS_READY_CHECK_MS = 6000;
 
 type Point = { lat:number; lon:number; accuracy:number; timestamp:number };
 
@@ -38,8 +39,10 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const [requestingLocation,setRequestingLocation]=useState(false);
   const [backgrounded,setBackgrounded]=useState(false);
   const [gpsUnavailable,setGpsUnavailable]=useState(false);
-  const [initialGpsState,setInitialGpsState]=useState<"checking"|"ready"|"off">("off");
+  const [initialGpsState,setInitialGpsState]=useState<"checking"|"ready"|"off"|"permission"|"uncertain">("checking");
 
+  const readinessCheckRef=useRef<(manual?:boolean)=>void>(()=>{});
+  const readinessEpoch=useRef(0);
   const startedAtRef=useRef<number|null>(null);
   const pausedAtRef=useRef<number|null>(null);
   const pausedTotalRef=useRef(0);
@@ -152,12 +155,15 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   const stopGps=()=>{
+    readinessEpoch.current++;
     if(watchIdRef.current!==null) navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current=null;
     lastPointRef.current=null;
   };
 
   const markGpsUnavailable=(message:string)=>{
+    setInitialGpsState("off");
+    setAccuracy(null);
     if(!runningRef.current) {
       setGpsUnavailable(true);
       setGpsError(message);
@@ -238,8 +244,9 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
           else releaseWakeLock();
         }
         setRequestingLocation(false);
-      },{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
+      },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
     } catch {
+      setInitialGpsState("off");
       setGpsError("GPS se nepodařilo spustit.");
       return false;
     }
@@ -370,41 +377,59 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   useEffect(() => {
-    let active = true, checking = false;
+    let active=true, checking=false, pending=false, manualPending=false;
     let permission: PermissionStatus | undefined;
-    if (!("geolocation" in navigator)) { setInitialGpsState("off"); return; }
-    const check = async () => {
-      if (!active || checking || runningRef.current || acquiringFixRef.current || document.visibilityState === "hidden") return;
-      checking = true;
-      try {
-        if (navigator.permissions?.query) {
-          permission = permission || await navigator.permissions.query({ name: "geolocation" as PermissionName });
-          if (!active) return;
-          permission.onchange = () => void check();
-          if (permission.state === "denied") { setInitialGpsState("off"); return; }
-          // Never trigger a location prompt from the background readiness check.
-          if (permission.state !== "granted") { setInitialGpsState("ready"); return; }
-          await new Promise<void>(resolve => navigator.geolocation.getCurrentPosition(pos => {
-            if (active && !runningRef.current && !acquiringFixRef.current) {
-              setAccuracy(Math.round(pos.coords.accuracy));
-              setInitialGpsState(pos.coords.accuracy <= 75 ? "ready" : "checking");
-              setGpsUnavailable(false); gpsUnavailableRef.current = false; setGpsError("");
-            }
-            resolve();
-          }, () => { if (active && !runningRef.current) setInitialGpsState("off"); resolve(); },
-          { enableHighAccuracy: false, maximumAge: 15000, timeout: 5000 }));
-        } else if (active) setInitialGpsState("ready");
-      } catch { if (active) setInitialGpsState("ready"); }
-      finally { checking = false; }
+    const idle=()=>active&&!runningRef.current&&!acquiringFixRef.current&&document.visibilityState!=="hidden";
+    const check=async(manual=false)=>{
+      if(!idle())return;
+      if(checking){if(manual){pending=true;manualPending=true;}return;}
+      if(!navigator.geolocation){setInitialGpsState("off");setAccuracy(null);return;}
+      checking=true;
+      const epoch=readinessEpoch.current;
+      const valid=()=>idle()&&epoch===readinessEpoch.current;
+      try{
+        let state: PermissionState | undefined;
+        try{
+          const next=await navigator.permissions?.query({name:"geolocation"});
+          if(!valid())return;
+          if(next!==permission){if(permission)permission.onchange=null;permission=next;if(permission)permission.onchange=()=>{if(checking)pending=true;else void check();};}
+          state=next?.state;
+        }catch{/* Unsupported permissions query: only request location explicitly. */}
+        if(!valid())return;
+        if(!manual&&state!=="granted"){
+          setAccuracy(null);
+          setInitialGpsState(state==="denied"?"off":"permission");
+          return;
+        }
+        if(manual)setInitialGpsState("checking");
+        await new Promise<void>(resolve=>navigator.geolocation.getCurrentPosition(pos=>{
+          if(valid()){
+            setAccuracy(Math.round(pos.coords.accuracy));
+            setInitialGpsState(pos.coords.accuracy<=75?"ready":"uncertain");
+            setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");
+          }
+          resolve();
+        },err=>{
+          if(valid()){
+            setAccuracy(null);setInitialGpsState(err.code===3?"uncertain":"off");
+          }
+          resolve();
+        },{enableHighAccuracy:manual,maximumAge:0,timeout:5000}));
+      }catch{if(valid()){setAccuracy(null);setInitialGpsState("uncertain");}}
+      finally{
+        checking=false;
+        if(pending){const explicit=manualPending;pending=false;manualPending=false;void check(explicit);}
+      }
     };
+    readinessCheckRef.current=manual=>void check(manual);
     void check();
-    const timer = window.setInterval(() => void check(), 30000);
-    const resume = () => void check();
-    window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
-    return () => {
-      active = false; window.clearInterval(timer);
-      if (permission) permission.onchange = null;
-      window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume);
+    const timer=window.setInterval(()=>void check(),GPS_READY_CHECK_MS);
+    const resume=()=>{if(!idle())return;if(checking)pending=true;else void check();};
+    window.addEventListener("focus",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",resume);
+    return()=>{
+      active=false;readinessCheckRef.current=()=>{};window.clearInterval(timer);
+      if(permission)permission.onchange=null;
+      window.removeEventListener("focus",resume);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",resume);
     };
   }, []);
 
@@ -545,7 +570,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const status=requestingLocation
     ? "Získávám polohu…"
     : gpsUnavailable
-      ? "GPS vypnuto"
+      ? "Poloha nedostupná"
       : running
         ? paused
           ? "Pozastaveno"
@@ -556,7 +581,10 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
           ? "Měření dokončeno"
           : initialGpsState === "off"
             ? "GPS vypnuto"
-            : "Připraveno";
+            : initialGpsState==="checking" ? "Ověřuji polohu…"
+              : initialGpsState==="permission" ? "Poloha neověřena"
+              : initialGpsState==="uncertain" ? "Čekám na přesnější polohu"
+              : "Připraveno";
 
   const distanceKm=distance/1000;
   const canContinue=!running && !requestingLocation && elapsed>0;
@@ -569,7 +597,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         <span className="activity-recorder-eyebrow">{icon} MĚŘENÍ GPS</span>
         <h2>{activityName} v reálném čase</h2>
       </div>
-      <span className={`activity-recorder-status ${paused?"is-paused":gpsUnavailable||initialGpsState==="off"?"is-error":backgrounded?"is-background":""}`}>{status}</span>
+      <span className={`activity-recorder-status ${paused?"is-paused":gpsUnavailable||initialGpsState==="off"?"is-error":backgrounded?"is-background":""}`} role="status">{status}</span>
     </div>
 
     {(running || elapsed===0) && <p className="activity-recorder-help">
@@ -593,6 +621,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       <Metric tone="pace" label="Tempo" value={distanceKm > 0 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm > 0 ? "/km" : undefined}/>
     </div>
 
+    {!running && elapsed===0 && !requestingLocation && initialGpsState!=="ready" && <button type="button" className="run-secondary-button gps-action" onClick={()=>readinessCheckRef.current(true)}><MapPin size={17}/> Ověřit polohu</button>}
     {accuracy!==null && <div className="activity-recorder-gps">Přesnost GPS přibližně {accuracy} m{paused?" · měření pozastaveno":""}</div>}
     {hasGap && <p className="activity-recorder-warning" role="status">Část trasy se kvůli výpadku GPS nezměřila. Před uložením zkontroluj vzdálenost.</p>}
     {recoveryWarning&&<div className="activity-recorder-warning" role="status">{recoveryWarning}</div>}
