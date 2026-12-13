@@ -41,7 +41,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   }catch(e){if(generation===epoch.current)setError(e instanceof Error?e.message:"Příkaz se nepodařilo provést.");}
   finally{if(generation===epoch.current){busyRef.current=false;setBusy(false);}}
  };
- const useMeasurement=async()=>{
+ const finishMeasurement=async()=>{
   if(!ownerUid||!onFinished||busyRef.current||!state||state.seconds<=0)return;
   if(state.phase!=="finished"&&state.phase!=="interrupted")return;
   busyRef.current=true;setBusy(true);setError("");
@@ -69,7 +69,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
    {phase==="waiting"&&<span className="activity-recorder-gps"><MapPin size={17}/> Získávám polohu…</span>}
    {(phase==="running"||phase==="paused")&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command(phase==="paused"?"resume":"pause")}>{phase==="paused"?<Play size={18}/>:<Pause size={18}/>} {phase==="paused"?"Pokračovat":"Pozastavit"}</button>}
    {measuring&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void command("stop")}><Square size={17}/> Ukončit</button>}
-   {complete&&seconds>0&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void useMeasurement()}>Použít měření a vytvořit záznam</button>}
+   {complete&&seconds>0&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void finishMeasurement()}>Použít měření a vytvořit záznam</button>}
    {complete&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command("discard")}>Zahodit měření</button>}
   </div>
  </section>;
