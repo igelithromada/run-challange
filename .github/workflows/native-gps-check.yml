@@ -1,0 +1,21 @@
+name: Native GPS web check
+on:
+  push:
+    branches: [review/native-gps-web-20261213]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx eslint app/components/ActivityRecorder.tsx app/components/NativeGpsRecorder.tsx app/ClientLayout.tsx app/lib/nativeGps.ts tests/native-gps.test.cjs tests/app-regressions.test.cjs
+      - if: always()
+        run: node --test tests/native-gps.test.cjs tests/app-regressions.test.cjs
