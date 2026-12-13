@@ -1074,7 +1074,11 @@ test('live route metrics remain compact and profile accepts touch in directory a
   await page.setContent('<html data-theme="'+(theme==='kids'?'white':theme)+'" data-appearance="'+theme+'"><main class="container routes-page"><article class="route-card"><dl class="route-compact-stats route-live-stats" data-scrubbing="true"><div><dt>Bod na trase</dt><dd>3,23 km</dd></div><div><dt>Stoupání dosud</dt><dd>+58 m</dd></div><div><dt>Nadm. výška</dt><dd>256 m n. m.</dd></div></dl><div class="route-elevation-profile route-elevation-compact"><svg class="interactive-route-profile" role="slider" tabindex="0"></svg></div></article></main></html>');
   await page.addStyleTag({content:css});
   assert.ok(await page.locator('.route-live-stats').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-  assert.ok(await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).backgroundColor==='rgb(220, 239, 226)')));
+  const active=await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {color:s.color,background:s.backgroundColor,shadow:s.boxShadow,x:r.x,y:r.y,width:r.width,height:r.height};}));
+  assert.ok(active.every(e=>e.background==='rgba(0, 0, 0, 0)'&&e.shadow==='none'),theme+' active values must have no tile');
+  await page.locator('.route-live-stats').evaluate(e=>e.dataset.scrubbing='false');
+  const idle=await page.locator('.route-live-stats dd').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {color:s.color,x:r.x,y:r.y,width:r.width,height:r.height};}));
+  assert.ok(active.every((e,i)=>e.color!==idle[i].color&&e.x===idle[i].x&&e.y===idle[i].y&&e.width===idle[i].width&&e.height===idle[i].height),theme+' only the text color changes');
   assert.ok(await page.locator('.interactive-route-profile').evaluate(e=>getComputedStyle(e).pointerEvents!=='none'&&getComputedStyle(e).touchAction==='pan-y'));
  }
  }finally{await browser.close();}

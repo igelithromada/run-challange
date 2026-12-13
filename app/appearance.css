@@ -1095,7 +1095,8 @@ html body dialog.route-detail-modal .route-elevation-profile svg {height:100px;}
 .route-live-stats {font-variant-numeric:tabular-nums;}
 .route-live-stats dt {min-height:2.6em;display:flex;align-items:center;justify-content:center;}
 .route-live-stats dd {min-height:1.35em;}
-.route-live-stats[data-scrubbing=true] dd {color:var(--picker-selected-ink);background:var(--picker-selected-bg);border-radius:6px;box-shadow:0 0 0 2px var(--picker-selected-bg);}
+.route-live-stats[data-scrubbing=true] dd {color:var(--hierarchy-success);background:transparent;box-shadow:none;}
+html[data-appearance="custom"] .route-live-stats[data-scrubbing=true] dd {color:color-mix(in srgb,var(--hierarchy-text) 65%,var(--hierarchy-success));}
 .route-profile-caption {display:flex;align-items:center;justify-content:space-between;gap:.45rem;color:var(--hierarchy-text);font-size:.875rem;}
 .route-profile-caption small {font-size:.72rem;color:var(--hierarchy-muted);text-align:right;font-weight:400;}
 .interactive-route-profile {touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;}
