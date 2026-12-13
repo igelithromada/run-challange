@@ -59,8 +59,6 @@ html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading
 html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-avatar) .lucide-target {color:var(--icon-target) !important;}
 html body :is(.app-metric-icon,.progress-section-title,.settings-section-heading,.results-section-heading,.activity-avatar) .lucide-users {color:var(--icon-community) !important;}
 html body .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
-/* Event label carries event meaning; its sports pictogram retains sport meaning. */
-html body .activity-kind-label .activity-type-icon[data-sport] {color:var(--sport-color,var(--icon-neutral)) !important;}
 
 /* Semantic standalone symbols outside metric cards, without touching action buttons. */
 html body .container :is(.lucide-map-pin,.lucide-map-pinned) {color:var(--icon-distance);}
@@ -79,3 +77,8 @@ html body .container .lucide-camera {color:var(--icon-camera);}
 
 /* Notification options are settings, not activity/status indicators. */
 html body .container.settings-page .settings-notification-title > svg {color:currentColor !important;}
+
+/* Shared icons in result, route and progress headings use the same semantic tones. */
+html body .container :is(.lucide-clock,.lucide-clock-3) {color:var(--icon-time);}
+html body .container .lucide-gauge {color:var(--icon-pace);}
+html body .app-toast-content > svg {color:currentColor;}
