@@ -1367,8 +1367,8 @@ html body :is(.container,dialog.route-detail-modal) .route-compact-stats :is(dt,
 }
 html body dialog.route-detail-modal .route-detail-actions :is(a,button) span {overflow-wrap:normal;word-break:normal;}
 html body dialog.route-detail-modal {height:min(100dvh,var(--overlay-height,100dvh));max-height:var(--overlay-height,100dvh);}
-html body .container :is(.teams-page,.challenges-page) .teams-header {margin:.3rem 0 .75rem;}
-html body .container :is(.teams-page,.challenges-page) .teams-header p {margin:0;font-size:.875rem;line-height:1.45;}
+html body .container:is(.teams-page,.challenges-page) .teams-header {margin:.3rem 0 .75rem;}
+html body .container:is(.teams-page,.challenges-page) .teams-header p {margin:0;font-size:.875rem;line-height:1.45;}
 html body .network-status {background:var(--overlay-surface,#253443);color:var(--hierarchy-text,#fff);border-color:var(--hierarchy-line,#718096);overflow-wrap:normal;pointer-events:none;line-height:1.4;padding:.5rem .75rem;}
 html body .network-status-dot {background:#fbbf24;}
 html body .network-status > span:last-child {min-width:0;overflow-wrap:break-word;}

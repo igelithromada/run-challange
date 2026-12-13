@@ -20,7 +20,7 @@ export default function Metric({ icon, label, value, unit, detail, tone, classNa
 }) {
   const content = <>
     <div className="app-metric-heading"><span className="app-metric-icon" aria-hidden="true">{icon ?? (tone && standardIcons[tone])}</span><span>{label}</span>{href && <ChevronRight className="app-metric-link-arrow" size={15} aria-hidden="true"/>}</div>
-    <strong className="app-metric-value">{value}{unit && <>{"\u00a0"}<small className="app-metric-unit">{unit}</small></>}</strong>
+    <strong className="app-metric-value">{value}{unit && <> <small className="app-metric-unit">{unit}</small></>}</strong>
     {detail && <small className="app-metric-detail">{detail}</small>}
   </>;
   const classes = `app-metric ${className}`.trim();
