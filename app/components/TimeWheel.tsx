@@ -1,5 +1,5 @@
 "use client";
-import {useLayoutEffect,useRef} from "react";
+import {useLayoutEffect,useEffect,useRef} from "react";
 type Props={label:string;count:number;value:number;onChange:(value:number)=>void};
 const ROW=44;
 export default function TimeWheel({label,count,value,onChange}:Props){
@@ -9,6 +9,17 @@ export default function TimeWheel({label,count,value,onChange}:Props){
     const el=ref.current;
     if(el&&Math.round(el.scrollTop/ROW)!==value)el.scrollTop=value*ROW;
   },[value]);
+  // A native dialog is hidden until its parent calls showModal in an effect.
+  // Initialize once more after that happens, before accepting scroll events.
+  const ready=useRef(false);
+  const initialValue=useRef(value);
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>{
+      if(ref.current)ref.current.scrollTop=initialValue.current*ROW;
+      ready.current=true;
+    });
+    return()=>{cancelAnimationFrame(frame);ready.current=false;};
+  },[]);
   const choose=(n:number)=>{
     const selected=clamp(n);
     if(ref.current)ref.current.scrollTop=selected*ROW;
@@ -19,7 +30,7 @@ export default function TimeWheel({label,count,value,onChange}:Props){
     <div className="time-wheel-frame">
       <div className="time-wheel-selection" aria-hidden="true"/>
       <div className="time-wheel-scroll" ref={ref} role="spinbutton" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={count-1} aria-valuenow={value} aria-valuetext={String(value).padStart(2,"0")}
-        onScroll={event=>{const selected=clamp(Math.round(event.currentTarget.scrollTop/ROW));if(selected!==value)onChange(selected);}}
+        onScroll={event=>{if(!ready.current)return;const selected=clamp(Math.round(event.currentTarget.scrollTop/ROW));if(selected!==value)onChange(selected);}}
         onKeyDown={event=>{
           const next=event.key==="ArrowUp"?value+1:event.key==="ArrowDown"?value-1:event.key==="PageUp"?value+5:event.key==="PageDown"?value-5:event.key==="Home"?0:event.key==="End"?count-1:null;
           if(next!==null){event.preventDefault();choose(next);}
