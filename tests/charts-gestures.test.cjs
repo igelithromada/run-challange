@@ -59,9 +59,9 @@ test('avatar supports two pointers and continuing a one-finger drag after liftin
   const event=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,currentTarget:target});
   let tree=render(),frame=find(tree,n=>n.props?.className==='avatar-crop-frame');assert.equal(find(tree,n=>n.type==='input'),undefined);
   frame.props.onPointerDown(event(1,80,130));frame.props.onPointerDown(event(2,180,130));frame.props.onPointerMove(event(2,230,130));
-  tree=render();const before=find(tree,n=>n.type==='img').props.style;assert.ok(before.width>346.7);
+  tree=render();const before=find(tree,n=>n.type==='img').props.style;assert.ok(parseFloat(before.width)>346.7/260*100);
   frame=find(tree,n=>n.props?.className==='avatar-crop-frame');frame.props.onPointerUp(event(2,230,130));frame.props.onPointerMove(event(1,100,140));
-  const after=find(render(),n=>n.type==='img').props.style;assert.equal(after.width,before.width);assert.notEqual(after.transform,before.transform);
+  const after=find(render(),n=>n.type==='img').props.style;assert.equal(after.width,before.width);assert.notEqual(after.left,before.left);assert.equal(after.transform,before.transform);
 });
 test('scrubbing the route profile sends an interpolated coordinate to the map',()=>{
   const {routeSamples}=load('app/lib/routeProfile.ts'),samples=routeSamples([[18,49],[18.00001,49],[18.01,49]],[300,310,400]);
