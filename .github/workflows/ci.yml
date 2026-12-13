@@ -7,6 +7,7 @@ on:
       - fix-from-working-23e5eed
       - challenge-countdown-20261209
       - feature/team-challenges
+      - review/privacy-notice
   pull_request:
     branches:
       - main
