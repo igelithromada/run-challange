@@ -60,6 +60,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await until(async()=>{const r=(await db.doc('runs/e2e-1').get()).data();return r.likeCount===1&&r.likedBy.includes('me');},'like not persisted');
  const ownerCard=second.locator('#run-e2e-1');await ownerCard.getByRole('button',{name:'To se mi líbí · 1',exact:true}).waitFor();
  await card.locator('.activity-social-button').first().click({delay:750});await page.locator('.social-user-list').getByText('Radek Test',{exact:true}).waitFor();await page.locator('.social-modal').getByRole('button',{name:'Zavřít',exact:true}).click();
+ await card.getByRole('button',{name:/^Komentáře/}).click();await page.locator('.social-modal').waitFor();await page.locator('.social-modal-header h2').click();assert.ok(await page.locator('.social-modal').isVisible());await page.mouse.click(4,4);await page.locator('.social-modal').waitFor({state:'hidden'});
  await card.getByRole('button',{name:/^Zrušit To se mi líbí/}).click();await until(async()=>(await db.doc('runs/e2e-1').get()).data().likeCount===0,'unlike not persisted');
  await ownerCard.getByRole('button',{name:'To se mi líbí · 0',exact:true}).waitFor();
  await card.getByRole('button',{name:/^Komentáře/}).click();await page.getByLabel('Nový komentář').fill('Skvělý běh, test!');await page.getByRole('button',{name:'Odeslat komentář'}).click();await page.locator('.social-comment').getByText('Skvělý běh, test!',{exact:true}).waitFor();
