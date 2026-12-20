@@ -1094,9 +1094,7 @@ html body .container .draft-discard-action { justify-self:center; width:auto; ma
 
 /* GPS completion: keep the measured values and save action in the initial view. */
 html body .container .measured-activity-summary {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  padding:.65rem 0;
+  margin:0;
   min-width:0;
 }
 html body .container .measured-details-toggle {

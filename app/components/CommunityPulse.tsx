@@ -43,7 +43,7 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   return <RecordCard className={`community-pulse ${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
     <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">{heading}</h2></div></div>
     {state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
-      <RecordMetrics>
+      <RecordMetrics ruled>
         <Metric icon={<Users/>} tone="count" label="Sportovci" value={!enabled || state.loading ? "—" : current.people}/>
         <Metric icon={<MapPin/>} tone="distance" label="Vzdálenost" value={!enabled || state.loading ? "—" : formatMetricNumber(current.km,1)} unit="km"/>
         <Metric icon={<Dumbbell/>} tone="repetitions" label="Opakování" value={!enabled || state.loading ? "—" : formatMetricNumber(current.reps,0)}/>
