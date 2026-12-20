@@ -1392,6 +1392,13 @@ html body dialog.notification-panel {max-height:min(620px,calc(var(--overlay-hei
 
 /* Compact activity entry: retain touch-friendly controls and keep save available.
    Only the actual entry form is compact; the GPS recorder retains its own layout. */
+/* Legacy overflow-x:hidden on body creates a non-scrolling sticky ancestor.
+   Clip horizontal overflow without creating a scroll container while editing. */
+html:has(.activity-entry-compact),
+html:has(.activity-entry-compact) body {
+  overflow-x:clip;
+  overflow-y:visible;
+}
 html body .container .activity-entry-compact .run-form-panel {
   padding: .8rem !important;
   gap: .35rem !important;
@@ -1402,8 +1409,10 @@ html body .container .activity-entry-compact .run-form-heading {
   padding-bottom: 0;
 }
 html body .container .activity-entry-compact .entry-form-fields {
-  gap: .55rem;
-  container: activity-entry / inline-size;
+  display:flex;
+  flex-direction:column;
+  gap:.55rem;
+  container:activity-entry / inline-size;
 }
 html body .container .activity-entry-compact .gps-form-launch {
   margin: 0;
