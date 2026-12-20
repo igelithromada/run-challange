@@ -278,7 +278,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   };
 
   return (
-    <div className="run-form-shell">
+    <div className={`run-form-shell${showForm&&!showGpsRecorder?" activity-entry-compact":""}`}>
       {!showForm && <div className="run-form-start">
         <button type="button" className="run-primary-button" onClick={() => void openForm()}>
           {recoverable ? <Play size={19} aria-hidden="true"/> : <Plus size={19} aria-hidden="true"/>}
@@ -319,11 +319,12 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 </button>
               </>}
               {(!measured || showMeasuredDetails) && <>
-              <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}>
-                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
+              <div className={`activity-entry-values${strength?" activity-entry-values-strength":""}`}>
+              <FormField label={strength ? "Počet opakování" : "Kilometry"} className="activity-entry-distance">
+                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "30" : "5,2"} value={km} onChange={e => setKm(e.target.value)} />
               </FormField>
 
-              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group>
+              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group className="activity-entry-duration">
                 <div className="run-form-time-fields">
                   <label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
                   </label>
@@ -331,6 +332,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                   </label>
                 </div>
               </FormField>
+              </div>
 
               {!strength && pace !== null && (
                 <div className="run-form-pace" role="status">
@@ -340,7 +342,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               )}
 
               <FormField label="Popis" hint="volitelné">
-                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" rows={1} disabled={saving} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
@@ -376,11 +378,11 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
 
               </>}
               {error && <p className="run-form-status" role="alert">{error}</p>}
-              {draftMessage&&(!measured||draftMessage.includes("nepodařilo"))&&<p className="run-form-status" role="status">{draftMessage}</p>}
+              {draftMessage&&draftMessage.includes("nepodařilo")&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
-              <div className={`run-form-actions run-form-actions-single${measured && showMeasuredDetails?" measured-save-actions":""}`}>
+              <div className="run-form-actions run-form-actions-single activity-entry-save">
                 <button type="button" className="run-primary-button" onClick={handleSubmit} disabled={saving}>
                   <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>

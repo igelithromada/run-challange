@@ -1107,10 +1107,4 @@ html body .container .measured-details-toggle {
   line-height:1.35;
 }
 html body .container .measured-details-toggle svg { flex:none; }
-html body .container .measured-save-actions {
-  position:sticky;
-  bottom:max(.5rem,env(safe-area-inset-bottom));
-  z-index:3;
-}
-html body .container .run-form-panel:has(.measured-activity-summary) { scroll-margin-top:5rem; }
 html body .container .measured-activity-summary .app-metric-heading { flex-direction:column;justify-content:center;gap:.22rem; }

@@ -1250,7 +1250,7 @@ test('GPS completion has its save action in the initial mobile viewport and its 
   const metrics=render(Metric,{tone:'distance',label:'Vzdálenost',value:'4,52',unit:'km'})+render(Metric,{tone:'time',label:'Čas',value:'30′30″'});
   for(const width of [320,360,393])for(const theme of ['dark','white'])for(const font of [16,20]){
    await page.setViewportSize({width,height:640});
-   await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+font+'px"><body><main class="container"><div style="height:180px"></div><div class="run-form-shell"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><div><h3>Dokončit běh</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><div class="measured-activity-summary" data-metric-layout="row">'+metrics+'</div><button class="run-secondary-button measured-details-toggle">Upravit údaje, přidat popis či fotky</button><div class="run-form-actions run-form-actions-single"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></div><div style="height:700px"></div></main></body></html>');
+   await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+font+'px"><body><main class="container"><div style="height:180px"></div><div class="run-form-shell activity-entry-compact"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><div><h3>Dokončit běh</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><div class="measured-activity-summary" data-metric-layout="row">'+metrics+'</div><button class="run-secondary-button measured-details-toggle">Upravit údaje, přidat popis či fotky</button><div class="run-form-actions run-form-actions-single activity-entry-save"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></div><div style="height:700px"></div></main></body></html>');
    await page.addStyleTag({content:css});
    await page.locator('.run-form-panel').evaluate(e=>e.scrollIntoView({block:'start'}));
    const save=await page.getByRole('button',{name:'Uložit aktivitu'}).boundingBox();
@@ -1258,6 +1258,37 @@ test('GPS completion has its save action in the initial mobile viewport and its 
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.evaluate(()=>{const d=document.createElement('dialog');d.className='app-confirm-dialog';d.innerHTML='<h2>Ukončit měření trasy?</h2><p>Po ukončení můžeš aktivitu uložit.</p><div class="app-confirm-actions"><button class="run-secondary-button">Pokračovat v měření</button><button class="run-primary-button">Ukončit měření</button></div>';document.body.appendChild(d);d.showModal();});
    assert.ok(await page.locator('.app-confirm-actions button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1;})));
+  }
+ }finally{await browser.close();}
+});
+
+test('compact activity entry fits ordinary mobile screens and keeps save visible on short screens',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const field=(label,content,cls='')=>'<label class="professional-form-field '+cls+'"><span>'+label+'</span>'+content+'</label>';
+  const duration='<fieldset class="professional-form-field app-form-group activity-entry-duration"><legend class="professional-form-label">Celkový čas</legend><div class="run-form-time-fields">'+['Minuty','Sekundy'].map((l,i)=>'<label class="run-form-unit-field"><span class="duration-unit-label">'+l+'</span><input type="number" placeholder="'+(i?'s':'min')+'" value="'+(i?'25':'32')+'" aria-label="'+l+'"></label>').join('')+'</div></fieldset>';
+  const values='<div class="activity-entry-values">'+field('Kilometry','<input type="number" value="4.52" aria-label="Vzdálenost v kilometrech">','activity-entry-distance')+duration+'</div>';
+  for(const [width,height,font] of [[320,640,16],[360,640,16],[393,640,16],[360,440,20],[320,520,24]])for(const theme of ['dark','white']) {
+   await page.setViewportSize({width,height});
+   await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+font+'px"><body><main class="container"><div style="height:260px"></div><div class="run-form-shell activity-entry-compact"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><div><h3>Přidat běh</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><button class="run-secondary-button gps-form-launch">Změřit trasu pomocí GPS</button>'+values+'<div class="run-form-pace"><span>Vypočítané tempo</span><strong>7:10 /km</strong></div>'+field('Popis <small>volitelné</small>','<textarea class="run-form-description" rows="1" placeholder="Poznámka k aktivitě"></textarea>')+field('Datum a čas aktivity','<button class="app-date-time-field">20. 12. 2026 · 21:33</button>')+'<label class="run-form-upload">Přidat fotografie (max. 3)<input type="file"></label><div class="run-form-actions run-form-actions-single activity-entry-save"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></div><div style="height:700px"></div></main></body></html>');
+   await page.addStyleTag({content:css});
+   await page.locator('.run-form-panel').evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+   const save=page.getByRole('button',{name:'Uložit aktivitu'});
+   const rect=await save.boundingBox();
+   assert.ok(rect.y>=0&&rect.y+rect.height<=height,`save not visible ${width} ${height} ${font} ${theme} ${JSON.stringify(rect)}`);
+   assert.equal(await save.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'save must receive taps');
+   assert.ok(await page.locator('.activity-entry-values input').evaluateAll(nodes=>nodes.every(e=>e.getBoundingClientRect().height>=44)));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   if(font===16){
+     const photo=await page.locator('.run-form-upload').boundingBox();
+     assert.ok(photo.y>=0&&photo.y+photo.height<=rect.y+1,'standard form must fit without overlapping save '+width+' '+theme+' '+JSON.stringify([photo,rect]));
+     const inputs=await page.locator('.activity-entry-values input').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().y));
+     assert.ok(Math.max(...inputs)-Math.min(...inputs)<2,'kilometres, minutes, seconds should share a row '+width+' '+theme+' '+JSON.stringify(inputs));
+   }else{
+     await page.locator('.run-form-description').evaluate(e=>{e.value='Dlouhý popis\n'.repeat(12);e.focus({preventScroll:true});});
+     const after=await save.boundingBox();assert.ok(after.y>=0&&after.y+after.height<=height,'save must remain visible after optional content expands');
+   }
   }
  }finally{await browser.close();}
 });

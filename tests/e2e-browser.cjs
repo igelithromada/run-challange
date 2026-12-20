@@ -53,6 +53,21 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await second.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  await second.goto(base+'/login');await second.getByLabel('E-mail',{exact:true}).fill('a@example.test');await second.getByLabel('Heslo',{exact:true}).fill(password);await second.getByRole('button',{name:'Přihlásit',exact:true}).click();await second.waitForURL(base+'/',{timeout:30000});
  second.on('pageerror',e=>errors.push(e.message));
+ await stage('compact-activity-entry',async()=>{
+  await page.setViewportSize({width:393,height:720});await page.goto(base+'/');
+  await page.getByRole('button',{name:'Přidat záznam',exact:true}).click();
+  const form=page.locator('.activity-entry-compact .run-form-panel'),save=form.getByRole('button',{name:'Uložit aktivitu',exact:true});
+  await save.waitFor();await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-save button');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  await page.screenshot({path:'test-artifacts/compact-activity-entry.png'});
+  await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).fill('4.52');
+  await form.getByLabel('Minuty',{exact:true}).fill('32');
+  await form.getByLabel('Sekundy',{exact:true}).fill('25');
+  await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-save button');const r=e?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight;});
+  await page.screenshot({path:'test-artifacts/compact-activity-entry-filled.png'});
+  await form.getByRole('button',{name:'Zahodit rozepsaný záznam'}).click();await page.getByRole('dialog',{name:'Zahodit záznam'}).getByRole('button',{name:'Zahodit záznam'}).click();
+  await form.waitFor({state:'hidden'});
+  await page.setViewportSize({width:393,height:800});
+ });
  await stage('social',async()=>{
  await page.goto(base+'/');const card=page.locator('#run-e2e-1');await card.waitFor({timeout:30000});
  const like=card.getByRole('button',{name:/^To se mi líbí/});await like.click();

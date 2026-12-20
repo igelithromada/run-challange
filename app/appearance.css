@@ -1389,3 +1389,114 @@ html body .chat-picker-error button {min-height:44px;}
 html body .chat-hint {display:flex;justify-content:space-between;gap:.5rem;}
 @media (pointer:coarse) {html body .chat-keyboard-hint {display:none;}html body .chat-hint {justify-content:flex-end;}}
 html body dialog.notification-panel {max-height:min(620px,calc(var(--overlay-height,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));}
+
+/* Compact activity entry: retain touch-friendly controls and keep save available.
+   Only the actual entry form is compact; the GPS recorder retains its own layout. */
+html body .container .activity-entry-compact .run-form-panel {
+  padding: .8rem !important;
+  gap: .35rem !important;
+  scroll-margin-top: 4.5rem;
+}
+html body .container .activity-entry-compact .run-form-heading {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+html body .container .activity-entry-compact .entry-form-fields {
+  gap: .55rem;
+  container: activity-entry / inline-size;
+}
+html body .container .activity-entry-compact .gps-form-launch {
+  margin: 0;
+  padding-block: .45rem;
+}
+html body .container .activity-entry-compact .professional-form-field {
+  gap: .25rem;
+}
+html body .container .activity-entry-compact .activity-entry-values {
+  display:grid;
+  grid-template-columns: minmax(0,1.05fr) minmax(0,2fr);
+  gap: .45rem;
+  align-items:end;
+  min-width:0;
+}
+html body .container .activity-entry-compact .activity-entry-values-strength {
+  grid-template-columns: minmax(0,1fr);
+}
+/* The visible minute/second labels are sufficient; keep the legend for assistive tech. */
+html body .container .activity-entry-compact .activity-entry-values:not(.activity-entry-values-strength) .activity-entry-duration > legend {
+  position:absolute;
+  inline-size:1px;
+  block-size:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+html body .container .activity-entry-compact .activity-entry-duration .run-form-time-fields {
+  gap:.45rem !important;
+}
+html body .container .activity-entry-compact .activity-entry-duration .duration-unit-label {
+  font-size:var(--readable-control) !important;
+  line-height:1.4;
+  font-weight:750;
+  color:inherit;
+}
+html body .container .activity-entry-compact .entry-form-fields input[type="number"] {
+  min-height:44px;
+  padding:.5rem .55rem;
+}
+html body .container .activity-entry-compact .run-form-pace {
+  padding:0 .15rem;
+  margin:0;
+  border:0;
+  background:none;
+}
+html body .container .activity-entry-compact .run-form-description {
+  field-sizing:content;
+  min-height:44px;
+  max-height:8rem;
+  padding:.55rem .65rem;
+}
+html body .container .activity-entry-compact .run-form-description:focus {
+  min-height:4rem;
+}
+html body .container .activity-entry-compact button.app-date-time-field {
+  padding:.5rem .65rem;
+  min-height:44px;
+}
+html body .container .activity-entry-compact .run-form-upload {
+  padding:.45rem .6rem;
+  min-height:44px;
+}
+html body .container .activity-entry-compact .run-form-status {
+  margin:0;
+}
+html body .container .activity-entry-compact .activity-entry-save {
+  position:sticky;
+  bottom:max(.5rem,env(safe-area-inset-bottom));
+  z-index:3;
+  margin-top:.15rem;
+}
+html body .container .activity-entry-compact .activity-entry-save .run-primary-button {
+  min-height:48px !important;
+  padding:.55rem .7rem;
+}
+html body .container .activity-entry-compact .draft-discard-action {
+  margin:0;
+}
+@container activity-entry (max-width: 15.5rem) {
+  /* Do not squeeze a large accessibility font into three tiny columns. */
+  html body .container .activity-entry-compact .activity-entry-values {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html body .container .activity-entry-compact .activity-entry-values:not(.activity-entry-values-strength) .activity-entry-duration > legend {
+    position:static;
+    inline-size:auto;
+    block-size:auto;
+    margin:0 0 .25rem;
+    overflow:visible;
+    clip-path:none;
+    white-space:normal;
+  }
+}
