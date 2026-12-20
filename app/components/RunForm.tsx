@@ -4,9 +4,8 @@ import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
-import Metric from "./Metric";
-import { RecordMetrics } from "./RecordCard";
-import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber, recordDisplayPace } from "../lib/activityMetrics";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import { formatCompactActivityTime, recordDisplayPace } from "../lib/activityMetrics";
 import FormField from "./FormField";
 import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
@@ -308,11 +307,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           ) : (
             <>
               {measured && <>
-                <RecordMetrics className="measured-activity-summary" ruled>
-                  <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(Number(km.replace(",","."))||0)} unit="km"/>
-                  <Metric tone="time" label="Čas" value={formatActivityDuration((parsedDuration||0)/60)}/>
-                  <Metric tone="pace" label="Tempo" value={paceValue} unit={pace === null ? undefined : "/km"}/>
-                </RecordMetrics>
+                <ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
                 {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
                 <button type="button" className="run-secondary-button measured-details-toggle" aria-expanded={showMeasuredDetails} disabled={saving} onClick={()=>setShowMeasuredDetails(value=>!value)}>

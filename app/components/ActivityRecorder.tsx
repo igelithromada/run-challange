@@ -1,7 +1,6 @@
 "use client";
-import Metric from "./Metric";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import { requestConfirmation } from "./AppConfirmation";
-import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, Footprints, MapPin, Pause, Play, Square, Smartphone } from "lucide-react";
@@ -626,11 +625,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       </button>}
     </>}
 
-    <div data-metric-layout="row" className="activity-recorder-metrics">
-      <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
-      <Metric tone="time" label="Čas" value={formatActivityDuration(elapsed / 60)}/>
-      <Metric tone="pace" label="Tempo" value={distanceKm >= 0.005 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm >= 0.005 ? "/km" : undefined}/>
-    </div>
+    <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed}/>
 
     {!running && elapsed===0 && !requestingLocation && initialGpsState!=="ready" && <button type="button" className="run-secondary-button gps-action" onClick={()=>readinessCheckRef.current(true)}><MapPin size={17}/> Ověřit polohu</button>}
     {accuracy!==null && <div className="activity-recorder-gps">Přesnost GPS přibližně {accuracy} m{paused?" · měření pozastaveno":""}</div>}

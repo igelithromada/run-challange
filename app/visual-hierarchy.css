@@ -993,11 +993,12 @@ html body .container.chat-page :is(.chat-hint,.chat-empty,.chat-error,.chat-reco
 html body .container.chat-page .chat-record-link {min-height:44px;}
 html body .container .trainer-month-nav .ui-icon-button {min-width:44px;min-height:44px;flex-shrink:0;}
 
-/* Narrow three-column measurement rows: keep each word intact, icon above label. */
-html body .container .activity-recorder-metrics .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;min-height:3rem;line-height:1.35;}
-html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon) {overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:nowrap;}
-html body .container .activity-recorder-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
-@media(max-width:350px){html body .container .activity-recorder-metrics .app-metric-heading > span:not(.app-metric-icon){font-size:.75rem;}}
+/* Shared live and completed measurement rows: compact, ruled and readable. */
+html body .container .activity-measurement-metrics {margin:0;min-width:0;}
+html body .container .activity-measurement-metrics .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;line-height:1.35;}
+html body .container .activity-measurement-metrics .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:normal;}
+html body .container .activity-measurement-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
+@media(max-width:350px){html body .container .activity-measurement-metrics .app-metric-heading > span:not(.app-metric-icon){font-size:.75rem;}}
 
 
 /* Account avatar is a square even inside flex layouts and legacy avatar rules. */

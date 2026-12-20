@@ -1,9 +1,8 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Footprints,MapPin,Play,Pause,Square} from "lucide-react";
-import Metric from "./Metric";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import { requestConfirmation } from "./AppConfirmation";
-import {formatActivityDuration,formatCompactActivityTime,formatMetricNumber} from "../lib/activityMetrics";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
 import {saveRecorderDraft,clearRecovery,type MeasurementFinished} from "../lib/activityRecovery";
 import type {ActivityType} from "../types";
@@ -76,7 +75,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
   <div className="activity-recorder-header"><div><span className="activity-recorder-eyebrow">{type==="chůze"?<Footprints size={20}/>:<Activity size={20}/>} MĚŘENÍ GPS</span><h2>{name} v reálném čase</h2></div><span className={`activity-recorder-status ${phase==="paused"?"is-paused":phase==="interrupted"?"is-error":""}`} role="status">{state?.status||"Ověřuji GPS…"}</span></div>
   {!complete&&<p className="activity-recorder-help">Displej můžeš zamknout. Měření ukončíš také v oznámení.</p>}
-  <div data-metric-layout="row" className="activity-recorder-metrics"><Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(km)} unit="km"/><Metric tone="time" label="Čas" value={formatActivityDuration(seconds/60)}/><Metric tone="pace" label="Tempo" value={km>=0.005?formatCompactActivityTime(seconds/60/km):"—"} unit={km>=0.005?"/km":undefined}/></div>
+  <ActivityMeasurementMetrics distanceKm={km} seconds={seconds}/>
   {state?.accuracy!=null&&<div className="activity-recorder-gps">Přesnost GPS přibližně {Math.round(state.accuracy)} m</div>}
   {state?.gap&&<p className="activity-recorder-warning" role="status">Část trasy se nemusela změřit. Před uložením zkontroluj vzdálenost.</p>}
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}

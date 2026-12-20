@@ -1093,10 +1093,6 @@ html body .container .detail-edit-launch { width:max-content; max-width:100%; mi
 html body .container .draft-discard-action { justify-self:center; width:auto; max-width:100%; min-height:44px; text-align:center; }
 
 /* GPS completion: keep the measured values and save action in the initial view. */
-html body .container .measured-activity-summary {
-  margin:0;
-  min-width:0;
-}
 html body .container .measured-details-toggle {
   width:100%;
   min-width:0;
@@ -1105,4 +1101,3 @@ html body .container .measured-details-toggle {
   line-height:1.35;
 }
 html body .container .measured-details-toggle svg { flex:none; }
-html body .container .measured-activity-summary .app-metric-heading { flex-direction:column;justify-content:center;gap:.22rem; }
