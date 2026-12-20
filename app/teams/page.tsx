@@ -9,7 +9,7 @@ import CoverField, { useCoverDraft } from "../components/CoverField";
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Plus, Users } from "lucide-react";
+import { ChevronRight, Plus, Search, Users } from "lucide-react";
 import { auth } from "../lib/firebase";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -17,6 +17,8 @@ import LoadingSkeleton from "../components/LoadingSkeleton";
 import { showAppToast } from "../components/AppToast";
 import FormField from "../components/FormField";
 import type { TeamData } from "../types";
+import { normalizeName, RESULT_ALPHABET, resultLetter } from "../lib/results";
+import { rememberListReturn, consumeListReturn } from "../lib/listReturnState";
 import { fetchTeamDirectory } from "../lib/services/teams";
 
 type Tab = "mine" | "all";
@@ -34,6 +36,8 @@ export default function TeamsPage() {
   const [creating, setCreating] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [letter, setLetter] = useState("");
   const [teams, setTeams] = useState<TeamData[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
   const [teamsError, setTeamsError] = useState<Error | null>(null);
@@ -60,8 +64,11 @@ export default function TeamsPage() {
       setMyTeamIds(joinedIds);
       if (loadedFor.current !== uid) {
         loadedFor.current = uid;
-        setTab(joinedIds.length ? "mine" : "all");
-        setPage(1);
+        const previous = consumeListReturn("teams", uid);
+        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : joinedIds.length ? "mine" : "all");
+        setSearch(typeof previous?.search === "string" ? previous.search.slice(0, 100) : "");
+        setLetter(typeof previous?.letter === "string" && RESULT_ALPHABET.includes(previous.letter) ? previous.letter : "");
+        setPage(typeof previous?.page === "number" && Number.isSafeInteger(previous.page) && previous.page > 0 ? previous.page : 1);
       }
       setTeamsLoading(false);
     }).catch(error => {
@@ -74,6 +81,8 @@ export default function TeamsPage() {
 
   const chooseTab = (value: Tab) => {
     setTab(value);
+    setSearch("");
+    setLetter("");
     setPage(1);
   };
 
@@ -132,11 +141,25 @@ export default function TeamsPage() {
     }
   };
 
-  const scopedTeams = tab === "mine" ? teams.filter(team => myTeamIds.includes(team.id)) : teams;
+  const ownTeams = teams.filter(team => myTeamIds.includes(team.id));
+  const words = normalizeName(search).split(/\s+/).filter(Boolean);
+  const alphabetOrder = (a: TeamData, b: TeamData) =>
+    RESULT_ALPHABET.indexOf(resultLetter(a.name)) - RESULT_ALPHABET.indexOf(resultLetter(b.name))
+      || a.name.localeCompare(b.name, "cs") || a.id.localeCompare(b.id);
+  const searchedTeams = teams.filter(team => words.every(word => normalizeName(team.name).includes(word)));
+  const letters = new Set(searchedTeams.map(team => resultLetter(team.name)));
+  const alphabetTeams = searchedTeams.filter(team => !letter || resultLetter(team.name) === letter).sort(alphabetOrder);
+  // Keep the member's team prominent without ranking teams by their performance.
+  const scopedTeams = tab === "mine" ? ownTeams.sort(alphabetOrder) : [
+    ...alphabetTeams.filter(team => myTeamIds.includes(team.id)),
+    ...alphabetTeams.filter(team => !myTeamIds.includes(team.id)),
+  ];
+  const filtering = tab === "all" && (!!words.length || !!letter);
   const currentPage = Math.min(page, Math.max(1, Math.ceil(scopedTeams.length / PAGE_SIZE)));
   const pageTeams = scopedTeams.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasMoreTeams = currentPage * PAGE_SIZE < scopedTeams.length;
-  const waitingForAccount = directoryUid !== uid && !teamsError;
+  const waitingForAccount = (!uid || directoryUid !== uid) && !teamsError;
+  const membershipKnown = !!uid && directoryUid === uid && !teamsError;
 
   return (
     <>
@@ -145,14 +168,14 @@ export default function TeamsPage() {
 
       <main className="container teams-page">
         <header className="teams-header">
-          <span className="teams-eyebrow">SPOLEČNĚ ZA POHYBEM</span>
           <h1>Týmy</h1>
-          <p>Najdi lidi se stejným zájmem o pohyb, nebo založ vlastní tým.</p>
+          <p>Přidej se k týmu nebo založ vlastní.</p>
         </header>
 
-        <TeamRules/>
-        {!showCreate ? (
-          <button type="button" className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
+        {membershipKnown && (myTeamIds.length > 0 ? (
+          myTeamIds.length > 1 ? <p role="status">Ponech si jeden tým a ostatní opusť v jejich detailu.</p> : null
+        ) : !showCreate ? (
+          <button type="button" disabled={teamsLoading} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
           </button>
         ) : (
@@ -170,11 +193,12 @@ export default function TeamsPage() {
                 </button>
               </div>
           </EntryFormPanel>
-        )}
+        ))}
 
+        <TeamRules/>
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
           <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
-            Moje týmy
+            Můj tým
           </button>
           <button className={tab === "all" ? "active" : ""} onClick={() => chooseTab("all")} role="tab" disabled={waitingForAccount} aria-selected={tab === "all"}>
             Všechny týmy
@@ -187,16 +211,29 @@ export default function TeamsPage() {
           <div className="tile teams-empty"><strong>Týmy se nepodařilo načíst</strong><button type="button" className="tile-button" onClick={() => setReload(current => current + 1)}>Zkusit znovu</button></div>
         ) : (
           <>
+            {tab === "all" && teams.length > 0 && <div className="teams-directory-tools">
+              <label className="results-search">
+                <Search size={18} aria-hidden="true"/>
+                <input type="search" aria-label="Hledat tým podle názvu" placeholder="Najít tým…" maxLength={100} value={search}
+                  onChange={event => { setSearch(event.target.value); setLetter(""); setPage(1); }}/>
+              </label>
+              {(teams.length > PAGE_SIZE || !!letter) && <nav className="results-alphabet" aria-label="Filtrovat týmy podle abecedy">
+                <button type="button" aria-pressed={!letter} onClick={() => {setLetter("");setPage(1);}}>Vše</button>
+                {RESULT_ALPHABET.map(value => <button key={value} type="button" disabled={!letters.has(value)}
+                  aria-pressed={letter === value} onClick={() => {setLetter(letter === value ? "" : value);setPage(1);}}>{value}</button>)}
+              </nav>}
+              {filtering && <p className="chart-hint" role="status">Nalezeno: {scopedTeams.length}</p>}
+            </div>}
             <section className="teams-grid">
               {pageTeams.map(team => {
                 const joined = myTeamIds.includes(team.id);
                 return (
-                  <RecordCard key={team.id} className="record-summary-card">
+                  <RecordCard key={team.id} className={`record-summary-card${tab === "all" && joined ? " team-card-joined" : ""}`}>
                       <TeamCardContent team={team} joined={joined}/>
                       <footer className="activity-card-actions record-summary-footer">
-                        <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
+                        <Link href={`/teams/${encodeURIComponent(team.id)}`} className="record-detail-link" onClick={() => uid && rememberListReturn("teams", uid, {tab, search, letter, page: currentPage})} aria-label={`Detail týmu ${team.name}`}>Detail týmu <ChevronRight size={16} aria-hidden="true"/></Link>
                       </footer>
-                    {!joined && (
+                    {!joined && myTeamIds.length === 0 && (
                       <button className="team-action-button" disabled={joiningId !== null} onClick={() => void joinTeam(team.id)}>
                         {joiningId === team.id ? "Přihlašuji…" : "Přidat se k týmu"}
                       </button>
@@ -208,8 +245,8 @@ export default function TeamsPage() {
               {!pageTeams.length && (
                 <div className="tile teams-empty">
                   <Users size={30} />
-                  <strong>{tab === "mine" ? "Zatím nejsi členem žádného týmu" : "Zatím nebyl vytvořen žádný tým"}</strong>
-                  <p>{tab === "mine" ? "Přidej se k existujícímu týmu nebo vytvoř vlastní." : "Vytvoř první tým a začni budovat komunitu."}</p>
+                  <strong>{filtering ? "Žádný tým neodpovídá hledání" : tab === "mine" ? "Zatím nejsi členem žádného týmu" : "Zatím nebyl vytvořen žádný tým"}</strong>
+                  {filtering ? <button type="button" className="run-secondary-button" onClick={() => {setSearch("");setLetter("");setPage(1);}}>Zrušit filtr</button> : <p>{tab === "mine" ? "Přidej se k existujícímu týmu nebo vytvoř vlastní." : "Vytvoř první tým a začni budovat komunitu."}</p>}
                   {tab === "mine" && <button className="run-primary-button" onClick={() => chooseTab("all")}>Prohlédnout všechny týmy</button>}
                 </div>
               )}

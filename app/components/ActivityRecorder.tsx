@@ -1,12 +1,19 @@
 "use client";
-import Metric from "./Metric";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import { requestConfirmation } from "./AppConfirmation";
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, Footprints, MapPin, Pause, Play, Square, Smartphone } from "lucide-react";
-import { readRecorderDraft, saveRecorderDraft, clearRecovery } from "../lib/activityRecovery";
+import { readRecorderDraft, saveRecorderDraft, clearRecovery, type MeasurementFinished } from "../lib/activityRecovery";
 import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
+import NativeGpsRecorder from "./NativeGpsRecorder";
+import {hasNativeGps} from "../lib/nativeGps";
+
+type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
+const SCREEN_RETRY_MS = 10000;
+const GPS_BACKGROUND_GAP_MS = 10000;
+const GPS_READY_CHECK_MS = 2000;
 
 type Point = { lat:number; lon:number; accuracy:number; timestamp:number };
 
@@ -17,9 +24,9 @@ const distanceBetween = (a:Point,b:Point) => {
   const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 };
-export default function ActivityRecorder({ type, onFinished, ownerUid }:{
+export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   type:ActivityType; ownerUid?:string;
-  onFinished?: (draft:{type:ActivityType; km:number; seconds:number}) => void;
+  onFinished?: MeasurementFinished;
 }) {
   const [running,setRunning]=useState(false);
   const gapDetected = useRef(false);
@@ -34,15 +41,20 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   const [requestingLocation,setRequestingLocation]=useState(false);
   const [backgrounded,setBackgrounded]=useState(false);
   const [gpsUnavailable,setGpsUnavailable]=useState(false);
-  const [initialGpsState,setInitialGpsState]=useState<"checking"|"ready"|"off">("off");
+  const [initialGpsState,setInitialGpsState]=useState<"checking"|"ready"|"off"|"permission"|"uncertain">("checking");
 
+  const readinessCheckRef=useRef<(manual?:boolean)=>void>(()=>{});
+  const readinessEpoch=useRef(0);
   const startedAtRef=useRef<number|null>(null);
   const pausedAtRef=useRef<number|null>(null);
   const pausedTotalRef=useRef(0);
   const lastPointRef=useRef<Point|null>(null);
   const watchIdRef=useRef<number|null>(null);
   const distanceRef=useRef(0);
-  const [screenAwake,setScreenAwake]=useState(false);
+  const [screenStatus,setScreenStatus]=useState<ScreenStatus>("idle");
+  const keepScreenOnRef=useRef(false);
+  const wakeAttemptRef=useRef<symbol|null>(null);
+  const hiddenAtRef=useRef<number|null>(null);
   const wakeLockRef=useRef<WakeLockSentinel|null>(null);
   const runningRef=useRef(false);
   const pausedRef=useRef(false);
@@ -69,6 +81,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   const reset=()=>{
+    releaseWakeLock();
     clearRecovery("gps",ownerUid,type);setRecoveryWarning("");
     setRunning(false);
     setPaused(false);
@@ -94,30 +107,65 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
   };
 
   const acquireWakeLock=async()=>{
+    if(!keepScreenOnRef.current || wakeLockRef.current || wakeAttemptRef.current) return;
+    if(!navigator.wakeLock?.request){
+      setScreenStatus("unsupported");
+      return;
+    }
+    const pageIsHidden=()=>document.visibilityState==="hidden";
+    if(pageIsHidden()) return;
+
+    const attempt=Symbol();
+    wakeAttemptRef.current=attempt;
+    setScreenStatus(status=>status==="idle" ? "requesting" : status);
     try {
-      if ("wakeLock" in navigator && !wakeLockRef.current) {
-        const lock=await navigator.wakeLock.request("screen");
-        if(!runningRef.current || pausedRef.current || wakeLockRef.current || lock.released){await lock.release();return;}
-        wakeLockRef.current=lock;
-        setScreenAwake(true);
-        lock.addEventListener("release",()=>{if(wakeLockRef.current===lock){wakeLockRef.current=null;setScreenAwake(false);}});
+      const lock=await navigator.wakeLock.request("screen");
+      if(wakeAttemptRef.current!==attempt || !keepScreenOnRef.current || pageIsHidden()){
+        if(!lock.released) await lock.release();
+        return;
       }
-    } catch {}
+      if(lock.released){
+        setScreenStatus("unavailable");
+        return;
+      }
+      wakeLockRef.current=lock;
+      lock.addEventListener("release",()=>{
+        if(wakeLockRef.current!==lock) return;
+        wakeLockRef.current=null;
+        setScreenStatus("unavailable");
+      });
+      setScreenStatus("held");
+    } catch {
+      if(wakeAttemptRef.current===attempt) setScreenStatus("unavailable");
+    } finally {
+      if(wakeAttemptRef.current===attempt) wakeAttemptRef.current=null;
+    }
   };
 
-  const releaseWakeLock=()=>{
-    setScreenAwake(false);
-    wakeLockRef.current?.release().catch(()=>{});
+  const keepScreenOn=()=>{
+    keepScreenOnRef.current=true;
+    void acquireWakeLock();
+  };
+
+  const releaseWakeLock=(stop=true)=>{
+    if(stop) keepScreenOnRef.current=false;
+    wakeAttemptRef.current=null;
+    const lock=wakeLockRef.current;
     wakeLockRef.current=null;
+    setScreenStatus(stop ? "idle" : "unavailable");
+    if(lock && !lock.released) void lock.release().catch(()=>{});
   };
 
   const stopGps=()=>{
+    readinessEpoch.current++;
     if(watchIdRef.current!==null) navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current=null;
     lastPointRef.current=null;
   };
 
   const markGpsUnavailable=(message:string)=>{
+    setInitialGpsState("off");
+    setAccuracy(null);
     if(!runningRef.current) {
       setGpsUnavailable(true);
       setGpsError(message);
@@ -134,7 +182,6 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setPaused(true);
     }
     stopGps();
-    releaseWakeLock();
   };
 
   const startGps=(onFirstFix?:()=>void)=>{
@@ -144,7 +191,9 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     }
     setGpsError("");
     try {
+      const epoch=readinessEpoch.current;
       watchIdRef.current=navigator.geolocation.watchPosition(pos=>{
+        if(epoch!==readinessEpoch.current)return;
         const p:Point={
           lat:pos.coords.latitude,
           lon:pos.coords.longitude,
@@ -182,6 +231,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         lastPointRef.current=p;
         persist();
       },err=>{
+        if(epoch!==readinessEpoch.current)return;
         if(err.code===1) {
           setInitialGpsState("off");
           markGpsUnavailable("Přístup k poloze není povolen. Zapni polohu v telefonu a zkus GPS znovu.");
@@ -196,10 +246,12 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
           stopGps();
           setInitialGpsState("off");
           if(runningRef.current)markGpsUnavailable("GPS signál se nepodařilo získat. Zkus GPS znovu.");
+          else releaseWakeLock();
         }
         setRequestingLocation(false);
-      },{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
+      },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
     } catch {
+      setInitialGpsState("off");
       setGpsError("GPS se nepodařilo spustit.");
       return false;
     }
@@ -236,6 +288,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     distanceRef.current=0;
     lastPointRef.current=null;
 
+    keepScreenOn();
     const started=startGps(()=>{
       if(runningRef.current) return;
       startedAtRef.current=Date.now();
@@ -245,10 +298,13 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setRunning(true);
       setGpsUnavailable(false);
       setInitialGpsState("ready");
-      void acquireWakeLock();
     });
 
-    if(!started) setRequestingLocation(false);
+    if(!started){
+      acquiringFixRef.current=false;
+      setRequestingLocation(false);
+      releaseWakeLock();
+    }
   };
 
   const pause=(now: number)=>{
@@ -259,6 +315,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       pausedRef.current=true;
       setElapsed(activeSecondsAt(now));
       setPaused(true);
+      releaseWakeLock();
       persist();
       lastPointRef.current=null;
       return;
@@ -273,7 +330,7 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     setGpsUnavailable(false);
     setGpsError("");
     lastPointRef.current=null;
-    void acquireWakeLock();
+    keepScreenOn();
   };
 
   const retryGps=()=>{
@@ -287,7 +344,8 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     gpsWatchdogFailuresRef.current=0;
     lastGpsSuccessAtRef.current=null;
     setGpsError("");
-    startGps(()=>{
+    keepScreenOn();
+    const started=startGps(()=>{
       const now=Date.now();
       if(pausedAtRef.current) pausedTotalRef.current+=now-pausedAtRef.current;
       pausedAtRef.current=null;
@@ -299,12 +357,30 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       setGpsError("");
       setInitialGpsState("ready");
       lastPointRef.current=null;
-      void acquireWakeLock();
     });
+    if(!started){
+      acquiringFixRef.current=false;
+      setRequestingLocation(false);
+      markGpsUnavailable("GPS se nepodařilo spustit. Zkus GPS znovu.");
+    }
   };
 
-  const stop=()=>{
+  const finishDraft=(seconds:number)=>{
+    if(seconds<=0){
+      setGpsError("Měření ještě nebylo dokončeno.");
+      return;
+    }
+    if (!onFinished) return;
+    const accepted=onFinished({type,km:Number((distanceRef.current/1000).toFixed(3)),seconds,hasGap:gapDetected.current});
+    if(accepted===false){setGpsError("Záznam se nepodařilo připravit. Měření zůstalo zachováno.");return;}
+    reset();
+  };
+
+  const stop=async()=>{
     if(!runningRef.current) return;
+    const started=startedAtRef.current;
+    if(!await requestConfirmation("Po ukončení můžeš aktivitu uložit.", "Ukončit měření", false, {title:"Ukončit měření trasy?",cancelLabel:"Pokračovat v měření"})) return;
+    if(!runningRef.current || startedAtRef.current!==started) return;
     stopGps();
     releaseWakeLock();
     const end=Date.now();
@@ -317,44 +393,64 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     pausedRef.current=false;
     pausedAtRef.current=null;
     setRequestingLocation(false);
+    if(onFinished) finishDraft(finalSeconds);
   };
 
   useEffect(() => {
-    let active = true, checking = false;
+    let active=true, checking=false, pending=false, manualPending=false;
     let permission: PermissionStatus | undefined;
-    if (!("geolocation" in navigator)) { setInitialGpsState("off"); return; }
-    const check = async () => {
-      if (!active || checking || runningRef.current || acquiringFixRef.current || document.visibilityState === "hidden") return;
-      checking = true;
-      try {
-        if (navigator.permissions?.query) {
-          permission = permission || await navigator.permissions.query({ name: "geolocation" as PermissionName });
-          if (!active) return;
-          permission.onchange = () => void check();
-          if (permission.state === "denied") { setInitialGpsState("off"); return; }
-          // Never trigger a location prompt from the background readiness check.
-          if (permission.state !== "granted") { setInitialGpsState("ready"); return; }
-          await new Promise<void>(resolve => navigator.geolocation.getCurrentPosition(pos => {
-            if (active && !runningRef.current && !acquiringFixRef.current) {
-              setAccuracy(Math.round(pos.coords.accuracy));
-              setInitialGpsState(pos.coords.accuracy <= 75 ? "ready" : "checking");
-              setGpsUnavailable(false); gpsUnavailableRef.current = false; setGpsError("");
-            }
-            resolve();
-          }, () => { if (active && !runningRef.current) setInitialGpsState("off"); resolve(); },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }));
-        } else if (active) setInitialGpsState("ready");
-      } catch { if (active) setInitialGpsState("ready"); }
-      finally { checking = false; }
+    const idle=()=>active&&!runningRef.current&&!acquiringFixRef.current&&document.visibilityState!=="hidden";
+    const check=async(manual=false)=>{
+      if(!idle())return;
+      if(checking){if(manual){pending=true;manualPending=true;}return;}
+      if(!navigator.geolocation){setInitialGpsState("off");setAccuracy(null);return;}
+      checking=true;
+      const epoch=readinessEpoch.current;
+      const valid=()=>idle()&&epoch===readinessEpoch.current;
+      try{
+        let state: PermissionState | undefined;
+        try{
+          const next=await navigator.permissions?.query({name:"geolocation"});
+          if(!valid())return;
+          if(next!==permission){if(permission)permission.onchange=null;permission=next;if(permission)permission.onchange=()=>{if(checking)pending=true;else void check();};}
+          state=next?.state;
+        }catch{/* Unsupported permissions query: only request location explicitly. */}
+        if(!valid())return;
+        if(!manual&&state!=="granted"){
+          setAccuracy(null);
+          setInitialGpsState(state==="denied"?"off":"permission");
+          return;
+        }
+        if(manual)setInitialGpsState("checking");
+        await new Promise<void>(resolve=>navigator.geolocation.getCurrentPosition(pos=>{
+          if(valid()){
+            setAccuracy(Math.round(pos.coords.accuracy));
+            setInitialGpsState(pos.coords.accuracy<=75?"ready":"uncertain");
+            setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");
+          }
+          resolve();
+        },err=>{
+          if(valid()){
+            setAccuracy(null);setInitialGpsState(err.code===3?"uncertain":"off");
+            setGpsUnavailable(false);gpsUnavailableRef.current=false;
+          }
+          resolve();
+        },{enableHighAccuracy:manual,maximumAge:0,timeout:5000}));
+      }catch{if(valid()){setAccuracy(null);setInitialGpsState("uncertain");}}
+      finally{
+        checking=false;
+        if(pending){const explicit=manualPending;pending=false;manualPending=false;void check(explicit);}
+      }
     };
+    readinessCheckRef.current=manual=>void check(manual);
     void check();
-    const timer = window.setInterval(() => void check(), 6000);
-    const resume = () => void check();
-    window.addEventListener("focus", resume); document.addEventListener("visibilitychange", resume);
-    return () => {
-      active = false; window.clearInterval(timer);
-      if (permission) permission.onchange = null;
-      window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume);
+    const timer=window.setInterval(()=>void check(),GPS_READY_CHECK_MS);
+    const resume=()=>{if(!idle())return;if(checking)pending=true;else void check();};
+    window.addEventListener("focus",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",resume);
+    return()=>{
+      active=false;readinessCheckRef.current=()=>{};window.clearInterval(timer);
+      if(permission)permission.onchange=null;
+      window.removeEventListener("focus",resume);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",resume);
     };
   }, []);
 
@@ -371,9 +467,12 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
     if(!running) return;
 
     const watchdog=window.setInterval(()=>{
+      if (!runningRef.current || document.hidden || acquiringFixRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+      if (watchIdRef.current !== null && !gpsUnavailableRef.current && lastGpsSuccessAtRef.current !== null && Date.now() - lastGpsSuccessAtRef.current < 8000) return;
+      const epoch=readinessEpoch.current;
       navigator.geolocation.getCurrentPosition(
         pos=>{
-          if(!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
           lastGpsSuccessAtRef.current = Date.now();
           gpsWatchdogFailuresRef.current = 0;
           setAccuracy(Math.round(pos.coords.accuracy));
@@ -391,11 +490,11 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
             setInitialGpsState("ready");
             stopGps();
             startGps();
-            void acquireWakeLock();
+            keepScreenOn();
           }
         },
         err=>{
-          if(!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
           gpsWatchdogFailuresRef.current += 1;
           const lastSuccessAge = lastGpsSuccessAtRef.current === null
             ? Infinity
@@ -424,13 +523,44 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
 
   useEffect(()=>{
     const onVisibility=()=>{
-      const hidden=document.visibilityState==="hidden";
-      if(runningRef.current) setBackgrounded(hidden);
-      if(!hidden && runningRef.current) void acquireWakeLock();
+      if(document.visibilityState==="hidden"){
+        if(!keepScreenOnRef.current && !runningRef.current) return;
+        hiddenAtRef.current ??= Date.now();
+        if(runningRef.current){
+          setBackgrounded(true);
+          persist();
+        }
+        if(keepScreenOnRef.current) releaseWakeLock(false);
+        return;
+      }
+
+      const hiddenAt=hiddenAtRef.current;
+      hiddenAtRef.current=null;
+      setBackgrounded(false);
+      if(hiddenAt!==null && Date.now()-hiddenAt>=GPS_BACKGROUND_GAP_MS && runningRef.current && !pausedRef.current){
+        const fix=lastPointRef.current;
+        if(!fix || Date.now()-fix.timestamp>=GPS_BACKGROUND_GAP_MS){
+          flagGap();
+          stopGps();
+          if(!startGps()) markGpsUnavailable("GPS se po návratu nepodařilo spustit. Zkus GPS znovu.");
+          persist();
+        }
+      }
+      void acquireWakeLock();
     };
     document.addEventListener("visibilitychange",onVisibility);
-    return()=>document.removeEventListener("visibilitychange",onVisibility);
-  },[]);
+    window.addEventListener("pageshow",onVisibility);
+    return()=>{
+      document.removeEventListener("visibilitychange",onVisibility);
+      window.removeEventListener("pageshow",onVisibility);
+    };
+  },[ownerUid,type]);
+
+  useEffect(()=>{
+    if(!running && !requestingLocation) return;
+    const retry=window.setInterval(()=>void acquireWakeLock(),SCREEN_RETRY_MS);
+    return()=>window.clearInterval(retry);
+  },[running,requestingLocation]);
 
   useEffect(()=>{
     const saved=readRecorderDraft(ownerUid,type);
@@ -443,26 +573,14 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         setGpsError("Měření bylo obnoveno a je pozastavené. Při pokračování znovu ověříme GPS.");
       }else setGpsError("Dokončené měření bylo obnoveno. Můžeš ho použít pro záznam.");
     }
-    return()=>{stopGps();releaseWakeLock();};
+    return()=>{startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
   },[ownerUid,type]);
 
-  const finishDraft=()=>{
-    if(elapsed<=0){
-      setGpsError("Měření ještě nebylo dokončeno.");
-      return;
-    }
-    onFinished?.({
-      type,
-      km:Number((distanceRef.current/1000).toFixed(3)),
-      seconds:elapsed
-    });
-    reset();
-  };
 
   const status=requestingLocation
     ? "Získávám polohu…"
     : gpsUnavailable
-      ? "GPS vypnuto"
+      ? "Poloha nedostupná"
       : running
         ? paused
           ? "Pozastaveno"
@@ -472,8 +590,11 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         : elapsed>0
           ? "Měření dokončeno"
           : initialGpsState === "off"
-            ? "GPS vypnuto"
-            : "Připraveno";
+            ? "Poloha nedostupná"
+            : initialGpsState==="checking" ? "Ověřuji polohu…"
+              : initialGpsState==="permission" ? "Poloha neověřena"
+              : initialGpsState==="uncertain" ? "Čekám na přesnější polohu"
+              : "Připraveno";
 
   const distanceKm=distance/1000;
   const canContinue=!running && !requestingLocation && elapsed>0;
@@ -486,22 +607,27 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
         <span className="activity-recorder-eyebrow">{icon} MĚŘENÍ GPS</span>
         <h2>{activityName} v reálném čase</h2>
       </div>
-      <span className={`activity-recorder-status ${paused?"is-paused":gpsUnavailable||initialGpsState==="off"?"is-error":backgrounded?"is-background":""}`}>{status}</span>
+      <span className={`activity-recorder-status ${paused?"is-paused":gpsUnavailable||initialGpsState==="off"?"is-error":backgrounded?"is-background":""}`} role="status">{status}</span>
     </div>
 
     {(running || elapsed===0) && <p className="activity-recorder-help">
-      Při měření nech telefon odemčený a aplikaci na obrazovce. Po zamčení nebo přepnutí do jiné aplikace může část trasy chybět.
+      Při měření nech aplikaci otevřenou a nezamykej displej. Jinak může dojít k výpadku měření.
     </p>}
-    {running && !paused && <small className="activity-recorder-gps" role="status">
-      {screenAwake ? "Displej zůstává při měření rozsvícený." : "Telefon může displej automaticky vypnout."}
-    </small>}
+    {(requestingLocation || running && (!paused || gpsUnavailable)) && !backgrounded && screenStatus!=="idle" && <>
+      <small className="activity-recorder-gps" role="status">
+        {screenStatus==="held" ? "Displej zůstává zapnutý." :
+          screenStatus==="requesting" ? "Zapínám ochranu proti zhasnutí…" :
+          screenStatus==="unsupported" ? "Prohlížeč neumí udržet displej zapnutý. Prodluž čas zhasnutí v nastavení telefonu." :
+          "Udržování displeje se nezapnulo. Zkontroluj úsporný režim nebo prodluž čas zhasnutí displeje."}
+      </small>
+      {screenStatus==="unavailable" && <button type="button" className="run-secondary-button gps-action" onClick={keepScreenOn}>
+        <Smartphone size={17}/> Zkusit udržet displej zapnutý
+      </button>}
+    </>}
 
-    <div data-metric-layout="row" className="activity-recorder-metrics">
-      <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
-      <Metric tone="time" label="Čas" value={formatCompactActivityTime(elapsed / 60)}/>
-      <Metric tone="pace" label="Tempo" value={distanceKm > 0 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm > 0 ? "/km" : undefined}/>
-    </div>
+    <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed}/>
 
+    {!running && elapsed===0 && !requestingLocation && initialGpsState!=="ready" && <button type="button" className="run-secondary-button gps-action" onClick={()=>readinessCheckRef.current(true)}><MapPin size={17}/> Ověřit polohu</button>}
     {accuracy!==null && <div className="activity-recorder-gps">Přesnost GPS přibližně {accuracy} m{paused?" · měření pozastaveno":""}</div>}
     {hasGap && <p className="activity-recorder-warning" role="status">Část trasy se kvůli výpadku GPS nezměřila. Před uložením zkontroluj vzdálenost.</p>}
     {recoveryWarning&&<div className="activity-recorder-warning" role="status">{recoveryWarning}</div>}
@@ -514,8 +640,10 @@ export default function ActivityRecorder({ type, onFinished, ownerUid }:{
       {running && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
       {running && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
       {running && <button type="button" className="run-primary-button gps-action" onClick={stop}><Square size={17}/> Ukončit</button>}
-      {canContinue && <button type="button" className="run-primary-button gps-action" onClick={finishDraft}>Použít měření a vytvořit záznam</button>}
-      {!running && elapsed>0 && <button type="button" className="run-secondary-button gps-action" onClick={reset}>Zahodit měření</button>}
+      {canContinue && <button type="button" className="run-primary-button gps-action gps-action-finish" onClick={()=>finishDraft(elapsed)}>Vytvořit záznam</button>}
+      {!running && elapsed>0 && <button type="button" className="detail-quiet-action is-danger gps-discard-action" onClick={async()=>{if(await requestConfirmation("Naměřené údaje budou odstraněny.", "Zahodit měření", true)&&!runningRef.current)reset();}}>Zahodit měření</button>}
     </div>
   </section>;
 }
+
+export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}

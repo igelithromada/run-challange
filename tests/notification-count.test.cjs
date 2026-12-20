@@ -91,3 +91,10 @@ test('fresh reaction signals invalidate only the current recipient and deduplica
   unsubscribe();
   assert.equal(disconnects, 3);
 });
+
+
+test('notification bell is hidden when everything is read, but an open panel remains accessible',()=>{
+ const source=fs.readFileSync('app/components/Navbar.tsx','utf8');
+ assert.match(source,/if\s*\(!open\s*&&\s*unreadCount\s*===\s*0\)\s*return null/);
+ assert.match(source,/unreadCount > 0 && <span className="notification-badge"/);
+});

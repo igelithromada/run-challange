@@ -24,3 +24,19 @@ export function formatCompactActivityTime(minutes: number) {
   const seconds = Math.max(0, Math.round(numberValue(minutes) * 60));
   return `${Math.floor(seconds / 60)}′${String(seconds % 60).padStart(2, "0")}″`;
 }
+
+/** Duration in hours for long activities; pace keeps its existing minute format. */
+export function formatActivityDuration(minutes:number){
+ const seconds=Math.max(0,Math.round(numberValue(minutes)*60));
+ if(seconds<3600)return formatCompactActivityTime(minutes);
+ return `${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+}
+
+/** Keep a valid stored pace; reconstruct missing legacy display values without writing any records. */
+export function recordDisplayPace(run:{tempo?:unknown;km?:unknown;minuty?:unknown}):number|null {
+ const stored=numberValue(run.tempo),km=numberValue(run.km),minutes=numberValue(run.minuty);
+ if(km<=0||minutes<=0)return null;
+ if(stored>0)return stored;
+ const pace=minutes/km;
+ return Number.isFinite(pace)&&pace>0?pace:null;
+}

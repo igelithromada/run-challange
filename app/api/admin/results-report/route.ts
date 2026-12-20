@@ -12,7 +12,7 @@ export async function GET(request:Request){
   // Project only report fields; no emails, private profile data or photos.
   const [snapshot,challengeSnapshot,eventSnapshot]=await Promise.all([
    adminDb.collection("runs").select("uid","nickname","type","activityType","timestamp","createdAt","km","minuty","repetitions","deleting").get(),
-   adminDb.collection("challenges").select("name","kind","activityType","goal","startDate","endDate","state","sharedProgress","winnerId","deleting").get(),
+   adminDb.collection("challenges").select("name","kind","activityType","goal","startDate","endDate","state","sharedProgress","winnerId","deleting","scope","teamStandings").get(),
    adminDb.collection("communityEvents").select("name","place","type","startsAt","endsAt","members").get()
   ]);
   const allRuns=snapshot.docs.map(d=>({...d.data(),id:d.id}) as RunData & EventRun);
@@ -21,6 +21,10 @@ export async function GET(request:Request){
   for(const doc of challengeSnapshot.docs){
    const challenge={...doc.data(),id:doc.id} as ReportChallenge;
    if(challenge.deleting||!challenge.startDate||!challenge.endDate||!validReportDate(challenge.startDate)||!validReportDate(challenge.endDate)||!overlapsPeriod(challenge.startDate,challenge.endDate,from,to))continue;
+   if (challenge.scope === "teams") {
+    challenges.push({...challenge, participants:[]});
+    continue;
+   }
    const roster=await doc.ref.collection("participants").where("active","==",true).select("nickname","userId","active","result","finalResult","finalRank").get();
    challenges.push({...challenge,participants:roster.docs.map(p=>({...p.data(),id:p.id}) as ChallengeParticipant)});
   }

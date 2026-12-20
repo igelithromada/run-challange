@@ -15,7 +15,7 @@ test('personal totals and date filters use full history while only 30 activity c
  const Page=load('app/myruns/page.tsx',{react:h.api,'../lib/uploadPhoto':{},'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged:(auth,fn)=>{fn({uid:'owner'});return()=>{};}},'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'../lib/services/users':{getUserProfile:async()=>({})},'../lib/services/runs':{personalHistoryQuery:uid=>{assert.equal(uid==='owner'||uid==='__no_user__',true);return{};}},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:(key)=>{assert.ok(key.startsWith('personal-history:v2:'));return{data:runs,loading:false,error:null};}},'../components/ActivityCard':{__esModule:true,default:Card},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/AppToast':{showAppToast(){}}},{localStorage:memory()}).default;
  const render=()=>h.render(()=>Page());render();let tree=render();const summary=find(tree,n=>n.props?.className==='tile-group activity-summary-grid');assert.deepEqual(Array.from(summary.props.children).filter(Boolean).map(item=>item.props.label ?? (item.props.children?.props?.label)),["Celkem km","Čas","Prům. tempo","Počet aktivit"]);assert.match(renderToStaticMarkup(summary),/45/);assert.match(renderToStaticMarkup(summary),/45 <small class="app-metric-unit">km<\/small>/);assert.equal(all(tree,n=>n.type===Card).length,30);
  find(tree,n=>n.type==='button'&&text(n)==='Zobrazit další záznamy').props.onClick();tree=render();assert.equal(all(tree,n=>n.type===Card).length,45);assert.match(renderToStaticMarkup(find(tree,n=>n.props?.className==='tile-group activity-summary-grid')),/45 <small class="app-metric-unit">km<\/small>/);
- const dates=all(tree,n=>n.type==='input'&&n.props.type==='date');dates[0].props.onChange({target:{value:'2026-10-01'}});dates[1].props.onChange({target:{value:'2026-10-01'}});tree=render();assert.equal(all(tree,n=>n.type===Card).length,15);assert.match(renderToStaticMarkup(find(tree,n=>n.props?.className==='tile-group activity-summary-grid')),/15 <small class="app-metric-unit">km<\/small>/);
+ const dates=all(tree,n=>n.type?.name==='DateTimeField'&&n.props.type==='date');dates[0].props.onChange('2026-10-01');dates[1].props.onChange('2026-10-01');tree=render();assert.equal(all(tree,n=>n.type===Card).length,15);assert.match(renderToStaticMarkup(find(tree,n=>n.props?.className==='tile-group activity-summary-grid')),/15 <small class="app-metric-unit">km<\/small>/);
 });
 test('recovery snapshots are isolated by account and activity and reject malformed data',()=>{
  const storage=memory(),api=load('app/lib/activityRecovery.ts',{}, {localStorage:storage});const draft={km:'5',minutes:'30',seconds:'00',date:'2026-11-17T12:00',description:'Les',submissionId:'same-retry-id',savedAt:1};
@@ -38,10 +38,10 @@ test('GPS restores as paused, never starts tracking automatically, and excludes 
  let now=1000000,watcher,watchCount=0,timerId=0;class Clock extends Date{static now(){return now;}}
  const storage=memory(),recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage}),h=hooks(),timers=new Map();
  recovery.saveRecorderDraft('owner','běh',{elapsed:120,distance:400,running:true,savedAt:now-300000});
- const Recorder=load('app/components/ActivityRecorder.tsx',{react:h.api,'./InstallPwaPrompt':blank},{localStorage:storage,Date:Clock,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setInterval:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearInterval:id=>timers.delete(id),addEventListener(){},removeEventListener(){}},navigator:{geolocation:{watchPosition:fn=>{watcher=fn;return ++watchCount;},clearWatch(){},getCurrentPosition(){}},permissions:{query:async()=>({state:'prompt'})}}}).default;
+ const Recorder=load('app/components/ActivityRecorder.tsx',{react:h.api,'./InstallPwaPrompt':blank,'./AppConfirmation':{requestConfirmation:async()=>true}},{localStorage:storage,Date:Clock,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setInterval:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearInterval:id=>timers.delete(id),addEventListener(){},removeEventListener(){}},navigator:{geolocation:{watchPosition:fn=>{watcher=fn;return ++watchCount;},clearWatch(){},getCurrentPosition(){}},permissions:{query:async()=>({state:'prompt'})}}}).WebActivityRecorder;
  const render=()=>h.render(()=>Recorder({type:'běh',ownerUid:'owner'}));render();let tree=render();assert.match(text(tree),/Pozastaveno/);assert.match(text(tree),/2′00″/);assert.equal(watchCount,0);
  find(tree,n=>n.type==='button'&&text(n)===' Pokračovat').props.onClick();now+=5000;watcher({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});tree=render();assert.match(text(tree),/GPS aktivní/);now+=1000;[...timers.values()].find(t=>t.ms===1000).fn();tree=render();assert.match(text(tree),/2′01″/);assert.equal(recovery.readRecorderDraft('owner','běh').elapsed,121);
- find(tree,n=>n.type==='button'&&text(n)===' Ukončit').props.onClick();tree=render();assert.equal(recovery.readRecorderDraft('owner','běh').running,false);assert.match(text(tree),/Použít měření/);
+ await find(tree,n=>n.type==='button'&&text(n)===' Ukončit').props.onClick();tree=render();assert.equal(recovery.readRecorderDraft('owner','běh').running,false);assert.match(text(tree),/Vytvořit záznam/);
 });
 test('form recovery restores typed data and photos and preserves them when merely closing the form',async()=>{
  const {IDBFactory}=require('fake-indexeddb'),storage=memory(),idb=new IDBFactory(),recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage,indexedDB:idb});
@@ -55,7 +55,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
  const h = hooks();
  const record = { id: 'shared', nickname: 'Verča', type: 'kliky', repetitions: 25 };
  const sent = [];
- const document = { activeElement: null };
+ const document = { activeElement: null,body:{style:{overflow:""}} };
  const field = {
    value: 'Pěkný výkon! ',
    blur() {},
@@ -91,6 +91,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
  tree = render();
  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Připojit záznam').props.onClick();
  render();
+ assert.equal(document.body.style.overflow,"hidden");
  await new Promise(resolve => setImmediate(resolve));
  tree = render();
  find(tree, node => node.type === 'button' && node.props['aria-label'] === 'Připojit záznam: Verča, Kliky').props.onClick();
@@ -136,9 +137,9 @@ test('trainer keeps daily edits as a draft and sends removal only when requested
  open(tree);tree=render();
  modalInput(tree).props.onChange({target:{value:'12'}});
  tree=render();assert.match(text(summary(tree)),/Naplánováno5 km/);
- find(tree,node=>node.type==='button' && node.props['aria-label']==='Zavřít').props.onClick();
+ find(tree,node=>node.props?.label==='Zavřít' && typeof node.props.onClick==='function').props.onClick();
  tree=render();open(tree);tree=render();assert.equal(modalInput(tree).props.value,'5');
- find(tree,node=>node.type==='button' && text(node)==='Odebrat trénink').props.onClick();
+ find(tree,node=>node.type==='button' && node.props.className==='trainer-remove-action' && text(node).trim()==='Odebrat trénink').props.onClick();
  await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(sent[0].dates,[]);assert.deepEqual(sent[0].dayKm,{});
 });
@@ -172,4 +173,90 @@ test('selecting or removing a cover is local and retry reuses the uploaded photo
  draft = render('owner/team'); draft.select(null);
  assert.equal((await render('owner/team').resolve(image)).avatarUrl, '');
  assert.equal(uploads.length, 1);
+});
+
+test('public profile renders activity cards incrementally, preserves totals and skips unused legacy team reads',()=>{
+ const h=hooks(), runs=Array.from({length:45},(_,i)=>run(String(i),'běh',1));
+ const Card=()=>null, enabled=[];
+ const Page=load('app/user/[id]/page.tsx',{
+   react:h.api,'next/navigation':{useParams:()=>({id:'owner'}),useRouter:()=>({push(){},replace(){}})},
+   'firebase/auth':{onAuthStateChanged:(auth,fn)=>{fn({uid:'viewer'});return()=>{};}},
+   '../../lib/firebase':{auth:{currentUser:{uid:'viewer'}}},
+   '../../lib/services/publicProfiles':{getPublicProfile:async()=>({nickname:'Test'})},
+   '../../lib/services/runs':{userRunsQuery:()=>({})},
+   '../../lib/services/teams':{allTeamsQuery:()=>({})},
+   '../../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:(key,query,active=true)=>{if(key.startsWith('teams:')){enabled.push(active);return {data:[],loading:false,error:null};}return{data:runs,loading:false,error:null};}},
+   '../../lib/useScoringDay':{useScoringDay:()=>1},
+   '../../components/ActivityCard':{__esModule:true,default:Card},
+   '../../components/Navbar':blank,'../../components/Sidebar':blank,'../../components/ActivityLevelButton':blank
+ },{localStorage:memory()}).default;
+ const render=()=>h.render(()=>Page());
+ render();let tree=render();
+ assert.equal(all(tree,n=>n.type===Card).length,30);
+ assert.match(text(tree),/45 aktivit · 45 km/);
+ assert.equal(enabled.at(-1),false);
+ find(tree,n=>n.type==='button'&&text(n).startsWith('Načíst další záznamy')).props.onClick();
+ tree=render();
+ assert.equal(all(tree,n=>n.type===Card).length,45);
+ assert.match(text(tree),/45 aktivit · 45 km/);
+ runs[0].teamId='legacy';
+ render();
+ assert.equal(enabled.at(-1),true);
+});
+
+test('GPS completion opens a short save screen, keeps optional fields and restores a measured draft',async()=>{
+ for(const type of ['běh','chůze']){
+  const storage=memory(),h=hooks(),writes=[],idb=new (require('fake-indexeddb').IDBFactory)();
+  const recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage,indexedDB:idb});
+  const globals={localStorage:storage,indexedDB:idb,window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},navigator:{onLine:true},crypto:require('node:crypto').webcrypto};
+  const Form=load('app/components/RunForm.tsx',{react:h.api,'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'./firebase':{auth:{currentUser:{uid:'owner'}},db:{}},'../lib/uploadPhoto':{},'../lib/activityOutbox':{putQueuedActivity:async()=>{}},'./AppToast':{showAppToast(){}},'../lib/services/runs':{createRun:async run=>writes.push(run)},'../lib/services/users':{getUserProfile:async()=>({})},'./ActivityRecorder':blank},globals).default;
+  const render=()=>h.render(()=>Form({type})),button=(tree,label)=>find(tree,n=>n.type==='button'&&text(n).includes(label));
+  let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();
+  const handoff=find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished;
+  assert.equal(handoff({type,km:4.52,seconds:1830}),true);
+  tree=render();assert.match(text(tree),/4,52/);assert.match(text(tree),/30′30″/);assert.equal(button(tree,'Změřit trasu'),undefined);assert.equal(find(tree,n=>n.type==='textarea'),undefined);assert.equal(writes.length,0);
+  assert.ok(button(tree,'Uložit aktivitu'));assert.equal(recovery.readFormDraft('owner',type).measured,true);
+  find(tree,n=>n.type?.name==='EntryFormPanel').props.onClose();tree=render();
+  button(tree,'Pokračovat v aktivitě').props.onClick();
+  for(let i=0;i<100;i++){await new Promise(r=>setImmediate(r));tree=render();if(button(tree,'Uložit aktivitu'))break;}
+  assert.ok(button(tree,'Uložit aktivitu'));assert.equal(button(tree,'Změřit trasu'),undefined);
+  button(tree,'Upravit údaje').props.onClick();tree=render();
+  assert.ok(find(tree,n=>n.type==='textarea'));assert.match(text(tree),/Přidat fotografie/);
+  find(tree,n=>n.type==='textarea').props.onChange({target:{value:'Výlet'}});
+  tree=render();button(tree,'Skrýt podrobnosti').props.onClick();tree=render();await button(tree,'Uložit aktivitu').props.onClick();tree=render();
+  assert.equal(writes.length,1);assert.equal(writes[0].km,4.52);assert.equal(writes[0].minuty,30.5);assert.equal(writes[0].description,'Výlet');
+  assert.equal(recovery.readFormDraft('owner',type),null);
+ }
+});
+test('zero GPS distance opens editable fields and prevents invalid save',async()=>{
+ const h=hooks(),storage=memory(),writes=[],idb=new (require('fake-indexeddb').IDBFactory)();
+ const Form=load('app/components/RunForm.tsx',{react:h.api,'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'./firebase':{auth:{currentUser:{uid:'owner'}},db:{}},'../lib/uploadPhoto':{},'../lib/activityOutbox':{putQueuedActivity:async()=>{}},'./AppToast':{showAppToast(){}},'../lib/services/runs':{createRun:async run=>writes.push(run)},'../lib/services/users':{getUserProfile:async()=>({})},'./ActivityRecorder':blank},{localStorage:storage,indexedDB:idb,window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},navigator:{onLine:true},crypto:require('node:crypto').webcrypto}).default;
+ const render=()=>h.render(()=>Form({type:'běh'})),button=(tree,label)=>find(tree,n=>n.type==='button'&&text(n).includes(label));
+ let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();
+ find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished({type:'běh',km:0,seconds:6,hasGap:true});
+ tree=render();assert.match(text(tree),/GPS nenaměřila vzdálenost/);assert.match(text(tree),/GPS zaznamenala výpadek/);
+ const field=find(tree,n=>n.type==='input'&&n.props['aria-label']==='Vzdálenost v kilometrech');assert.ok(field);
+ await button(tree,'Uložit aktivitu').props.onClick();assert.equal(writes.length,0);
+ field.props.onChange({target:{value:'0.03'}});tree=render();await button(tree,'Uložit aktivitu').props.onClick();assert.equal(writes.length,1);
+});
+test('native GPS stop transfers the summary directly and discards only after draft acceptance',async()=>{
+ for(const accept of [true,false]){
+  const h=hooks(),storage=memory(),commands=[],handoffs=[],dialogs=[];
+  const running={phase:'running',seconds:120,meters:440,accuracy:6,gap:false,status:'GPS aktivní',busyOther:false};
+  const completed={...running,phase:'finished',seconds:125,meters:460,gap:true,status:'Měření dokončeno'};
+  let state=running,confirm=false;
+  // Stable callback mirrors React's dependency-aware useCallback for a mounted recorder.
+  let savedCallback;
+  h.api.useCallback=fn=>savedCallback??(savedCallback=fn);
+  const Recorder=load('app/components/NativeGpsRecorder.tsx',{react:h.api,'../lib/nativeGps':{nativeGps:async action=>{commands.push(action);if(action==='stop')state=completed;return state;}},'./AppConfirmation':{requestConfirmation:async(...args)=>{dialogs.push(args);return confirm;}}},{localStorage:storage,window:{setInterval:()=>1,addEventListener(){},removeEventListener(){}},document:{hidden:false,addEventListener(){},removeEventListener(){}}}).default;
+  const render=()=>h.render(()=>Recorder({type:'chůze',ownerUid:'owner',onFinished:draft=>{handoffs.push(draft);return accept;}}));
+  render();await new Promise(r=>setImmediate(r));let tree=render();
+  assert.match(text(tree),/Displej můžeš zamknout/);assert.doesNotMatch(text(tree),/nezamykej displej/);
+  const stop=()=>find(tree,n=>n.type==='button'&&text(n).includes('Ukončit')).props.onClick();
+  stop();await new Promise(r=>setImmediate(r));assert.equal(commands.includes('stop'),false);assert.equal(dialogs[0][3].cancelLabel,'Pokračovat v měření');
+  confirm=true;stop();await new Promise(r=>setImmediate(r));tree=render();
+  assert.equal(handoffs.length,1);assert.equal(handoffs[0].seconds,125);assert.equal(handoffs[0].km,.46);assert.equal(handoffs[0].hasGap,true);
+  assert.equal(commands.includes('discard'),accept);
+  if(!accept){assert.match(text(tree),/Vytvořit záznam/);assert.match(text(tree),/Měření zůstalo zachováno/);}
+ }
 });

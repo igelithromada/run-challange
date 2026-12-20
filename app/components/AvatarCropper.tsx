@@ -123,8 +123,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
     >
       <h2 id="avatar-crop-title">Uprav profilovou fotku</h2>
       <p>
-        Jedním prstem posuň fotku, dvěma prsty ji přibliž nebo oddal. V kruhu
-        vidíš výsledný avatar.
+        Jedním prstem posuň fotografii, dvěma ji přibliž nebo oddal. Kruh ukazuje výsledný výřez.
       </p>
       <div
         className="avatar-crop-frame"
@@ -205,15 +204,15 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
                 height: event.currentTarget.naturalHeight,
               })
             }
-            onError={() =>
-              setError("Fotografii se nepodařilo načíst. Zkus jinou.")
-            }
+            onError={() => {setDimensions(null);setError("Fotografii se nepodařilo načíst. Zkus jinou.");}}
             style={
               crop
                 ? {
-                    width: crop.displayWidth,
-                    height: crop.displayHeight,
-                    transform: `translate(-50%, -50%) translate(${crop.offsetX}px, ${crop.offsetY}px)`,
+                    width: `${crop.displayWidth / 260 * 100}%`,
+                    height: `${crop.displayHeight / 260 * 100}%`,
+                    left: `${50 + crop.offsetX / 260 * 100}%`,
+                    top: `${50 + crop.offsetY / 260 * 100}%`,
+                    transform: "translate(-50%, -50%)",
                   }
                 : { visibility: "hidden" }
             }
@@ -224,7 +223,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
       <div className="avatar-crop-actions">
         <button
           type="button"
-          className="tile-button"
+          className="run-secondary-button"
           disabled={working}
           onClick={onCancel}
         >
@@ -232,8 +231,8 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
         </button>
         <button
           type="button"
-          className="tile-button"
-          disabled={working || !crop || !!error}
+          className="run-primary-button"
+          disabled={working || !crop}
           onClick={() => void save()}
         >
           {working ? "Ukládám…" : "Uložit fotografii"}

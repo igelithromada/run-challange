@@ -1,3 +1,4 @@
+import { pragueMidnight } from "../calendarDates";
 import {showAppToast} from "../../components/AppToast";
 import { auth, db } from "../firebase";
 import {
@@ -28,8 +29,8 @@ export function latestRunsQuery(pageSize = 30): Query<DocumentData, DocumentData
 
 export function filteredRunsQuery(startDate?: string, endDate?: string): Query<DocumentData, DocumentData> {
   const constraints: QueryConstraint[] = [orderBy("timestamp", "desc")];
-  if (startDate) constraints.unshift(where("timestamp", ">=", Timestamp.fromDate(new Date(startDate + "T00:00:00"))));
-  if (endDate) constraints.unshift(where("timestamp", "<=", Timestamp.fromDate(new Date(endDate + "T23:59:59.999"))));
+  if (startDate) constraints.unshift(where("timestamp", ">=", Timestamp.fromDate(pragueMidnight(startDate))));
+  if (endDate) constraints.unshift(where("timestamp", "<", Timestamp.fromDate(pragueMidnight(endDate,true))));
   return query(runsCollection(), ...constraints);
 }
 

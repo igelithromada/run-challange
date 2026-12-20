@@ -1,4 +1,10 @@
 "use client";
+import DateTimeField from "../../components/DateTimeField";
+import BackButton from "../../components/BackButton";
+import { requestConfirmation } from "../../components/AppConfirmation";
+import { challengeToday, latestChallengeStart } from "../../lib/challengeDates";
+import { isValidDateOnly, isValidChallengeGoal } from "../../lib/validation";
+import { ChallengeGoalChoices } from "../ChallengeChoices";
 import EntryFormPanel from "../../components/EntryFormPanel";
 import { CheckCircle2, Target } from "lucide-react";
 import { challengeKindFor, challengeUnit, sharedChallenge } from "../../lib/challengeMeasurement";
@@ -8,11 +14,13 @@ import CoverField, { useCoverDraft } from "../../components/CoverField";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, LogOut, Trophy, Save } from "lucide-react";
+import { LogOut, Trophy, Save, Pencil } from "lucide-react";
 import { auth } from "../../lib/firebase";
 import FormField from "../../components/FormField";
 import Metric from "../../components/Metric";
 import { formatMetricNumber } from "../../lib/activityMetrics";
+import Link from "next/link";
+import { readCommunity } from "../../lib/services/community";
 import ChallengeSummaryCard from "../../components/ChallengeSummaryCard";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
@@ -50,6 +58,7 @@ export default function ChallengeDetailPage(){
  const cover = useCoverDraft(`${user?.uid || ""}/${id}`);
  const [loadError, setLoadError] = useState(false);
  const [reload, setReload] = useState(0);
+ const [teamIds, setTeamIds] = useState<string[]>([]);
  const [rosterError, setRosterError] = useState(false);
  const [rosterLimit, setRosterLimit] = useState(10);
  const uid = user?.uid;
@@ -78,14 +87,16 @@ export default function ChallengeDetailPage(){
        if (!isCurrent()) return;
        setChallenge(c);
        if (!c) return;
-       const [rows, member] = await Promise.all([
-         getRankedChallengeParticipants(id, c.state === "completed", signal).catch(() => null),
-         getChallengeParticipant(id, signal),
+       const [rows, member, teamIds] = await Promise.all([
+         c.scope === "teams" ? Promise.resolve([]) : getRankedChallengeParticipants(id, c.state === "completed", signal).catch(() => null),
+         c.scope === "teams" ? Promise.resolve(null) : getChallengeParticipant(id, signal),
+         c.scope === "teams" ? readCommunity<string[]>("teamMemberships", undefined, {signal}) : Promise.resolve([]),
        ]);
        if (!isCurrent()) return;
        setParticipants(rows ?? []);
        setRosterError(rows === null);
        setMembership(member);
+       setTeamIds(teamIds);
        setEditName(c.name);
        setEditDescription(c.description || "");
        setEditKind(c.kind === "repetitions" ? "distance" : c.kind === "sharedRepetitions" ? "sharedDistance" : c.kind);
@@ -125,20 +136,43 @@ export default function ChallengeDetailPage(){
 
  const editRequest=async()=>{if(!challenge||busy||!isOwner)return;setBusy(true);try{if(!auth.currentUser)throw new Error("Nejsi přihlášen.");const token=await auth.currentUser.getIdToken(true);const res=await fetch("/api/challenges/manage",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({action:"edit",challengeId:id,name:editName,description:editDescription,kind:challengeKindFor(editType,editKind),activityType:editType,goal:Number(editGoal),startDate:editStart,endDate:editEnd,...await cover.resolve(challenge)})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||"Výzvu se nepodařilo upravit.");cover.reset();setEditing(false);setReload(value=>value+1);showAppToast("Výzva byla upravena.","success")}catch(e){showAppToast(e instanceof Error?e.message:"Výzvu se nepodařilo upravit.","error")}finally{setBusy(false)}};
  async function request(action:string){if(!auth.currentUser)throw new Error("Nejsi přihlášen.");const token=await auth.currentUser.getIdToken(true);const res=await fetch("/api/challenges/manage",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({action,challengeId:id})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||"Operaci se nepodařilo dokončit.");};
+ const teamCompetition = challenge?.scope === "teams";
+ const teamEnrolled = Boolean(challenge?.teamIds?.some(teamId => teamIds.includes(teamId)));
  const active=Boolean(membership?.active), isOwner=challenge?.createdBy===user?.uid;
- const joinLeave=async()=>{if(!challenge||busy)return;if(active&&!confirm("Opravdu chceš z výzvy odejít? Tvůj dosavadní výsledek bude odstraněn."))return;setBusy(true);try{await request(active?"leave":"join");showAppToast(active?"Odešel jsi z výzvy.":"Přidal ses k výzvě.","success");setReload(value=>value+1)}catch(e){showAppToast(e instanceof Error?e.message:"Operace se nepodařila.","error")}finally{setBusy(false)}};
- const remove=async()=>{if(!challenge||busy||!isOwner)return;if(!confirm("Opravdu chceš výzvu trvale smazat?"))return;setBusy(true);try{await request("delete");showAppToast("Výzva byla smazána.","success");router.push("/challenges")}catch(e){showAppToast(e instanceof Error?e.message:"Výzvu se nepodařilo smazat.","error")}finally{setBusy(false)}};
+ const joinLeave=async()=>{if(!challenge||busy)return;if(active&&!(await requestConfirmation("Tvůj dosavadní výsledek bude odstraněn.", "Odejít z výzvy", true)))return;setBusy(true);try{await request(active?"leave":"join");showAppToast(teamCompetition ? "Tým je přihlášený." : active?"Odešel jsi z výzvy.":"Přidal ses k výzvě.","success");setReload(value=>value+1)}catch(e){showAppToast(e instanceof Error?e.message:"Operace se nepodařila.","error")}finally{setBusy(false)}};
+ const remove=async()=>{if(!challenge||busy||!isOwner)return;if(!(await requestConfirmation("Výzva bude trvale odstraněna.", "Smazat výzvu", true)))return;setBusy(true);try{await request("delete");showAppToast("Výzva byla smazána.","success");router.push("/challenges")}catch(e){showAppToast(e instanceof Error?e.message:"Výzvu se nepodařilo smazat.","error")}finally{setBusy(false)}};
  const challengeNavigation = <Sidebar visible={menu} onClose={()=>setMenu(false)}/>;
  if(loading)return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/>{challengeNavigation}<main className="container"><LoadingSkeleton count={4}/></main></>;
- if(loadError || !challenge)return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/>{challengeNavigation}<main className="container"><div className="tile teams-empty"><strong>{loadError ? "Výzvu se nepodařilo načíst." : "Výzva nebyla nalezena."}</strong>{loadError ? <button type="button" className="tile-button" onClick={() => setReload(value => value + 1)}>Zkusit znovu</button> : <p>Výzva už neexistuje nebo k ní nemáš přístup.</p>}<button type="button" className="run-primary-button" onClick={()=>router.push("/challenges")}>Zpět na výzvy</button></div></main></>;
+ if(loadError || !challenge)return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/>{challengeNavigation}<main className="container"><div className="tile teams-empty"><strong>{loadError ? "Výzvu se nepodařilo načíst." : "Výzva nebyla nalezena."}</strong>{loadError ? <button type="button" className="tile-button" onClick={() => setReload(value => value + 1)}>Zkusit znovu</button> : <p>Výzva už neexistuje nebo k ní nemáš přístup.</p>}<BackButton onClick={()=>router.push("/challenges")}>Zpět na výzvy</BackButton></div></main></>;
  const shared = sharedChallenge(challenge.kind);
  const completed = challenge.state === "completed";
  const goal = Number(challenge.goal || 0);
+ const today = challengeToday();
+ const canEdit = isOwner && challenge.state === "planned" && challenge.startDate > today;
+ const validEdit = isValidDateOnly(editStart) && isValidDateOnly(editEnd) && editStart >= today && editStart <= latestChallengeStart(today) && editEnd >= editStart && (teamCompetition || isValidChallengeGoal(challengeKindFor(editType,editKind),editGoal));
  return <><Navbar title="Výzva" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
- <main className="container challenge-detail-page"><button className="back-button" onClick={()=>router.push("/challenges")}><ArrowLeft size={18}/> Zpět na výzvy</button>
- <ChallengeSummaryCard challenge={challenge} joined={active} authorName={author?.nickname || "Uživatel"} participantsHref="#ucastnici" detail />
- {isOwner&&challenge.state==="planned"&&<section className="tile challenge-edit-card">{!editing?<button className="run-secondary-button" onClick={()=>setEditing(true)}><Save size={17}/> Upravit výzvu</button>:<EntryFormPanel title="Upravit výzvu" description="Úpravy jsou možné pouze před začátkem." busy={busy} onClose={()=>{cover.reset();setEditing(false)}}><FormField label="Název výzvy"><input maxLength={40} value={editName} onChange={e=>setEditName(e.target.value)} placeholder="Název výzvy"/></FormField><FormField label="Popis" hint="volitelné"><textarea maxLength={200} value={editDescription} onChange={e=>setEditDescription(e.target.value)} placeholder="Popis"/></FormField><FormField label="Typ aktivity" group><ActivityTypeSelector value={editType} onChange={setEditType} ariaLabel="Typ aktivity výzvy" /></FormField><FormField label="Typ cíle"><select value={editKind} onChange={e=>setEditKind(e.target.value as ChallengeData["kind"])}><option value="distance">{isStrengthActivity(editType) ? "Počet opakování" : "Vzdálenost"}</option><option value="activities">Počet aktivit</option><option value="activeDays">Aktivní dny</option><option value="sharedDistance">Společný cíl</option></select></FormField><FormField label="Cíl"><input type="number" min="1" step={!isStrengthActivity(editType) && (editKind==="distance"||editKind==="sharedDistance")?"0.1":"1"} value={editGoal} onChange={e=>setEditGoal(e.target.value)}/></FormField><div className="challenge-dates"><FormField label="Od"><input type="date" value={editStart} onChange={e=>setEditStart(e.target.value)}/></FormField><FormField label="Do"><input type="date" value={editEnd} onChange={e=>setEditEnd(e.target.value)}/></FormField></div><CoverField draft={cover} existing={challenge.avatarUrl} busy={busy}/><button className="run-primary-button" onClick={()=>void editRequest()} disabled={busy||!editName.trim()||!editGoal||!editStart||!editEnd}><Save size={17}/>{busy?"Ukládám…":"Uložit změny"}</button></EntryFormPanel>}</section>}
- {challenge.state !== "completed" && <section className="tile challenge-action-row"><button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>{active?<><LogOut size={17}/> Odejít z výzvy</>:"Přidat se k výzvě"}</button>{isOwner&&challenge.state==="planned"&&<button className="run-danger-button" onClick={()=>void remove()} disabled={busy}>Smazat výzvu</button>}</section>}
+ <main className="container challenge-detail-page"><BackButton onClick={()=>router.push("/challenges")}>Zpět na výzvy</BackButton>
+ <ChallengeSummaryCard challenge={challenge} joined={teamCompetition ? teamEnrolled : active} authorName={author?.nickname || "Uživatel"} participantsHref="#ucastnici" detail />
+ {canEdit&&<section className="challenge-edit-card detail-edit-section">{!editing?<button type="button" className="detail-quiet-action detail-edit-launch" disabled={busy} onClick={()=>{setEditName(challenge.name);setEditDescription(challenge.description||"");setEditKind(challenge.kind==="repetitions"?"distance":challenge.kind==="sharedRepetitions"?"sharedDistance":challenge.kind);setEditType(challenge.activityType);setEditGoal(String(challenge.goal));setEditStart(challenge.startDate);setEditEnd(challenge.endDate);cover.reset();setEditing(true);}}><Pencil size={17}/> Upravit výzvu</button>:<EntryFormPanel title="Upravit výzvu" description="Výzvu lze upravit před jejím začátkem." busy={busy} onClose={()=>{cover.reset();setEditing(false)}}><FormField label="Typ aktivity" group><ActivityTypeSelector value={editType} onChange={setEditType} ariaLabel="Typ aktivity výzvy" /></FormField><FormField label="Název výzvy"><input maxLength={40} value={editName} onChange={e=>setEditName(e.target.value)} placeholder="Název výzvy"/></FormField><FormField label="Popis" hint="volitelné"><textarea maxLength={200} value={editDescription} onChange={e=>setEditDescription(e.target.value)} placeholder="Popis"/></FormField><ChallengeGoalChoices activityType={editType} value={editKind} onChange={setEditKind} disabled={busy} includeShared={!teamCompetition} />{!teamCompetition && <FormField label={`Cíl (${challengeUnit(challengeKindFor(editType,editKind))})`}><input type="number" min={!isStrengthActivity(editType) && (editKind==="distance"||editKind==="sharedDistance")?"0.1":"1"} max="100000" step={!isStrengthActivity(editType) && (editKind==="distance"||editKind==="sharedDistance")?"0.1":"1"} value={editGoal} onChange={e=>setEditGoal(e.target.value)}/></FormField>}<FormField label="Termín výzvy" group><div className="challenge-dates"><FormField label="Začátek"><DateTimeField type="date" label="Začátek výzvy" min={today} max={latestChallengeStart(today)} value={editStart} onChange={value=>{setEditStart(value);if(editEnd<value)setEditEnd("");}}/></FormField><FormField label="Konec"><DateTimeField type="date" label="Konec výzvy" min={editStart || today} value={editEnd} onChange={setEditEnd}/></FormField></div></FormField><CoverField draft={cover} existing={challenge.avatarUrl} busy={busy}/><button className="run-primary-button" onClick={()=>void editRequest()} disabled={busy||!editName.trim()||!validEdit}><Save size={17}/>{busy?"Ukládám…":"Uložit změny"}</button></EntryFormPanel>}</section>}
+ {!completed && (teamCompetition ? (!teamEnrolled && <section className="challenge-action-row">{teamIds.length === 1 ? <button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>Přihlásit můj tým</button> : <p>{teamIds.length ? "V sekci Týmy si nejdřív ponech jedno členství." : "Nejdřív se přidej k týmu."}</p>}</section>) : (!active && <section className="challenge-action-row"><button className="run-primary-button" onClick={()=>void joinLeave()} disabled={busy}>Přidat se k výzvě</button></section>))}
+ {teamCompetition ? <section id="ucastnici" className="tile challenge-results-section">
+   <h2>Pořadí týmů</h2>
+   <p>{challenge.kind === "activeDays"
+     ? "Každému členovi se den s aktivitou započte jednou, i když má více záznamů. Dny členů se sčítají od přihlášení týmu v termínu výzvy."
+     : "Sčítají se výkony členů od přihlášení týmu v termínu výzvy."}</p>
+   {challenge.teamStandings?.length ? <ol className="challenge-result-list">
+     {challenge.teamStandings.map(team => <li key={team.id} className={`challenge-result-entry challenge-team-entry${teamIds.includes(team.id) ? " is-mine" : ""}`}>
+       <header>
+         <span className="challenge-result-rank">{team.rank}.</span>
+         <Link href={`/teams/${encodeURIComponent(team.id)}`}>{team.name}</Link>
+         <div className="challenge-team-score">
+           <strong>{formatMetricNumber(team.result)} {challengeUnit(challenge.kind)}</strong>
+           {completed && team.rank === 1 && team.result > 0 && <span className="challenge-result-winner"><Trophy size={16}/> Vítěz</span>}
+         </div>
+       </header>
+     </li>)}
+   </ol> : <p>Zatím není přihlášený žádný tým.</p>}
+ </section> : <>
  <PeopleList id="ucastnici" title="Účastníci" people={roster}
    empty={rosterError ? "Seznam účastníků se nepodařilo načíst." : "Výzva zatím nemá účastníky."}>
   {rosterError && <button type="button" className="run-secondary-button people-list-action" onClick={() => setReload(value => value + 1)}>Zkusit znovu</button>}
@@ -170,11 +204,17 @@ export default function ChallengeDetailPage(){
     </li>;
    })}
   </ol> : <p>Výzva zatím nemá účastníky.</p>}
-  {participants.length > pageSize && <div className="teams-pagination">
+  {!shared && participants.length > pageSize && <div className="teams-pagination">
    <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Předchozí</button>
    <strong>Strana {currentPage} z {Math.ceil(participants.length / pageSize)}</strong>
    <button type="button" disabled={currentPage * pageSize >= participants.length} onClick={() => setPage(currentPage + 1)}>Další</button>
   </div>}
  </section>
+ </>}
+ {!completed && (teamEnrolled && teamCompetition || (!teamCompetition && active) || (isOwner && challenge.state === "planned")) && <section className="detail-secondary-actions" aria-label="Správa účasti a výzvy">
+   {teamCompetition && teamEnrolled && <p>Tvůj tým je přihlášený.</p>}
+   {!teamCompetition && active && <button className="detail-quiet-action" onClick={()=>void joinLeave()} disabled={busy}><LogOut size={17}/> Odejít z výzvy</button>}
+   {isOwner && challenge.state === "planned" && <button className="detail-quiet-action is-danger" onClick={()=>void remove()} disabled={busy}>Smazat výzvu</button>}
+ </section>}
  </main></>;
 }

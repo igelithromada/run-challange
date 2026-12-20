@@ -40,10 +40,10 @@ export default function CommunityPulse({ enabled }: { enabled: boolean }) {
   }, [state.data, today, yesterday, now]);
   const active = current.people > 0 || current.km > 0 || current.reps > 0;
   const heading = !enabled || state.loading || state.error || (state.fromCache && !active) ? "Dnešní pohyb Lhoty" : active ? "Dolní Lhota dnes je v pohybu" : "Dolní Lhota dnes není v pohybu";
-  return <RecordCard className={`${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
+  return <RecordCard className={`community-pulse ${styles.panel} ${styles.pulse}`} aria-labelledby="community-pulse-title">
     <div className="progress-section-title"><Activity/><div><h2 id="community-pulse-title">{heading}</h2></div></div>
     {state.error ? <p>Aktivitu komunity se nepodařilo načíst.</p> : <>
-      <RecordMetrics>
+      <RecordMetrics ruled>
         <Metric icon={<Users/>} tone="count" label="Sportovci" value={!enabled || state.loading ? "—" : current.people}/>
         <Metric icon={<MapPin/>} tone="distance" label="Vzdálenost" value={!enabled || state.loading ? "—" : formatMetricNumber(current.km,1)} unit="km"/>
         <Metric icon={<Dumbbell/>} tone="repetitions" label="Opakování" value={!enabled || state.loading ? "—" : formatMetricNumber(current.reps,0)}/>

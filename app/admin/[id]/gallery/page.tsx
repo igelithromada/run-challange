@@ -1,4 +1,6 @@
 "use client";
+import { requestConfirmation } from "../../../components/AppConfirmation";
+import BackButton from "../../../components/BackButton";
 import MyGalleryViewer from "../../../components/MyGalleryViewer";
 import GalleryThumbnail from "../../../components/GalleryThumbnail";
 import type { GalleryPhoto } from "../../../lib/myGallery";
@@ -24,6 +26,7 @@ export default function GalleryPage() {
   const [menuVisible,setMenuVisible] = useState(false);
   const [photos,setPhotos] = useState<AdminPhoto[]>([]);
   const [loading,setLoading] = useState(true);
+  const [retry,setRetry]=useState(0);
   const [error,setError] = useState("");
   const [lightbox,setLightbox] = useState<number|null>(null);
   const [deleting,setDeleting] = useState(false);
@@ -52,12 +55,12 @@ export default function GalleryPage() {
       finally { if(active) setLoading(false); }
     };
     void load(); return ()=>{active=false;};
-  },[adminAccess,id]);
+  },[adminAccess,id,retry]);
 
   const deleteCurrentPhoto = async () => {
     if (lightbox === null || deleting) return;
     const photo = photos[lightbox];
-    if (!photo || !window.confirm("Opravdu chceš tuto fotografii trvale smazat?")) return;
+    if (!photo || !(await requestConfirmation("Opravdu chceš tuto fotografii trvale smazat?", "Smazat fotografii", true))) return;
     setDeleting(true); setError("");
     try {
       const user = auth.currentUser;
@@ -85,7 +88,9 @@ export default function GalleryPage() {
     <Navbar title="Galerie uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} />
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container admin-gallery-page">
-      <div className="admin-page-intro"><span className="admin-eyebrow">ADMINISTRACE</span><h1>Galerie uživatele</h1><p>{photos.length} fotografií · kliknutím otevřeš náhled.</p></div>
+      <BackButton href={"/admin?user="+encodeURIComponent(id)}>Zpět na uživatele</BackButton>
+      {!loading&&!error&&<p className="admin-muted">{photos.length} fotografií</p>}
+      {error&&<div className="tile" role="alert">{error} <button type="button" className="run-secondary-button" disabled={deleting} onClick={()=>setRetry(v=>v+1)}>Zkusit znovu</button></div>}
       {loading && <div className="tile">Načítám galerii…</div>}
 
       {!loading && !error && photos.length===0 && <div className="tile empty-state"><Camera size={28}/><strong>Žádné fotografie</strong><span>Uživatel zatím nemá fotografie u svých aktivit.</span></div>}

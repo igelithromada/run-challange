@@ -67,7 +67,7 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
           const isSelected = !outside && dateKey === selected;
           return <button key={dateKey} type="button" disabled={outside || dateKey > todayKey}
             className={`trainer-calendar-day${outside ? " outside" : ""}${dateKey < todayKey ? " past" : ""}${activity ? " selected done" : isSelected ? " selected" : ""}`}
-            aria-current={dateKey === todayKey ? "date" : undefined}
+            aria-current={!outside && dateKey === todayKey ? "date" : undefined}
             aria-pressed={outside ? undefined : isSelected}
             aria-label={`${formatDay(date)}, ${formatAmount(activity?.amount ?? 0)} ${unit}`}
             onClick={() => setSelected(dateKey)}>
@@ -79,8 +79,8 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
     </div>
     <output className="activity-calendar-detail">
       <strong>{formatDay(new Date(selected + "T12:00:00"))}</strong>
-      <span>{formatAmount(value?.amount ?? 0)} {unit} · {value?.count ?? 0} aktivit</span>
+      <span>{formatAmount(value?.amount ?? 0)} {unit} · {value?.count ?? 0} {(value?.count ?? 0)===1?"aktivita":(value?.count ?? 0)>=2&&(value?.count ?? 0)<=4?"aktivity":"aktivit"}</span>
     </output>
-    <p className="chart-hint">Za měsíc: {monthDays.length} aktivních dní · {formatAmount(total)} {unit}</p>
+    <p className="chart-hint">Za měsíc: {monthDays.length} {monthDays.length===1?"aktivní den":monthDays.length>=2&&monthDays.length<=4?"aktivní dny":"aktivních dní"} · {formatAmount(total)} {unit}</p>
   </section>;
 }

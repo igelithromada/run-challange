@@ -41,7 +41,7 @@ test('weather begins at the actual current hour even when the provider current t
   assert.equal(status, 200);
   assert.equal(body.hourly[0].interval.startTime, new Date(base + 7 * 3600000).toISOString());
   assert.equal(body.hourly[0].interval.endTime, new Date(base + 8 * 3600000).toISOString());
-  assert.equal(body.hourly.length, 24);
+  assert.equal(body.hourly.length, 26);
   assert.equal(body.fetchedAt, new Date(now).toISOString());
   assert.match(cache, /s-maxage=900/);
   assert.doesNotMatch(cache, /stale-while-revalidate/);
@@ -112,7 +112,7 @@ test('current conditions use current precipitation and the hourly strip starts i
   assert.match(top, /0,1 <small class="app-metric-unit">mm<\/small>/); assert.match(top, /<span>Srážky<\/span>/);
   assert.doesNotMatch(top, /95 %/);
   assert.doesNotMatch(html, /Teď/); assert.match(html, /08:00/);
-  assert.doesNotMatch(html, /Předpověď pro 07:00–08:00/);
+  assert.doesNotMatch(html, /07:00–08:00/);
   assert.match(top, /Pravděp\. 99 %<br\/>v této hodině/);
 });
 
@@ -150,9 +150,21 @@ test('zero precipitation with rain or snow is explained without replacing provid
   assert.equal(helpers.precipitationContext(),null);
 });
 
-test('weather displays the original rain icon, zero amount and a collapsed explanation together',()=>{
+test('weather displays the original rain icon, zero amount and an on-demand explanation together',()=>{
   const weather={source:'Open-Meteo',current:{temperature:{degrees:7},weatherCondition:{type:'RAIN',description:{text:'Slabý déšť'}},precipitation:{amount:0}},hourly:[]};let state=0;
   const hooks={...React,useState:()=>[[weather,base,false,''][state++],()=>{}],useRef:value=>({current:value}),useEffect(){},useCallback:fn=>fn};
   const Card=load('app/components/WeatherCard.tsx',{react:hooks,'../lib/weather':helpers,'../lib/useThemeLoader':{applyVillageWeather(){}},'./WeatherVisual':visuals,'../lib/firebase':{auth:{currentUser:null}},'../lib/location':load('app/lib/location.ts')}).default;
-  const html=renderToStaticMarkup(React.createElement(Card));assert.match(html,/Slabý déšť/);assert.match(html,/0,0 mm/);assert.match(html,/Stav podle modelu/);assert.match(html,/<details class="weather-model-note"><summary>Proč déšť při 0,0 mm\?/);assert.match(html,/<span>Srážky<\/span>/);assert.doesNotMatch(html,/<details[^>]*open/);
+  const html=renderToStaticMarkup(React.createElement(Card));assert.match(html,/Slabý déšť/);assert.match(html,/0,0 mm/);assert.match(html,/aria-label="Proč déšť při 0,0 mm\?"/);assert.match(html,/aria-haspopup="dialog"/);assert.doesNotMatch(html,/class="weather-model-note"/);assert.match(html,/<span>Srážky<\/span>/);assert.doesNotMatch(html,/<details[^>]*open/);
+});
+
+
+test('24 complete future hours survive cached rollover and temperature trend preserves gaps',async()=>{
+ const now=base+7.5*3600000;
+ const {body}=await apiResult(fixture(),now);
+ for(const time of [now,base+8*3600000,base+8.1*3600000]){
+  const hours=helpers.nextForecastHours(body.hourly,time);
+  assert.equal(hours.length,24);assert.ok(Date.parse(hours[0].interval.startTime)>time);
+  assert.equal(Date.parse(hours[23].interval.startTime)-Date.parse(hours[0].interval.startTime),23*3600000);
+ }
+ assert.deepEqual(Array.from(helpers.forecastTemperaturePoints([{temperature:{degrees:0}},{temperature:{degrees:10}},{},{temperature:{degrees:5}}])),[26,4,null,15]);
 });

@@ -12,7 +12,7 @@ const { isValidPushSubscription }=require('../app/lib/validation.ts');
 function loadIsolated(file, dependencies={}, globals={}) {
   const filename=path.resolve(file), testModule={exports:{}};
   const source=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(source,{module:testModule,exports:testModule.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name==='./Metric')return loadIsolated('app/components/Metric.tsx');return require(require.resolve(name,{paths:[path.dirname(filename)]}));},console,Date,Intl,URL,URLSearchParams,TextDecoder,AbortController,Response,Request,setTimeout,clearTimeout,...globals},{filename});
+  vm.runInNewContext(source,{module:testModule,exports:testModule.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name==='./villageWeatherClient')return {fetchVillageWeather:async signal=>{const response=await globals.fetch('/api/weather',{signal});if(!response.ok)throw Error('Weather unavailable');return response.json();}};if(name==='./Metric')return loadIsolated('app/components/Metric.tsx');return require(require.resolve(name,{paths:[path.dirname(filename)]}));},console,Date,Intl,URL,URLSearchParams,TextDecoder,AbortController,Response,Request,setTimeout,clearTimeout,...globals},{filename});
   return testModule.exports;
 }
 test('activity dates accept both Firestore JSON and ISO, reject invalid or missing dates',()=>{
@@ -143,20 +143,22 @@ test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
   for(const endpoint of ['http://127.0.0.1/private','https://fcm.googleapis.com.evil.example/a','https://example.com/push','https://user:pass@fcm.googleapis.com/a'])assert.equal(isValidPushSubscription({endpoint,keys}),false);
 });
 
-test('GPS: stopping while paused counts each pause once',()=>{
-  let now=1_000_000,hook=0,fix;const slots=[];let draft;
+test('GPS: cancelling stop preserves measurement and confirmed stop counts each pause once',async()=>{
+  let now=1_000_000,hook=0,fix,confirmed=false;const slots=[];let draft;
   class Clock extends Date {static now(){return now;}}
   const hooks={useState:value=>{const index=hook++;if(!(index in slots))slots[index]=typeof value==='function'?value():value;return [slots[index],next=>slots[index]=typeof next==='function'?next(slots[index]):next];},useRef:value=>{const index=hook++;return slots[index]||(slots[index]={current:value});},useEffect:()=>{hook++;}};
-  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null},
-    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).default;
+  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null,'./NativeGpsRecorder':()=>null,'../lib/nativeGps':{hasNativeGps:()=>false},'./AppConfirmation':{requestConfirmation:async()=>confirmed}},
+    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).WebActivityRecorder;
   const render=()=>{hook=0;return component({type:'běh',onFinished:value=>draft=value});};
   const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):Array.isArray(node)?node.map(text).join(''):typeof node?.type==='function'&&node.type.name==='Metric'?text(node.type(node.props)):node?.props?text(node.props.children):'';
   const button=(node,label)=>{if(!node)return null;if(Array.isArray(node)){for(const child of node){const value=button(child,label);if(value)return value;}return null;}if(node.type==='button'&&text(node).includes(label))return node;return button(node.props?.children,label);};
   button(render(),'Spustit').props.onClick();
   fix({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});
   now+=10_000;button(render(),'Pozastavit').props.onClick();
-  now+=5_000;button(render(),'Ukončit').props.onClick();
-  button(render(),'Použít měření').props.onClick();assert.equal(draft.seconds,10);
+  now+=5_000;await button(render(),'Ukončit').props.onClick();
+  assert.ok(button(render(),'Pokračovat'));assert.equal(button(render(),'Vytvořit záznam'),null);assert.equal(draft,undefined);
+  confirmed=true;await button(render(),'Ukončit').props.onClick();
+  assert.equal(draft.seconds,10);assert.equal(button(render(),'Vytvořit záznam'),null);
 });
 test('API authentication checks token revocation and rejects accounts during deletion',async()=>{
   let profile={},checked=false;

@@ -1,14 +1,17 @@
 "use client";
+import DateTimeField from "./DateTimeField";
+import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
-import { activityPaceLabel } from "../lib/activity";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
-import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos } from "../lib/activityRecovery";
+import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import { formatCompactActivityTime, recordDisplayPace } from "../lib/activityMetrics";
 import FormField from "./FormField";
 import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
-import { ImagePlus, MapPin, Play, Plus, Save } from "lucide-react";
+import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
 import { createRun } from "../lib/services/runs";
@@ -40,6 +43,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   const strength = isStrengthActivity(type);
   const [showForm, setShowForm] = useState(false);
   const [showGpsRecorder, setShowGpsRecorder] = useState(false);
+  const [measured,setMeasured]=useState(false);
+  const [gpsGap,setGpsGap]=useState(false);
+  const [showMeasuredDetails,setShowMeasuredDetails]=useState(false);
   const [km, setKm] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("");
   const [durationSeconds, setDurationSeconds] = useState("");
@@ -72,18 +78,24 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
 
   const parsedDuration = parseActivityDuration(durationMinutes, durationSeconds);
-  const pace = activityPaceLabel(km, parsedDuration);
+  const pace = recordDisplayPace({ km: Number(km.replace(",", ".")), minuty: (parsedDuration ?? 0) / 60 });
+  const paceValue = pace === null ? "—" : formatCompactActivityTime(pace);
 
-  const handleGpsFinished = (draft: { type: import("../types").ActivityType; km: number; seconds: number }) => {
-    setKm(draft.km.toFixed(2));
-    setDurationMinutes(String(Math.floor(draft.seconds / 60)));
-    setDurationSeconds(String(draft.seconds % 60).padStart(2, "0"));
-    setFiles([]);
-    setDescription("");
-    const date=localDateTime();setActivityDate(date);
+  const handleGpsFinished = (draft: Measurement) => {
+    const distance=draft.km.toFixed(2);
+    const minutes=String(Math.floor(draft.seconds / 60));
+    const seconds=String(draft.seconds % 60).padStart(2, "0");
+    const date=localDateTime();
+    // The recorder keeps its own recovery until this handoff is persisted.
+    if(!saveFormDraft(ownerUid,type,{km:distance,minutes,seconds,date,description:"",measured:true,gpsGap:!!draft.hasGap,savedAt:Date.now()}))return false;
+    setKm(distance);setDurationMinutes(minutes);setDurationSeconds(seconds);
+    setFiles([]);setDescription("");setActivityDate(date);
+    submissionIdRef.current=null;
+    setMeasured(true);setGpsGap(!!draft.hasGap);
+    setShowMeasuredDetails(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
-    saveFormDraft(ownerUid,type,{km:draft.km.toFixed(2),minutes:String(Math.floor(draft.seconds/60)),seconds:String(draft.seconds%60).padStart(2,"0"),date,description:"",savedAt:Date.now()});
     setError("");setUploadStatus("");setShowGpsRecorder(false);setShowForm(true);
+    return true;
   };
 
   const reset = () => {
@@ -92,6 +104,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     setRecoverable(null);setDraftMessage("");setPhotoDraftError("");
     submissionIdRef.current = null;
     uploadedFiles.current = new WeakMap();
+    setMeasured(false);setGpsGap(false);setShowMeasuredDetails(false);
     setKm("");
     setDurationMinutes("");
     setDurationSeconds("");
@@ -109,7 +122,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [showForm]);
+  }, [showForm, measured]);
 
   useEffect(()=>{
     setRecoverable(null);
@@ -119,9 +132,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder)return;
     if(!km&&!durationMinutes&&!durationSeconds&&!description&&!files.length)return;
-    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
+    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
     setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
-  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files]);
+  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files,measured,gpsGap]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder||!ownerUid)return;
     let active=true;
@@ -137,8 +150,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     const stored=readFormDraft(ownerUid,type);
     if(stored){
       setKm(stored.km);setDurationMinutes(stored.minutes);setDurationSeconds(stored.seconds);setActivityDate(stored.date);setDescription(stored.description);
+      setMeasured(!!stored.measured);setGpsGap(!!stored.gpsGap);
+      setShowMeasuredDetails(!!stored.measured && (!!stored.gpsGap || Number(stored.km.replace(",","."))<=0 || !parseActivityDuration(stored.minutes,stored.seconds) || !!stored.description));
       submissionIdRef.current=stored.submissionId||null;
-      if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
+      if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);if(stored.measured&&restoredFiles.length)setShowMeasuredDetails(true);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
     }else reset();
     persistEnabled.current=true;setShowForm(true);
     } finally { opening.current=false; }
@@ -158,17 +173,20 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     if (!km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || parsedDuration === null || (!strength && (parsedDuration <= 0 || kmVal > 1000)) || (strength && (!Number.isInteger(kmVal) || kmVal > 100000))) {
       const invalidAmount = !km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || (strength ? !Number.isInteger(kmVal) || kmVal > 100000 : kmVal > 1000);
       const target = invalidAmount ? 'input[type="number"]' : parsedDuration === null && Number(durationSeconds) > 59 ? 'input[aria-label="Sekundy"]' : 'input[aria-label="Minuty"]';
-      formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
+      if(measured && !showMeasuredDetails){setShowMeasuredDetails(true);window.requestAnimationFrame(()=>formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus());}
+      else formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
       setError(strength ? "Zadej celý počet opakování od 1 do 100 000. Čas je volitelný." : "Zadej platnou vzdálenost a celkový čas. Sekundy musí být v rozsahu 0–59.");
       return;
     }
     if (!activityDate || Number.isNaN(new Date(activityDate).getTime())) {
+      if(measured)setShowMeasuredDetails(true);
       setError("Zkontroluj datum a čas aktivity.");
       return;
     }
     if (new Date(activityDate).getTime() > Date.now()) {
+      if(measured)setShowMeasuredDetails(true);
       setError("Vyber datum a čas, kdy už aktivita proběhla.");
-      formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
+      formPanelRef.current?.querySelector<HTMLButtonElement>('[data-date-time-field="activity-date"]')?.focus();
       return;
     }
     if (files.length > 3 || files.some(file => !file.type.startsWith("image/"))) {
@@ -189,7 +207,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
 
     try {
       submissionIdRef.current ||= crypto.randomUUID();
-      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,submissionId:submissionIdRef.current,savedAt:Date.now()});
       const duration = parsedDuration;
       const submissionId = submissionIdRef.current;
       const queueOffline = async () => {
@@ -260,23 +278,23 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   };
 
   return (
-    <div className="run-form-shell">
+    <div className={`run-form-shell${showForm&&!showGpsRecorder?" activity-entry-compact":""}`}>
       {!showForm && <div className="run-form-start">
         <button type="button" className="run-primary-button" onClick={() => void openForm()}>
           {recoverable ? <Play size={19} aria-hidden="true"/> : <Plus size={19} aria-hidden="true"/>}
           {recoverable ? "Pokračovat v aktivitě" : "Přidat záznam"}
         </button>
-        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v tomto telefonu.</p>}
+        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v telefonu.</p>}
       </div>}
       {showForm && (
-        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`} eyebrow="NOVÁ AKTIVITA"
+        <EntryFormPanel panelRef={formPanelRef} title={`${measured ? "Dokončit" : "Přidat"} ${activityLabel}`}
           busy={saving} onClose={() => {
             setShowForm(false);
             setShowGpsRecorder(false);
             setRecoverable(readRecorderDraft(ownerUid, type) ? "gps" : readFormDraft(ownerUid, type) ? "form" : null);
           }}>
 
-          {!strength && !showGpsRecorder && (
+          {!strength && !showGpsRecorder && !measured && (
             <button type="button" className="run-secondary-button gps-form-launch" onClick={() => setShowGpsRecorder(true)} disabled={saving}>
               <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
             </button>
@@ -288,34 +306,44 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
             </div>
           ) : (
             <>
-              <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}>
-                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
+              {measured && <>
+                <ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>
+                {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
+                {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
+                <button type="button" className="run-secondary-button measured-details-toggle" aria-expanded={showMeasuredDetails} disabled={saving} onClick={()=>setShowMeasuredDetails(value=>!value)}>
+                  {showMeasuredDetails ? <ChevronUp size={18} aria-hidden="true"/> : <ChevronDown size={18} aria-hidden="true"/>}
+                  {showMeasuredDetails ? "Skrýt podrobnosti" : "Upravit údaje, přidat popis či fotky"}
+                </button>
+              </>}
+              {(!measured || showMeasuredDetails) && <>
+              <div className={`activity-entry-values${strength?" activity-entry-values-strength":""}`}>
+              <FormField label={strength ? "Počet opakování" : "Kilometry"} className="activity-entry-distance">
+                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "30" : "5,2"} value={km} onChange={e => setKm(e.target.value)} />
               </FormField>
 
-              <FormField label="Celkový čas" hint={strength ? "volitelné" : "minuty a sekundy"} group>
+              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group className="activity-entry-duration">
                 <div className="run-form-time-fields">
-                  <label className="run-form-unit-field">
-                    <input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
                   </label>
-                  <label className="run-form-unit-field">
-                    <input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                  <label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
                   </label>
                 </div>
               </FormField>
+              </div>
 
-              {!strength && pace !== null && (
+              {!strength && !measured && pace !== null && (
                 <div className="run-form-pace" role="status">
                   <span>Vypočítané tempo</span>
-                  <strong>{pace}</strong>
+                  <strong>{paceValue} /km</strong>
                 </div>
               )}
 
               <FormField label="Popis" hint="volitelné">
-                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" rows={1} disabled={saving} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input type="datetime-local" disabled={saving} max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving} max={localDateTime()} maxMessage="Datum a čas nesmí být v budoucnosti." value={activityDate} onChange={setActivityDate}/>
               </FormField>
 
               <label className="run-form-upload">
@@ -345,17 +373,18 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 </div>
               )}
 
+              </>}
               {error && <p className="run-form-status" role="alert">{error}</p>}
-              {draftMessage&&<p className="run-form-status" role="status">{draftMessage}</p>}
+              {draftMessage&&draftMessage.includes("nepodařilo")&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
-              {(km||description||durationMinutes)&&<button type="button" className="run-secondary-button" disabled={saving} onClick={()=>{if(window.confirm("Zahodit rozepsaný záznam?")){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
-              <div className="run-form-actions run-form-actions-single">
+              <div className="run-form-actions run-form-actions-single activity-entry-save">
                 <button type="button" className="run-primary-button" onClick={handleSubmit} disabled={saving}>
                   <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>
               </div>
+              {(km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="detail-quiet-action is-danger draft-discard-action" disabled={saving} onClick={async()=>{if(await requestConfirmation("Rozepsaný záznam a vybrané fotografie budou odstraněny.", "Zahodit záznam", true)){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
             </>
           )}
         </EntryFormPanel>

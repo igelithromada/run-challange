@@ -30,10 +30,15 @@ function communitySections(data:ReportCommunity,profiles:Record<string,PublicPro
  const challenges=data.challenges.filter(c=>!c.deleting&&validReportDate(c.startDate)&&validReportDate(c.endDate)&&c.startDate&&c.endDate&&overlapsPeriod(c.startDate,c.endDate,from,to)).sort((a,b)=>a.startDate.localeCompare(b.startDate));
  const challengeHtml=challenges.map(c=>{
   const shared=sharedChallenge(c.kind),unit=challengeUnit(c.kind),completed=c.state==="completed";
+  const status=completed?"Dokončená":c.state==="planned"?"Plánovaná":"Probíhá";
+  if (c.scope === "teams") {
+   const teams = c.teamStandings || [];
+   const rows = teams.map(team => `<tr><td>${number(team.rank)}</td><th scope="row">${escape(team.name)}</th><td>${number(team.result)} ${escape(unit)}</td></tr>`).join("");
+   return `<section class="community-item"><h3>${escape(c.name)}</h3><p class="meta">Týmová výzva · ${escape(activityLabel(c.activityType))} · ${status} · ${escape(date(c.startDate))} – ${escape(date(c.endDate))}</p>${rows ? `<table class="challenge-table"><thead><tr><th>Pořadí</th><th>Tým</th><th>Výsledek</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>Bez přihlášených týmů.</p>"}</section>`;
+  }
   const members=c.participants.filter(p=>p.active===true);
   const result=(p:ChallengeParticipant)=>Number(completed?(p.finalResult??p.result??0):(p.result??0));
   const ordered=[...members].sort((a,b)=>completed&&!shared?(a.finalRank||Number.MAX_SAFE_INTEGER)-(b.finalRank||Number.MAX_SAFE_INTEGER):result(b)-result(a)||a.id.localeCompare(b.id));
-  const status=completed?"Dokončená":c.state==="planned"?"Plánovaná":"Probíhá";
   const rows=ordered.map((p,i)=>`<tr><td>${shared||!completed?"—":p.finalRank||i+1}</td><th scope="row">${escape(profiles[p.userId||p.id]?.nickname||p.nickname||"Uživatel")}</th><td>${number(result(p))} ${escape(unit)}</td><td>${shared||c.state==="planned"?"—":result(p)>=Number(c.goal)?"Splněno":"Nesplněno"}</td></tr>`).join("");
   const winner=completed&&!shared?members.find(p=>p.id===c.winnerId):undefined;
   return `<section class="community-item"><h3>${escape(c.name)}</h3><p class="meta">${escape(shared?"Společný cíl":"Soutěž")} · ${escape(activityLabel(c.activityType))} · ${status} · ${escape(date(c.startDate))} – ${escape(date(c.endDate))}</p><p>Cíl: <b>${number(c.goal)} ${escape(unit)}</b> · Přihlášení: <b>${members.length}</b>${shared?` · Společný výsledek: <b>${number(c.sharedProgress)} ${escape(unit)} (${Number(c.goal)>0?Math.round(Number(c.sharedProgress||0)/Number(c.goal)*100):0} %)</b>`:""}${winner?` · Vítěz: <b>${escape(profiles[winner.userId||winner.id]?.nickname||winner.nickname||"Uživatel")}</b>`:""}</p>${!completed?"<p class='meta'>Průběžné uložené výsledky, nikoli konečné pořadí.</p>":""}${rows?`<table class="challenge-table"><colgroup><col style="width:12%"><col style="width:44%"><col style="width:23%"><col style="width:21%"></colgroup><thead><tr><th>Pořadí</th><th>Účastník</th><th>Výsledek</th><th>Osobní cíl</th></tr></thead><tbody>${rows}</tbody></table>`:"<p>Bez účastníků.</p>"}</section>`;

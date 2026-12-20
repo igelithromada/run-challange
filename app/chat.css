@@ -135,3 +135,20 @@ dialog.chat-activity-picker[open] {
 dialog.chat-activity-picker::backdrop { background: rgb(0 0 0 / 58%); }
 
 .chat-compose textarea::placeholder {color:var(--hierarchy-muted)!important;opacity:1;}
+
+
+/* Keep the existing chat shortcut but reduce its footprint on narrow phones. */
+@media(max-width:480px){.floating-chat{width:48px;height:48px;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));}.floating-chat > svg{width:23px;height:23px;}}
+html:has(body > .floating-chat) {scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom));scroll-padding-top:6rem;}
+body:has(>.floating-chat) .app-content-layer :is(button,input,select,textarea,a):focus-visible {scroll-margin-bottom:16px;}
+
+/* Chat controls share the form palette and stay easy to tap on small screens. */
+html body .container.chat-page .chat-compose {align-items:center;gap:.45rem;padding-top:.45rem;}
+html body .container.chat-page .chat-compose textarea {min-height:48px;box-sizing:border-box;border-radius:14px;background:var(--picker-field-bg);color:var(--picker-field-ink);padding:.6rem .7rem;}
+html body .container.chat-page .chat-compose textarea::placeholder {color:var(--picker-field-muted)!important;}
+html body .container.chat-page .chat-compose .run-primary-button {min-width:48px;min-height:48px;border-radius:14px;}
+html body .container.chat-page .chat-compose .run-primary-button:not(:disabled) {background:var(--picker-primary-bg)!important;color:var(--picker-primary-ink)!important;border-color:var(--picker-primary-bg)!important;}
+html body .container.chat-page .chat-compose .chat-attach-record {min-width:44px;min-height:44px;}
+html body .container.chat-page .chat-message.is-mine {border-color:var(--hierarchy-accent);}
+html body .container.chat-page .chat-hint {display:flex;justify-content:space-between;gap:.5rem;font-size:.72rem;color:var(--hierarchy-muted);}
+html body .container.chat-page .chat-reply-button {min-height:44px;}

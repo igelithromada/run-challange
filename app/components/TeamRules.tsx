@@ -1,1 +1,11 @@
-export default function TeamRules(){return <details className="running-points-rules tile"><summary>Jak fungují týmy</summary><div className="running-rules-tables"><p>Tým je skupina lidí, kteří se navzájem podporují v pohybu. Nejde o soutěž.</p><table><tbody><tr><th>Aktivity</th><td>Automaticky se přičtou aktivity z doby, kdy jsi byl členem týmu.</td></tr><tr><th>Společný výkon</th><td>Běh, chůze, dřepy a kliky mají vlastní součty.</td></tr><tr><th>Období</th><td>Tento týden, tento měsíc nebo celá historie.</td></tr><tr><th>Zapojení</th><td>Kolik současných členů má alespoň jednu započtenou aktivitu za období.</td></tr><tr><th>Historie</th><td>Dřívější příspěvky zůstávají i po odchodu člena. Úpravy a smazání záznamů se promítnou do součtů.</td></tr></tbody></table><p>Výzvy a společné aktivity jsou samostatné funkce. Stejná aktivita se do každého týmu započítá pouze jednou.</p></div></details>;}
+export default function TeamRules(){
+  return <details className="team-rules-compact">
+    <summary>Jak fungují týmy</summary>
+    <div>
+      <p>Můžeš být členem jednoho týmu.</p>
+      <p>Do výsledků se počítají všechny aktivity během členství, i mimo výzvy.</p>
+      <p>Do týmové výzvy přihlašuje celý tým jeden člen. Výkony se počítají od přihlášení do konce výzvy.</p>
+      <p>Výkony během členství zůstávají týmu i po odchodu člena.</p>
+    </div>
+  </details>;
+}

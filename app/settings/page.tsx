@@ -1,4 +1,5 @@
 "use client";
+import DateTimeField from "../components/DateTimeField";
 
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
@@ -151,8 +152,8 @@ export default function SettingsPage() {
       setHapticsEnabledState(enabled);
       setHapticsEnabled(enabled);
       try { localStorage.setItem("dolni-lhota-haptics-v1", enabled ? "true" : "false"); } catch {}
-      flash(enabled ? "Haptická odezva zapnuta" : "Haptická odezva vypnuta");
-    }, "Nastavení haptiky se nepodařilo uložit.");
+      flash(enabled ? "Vibrace zapnuty" : "Vibrace vypnuty");
+    }, "Nastavení vibrací se nepodařilo uložit.");
   }
 
   function handleDefaultActivityChange(value: ActivityType) {
@@ -315,42 +316,42 @@ export default function SettingsPage() {
 
   const socialNotificationSection = (
     <section id="notifications" className="tile settings-notification-section">
-      <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění během používání aplikace.</p></div></div>
-      {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row">
-        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Pro doručování mimo aplikaci je nutné povolení tohoto zařízení.</small></span>
-        <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()}>Povolit upozornění</button>
+      <div className="settings-section-heading"><Bell size={21} /><div><h2>Upozornění</h2><p>Vyber, na co chceš upozornění.</p></div></div>
+      {(chatPush?.ready || trainerDeliveryReady===true) && <div className="settings-notification-row settings-device-permission">
+        <span className="settings-notification-copy"><strong>Upozornění v telefonu</strong><small>Povol oznámení mimo aplikaci.</small></span>
+        <button type="button" className="run-secondary-button" disabled={!appearanceReady||chatPushBusy||notificationBusy} onClick={()=>void enableDeviceNotifications()} aria-label="Povolit upozornění v telefonu">Povolit</button>
       </div>}
       {chatEnabled && <>
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Upozorni mě na nové zprávy během používání aplikace.</small></span>
-        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
+        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Chat v aplikaci</span><small>Nové zprávy při používání aplikace.</small></span>
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.chat} onChange={e => void updateSocialNotifications({ chat: e.target.checked })} />
       </label>
-      <label className="settings-notification-row">
+      {(chatPush?.ready || chatPush?.enabled) && <label className="settings-notification-row">
         <span className="settings-notification-copy">
           <span className="settings-notification-title"><Smartphone size={18} /> Chat v liště telefonu</span>
           <small>{chatPush?.ready === false
             ? "Systémová upozornění tu momentálně nejsou dostupná."
-            : "Na tomto zařízení, i když aplikaci nemáš otevřenou."}</small>
+            : "Nové zprávy, i když aplikaci nemáš otevřenou."}</small>
         </span>
-        <input type="checkbox" disabled={!appearanceReady || chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={!appearanceReady || chatPushBusy || !chatPush || (!chatPush.ready && !chatPush.enabled)}
           checked={chatPush?.enabled ?? false} onChange={e => void toggleChatPush(e.target.checked)} />
-      </label>
+      </label>}
       </>}
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Upozorni mě, když někdo označí můj záznam.</small></span>
-        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
+        <span className="settings-notification-copy"><span className="settings-notification-title"><Heart size={18} /> To se mi líbí</span><small>Když někdo dá tvé aktivitě srdíčko.</small></span>
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.likes} onChange={e => void updateSocialNotifications({ likes: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
-        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Komentáře</span><small>Upozorni mě, když někdo okomentuje můj záznam.</small></span>
-        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.comments} onChange={e => void updateSocialNotifications({ comments: e.target.checked })} />
+        <span className="settings-notification-copy"><span className="settings-notification-title"><MessageCircle size={18} /> Komentáře</span><small>Když někdo okomentuje tvůj záznam.</small></span>
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.comments} onChange={e => void updateSocialNotifications({ comments: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Users size={18} /> Týmy</span><small>Změny členství ve spravovaných týmech a předání správy.</small></span>
-        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.teams} onChange={e => void updateSocialNotifications({ teams: e.target.checked })} />
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.teams} onChange={e => void updateSocialNotifications({ teams: e.target.checked })} />
       </label>
       <label className="settings-notification-row">
         <span className="settings-notification-copy"><span className="settings-notification-title"><Flag size={18} /> Výzvy</span><small>Začátek a výsledky tvých výzev, změny účastníků u výzev, které pořádáš.</small></span>
-        <input type="checkbox" disabled={socialBusy||!appearanceReady} checked={socialNotifications.challenges} onChange={e => void updateSocialNotifications({ challenges: e.target.checked })} />
+        <input type="checkbox" role="switch" className="app-setting-switch" disabled={socialBusy||!appearanceReady} checked={socialNotifications.challenges} onChange={e => void updateSocialNotifications({ challenges: e.target.checked })} />
       </label>
     </section>
   );
@@ -370,27 +371,27 @@ export default function SettingsPage() {
         </section>
 
         <section className="tile settings-notification-section">
-          <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Zapni jen ty typy upozornění, které chceš dostávat, a nastav jejich čas.</p></div></div>
+          <div className="settings-section-heading"><Bell size={21}/><div><h2>Upozornění tréninkového plánu</h2><p>Vyber připomínky a nastav čas.</p></div></div>
           {trainerDeliveryReady !== true && <p className="settings-delivery-status" role="status">{trainerDeliveryReady === null ? "Ověřuji dostupnost připomínek…" : "Čas i výběr si můžeš uložit. Odesílání na pozadí zatím není potvrzené."}</p>}
           <div className="settings-notification-row settings-trainer-day-row">
-            <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Ranní upozornění, pokud máš na dnešek naplánovaný trénink.</small></span>
-            <select aria-label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={e => void updateTrainerDay("today", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
-            <input type="checkbox" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na dnešní plán" />
+            <span className="settings-notification-copy"><span className="settings-notification-title">Dnešní plán</span><small>Připomínka dnešního tréninku.</small></span>
+            <DateTimeField type="time" hourly label="Čas upozornění na dnešní plán" className="settings-time-input" value={trainerNotifications.todayTime} onChange={time => void updateTrainerDay("today", { time })} disabled={notificationBusy || !appearanceReady}/>
+            <input type="checkbox" role="switch" className="app-setting-switch" checked={trainerNotifications.today} onChange={e => void updateTrainerDay("today", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na dnešní plán" />
           </div>
           <div className="settings-notification-row settings-trainer-day-row">
-            <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Večerní upozornění na trénink naplánovaný na další den.</small></span>
-            <select aria-label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={e => void updateTrainerDay("tomorrow", { time: e.target.value })} disabled={notificationBusy || !appearanceReady}>{Array.from({ length: 24 }, (_, hour) => { const time = `${String(hour).padStart(2, "0")}:00`; return <option key={time} value={time}>{time}</option>; })}</select>
-            <input type="checkbox" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na zítřejší plán" />
+            <span className="settings-notification-copy"><span className="settings-notification-title">Zítřejší plán</span><small>Připomínka zítřejšího tréninku.</small></span>
+            <DateTimeField type="time" hourly label="Čas upozornění na zítřejší plán" className="settings-time-input" value={trainerNotifications.tomorrowTime} onChange={time => void updateTrainerDay("tomorrow", { time })} disabled={notificationBusy || !appearanceReady}/>
+            <input type="checkbox" role="switch" className="app-setting-switch" checked={trainerNotifications.tomorrow} onChange={e => void updateTrainerDay("tomorrow", { enabled: e.target.checked })} disabled={notificationBusy || !appearanceReady} aria-label="Zapnout upozornění na zítřejší plán" />
           </div>
         </section>
 
         {socialNotificationSection}
 
         <section className="tile">
-          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Haptická odezva</h2><p>Velmi jemné krátké zavibrování při kliknutí a přepnutí ovládacích prvků.</p></div></div>
+          <div className="settings-section-heading"><Smartphone size={21}/><div><h2>Vibrace při ovládání</h2></div></div>
           <label className="settings-animation-toggle">
-            <span><strong>Haptická odezva</strong><small>Telefon krátce zavibruje při interakci. Nastavení se uloží i pro příště.</small></span>
-            <input type="checkbox" disabled={saving||!appearanceReady} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
+            <span><strong>Krátké vibrace</strong><small>Telefon při klepnutí krátce zavibruje.</small></span>
+            <input type="checkbox" role="switch" className="app-setting-switch" disabled={saving||!appearanceReady} checked={hapticsEnabled} onChange={e => void handleHapticsChange(e.target.checked)} />
           </label>
         </section>
 

@@ -1,3 +1,4 @@
+import { pragueMidnight } from "./calendarDates";
 import { recordActivityType } from "./activity";
 import { activityMetrics, type ActivityMetric } from "./activityMetrics";
 import { parseActivityDate } from "./runData";
@@ -64,13 +65,13 @@ export function resultRuns(
   to: string,
 ) {
   const now = Date.now();
-  const start = from ? Date.parse(from + "T00:00:00") : -Infinity,
-    end = to ? Date.parse(to + "T23:59:59.999") : Infinity;
-  if (Number.isNaN(start) || Number.isNaN(end) || start > end) return [];
+  const start = from ? +pragueMidnight(from) : -Infinity,
+    end = to ? +pragueMidnight(to,true) : Infinity;
+  if (Number.isNaN(start) || Number.isNaN(end) || start >= end) return [];
   return runs.filter((run) => {
     if (run.deleting || !run.uid || recordActivityType(run) !== type) return false;
     const date = parseActivityDate(run.timestamp);
-    return date !== null && date.getTime() >= start && date.getTime() <= Math.min(end, now);
+    return date !== null && date.getTime() >= start && date.getTime() < end && date.getTime() <= now;
   });
 }
 export function aggregateResultPeople(

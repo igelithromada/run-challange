@@ -4,7 +4,7 @@ import UserAvatar from "./UserAvatar";
 import type { ReactNode, Ref } from "react";
 
 import { ACTIVITY_TYPES, activityLabel, isStrengthActivity } from "../lib/activity";
-import { formatCompactActivityTime, formatMetricNumber, numberValue } from "../lib/activityMetrics";
+import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber, numberValue, recordDisplayPace } from "../lib/activityMetrics";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { RecordMetrics } from "./RecordCard";
@@ -58,9 +58,10 @@ export function RecordCardHeading({ avatar, title, badge, meta, children, headin
 
 export function ActivityCardStats({ activityType, run }: {
   activityType: string;
-  run: { description?: string; km: number | string; minuty: number | string; tempo: number | string; repetitions?: number };
+  run: { description?: string; km: number | string; minuty: number | string; tempo?: number | string; repetitions?: number };
 }) {
   const strength = isStrengthActivity(activityType);
+  const pace = recordDisplayPace(run);
   return <>
     {run.description?.trim() && <div className="activity-description">{run.description.trim()}</div>}
 
@@ -68,8 +69,8 @@ export function ActivityCardStats({ activityType, run }: {
       {strength
         ? <Metric icon={<ActivityTypeIcon type={activityType}/>} label="Opakování" tone="repetitions" value={formatMetricNumber(numberValue(run.repetitions), 0)}/>
         : <Metric label="Vzdálenost" tone="distance" value={formatMetricNumber(numberValue(run.km))} unit="km"/>}
-      {(!strength || Number(run.minuty) > 0) && <Metric label="Čas" tone="time" value={formatCompactActivityTime(Number(run.minuty))}/>}
-      {!strength && <Metric label="Tempo" tone="pace" value={formatCompactActivityTime(Number(run.tempo))} unit="/km"/>}
+      {(!strength || Number(run.minuty) > 0) && <Metric label="Čas" tone="time" value={formatActivityDuration(Number(run.minuty))}/>}
+      {!strength && <Metric label="Tempo" tone="pace" value={pace===null?"—":formatCompactActivityTime(pace)} unit={pace===null?undefined:"/km"}/>}
     </RecordMetrics>
   </>;
 }

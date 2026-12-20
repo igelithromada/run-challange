@@ -1,11 +1,19 @@
 "use client";
+import CloseButton from "../components/CloseButton";
 
-import React, { useRef, useState } from "react";
-import { ExternalLink, Map, Download, MapPinned, FileUp, Upload } from "lucide-react";
+import { requestConfirmation } from "../components/AppConfirmation";
+
+import React, { useState } from "react";
+import OverlayDialog from "../components/OverlayDialog";
+import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import LoadingSkeleton from "../components/LoadingSkeleton";
 import RouteMap from "../components/RouteMap";
+import RouteOpenButton from "../components/RouteOpenButton";
+import {gpxDownloadUrl} from "../lib/gpxSharing";
+import FormField from "../components/FormField";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
 import { auth } from "../lib/firebase";
@@ -19,7 +27,6 @@ export default function RoutesPage() {
   const [routesLoading, setRoutesLoading] = useState(true);
   const [routesError, setRoutesError] = useState(false);
   const [reloadRoutes, setReloadRoutes] = useState(0);
-  const routeDialog = useRef<HTMLDialogElement>(null);
   const [selectedRoute, setSelectedRoute] = useState<{ route: RouteItem; groupTitle: string } | null>(null);
   const [routeFile, setRouteFile] = useState<File | null>(null);
   const [routeName, setRouteName] = useState("");
@@ -45,13 +52,7 @@ export default function RoutesPage() {
     return () => controller.abort();
   }, [reloadRoutes]);
 
-  React.useEffect(() => {
-    if (!selectedRoute) return;
-    routeDialog.current?.showModal();
-  }, [selectedRoute]);
-
   const closeRouteDetail = () => {
-    routeDialog.current?.close();
     setSelectedRoute(null);
   };
 
@@ -132,7 +133,7 @@ export default function RoutesPage() {
         : action === "delete"
           ? `Opravdu trvale smazat trasu „${name}“? Tuto akci už nepůjde vrátit.`
           : `Znovu aktivovat trasu „${name}“?`;
-    if (!window.confirm(message)) return;
+    if (!(await requestConfirmation(message,action==="delete"?"Smazat trasu":action==="deactivate"?"Deaktivovat trasu":"Aktivovat trasu",action==="delete"))) return;
     setRouteBusy(true);
     try {
       const currentUser = auth.currentUser;
@@ -182,7 +183,7 @@ export default function RoutesPage() {
 
       <main className="container routes-page">
         {adminAccess === "allowed" && showRouteForm && (
-          <section className="tile routes-admin-form-panel">
+          <section className="entry-form-panel run-form-panel routes-admin-form-panel">
             <div className="admin-section-heading">
               <FileUp size={21}/>
               <div>
@@ -190,15 +191,15 @@ export default function RoutesPage() {
                 <span>{editingRouteId ? "Uprav údaje trasy nebo případně nahraď GPX soubor." : "Přidej novou doporučenou trasu pomocí GPX souboru."}</span>
               </div>
             </div>
-            <div className="admin-route-form">
-              <input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} />
-              <input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" />
-              <textarea aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} />
+            <div className="admin-route-form professional-form entry-form-fields">
+              <label className="run-form-upload"><span><FileUp size={19} aria-hidden="true"/> {routeFile?routeFile.name:editingRouteId?"Nahradit GPX soubor (volitelné)":"Vybrat GPX soubor"}</span><input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} /></label>
+              <FormField label="Název trasy"><input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" /></FormField>
+              <FormField label="Popis trasy"><textarea className="run-form-description" aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} /></FormField>
               <div className="admin-route-form-actions">
-                <button type="button" className="admin-action-button" onClick={() => void saveRoute()} disabled={routeBusy}>
+                <button type="button" className="run-primary-button route-save-action" onClick={() => void saveRoute()} disabled={routeBusy}>
                   <Upload size={18}/>{routeBusy ? "Ukládám…" : editingRouteId ? "Uložit změny" : "Přidat trasu"}
                 </button>
-                <button type="button" className="admin-action-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
+                <button type="button" className="run-secondary-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
               </div>
             </div>
           </section>
@@ -207,7 +208,6 @@ export default function RoutesPage() {
         <style>{`
           .routes-sort-toolbar{display:flex;align-items:center;justify-content:center;gap:.45rem;margin:0 0 1rem;flex-wrap:wrap}
           .routes-sort-toolbar button{min-height:40px;padding:.45rem .8rem;border:1px solid var(--ui-border);border-radius:var(--control-radius,12px);background:var(--ui-bg-soft);color:var(--ui-text);font-weight:700;cursor:pointer}
-          .routes-sort-toolbar button.active{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38)}
           .routes-admin-toolbar{display:flex;justify-content:center;margin:0 0 1rem}
           .routes-admin-form-panel{margin-bottom:1rem}
           .route-admin-actions{display:flex;gap:.5rem;margin-top:.8rem}
@@ -229,14 +229,14 @@ export default function RoutesPage() {
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
           .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           .route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
-          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto minmax(0,1fr) auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
+          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto auto auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
           .route-detail-modal[open]{display:grid}
           .route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
           .route-detail-header span{font-size:.72rem;opacity:.7}
           .route-detail-header h2{margin:.15rem 0;font-size:1.45rem}
           .route-detail-header p{margin:0;opacity:.75}
-          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.12);color:inherit;font-size:1.8rem;line-height:1;cursor:pointer}
-          .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow:auto;max-height:4.2rem}
+          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0}
+          .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
           .route-detail-map{min-height:0;display:flex}
           .route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
           .route-detail-actions{margin-top:.55rem;padding:0 0 .15rem}
@@ -252,21 +252,21 @@ export default function RoutesPage() {
         )}
 
         <div className="routes-toolbar">
-          <div className="routes-sort-toolbar" aria-label="Řazení tras">
-            <button type="button" className={routeSort === "shortest" ? "active" : ""} aria-pressed={routeSort === "shortest"} onClick={() => setRouteSort("shortest")}>Nejkratší</button>
-            <button type="button" className={routeSort === "longest" ? "active" : ""} aria-pressed={routeSort === "longest"} onClick={() => setRouteSort("longest")}>Nejdelší</button>
+          <div className="routes-sort-toolbar" role="group" aria-label="Řazení tras">
+            <button type="button" aria-pressed={routeSort === "shortest"} onClick={() => setRouteSort("shortest")}>Nejkratší</button>
+            <button type="button" aria-pressed={routeSort === "longest"} onClick={() => setRouteSort("longest")}>Nejdelší</button>
           </div>
         </div>
 
         {adminAccess === "allowed" && adminRoutes.some(route => route.disabled) && (
-          <section className="tile routes-disabled-panel">
-            <div className="admin-section-heading">
+          <details className="tile routes-disabled-panel route-management-disclosure">
+            <summary className="admin-section-heading">
               <MapPinned size={21}/>
               <div>
-                <h2>Deaktivované trasy</h2>
+                <h2>Deaktivované trasy ({adminRoutes.filter(route=>route.disabled).length})</h2>
                 <span>Tyto trasy jsou skryté uživatelům, ale můžeš je kdykoli znovu aktivovat.</span>
-              </div>
-            </div>
+              </div><ChevronDown size={18} aria-hidden="true"/>
+            </summary>
             <div className="routes-disabled-list">
               {adminRoutes.filter(route => route.disabled).map(route => (
                 <div className="routes-disabled-row" key={route.id}>
@@ -276,20 +276,20 @@ export default function RoutesPage() {
                   <div className="routes-disabled-actions">
                     <button type="button" disabled={routeBusy} onClick={() => startEditRoute(route)}>Upravit</button>
                     <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(route.id, route.name, "activate")}>Aktivovat</button>
-                    <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
+                    <button type="button" disabled={routeBusy} className="danger detail-quiet-action is-danger" onClick={() => void changeRouteState(route.id, route.name, "delete")}>Smazat</button>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </details>
         )}
 
-        {routesLoading ? <div className="tile routes-loading">Načítám doporučené trasy…</div> : null}
+        {routesLoading ? <LoadingSkeleton count={2} label="Načítám doporučené trasy…"/> : null}
         {routesError && <div className="tile routes-loading" role="alert">
           <p>Trasy se nepodařilo načíst.</p>
           <button type="button" className="tile-button" onClick={() => setReloadRoutes(value => value + 1)}>Zkusit znovu</button>
         </div>}
-        {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nemáš nahranou žádnou doporučenou trasu.</div> : null}
+        {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nejsou žádné doporučené trasy.</div> : null}
 
         <div className="routes-groups">
           {visibleRoutes.map(({ route, groupTitle }) => (
@@ -304,35 +304,26 @@ export default function RoutesPage() {
                   <MapPinned size={23} />
                 </div>
                 <div className="route-card-info">
-                  <div className="route-card-title"><h2>{route.name}</h2><span className="route-distance-after-name">{route.distance}</span></div>
-                  <p>{route.description}</p>
+                  <div className="route-card-title"><h2>{route.name}</h2></div>
                 </div>
               </button>
-              <button
-                type="button"
-                className="route-map-preview-button"
-                onClick={() => setSelectedRoute({ route, groupTitle })}
-                aria-label={`Otevřít detail trasy ${route.name}`}
-              >
-                {route.gpxUrl ? (
-                  <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} interactive={false} mapStyle="standard" />
-                ) : (
-                  <div className="route-map-unavailable">
-                    <MapPinned size={18} />
-                    <span>Náhled mapy není k dispozici.</span>
-                  </div>
-                )}
-              </button>
+              {route.gpxUrl ? (
+                <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} interactive={false} mapStyle="standard" compact previewDistance={route.distance} previewDescription={route.description} onOpenPreview={()=>setSelectedRoute({route,groupTitle})}/>
+              ) : (
+                <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl>
+                {route.description&&<p className="route-compact-description">{route.description}</p>}</>
+              )}
+              <button type="button" className="route-compact-detail" aria-label={`Otevřít detail trasy ${route.name}`} onClick={()=>setSelectedRoute({route,groupTitle})}>Detail trasy <ChevronRight size={18} aria-hidden="true"/></button>
               {adminAccess === "allowed" && route.id && (() => {
                 const managed = adminRoutes.find(item => item.id === route.id);
                 if (!managed) return null;
                 return (
                   <>
-                    <div className="route-admin-actions">
+                    <details className="route-management-disclosure route-card-management"><summary><Settings2 size={17} aria-hidden="true"/> Správa trasy <ChevronDown size={17} aria-hidden="true"/></summary><div className="route-admin-actions">
                       <button type="button" disabled={routeBusy} onClick={() => startEditRoute(managed)}>Upravit</button>
-                      <button type="button" disabled={routeBusy} onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
-                      <button type="button" disabled={routeBusy} className="danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
-                    </div>
+                      <button type="button" disabled={routeBusy} className="detail-quiet-action" onClick={() => void changeRouteState(managed.id, managed.name, "deactivate")}>Deaktivovat</button>
+                      <button type="button" disabled={routeBusy} className="danger detail-quiet-action is-danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
+                    </div></details>
                   </>
                 );
               })()}
@@ -341,35 +332,30 @@ export default function RoutesPage() {
         </div>
 
         {selectedRoute && (
-          <dialog ref={routeDialog} className="route-detail-modal" aria-label={selectedRoute.route.name}
-            onCancel={event => { event.preventDefault(); closeRouteDetail(); }}
-            onClick={event => { if (event.target === event.currentTarget) {
-              const box = event.currentTarget.getBoundingClientRect();
-              if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeRouteDetail();
-            } }}>
+          <OverlayDialog className="route-detail-modal" label={selectedRoute.route.name} onDismiss={closeRouteDetail}>
               <div className="route-detail-header">
                 <div>
-                  <h2>{selectedRoute.route.name}</h2><p>{selectedRoute.route.distance}</p>
+                  <h2>{selectedRoute.route.name}</h2>
                 </div>
-                <button type="button" autoFocus onClick={() => closeRouteDetail()} aria-label="Zavřít podrobnosti">×</button>
+                <CloseButton autoFocus onClick={closeRouteDetail} label="Zavřít podrobnosti"/>
               </div>
-              <p className="route-detail-description">{selectedRoute.route.description}</p>
-              {selectedRoute.route.gpxUrl && (
+              {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">
-                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" />
+                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
                 </div>
-              )}
+              ) : <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{selectedRoute.route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl><p className="route-detail-description">{selectedRoute.route.description}</p></>}
               <div className="route-card-actions route-detail-actions">
-                <a className="route-primary-action" href={selectedRoute.route.mapUrl} target="_blank" rel="noopener noreferrer">
-                  <Map size={18} /> Otevřít v Mapy.com <ExternalLink size={15} />
+                <a className="route-primary-action run-primary-button" href={selectedRoute.route.mapUrl} target="_blank" rel="noopener noreferrer" aria-label="Otevřít trasu v Mapy.com (nové okno)">
+                  <Map size={19} aria-hidden="true"/> <span>Mapy.com</span>
                 </a>
                 {selectedRoute.route.gpxUrl && (
-                  <a className="route-secondary-action" href={selectedRoute.route.gpxUrl} target="_blank" rel="noopener noreferrer">
-                    <Download size={17} /> Stáhnout GPX
+                  <a className="route-secondary-action run-secondary-button" href={gpxDownloadUrl(selectedRoute.route.gpxUrl,selectedRoute.route.name)} download>
+                    <Download size={19} aria-hidden="true"/> <span>Stáhnout GPX</span>
                   </a>
                 )}
+                {selectedRoute.route.gpxUrl && <RouteOpenButton key={selectedRoute.route.gpxUrl} url={selectedRoute.route.gpxUrl} name={selectedRoute.route.name}/>}
               </div>
-          </dialog>
+          </OverlayDialog>
         )}
       </main>
     </>

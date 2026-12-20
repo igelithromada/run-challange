@@ -41,7 +41,7 @@ export default function ActivityOutbox(){
     }
    }catch(error){console.warn("Fronta aktivit:",error);}finally{processing=false;if(active){setBusy(false);void refresh();}}
   };
-  const trigger=()=>{if(!active||document.hidden)return;void refresh();if(navigator.locks){void navigator.locks.request("lhota-outbox:"+uid,{ifAvailable:true},async lock=>{if(lock)await flushUnlocked();}).catch(()=>{});}else void flushUnlocked();};
+  const trigger=()=>{if(!active||document.hidden)return;void refresh();if(!uid||!navigator.onLine||processing)return;if(navigator.locks){void navigator.locks.request("lhota-outbox:"+uid,{ifAvailable:true},async lock=>{if(lock)await flushUnlocked();}).catch(()=>{});}else void flushUnlocked();};
   trigger();
   window.addEventListener("online",trigger);window.addEventListener(OUTBOX_CHANGE,trigger);document.addEventListener("visibilitychange",trigger);
   const timer=setInterval(trigger,60000);

@@ -1,4 +1,5 @@
 "use client";
+import { requestConfirmation } from "./AppConfirmation";
 import {useState,useRef,useEffect} from "react";
 import {HardDrive, ChevronDown, RefreshCw, Camera, Trash2} from "lucide-react";
 import {auth} from "../lib/firebase";
@@ -39,7 +40,7 @@ export default function AdminMediaAudit(){
  const activeUses=(a:Asset)=>[...new Set((a.references||[]).filter(r=>r.active).map(r=>r.kind+" · "+r.label))];
  async function remove(a:Asset){
   if(deleting||busy||!a.canDelete)return;
-  if(!window.confirm("Trvale odstranit tuto fotografii z Cloudinary? Kontrola nezahrnuje všechny historické odkazy ani místní koncepty. Tuto akci nelze vrátit."))return;
+  if(!(await requestConfirmation("Trvale odstranit tuto fotografii z Cloudinary? Kontrola nezahrnuje všechny historické odkazy ani místní koncepty. Tuto akci nelze vrátit.", "Trvale odstranit fotografii", true)))return;
   setDeleting(true);setError("");
   try{
    const user=auth.currentUser;if(!user)throw new Error("Nejsi přihlášen.");
@@ -50,13 +51,14 @@ export default function AdminMediaAudit(){
   finally{setDeleting(false);}
  }
  return <section className="tile admin-panel" aria-busy={busy||deleting}>
-  <div className="admin-section-heading"><HardDrive size={21}/><div><h2>Kontrola obrázků</h2><span>{loaded?review.length+" bez vazby":"Inventura Cloudinary"}</span></div><button type="button" className="ui-icon-button" aria-label="Obnovit inventuru" disabled={busy||deleting} onClick={()=>void scan(false)}><RefreshCw size={18}/></button></div>
+  <div className="admin-section-heading"><HardDrive size={21}/><div><h2>Kontrola obrázků</h2><span>{loaded?review.length+" bez vazby":"Inventura Cloudinary"}</span></div>{loaded&&<button type="button" className="ui-icon-button" aria-label="Obnovit inventuru" disabled={busy||deleting} onClick={()=>void scan(false)}><RefreshCw size={18}/></button>}</div>
   {!loaded&&<button type="button" className="run-primary-button" disabled={busy} onClick={()=>void scan(false)}>{busy?"Kontroluji…":"Spustit inventuru"}</button>}
   {error&&<p role="alert" className="admin-inline-warning">{error}</p>}
   {loaded&&<>
    <RecordMetrics><Metric label="Prověřeno" value={assets.length}/><Metric label="Bez vazby" value={review.length}/><Metric label="Nadlimitní" value={oversized.length}/></RecordMetrics>
-   <div className="admin-panel-actions">{([{id:"review",label:"Bez vazby"},{id:"historical",label:"Historické"},{id:"referenced",label:"Používané"},{id:"all",label:"Všechny"},{id:"oversized",label:"Nadlimitní"}] as const).map(item=><button key={item.id} type="button" className={`tile-button ${filter===item.id?"active":""}`} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} ({item.id==="all"?assets.length:item.id==="oversized"?oversized.length:assets.filter(a=>a.status===item.id).length})</button>)}</div>
+   <div className="admin-panel-actions admin-media-filters">{([{id:"review",label:"Bez vazby"},{id:"historical",label:"Historické"},{id:"referenced",label:"Používané"},{id:"all",label:"Všechny"},{id:"oversized",label:"Nadlimitní"}] as const).map(item=><button key={item.id} type="button" className={`tile-button ${filter===item.id?"active":""}`} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label} ({item.id==="all"?assets.length:item.id==="oversized"?oversized.length:assets.filter(a=>a.status===item.id).length})</button>)}</div>
    {!displayed.length&&<p className="admin-muted">Žádné obrázky v této skupině.</p>}
+   {cursor&&<small className="admin-muted">Počty platí pro dosud načtené obrázky.</small>}
    <div className="admin-media-grid">{displayed.map(a=><article key={a.publicId} className="admin-media-item">
      {a.url?<GalleryThumbnail url={a.url} date={Number.isFinite(Date.parse(a.createdAt))?new Date(a.createdAt):null} onOpen={()=>setOpened(a.publicId)}/>:<div className="admin-media-placeholder"><Camera size={24}/><small>Náhled nedostupný</small></div>}
      <div className="admin-media-meta"><small>{label(a)}</small><strong>{size(a.bytes)}</strong></div>{sizeWarning(a)}{activeUses(a).length>0&&<small style={{overflowWrap:"anywhere"}}>{activeUses(a)[0]}{activeUses(a).length>1?` (+${activeUses(a).length-1})`:""}</small>}{a.status!=="referenced"&&a.deleteReason&&<small className="admin-muted">{a.deleteReason}</small>}

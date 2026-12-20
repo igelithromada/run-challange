@@ -1,0 +1,48 @@
+name: Performance before and after
+on:
+  push:
+    branches: [review/performance-20261213]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_FIREBASE_E2E: '1'
+      TZ: Europe/Prague
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - name: Baseline production build and measurements
+        run: |
+          cp tests/perf-browser.cjs /tmp/perf-browser.cjs
+          git checkout --detach 970ed5d4dc3bd590d2fe29d0f5fc86cc7149ff8a
+          cp /tmp/perf-browser.cjs tests/perf-browser.cjs
+          npm run build
+          PERF_LABEL=before npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node tests/perf-browser.cjs"
+          rm tests/perf-browser.cjs
+          git checkout --detach "$GITHUB_SHA"
+      - name: Optimized production build and measurements
+        run: |
+          rm -rf .next
+          npm run build
+          PERF_LABEL=after npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node tests/perf-browser.cjs"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-report
+          path: test-artifacts/performance-*.json
+          if-no-files-found: warn
