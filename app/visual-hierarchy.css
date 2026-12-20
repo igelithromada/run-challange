@@ -995,6 +995,7 @@ html body .container .trainer-month-nav .ui-icon-button {min-width:44px;min-heig
 
 /* Shared live and completed measurement rows: compact, ruled and readable. */
 html body .container .activity-measurement-metrics {margin:0;min-width:0;}
+html body .container .activity-recorder > .activity-measurement-metrics + .gps-action {margin-block-start:var(--space-3, .75rem);}
 html body .container .activity-measurement-metrics .app-metric .app-metric-heading {flex-direction:column;justify-content:center!important;gap:.22rem!important;line-height:1.35;}
 html body .container .activity-measurement-metrics .app-metric-heading > span:not(.app-metric-icon) {max-width:100%;overflow-wrap:normal;word-break:normal;font-size:.8rem;white-space:normal;}
 html body .container .activity-measurement-metrics > .app-metric {padding-inline:.15rem!important;min-width:0;}
