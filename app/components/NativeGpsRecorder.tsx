@@ -5,9 +5,9 @@ import Metric from "./Metric";
 import { requestConfirmation } from "./AppConfirmation";
 import {formatActivityDuration,formatCompactActivityTime,formatMetricNumber} from "../lib/activityMetrics";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
-import {saveRecorderDraft,clearRecovery} from "../lib/activityRecovery";
+import {saveRecorderDraft,clearRecovery,type MeasurementFinished} from "../lib/activityRecovery";
 import type {ActivityType} from "../types";
-export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:ActivityType;ownerUid?:string;onFinished?:(draft:{type:ActivityType;km:number;seconds:number})=>void}){
+export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished}){
  const [state,setState]=useState<NativeGpsState|null>(null);
  const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);const epoch=useRef(0);const consumed=useRef(false);
@@ -39,26 +39,34 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
    if(generation!==epoch.current)return;
    update(s);
    if(action==="discard")clearRecovery("gps",ownerUid,type);
+   if(action==="stop" && (s.phase==="finished"||s.phase==="interrupted") && s.seconds>0) await transferMeasurement(s);
   }catch(e){if(generation===epoch.current)setError(e instanceof Error?e.message:"Příkaz se nepodařilo provést.");}
   finally{if(generation===epoch.current){busyRef.current=false;setBusy(false);}}
  };
  const confirmStop=async()=>{
   const generation=epoch.current;
-  if(await requestConfirmation("Opravdu chceš ukončit měření GPS? Naměřené údaje zůstanou k dispozici.", "Ukončit měření") && generation===epoch.current) await command("stop");
+  if(await requestConfirmation("Po ukončení můžeš aktivitu uložit.", "Ukončit měření", false, {title:"Ukončit měření trasy?",cancelLabel:"Pokračovat v měření"}) && generation===epoch.current) await command("stop");
  };
  const confirmDiscard=async()=>{
   const generation=epoch.current;
   if(await requestConfirmation("Naměřené údaje budou odstraněny.", "Zahodit měření", true)&&generation===epoch.current)await command("discard");
+ };
+ const transferMeasurement=async(s:NativeGpsState)=>{
+  if(!ownerUid||!onFinished)return;
+  // Do not discard the native measurement until the editable draft is safely persisted.
+  if(onFinished({type,km:Number((s.meters/1000).toFixed(3)),seconds:s.seconds,hasGap:s.gap})===false){
+   setError("Záznam se nepodařilo připravit. Měření zůstalo zachováno.");return;
+  }
+  consumed.current=true;
+  clearRecovery("gps",ownerUid,type);
+  await nativeGps("discard",ownerUid,type);
  };
  const finishMeasurement=async()=>{
   if(!ownerUid||!onFinished||busyRef.current||!state||state.seconds<=0)return;
   if(state.phase!=="finished"&&state.phase!=="interrupted")return;
   busyRef.current=true;setBusy(true);setError("");
   try{
-   // Persist the existing form draft first; only then acknowledge the local native summary.
-   consumed.current=true;onFinished({type,km:Number((state.meters/1000).toFixed(3)),seconds:state.seconds});
-   clearRecovery("gps",ownerUid,type);
-   await nativeGps("discard",ownerUid,type);
+   await transferMeasurement(state);
   }catch(e){setError(e instanceof Error?e.message:"Měření se nepodařilo předat.");}
   finally{busyRef.current=false;setBusy(false);}
  };
@@ -68,7 +76,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
   <div className="activity-recorder-header"><div><span className="activity-recorder-eyebrow">{type==="chůze"?<Footprints size={20}/>:<Activity size={20}/>} MĚŘENÍ GPS</span><h2>{name} v reálném čase</h2></div><span className={`activity-recorder-status ${phase==="paused"?"is-paused":phase==="interrupted"?"is-error":""}`} role="status">{state?.status||"Ověřuji GPS…"}</span></div>
   {!complete&&<p className="activity-recorder-help">Displej můžeš zamknout. Měření ukončíš také v oznámení.</p>}
-  <div data-metric-layout="row" className="activity-recorder-metrics"><Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(km)} unit="km"/><Metric tone="time" label="Čas" value={formatActivityDuration(seconds/60)}/><Metric tone="pace" label="Tempo" value={km>0?formatCompactActivityTime(seconds/60/km):"—"} unit={km>0?"/km":undefined}/></div>
+  <div data-metric-layout="row" className="activity-recorder-metrics"><Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(km)} unit="km"/><Metric tone="time" label="Čas" value={formatActivityDuration(seconds/60)}/><Metric tone="pace" label="Tempo" value={km>=0.005?formatCompactActivityTime(seconds/60/km):"—"} unit={km>=0.005?"/km":undefined}/></div>
   {state?.accuracy!=null&&<div className="activity-recorder-gps">Přesnost GPS přibližně {Math.round(state.accuracy)} m</div>}
   {state?.gap&&<p className="activity-recorder-warning" role="status">Část trasy se nemusela změřit. Před uložením zkontroluj vzdálenost.</p>}
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}
@@ -78,7 +86,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
    {phase==="waiting"&&<span className="activity-recorder-gps"><MapPin size={17}/> Získávám polohu…</span>}
    {(phase==="running"||phase==="paused")&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command(phase==="paused"?"resume":"pause")}>{phase==="paused"?<Play size={18}/>:<Pause size={18}/>} {phase==="paused"?"Pokračovat":"Pozastavit"}</button>}
    {measuring&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void confirmStop()}><Square size={17}/> Ukončit</button>}
-   {complete&&seconds>0&&<button type="button" className="run-primary-button gps-action gps-action-finish" disabled={busy} onClick={()=>void finishMeasurement()}>Použít měření a vytvořit záznam</button>}
+   {complete&&seconds>0&&<button type="button" className="run-primary-button gps-action gps-action-finish" disabled={busy} onClick={()=>void finishMeasurement()}>Vytvořit záznam</button>}
    {complete&&<button type="button" className="detail-quiet-action is-danger gps-discard-action" disabled={busy} onClick={()=>void confirmDiscard()}>Zahodit měření</button>}
   </div>
  </section>;

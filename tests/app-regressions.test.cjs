@@ -156,9 +156,9 @@ test('GPS: cancelling stop preserves measurement and confirmed stop counts each 
   fix({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});
   now+=10_000;button(render(),'Pozastavit').props.onClick();
   now+=5_000;await button(render(),'Ukončit').props.onClick();
-  assert.ok(button(render(),'Pokračovat'));assert.equal(button(render(),'Použít měření'),null);
+  assert.ok(button(render(),'Pokračovat'));assert.equal(button(render(),'Vytvořit záznam'),null);assert.equal(draft,undefined);
   confirmed=true;await button(render(),'Ukončit').props.onClick();
-  button(render(),'Použít měření').props.onClick();assert.equal(draft.seconds,10);
+  assert.equal(draft.seconds,10);assert.equal(button(render(),'Vytvořit záznam'),null);
 });
 test('API authentication checks token revocation and rejects accounts during deletion',async()=>{
   let profile={},checked=false;

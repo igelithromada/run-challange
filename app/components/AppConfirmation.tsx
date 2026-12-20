@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import { AlertTriangle, Info } from "lucide-react";
 import OverlayDialog from "./OverlayDialog";
 
-type Request = { message: string; action: string; danger: boolean; resolve: (value: boolean) => void };
+type Request = { message: string; action: string; danger: boolean; cancelLabel?: string; title?: string; resolve: (value: boolean) => void };
 const EVENT = "dolni-lhota:confirm";
-export function requestConfirmation(message: string, action = "Potvrdit", danger = false): Promise<boolean> {
+export function requestConfirmation(message: string, action = "Potvrdit", danger = false, options?: { cancelLabel?: string; title?: string }): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (typeof CustomEvent === "undefined") return Promise.resolve(window.confirm(message));
   return new Promise(resolve => {
-    const event = new CustomEvent<Request>(EVENT, { cancelable: true, detail: { message, action, danger, resolve } });
+    const event = new CustomEvent<Request>(EVENT, { cancelable: true, detail: { message, action, danger, ...options, resolve } });
     if (window.dispatchEvent(event)) resolve(window.confirm(message));
   });
 }
@@ -45,11 +45,11 @@ export default function AppConfirmation() {
   }, [pathname]);
   if (!request) return null;
   const Icon = request.danger ? AlertTriangle : Info;
-  return <OverlayDialog className="app-confirm-dialog" label={request.action} onDismiss={()=>finish(false)}>
-    <h2><Icon size={24} aria-hidden="true"/>{request.action}</h2>
+  return <OverlayDialog className="app-confirm-dialog" label={request.title || request.action} onDismiss={()=>finish(false)}>
+    <h2><Icon size={24} aria-hidden="true"/>{request.title || request.action}</h2>
     <p>{request.message}</p>
     <div className="app-confirm-actions">
-      <button type="button" className="run-secondary-button" autoFocus onClick={()=>finish(false)}>Zrušit</button>
+      <button type="button" className="run-secondary-button" autoFocus onClick={()=>finish(false)}>{request.cancelLabel || "Zrušit"}</button>
       <button type="button" className={request.danger?"run-danger-button":"run-primary-button"} onClick={()=>finish(true)}>{request.action}</button>
     </div>
   </OverlayDialog>;

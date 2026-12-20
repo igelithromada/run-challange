@@ -5,7 +5,7 @@ import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber }
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, Footprints, MapPin, Pause, Play, Square, Smartphone } from "lucide-react";
-import { readRecorderDraft, saveRecorderDraft, clearRecovery } from "../lib/activityRecovery";
+import { readRecorderDraft, saveRecorderDraft, clearRecovery, type MeasurementFinished } from "../lib/activityRecovery";
 import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 import NativeGpsRecorder from "./NativeGpsRecorder";
@@ -27,7 +27,7 @@ const distanceBetween = (a:Point,b:Point) => {
 };
 export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   type:ActivityType; ownerUid?:string;
-  onFinished?: (draft:{type:ActivityType; km:number; seconds:number}) => void;
+  onFinished?: MeasurementFinished;
 }) {
   const [running,setRunning]=useState(false);
   const gapDetected = useRef(false);
@@ -366,10 +366,21 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     }
   };
 
+  const finishDraft=(seconds:number)=>{
+    if(seconds<=0){
+      setGpsError("Měření ještě nebylo dokončeno.");
+      return;
+    }
+    if (!onFinished) return;
+    const accepted=onFinished({type,km:Number((distanceRef.current/1000).toFixed(3)),seconds,hasGap:gapDetected.current});
+    if(accepted===false){setGpsError("Záznam se nepodařilo připravit. Měření zůstalo zachováno.");return;}
+    reset();
+  };
+
   const stop=async()=>{
     if(!runningRef.current) return;
     const started=startedAtRef.current;
-    if(!await requestConfirmation("Opravdu chceš ukončit měření GPS? Naměřené údaje zůstanou k dispozici.", "Ukončit měření")) return;
+    if(!await requestConfirmation("Po ukončení můžeš aktivitu uložit.", "Ukončit měření", false, {title:"Ukončit měření trasy?",cancelLabel:"Pokračovat v měření"})) return;
     if(!runningRef.current || startedAtRef.current!==started) return;
     stopGps();
     releaseWakeLock();
@@ -383,6 +394,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     pausedRef.current=false;
     pausedAtRef.current=null;
     setRequestingLocation(false);
+    if(onFinished) finishDraft(finalSeconds);
   };
 
   useEffect(() => {
@@ -565,18 +577,6 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     return()=>{startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
   },[ownerUid,type]);
 
-  const finishDraft=()=>{
-    if(elapsed<=0){
-      setGpsError("Měření ještě nebylo dokončeno.");
-      return;
-    }
-    onFinished?.({
-      type,
-      km:Number((distanceRef.current/1000).toFixed(3)),
-      seconds:elapsed
-    });
-    reset();
-  };
 
   const status=requestingLocation
     ? "Získávám polohu…"
@@ -612,7 +612,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     </div>
 
     {(running || elapsed===0) && <p className="activity-recorder-help">
-      Při měření nech aplikaci otevřenou a displej zapnutý. Jinak může část trasy chybět.
+      Při měření nech aplikaci otevřenou a nezamykej displej. Jinak může dojít k výpadku měření.
     </p>}
     {(requestingLocation || running && (!paused || gpsUnavailable)) && !backgrounded && screenStatus!=="idle" && <>
       <small className="activity-recorder-gps" role="status">
@@ -629,7 +629,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     <div data-metric-layout="row" className="activity-recorder-metrics">
       <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(distanceKm)} unit="km"/>
       <Metric tone="time" label="Čas" value={formatActivityDuration(elapsed / 60)}/>
-      <Metric tone="pace" label="Tempo" value={distanceKm > 0 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm > 0 ? "/km" : undefined}/>
+      <Metric tone="pace" label="Tempo" value={distanceKm >= 0.005 ? formatCompactActivityTime(elapsed / 60 / distanceKm) : "—"} unit={distanceKm >= 0.005 ? "/km" : undefined}/>
     </div>
 
     {!running && elapsed===0 && !requestingLocation && initialGpsState!=="ready" && <button type="button" className="run-secondary-button gps-action" onClick={()=>readinessCheckRef.current(true)}><MapPin size={17}/> Ověřit polohu</button>}
@@ -645,10 +645,10 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       {running && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
       {running && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
       {running && <button type="button" className="run-primary-button gps-action" onClick={stop}><Square size={17}/> Ukončit</button>}
-      {canContinue && <button type="button" className="run-primary-button gps-action gps-action-finish" onClick={finishDraft}>Použít měření a vytvořit záznam</button>}
+      {canContinue && <button type="button" className="run-primary-button gps-action gps-action-finish" onClick={()=>finishDraft(elapsed)}>Vytvořit záznam</button>}
       {!running && elapsed>0 && <button type="button" className="detail-quiet-action is-danger gps-discard-action" onClick={async()=>{if(await requestConfirmation("Naměřené údaje budou odstraněny.", "Zahodit měření", true)&&!runningRef.current)reset();}}>Zahodit měření</button>}
     </div>
   </section>;
 }
 
-export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:(draft:{type:ActivityType;km:number;seconds:number})=>void}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
+export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}

@@ -1091,3 +1091,26 @@ html body .container .detail-edit-section { min-width:0; margin:.45rem 0 .75rem;
 html body .container .detail-edit-section > .entry-form-panel { margin:0; }
 html body .container .detail-edit-launch { width:max-content; max-width:100%; min-height:44px; margin:0; }
 html body .container .draft-discard-action { justify-self:center; width:auto; max-width:100%; min-height:44px; text-align:center; }
+
+/* GPS completion: keep the measured values and save action in the initial view. */
+html body .container .measured-activity-summary {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:.65rem 0;
+  min-width:0;
+}
+html body .container .measured-details-toggle {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  white-space:normal;
+  line-height:1.35;
+}
+html body .container .measured-details-toggle svg { flex:none; }
+html body .container .measured-save-actions {
+  position:sticky;
+  bottom:max(.5rem,env(safe-area-inset-bottom));
+  z-index:3;
+}
+html body .container .run-form-panel:has(.measured-activity-summary) { scroll-margin-top:5rem; }
+html body .container .measured-activity-summary .app-metric-heading { flex-direction:column;justify-content:center;gap:.22rem; }

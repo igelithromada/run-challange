@@ -1219,7 +1219,7 @@ test('large-font dense cards preserve labels and allow additional rows',async()=
  const metrics=[['distance','Vzdálenost','56,37','km'],['time','Čas','4:06:30'],['pace','Tempo','4′22″','/km']].map(([tone,label,value,unit])=>render(Metric,{tone,label,value,unit})).join('');
  for(const width of [320,360,393])for(const size of [16,24,28])for(const theme of ['white','dark','weather']){
   await page.setViewportSize({width,height:800});
-  await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+size+'px"><main class="container"><article class="tile activity-card-modern"><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article><section class="activity-recorder"><div class="activity-recorder-metrics" data-metric-layout="row">'+metrics+'</div><div class="activity-recorder-actions"><button class="run-primary-button gps-action gps-action-finish">Použít měření a vytvořit záznam</button><button class="detail-quiet-action is-danger gps-discard-action">Zahodit měření</button></div></section><div class="route-visualization"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl></div></main></html>');
+  await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+size+'px"><main class="container"><article class="tile activity-card-modern"><div class="activity-metrics" data-metric-layout="row">'+metrics+'</div></article><section class="activity-recorder"><div class="activity-recorder-metrics" data-metric-layout="row">'+metrics+'</div><div class="activity-recorder-actions"><button class="run-primary-button gps-action gps-action-finish">Vytvořit záznam</button><button class="detail-quiet-action is-danger gps-discard-action">Zahodit měření</button></div></section><div class="route-visualization"><dl class="route-compact-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl></div></main></html>');
   await page.addStyleTag({content:css});
   const bad=await page.locator('.app-metric-heading > span:not(.app-metric-icon),.route-compact-stats dt').evaluateAll(nodes=>nodes.filter(e=>{const r=document.createRange();r.selectNodeContents(e);return e.scrollWidth>e.clientWidth+1||(!e.textContent.includes(' ')&&r.getClientRects().length!==1);}).map(e=>({label:e.textContent,context:e.closest('.activity-recorder,.activity-card-modern,.route-visualization')?.className,width:e.clientWidth,scroll:e.scrollWidth})));
   assert.deepEqual(bad,[],width+' '+size+' '+theme);
@@ -1241,4 +1241,23 @@ test('appearance choices remain readable with enlarged type',async()=>{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+size);
   assert.ok(await page.locator('.appearance-preset > span:not(.appearance-preview)').evaluateAll(nodes=>nodes.every(e=>e.scrollWidth<=e.clientWidth+1)),width+' '+size);
  }}finally{await browser.close();}
+});
+
+test('GPS completion has its save action in the initial mobile viewport and its confirmation fits', async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const metrics=render(Metric,{tone:'distance',label:'Vzdálenost',value:'4,52',unit:'km'})+render(Metric,{tone:'time',label:'Čas',value:'30′30″'});
+  for(const width of [320,360,393])for(const theme of ['dark','white'])for(const font of [16,20]){
+   await page.setViewportSize({width,height:640});
+   await page.setContent('<html lang="cs" data-theme="'+theme+'" style="font-size:'+font+'px"><body><main class="container"><div style="height:180px"></div><div class="run-form-shell"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><div><h3>Dokončit běh</h3></div><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><div class="measured-activity-summary" data-metric-layout="row">'+metrics+'</div><button class="run-secondary-button measured-details-toggle">Upravit údaje, přidat popis či fotky</button><div class="run-form-actions run-form-actions-single"><button class="run-primary-button">Uložit aktivitu</button></div><button class="detail-quiet-action is-danger draft-discard-action">Zahodit rozepsaný záznam</button></div></section></div><div style="height:700px"></div></main></body></html>');
+   await page.addStyleTag({content:css});
+   await page.locator('.run-form-panel').evaluate(e=>e.scrollIntoView({block:'start'}));
+   const save=await page.getByRole('button',{name:'Uložit aktivitu'}).boundingBox();
+   assert.ok(save.y>=0&&save.y+save.height<=640,width+' '+theme+' '+font+' '+JSON.stringify(save));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.evaluate(()=>{const d=document.createElement('dialog');d.className='app-confirm-dialog';d.innerHTML='<h2>Ukončit měření trasy?</h2><p>Po ukončení můžeš aktivitu uložit.</p><div class="app-confirm-actions"><button class="run-secondary-button">Pokračovat v měření</button><button class="run-primary-button">Ukončit měření</button></div>';document.body.appendChild(d);d.showModal();});
+   assert.ok(await page.locator('.app-confirm-actions button').evaluateAll(nodes=>nodes.every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1;})));
+  }
+ }finally{await browser.close();}
 });
