@@ -1399,6 +1399,17 @@ html:has(.activity-entry-compact) body {
   overflow-x:clip;
   overflow-y:visible;
 }
+/* GPS content is already inside the activity entry panel; avoid a nested card. */
+html body .container .run-form-gps-recorder > .activity-recorder {
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0!important;
+  border-radius:0;
+  background:transparent!important;
+  box-shadow:none!important;
+}
 html body .container .activity-entry-compact .run-form-panel {
   padding: .8rem !important;
   gap: .35rem !important;
