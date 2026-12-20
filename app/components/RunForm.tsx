@@ -2,11 +2,10 @@
 import DateTimeField from "./DateTimeField";
 import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
-import { activityPaceLabel } from "../lib/activity";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
 import Metric from "./Metric";
-import { formatActivityDuration, formatMetricNumber } from "../lib/activityMetrics";
+import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber, recordDisplayPace } from "../lib/activityMetrics";
 import FormField from "./FormField";
 import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
@@ -79,7 +78,8 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
 
   const parsedDuration = parseActivityDuration(durationMinutes, durationSeconds);
-  const pace = activityPaceLabel(km, parsedDuration);
+  const pace = recordDisplayPace({ km: Number(km.replace(",", ".")), minuty: (parsedDuration ?? 0) / 60 });
+  const paceValue = pace === null ? "—" : formatCompactActivityTime(pace);
 
   const handleGpsFinished = (draft: Measurement) => {
     const distance=draft.km.toFixed(2);
@@ -310,6 +310,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 <div className="measured-activity-summary" data-metric-layout="row">
                   <Metric tone="distance" label="Vzdálenost" value={formatMetricNumber(Number(km.replace(",","."))||0)} unit="km"/>
                   <Metric tone="time" label="Čas" value={formatActivityDuration((parsedDuration||0)/60)}/>
+                  <Metric tone="pace" label="Tempo" value={paceValue} unit={pace === null ? undefined : "/km"}/>
                 </div>
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
                 {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
@@ -334,10 +335,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               </FormField>
               </div>
 
-              {!strength && pace !== null && (
+              {!strength && !measured && pace !== null && (
                 <div className="run-form-pace" role="status">
                   <span>Vypočítané tempo</span>
-                  <strong>{pace}</strong>
+                  <strong>{paceValue} /km</strong>
                 </div>
               )}
 
