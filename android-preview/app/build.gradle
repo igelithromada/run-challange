@@ -24,7 +24,7 @@ android {
   debug {
    if (System.getenv('ANDROID_TEST_KEYSTORE')) signingConfig signingConfigs.stableTest
    applicationIdSuffix '.test'
-   versionNameSuffix '-rc5'
+   versionNameSuffix '-rc6'
    resValue 'string', 'app_name', 'Dolní Lhota v pohybu – test'
   }
   release {

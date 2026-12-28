@@ -16,7 +16,8 @@ public class GpsService extends Service implements LocationListener {
  static String launchingOwner="",launchingType="";
  private final Handler timer=new Handler(Looper.getMainLooper());
  private LocationManager manager;
- private Location previous;
+ private final GpsTrackFilter filter=new GpsTrackFilter();
+ private Location livePosition;
  private String owner="",type="",session="",phase="idle",status="Připraveno";
  private long accumulated=0,activeAt=0,waitAt=0,lastFix=0,lastGood=0,requestedAt=0;
  private double meters=0;
@@ -55,6 +56,7 @@ public class GpsService extends Service implements LocationListener {
    .put("accuracy",p.getFloat("accuracy",-1)<0?JSONObject.NULL:p.getFloat("accuracy",-1)).put("gap",p.getBoolean("gap",false)).put("busyOther",false)
    .put("trackAvailable",p.getInt("trackCount",0)>0);
   if(includeTrack)s.put("track",new JSONArray(p.getString("track","[]")));
+  if(live&&current.livePosition!=null)s.put("position",new JSONArray().put(current.livePosition.getLongitude()).put(current.livePosition.getLatitude()));
   return s;
  }
  static boolean hasDraft(Context c,String u,String t){return !"idle".equals(prefs(c,u,t).getString("phase","idle"));}
@@ -65,8 +67,8 @@ public class GpsService extends Service implements LocationListener {
  private final Runnable tick=new Runnable(){public void run(){
   if(ended)return;
   long now=SystemClock.elapsedRealtime();
-  if("waiting".equals(phase)&&now-waitAt>=60000){if(accumulated>0){gap=true;phase="paused";status="GPS nedostupné";unsubscribe();save(true);notifyState();}else{finish("GPS signál se nepodařilo získat",true);return;}}
-  if("running".equals(phase)&&lastGood>0&&now-lastGood>10000){gap=true;status="Slabý nebo chybějící GPS signál";previous=null;}
+  if("waiting".equals(phase)&&now-waitAt>=GpsTrackFilter.ACQUIRE_TIMEOUT){if(accumulated>0){gap=true;phase="paused";status="GPS nedostupné";unsubscribe();save(true);notifyState();}else{finish("GPS stále není dostatečně přesná. Zkus to znovu venku.",true);return;}}
+  if("running".equals(phase)&&lastGood>0&&now-lastGood>10000){gap=true;status="Slabý nebo chybějící GPS signál";filter.reset();lastGood=0;}
   if(now-requestedAt>=43200000){finish("Měření ukončeno po 12 hodinách",true);return;}
   save(false);timer.postDelayed(this,1000);
  }};
@@ -83,8 +85,8 @@ public class GpsService extends Service implements LocationListener {
   String u=intent.getStringExtra("owner"),t=intent.getStringExtra("type");
   if(!validUid(u)||!validType(t)||!u.equals(launchingOwner)||!t.equals(launchingType)){stopSelf();return START_NOT_STICKY;}
   owner=u;type=t;launchingOwner="";launchingType="";current=this;
-  session=UUID.randomUUID().toString();ended=false;phase="waiting";status="Čekám na GPS";
-  requestedAt=waitAt=SystemClock.elapsedRealtime();accumulated=0;activeAt=0;meters=0;accuracy=-1;gap=false;track=new JSONArray();trackSegment=0;trackDirty=true;
+  session=UUID.randomUUID().toString();ended=false;phase="waiting";status="Zpřesňuji polohu…";
+  requestedAt=waitAt=SystemClock.elapsedRealtime();accumulated=0;activeAt=0;meters=0;accuracy=-1;gap=false;track=new JSONArray();trackSegment=0;trackDirty=true;filter.reset();livePosition=null;lastFix=lastGood=0;
   try{
    getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Měření sportovní aktivity",NotificationManager.IMPORTANCE_LOW));
    startForeground(1,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
@@ -117,9 +119,9 @@ public class GpsService extends Service implements LocationListener {
  void command(String cmd){
   if(ended)return;
   if(STOP.equals(cmd)){finish("Měření dokončeno",false);return;}
-  if(PAUSE.equals(cmd)&&"running".equals(phase)){freezeTime();phase="paused";status="Pozastaveno";previous=null;lastFix=lastGood=0;unsubscribe();save(true);notifyState();}
+  if(PAUSE.equals(cmd)&&"running".equals(phase)){freezeTime();phase="paused";status="Pozastaveno";filter.reset();lastFix=lastGood=0;unsubscribe();save(true);notifyState();}
   if(RESUME.equals(cmd)&&"paused".equals(phase)){
-   phase="waiting";status="Čekám na GPS";waitAt=SystemClock.elapsedRealtime();lastFix=lastGood=0;previous=null;accuracy=-1;
+   phase="waiting";status="Zpřesňuji polohu…";waitAt=SystemClock.elapsedRealtime();lastFix=lastGood=0;filter.reset();livePosition=null;accuracy=-1;
    try{subscribe();}catch(Exception e){phase="paused";status="GPS nedostupné";gap=true;}
    save(true);notifyState();
   }
@@ -129,29 +131,45 @@ public class GpsService extends Service implements LocationListener {
   long now=SystemClock.elapsedRealtime(),at=location.getElapsedRealtimeNanos()/1000000L;
   if(at<waitAt||at>now+1000||now-at>15000||at<=lastFix)return;
   lastFix=at;accuracy=location.hasAccuracy()?location.getAccuracy():999;
-  if(accuracy>50){if("running".equals(phase))status="Slabý GPS signál";return;}
-  if("waiting".equals(phase)){phase="running";status="GPS aktivní";activeAt=now;lastGood=at;previous=new Location(location);recordPoint(location,true);save(true);notifyState();return;}
-  if(lastGood>0&&at-lastGood>10000){gap=true;previous=null;}
-  lastGood=at;status="GPS aktivní";
-  if(previous==null){previous=new Location(location);recordPoint(location,true);}
-  else{
-   double dt=(at-previous.getElapsedRealtimeNanos()/1000000L)/1000d;
-   float delta=previous.distanceTo(location);
-   if(dt>30){gap=true;previous=new Location(location);recordPoint(location,true);}
-   else if(dt>0&&delta>=2&&delta<=250&&delta/dt<=45){meters+=delta;previous=new Location(location);recordPoint(location,false);}
+  double speed=location.hasSpeed()&&(!location.hasSpeedAccuracy()||location.getSpeedAccuracyMetersPerSecond()<=1.0)?location.getSpeed():Double.NaN;
+  GpsTrackFilter.Fix fix=new GpsTrackFilter.Fix(location.getLatitude(),location.getLongitude(),accuracy,at,speed);
+  if(!GpsTrackFilter.valid(fix))return;
+  GpsTrackFilter.Decision decision=filter.observe(fix);
+  if(decision.gap){gap=true;lastGood=0;}
+  if(filter.lastGoodAt>=0)lastGood=filter.lastGoodAt;
+  if("waiting".equals(phase)){
+   if(!"anchor".equals(decision.kind)){status="Zpřesňuji polohu…";return;}
+   phase="running";status="GPS aktivní";activeAt=now;lastGood=at;livePosition=new Location(location);recordPoint(location,true);save(true);notifyState();return;
   }
+  if("ignored".equals(decision.kind))return;
+  if(accuracy<=GpsTrackFilter.MAX_ACCURACY)livePosition=new Location(location);
+  status="poor".equals(decision.kind)||accuracy>GpsTrackFilter.MAX_ACCURACY?"Slabý GPS signál":"waiting".equals(decision.kind)?"Zpřesňuji polohu…":"GPS aktivní";
+  if("anchor".equals(decision.kind))recordPoint(location,true);
+  else if("refine".equals(decision.kind))refinePoint(location);
+  else if("move".equals(decision.kind)){meters+=decision.meters;recordPoint(location,false);}
   save(false);
  }
- @Override public void onProviderDisabled(String provider){if(!ended&&active(phase)){freezeTime();gap=true;phase="paused";status="GPS vypnuto";previous=null;unsubscribe();save(true);notifyState();}}
+ @Override public void onProviderDisabled(String provider){if(!ended&&active(phase)){freezeTime();gap=true;phase="paused";status="GPS vypnuto";filter.reset();unsubscribe();save(true);notifyState();}}
  @Override public void onProviderEnabled(String provider){}
  @Override public void onStatusChanged(String provider,int status,Bundle extras){}
+ private Object elevation(Location location){
+  if(location.hasAltitude()&&Double.isFinite(location.getAltitude())&&location.getAltitude()>=-500&&location.getAltitude()<=10000
+    &&(!location.hasVerticalAccuracy()||location.getVerticalAccuracyMeters()<=35))return Math.round(location.getAltitude()*10);
+  return JSONObject.NULL;
+ }
+ private void refinePoint(Location location){
+  JSONArray last=track.optJSONArray(track.length()-1);
+  if(last==null)return;
+  try{
+   track.put(track.length()-1,new JSONArray().put(Math.round(location.getLatitude()*100000)).put(Math.round(location.getLongitude()*100000)).put(elevation(location)).put(last.optLong(3)).put(last.optInt(4)));
+   trackDirty=true;
+  }catch(JSONException ignored){}
+ }
  private void recordPoint(Location location,boolean newSegment){
   long lat=Math.round(location.getLatitude()*100000),lon=Math.round(location.getLongitude()*100000);
   long distance=Math.round(meters);
   if(Math.abs(lat)>9000000||Math.abs(lon)>18000000||distance<0||distance>1000000)return;
-  Object elevation=JSONObject.NULL;
-  if(location.hasAltitude()&&Double.isFinite(location.getAltitude())&&location.getAltitude()>=-500&&location.getAltitude()<=10000
-    &&(!location.hasVerticalAccuracy()||location.getVerticalAccuracyMeters()<=35))elevation=Math.round(location.getAltitude()*10);
+  Object elevation=elevation(location);
   if(newSegment&&track.length()>0)trackSegment++;
   JSONArray last=track.optJSONArray(track.length()-1);
   if(last!=null&&!newSegment&&last.optLong(0)==lat&&last.optLong(1)==lon&&last.optLong(3)==distance)return;
@@ -174,7 +192,7 @@ public class GpsService extends Service implements LocationListener {
   if(sync)e.commit();else e.apply();
  }
  private void finish(String reason,boolean interrupted){
-  if(ended)return;ended=true;freezeTime();phase=interrupted?"interrupted":"finished";status=reason;gap=gap||interrupted;timer.removeCallbacksAndMessages(null);unsubscribe();previous=null;save(true);if(current==this)current=null;stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
+  if(ended)return;ended=true;freezeTime();phase=interrupted?"interrupted":"finished";status=reason;gap=gap||interrupted;timer.removeCallbacksAndMessages(null);unsubscribe();filter.reset();save(true);if(current==this)current=null;stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
  }
  @Override public void onDestroy(){if(!ended&&current==this)finish("Měření přerušeno systémem",true);super.onDestroy();}
 }

@@ -100,6 +100,11 @@ jobs:
           if not raw:
               print("Stable signing not configured; publish the verified test APK with the runner debug certificate.")
           PY
+      - name: Test kvality GPS
+        run: |
+          mkdir -p "$RUNNER_TEMP/gps-test"
+          javac -d "$RUNNER_TEMP/gps-test" android-preview/app/src/main/java/cz/dolnilhota/pohybu/preview/GpsTrackFilter.java android-preview/tests/GpsQualityTest.java
+          java -cp "$RUNNER_TEMP/gps-test" cz.dolnilhota.pohybu.preview.GpsQualityTest
       - name: Sestavení APK a AAB
         working-directory: android-preview
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
