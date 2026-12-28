@@ -120,12 +120,12 @@ public class MainActivity extends Activity {
    GpsService.stopForOtherOwner(uid);boundOwner=uid;response(reply,id,new JSONObject(),null);return;
   }
   if(!GpsService.validUid(uid)||!uid.equals(boundOwner)||!GpsService.validType(type)){response(reply,id,null,"Přihlášení k měření není připravené.");return;}
-  if("state".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type),null);return;}
+  if("state".equals(cmd)||"track".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type,"track".equals(cmd)),null);return;}
   if(GpsService.other(uid,type)){response(reply,id,null,"Jiné měření je rozpracované.");return;}
   if("start".equals(cmd)){
    if(!resumed||pendingStart!=null||GpsService.current!=null||!GpsService.launchingOwner.isEmpty()||GpsService.hasDraft(this,uid,type)){response(reply,id,null,"Nejdřív dokonči nebo zahoď předchozí měření.");return;}
    pendingStart=new PendingStart(id,uid,type,reply);
-   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Při měření běhu nebo chůze se přesná poloha používá i při zamčeném displeji. Souřadnice z tohoto měření se neukládají ani neodesílají na server. Měření můžeš kdykoli pozastavit nebo ukončit v aplikaci či v oznámení.")
+   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Při měření běhu nebo chůze se přesná poloha používá i při zamčeném displeji. Trasa se ukládá do telefonu. Při uložení aktivity můžeš zvolit, zda ji sdílet s ostatními členy komunity. Měření můžeš kdykoli pozastavit nebo ukončit v aplikaci či v oznámení.")
     .setNegativeButton("Zrušit",(d,w)->cancelStart("Měření nebylo spuštěno.")).setPositiveButton("Spustit",(d,w)->requestStartPermissions())
     .setOnCancelListener(d->cancelStart("Měření nebylo spuštěno.")).show();return;
   }
@@ -172,3 +172,4 @@ public class MainActivity extends Activity {
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){cancelStart("Spuštění měření přerušeno.");if(chooser!=null)chooser.onReceiveValue(null);if(geo!=null)geo.invoke(geoOrigin,false,false);web.destroy();super.onDestroy();}
 }
+
