@@ -10,7 +10,7 @@ import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
 type View = "login" | "reset" | "code" | "register";
 
-const RESET_SENT = "Pokud účet s tímto e-mailem existuje, pošleme odkaz pro obnovení hesla. Zkontroluj i složku Spam.";
+const RESET_DEFAULT_SENDER = "noreply@dolni-lhota-run.firebaseapp.com";
 
 function authCode(error: unknown) {
   return error && typeof error === "object" && "code" in error ? error.code : undefined;
@@ -27,6 +27,7 @@ export default function LoginPage() {
   const [kod, setKod] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [resetAddress, setResetAddress] = useState("");
   const [view, setView] = useState<View>("login");
   const [busy, setBusy] = useState(false);
   const [legalAccepted,setLegalAccepted]=useState(false);
@@ -46,6 +47,7 @@ export default function LoginPage() {
     if (inFlight.current) return;
     setError("");
     setMessage("");
+    setResetAddress("");
     setExistingAccount(false);
     setShowPassword(false);
     setShowConfirmation(false);
@@ -105,14 +107,16 @@ export default function LoginPage() {
   });
 
   const handleForgotPassword = (event: FormEvent) => submit(event, async () => {
+    const address = email.trim().toLowerCase();
     try {
       auth.languageCode = "cs";
-      await sendPasswordResetEmail(auth, email.trim());
-      setMessage(RESET_SENT);
+      await sendPasswordResetEmail(auth, address);
+      setResetAddress(address);
     } catch (error) {
       switch (authCode(error)) {
         case "auth/user-not-found":
-          setMessage(RESET_SENT);
+          // Keep the response identical for known and unknown accounts.
+          setResetAddress(address);
           break;
         case "auth/invalid-email":
           setError("E-mail nemá platný formát.");
@@ -223,13 +227,13 @@ export default function LoginPage() {
 
         <div className="auth-heading">
           <h1 id="auth-title">
-            {view === "login" ? "Vítej zpět" : view === "reset" ? "Obnovení hesla" : view === "code" ? "Registrace" : "Vytvořit účet"}
+            {view === "login" ? "Vítej zpět" : view === "reset" ? (resetAddress ? "Zkontroluj e-mail" : "Obnovení hesla") : view === "code" ? "Registrace" : "Vytvořit účet"}
           </h1>
           <p>
             {view === "login"
               ? "Přihlas se a pokračuj ve svých aktivitách."
               : view === "reset"
-                ? "Zadej e-mail a pošleme ti odkaz pro nastavení nového hesla."
+                ? (resetAddress ? "Žádost o obnovení hesla byla přijata." : busy ? "Odesílám žádost o obnovení hesla…" : "Zadej e-mail, se kterým ses registroval/a.")
               : view === "code"
                 ? "Pro registraci potřebuješ platný registrační kód."
                 : "Vytvoř si účet a zaznamenávej své aktivity."}
@@ -250,13 +254,23 @@ export default function LoginPage() {
           </form>
         )}
 
-        {view === "reset" && (
+        {view === "reset" && (resetAddress ? (
+          <div className="auth-form">
+            <div className="auth-feedback" role="status" style={{overflowWrap:"anywhere"}}>
+              Odkaz pro nastavení nového hesla hledej ve schránce <strong>{resetAddress}</strong>.
+              <p>Výchozí odesílatel: <strong>{RESET_DEFAULT_SENDER}</strong></p>
+              Pokud zpráva nepřijde, zkontroluj složku Spam a správnost e-mailu.
+            </div>
+            <button type="button" className="auth-primary" onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
+            <button type="button" className="auth-secondary" onClick={() => switchView("reset")}>Zkusit znovu nebo změnit e-mail</button>
+          </div>
+        ) : (
           <form className="auth-form" onSubmit={handleForgotPassword}>
-            <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+            <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" autoCapitalize="none" disabled={busy} value={email} onChange={e => { setEmail(e.target.value); setError(""); }} required /></label>
             <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Odesílám…" : "Poslat odkaz pro obnovení"}</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
-        )}
+        ))}
 
         {view === "code" && (
           <form className="auth-form" onSubmit={handleCheckCode}>

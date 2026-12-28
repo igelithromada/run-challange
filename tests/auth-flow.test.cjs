@@ -113,7 +113,7 @@ function loginFixture({ fetch, signIn, reset }) {
     fill('passwordConfirmation', 'password1');
     find(render(),n=>n.type==='input'&&n.props.name==='legalAcceptance').props.onChange({target:{checked:true}});
   }
-  return { action, fill, submit, destinations, feedback, fillRegistration };
+  return { action, fill, submit, destinations, feedback, fillRegistration, render };
 }
 
 test('an interrupted automatic sign-in leaves a created account ready for normal login', async () => {
@@ -158,18 +158,36 @@ test('a changed code returns to the code step and taps cannot submit two request
 test('password reset reports the same result for existing and unknown emails', async () => {
   let unknown = false;
   const fixture = loginFixture({
-    reset: async auth => {
+    reset: async (auth, email) => {
       assert.equal(auth.languageCode, 'cs');
+      assert.equal(email, 'test@example.org');
       if (unknown) throw { code: 'auth/user-not-found' };
     },
   });
   fixture.action('Zapomněl jsem heslo');
-  fixture.fill('email', 'test@example.org');
+  fixture.fill('email', 'Test@Example.org');
   await fixture.submit();
   const message = fixture.feedback('status');
+  assert.match(message, /test@example.org/);
+  assert.match(message, /noreply@dolni-lhota-run.firebaseapp.com/);
+  assert.match(text(fixture.render()), /Zkontroluj e-mail/);
+  assert.doesNotMatch(text(fixture.render()), /Zadej e-mail/);
+  assert.equal(find(fixture.render(), n => n.type === 'form'), undefined);
+  fixture.action('Zkusit znovu nebo změnit e-mail');
+  assert.match(text(fixture.render()), /Zadej e-mail/);
   unknown = true;
   await fixture.submit();
-  assert.match(message, /Pokud účet/);
   assert.equal(fixture.feedback('status'), message);
   assert.equal(fixture.feedback('alert'), '');
+});
+
+
+test('password reset leaves the form available after delivery request fails', async () => {
+  const fixture = loginFixture({ reset: async () => { throw { code: 'auth/network-request-failed' }; } });
+  fixture.action('Zapomněl jsem heslo');
+  fixture.fill('email', 'test@example.org');
+  await fixture.submit();
+  assert.match(fixture.feedback('alert'), /Zkontroluj připojení/);
+  assert.equal(fixture.feedback('status'), '');
+  assert.ok(find(fixture.render(), n => n.type === 'form'));
 });
