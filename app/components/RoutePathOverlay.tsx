@@ -10,7 +10,7 @@ export function paintRouteMarker(svg: SVGSVGElement, marker:string, coordinate:R
   });
 }
 
-export function paintRoutePath(svg:SVGSVGElement, width:number, height:number, lines:RouteCoordinate[][], project:ProjectPoint, live=false, selected:RouteCoordinate|null=null){
+export function paintRoutePath(svg:SVGSVGElement, width:number, height:number, lines:RouteCoordinate[][], project:ProjectPoint, live=false, selected:RouteCoordinate|null=null,current?:RouteCoordinate|null){
   if(width<=0||height<=0)return;
   const first=lines.find(line=>line.length)?.[0];
   const last=lines.filter(line=>line.length).at(-1)?.at(-1);
@@ -19,7 +19,7 @@ export function paintRoutePath(svg:SVGSVGElement, width:number, height:number, l
   const d=projectedRoutePath(lines,project);
   svg.querySelectorAll<SVGPathElement>(".route-overlay-line").forEach(path=>path.setAttribute("d",d));
   paintRouteMarker(svg,".route-overlay-start",first,project);
-  paintRouteMarker(svg,live?".route-overlay-current":".route-overlay-end",last,project);
+  paintRouteMarker(svg,live?".route-overlay-current":".route-overlay-end",live?(current??last):last,project);
   paintRouteMarker(svg,".route-overlay-selected",selected,project);
   const a=project(first),b=project(last);
   const startLabel=svg.querySelector(".route-overlay-start-label");

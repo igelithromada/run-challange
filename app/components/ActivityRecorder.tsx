@@ -11,21 +11,13 @@ import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 import NativeGpsRecorder from "./NativeGpsRecorder";
 import {hasNativeGps} from "../lib/nativeGps";
+import {GpsTrackFilter,GPS_FALLBACK_ACCURACY,GPS_MAX_ACCURACY,GPS_ACQUIRE_TIMEOUT,validGpsFix,type GpsFix} from "../lib/gpsTrackFilter";
 
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
 const GPS_BACKGROUND_GAP_MS = 10000;
 const GPS_READY_CHECK_MS = 2000;
 
-type Point = { lat:number; lon:number; accuracy:number; timestamp:number; altitude:number|null };
-
-const distanceBetween = (a:Point,b:Point) => {
-  const R=6371000, toRad=(v:number)=>v*Math.PI/180;
-  const dLat=toRad(b.lat-a.lat), dLon=toRad(b.lon-a.lon);
-  const lat1=toRad(a.lat), lat2=toRad(b.lat);
-  const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
-  return 2*R*Math.asin(Math.sqrt(h));
-};
 export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   type:ActivityType; ownerUid?:string;
   onFinished?: MeasurementFinished;
@@ -50,12 +42,21 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   const startedAtRef=useRef<number|null>(null);
   const pausedAtRef=useRef<number|null>(null);
   const pausedTotalRef=useRef(0);
-  const lastPointRef=useRef<Point|null>(null);
+  const filterRef=useRef(new GpsTrackFilter());
+  const [livePosition,setLivePosition]=useState<[number,number]|null>(null);
   const watchIdRef=useRef<number|null>(null);
+  const fixHandlerRef=useRef<((pos:GeolocationPosition)=>void)|null>(null);
+  const acquirePollRef=useRef<number|null>(null);
   const distanceRef=useRef(0);
   const trackRef=useRef<TrackPoint[]>([]);
   const [,refreshTrack]=useState(0);
-  const recordPoint=(p:Point,newSegment=false)=>{
+  const recordPoint=(p:GpsFix,newSegment=false,refine=false)=>{
+    if(refine&&trackRef.current.length){
+      const last=trackRef.current.at(-1)!;
+      const corrected=appendTrackPoint([],p.lat,p.lon,p.altitude,distanceRef.current)[0];
+      if(corrected){trackRef.current=[...trackRef.current.slice(0,-1),[corrected[0],corrected[1],corrected[2],last[3],last[4]]];refreshTrack(v=>v+1);}
+      return;
+    }
     const next=appendTrackPoint(trackRef.current,p.lat,p.lon,p.altitude,distanceRef.current,newSegment);
     if(next!==trackRef.current){trackRef.current=next;refreshTrack(v=>v+1);}
   };
@@ -110,9 +111,9 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     startedAtRef.current=null;
     pausedAtRef.current=null;
     pausedTotalRef.current=0;
-    lastPointRef.current=null;
+    filterRef.current.reset();
     distanceRef.current=0;
-    trackRef.current=[];
+    trackRef.current=[];setLivePosition(null);
   };
 
   const acquireWakeLock=async()=>{
@@ -165,11 +166,14 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     if(lock && !lock.released) void lock.release().catch(()=>{});
   };
 
+  const stopAcquirePoll=()=>{if(acquirePollRef.current!==null){window.clearInterval(acquirePollRef.current);acquirePollRef.current=null;}};
+
   const stopGps=()=>{
+    stopAcquirePoll();fixHandlerRef.current=null;
     readinessEpoch.current++;
     if(watchIdRef.current!==null) navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current=null;
-    lastPointRef.current=null;
+    filterRef.current.reset();
   };
 
   const markGpsUnavailable=(message:string)=>{
@@ -201,50 +205,50 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     setGpsError("");
     try {
       const epoch=readinessEpoch.current;
-      watchIdRef.current=navigator.geolocation.watchPosition(pos=>{
+      const onFix=(pos:GeolocationPosition)=>{
         if(epoch!==readinessEpoch.current)return;
-        const p:Point={
+        const p:GpsFix={
           lat:pos.coords.latitude,
           lon:pos.coords.longitude,
           accuracy:pos.coords.accuracy,
           timestamp:pos.timestamp,
+          speed:pos.coords.speed===null||!Number.isFinite(pos.coords.speed)||pos.coords.speed<0?null:pos.coords.speed,
           altitude: Number.isFinite(pos.coords.altitude) && (pos.coords.altitudeAccuracy===null||pos.coords.altitudeAccuracy<=35) ? pos.coords.altitude : null
         };
+        const now=Date.now();
+        if(!validGpsFix(p)||p.timestamp>now+1000||now-p.timestamp>10000)return;
         setAccuracy(Math.round(p.accuracy));
-        lastGpsSuccessAtRef.current = Date.now();
-        gpsWatchdogFailuresRef.current = 0;
-        if (acquiringFixRef.current) {
-          if (p.accuracy <= 75) {
-            lastPointRef.current = p;
-            acquiringFixRef.current = false;
-            onFirstFix?.();
-            if(runningRef.current&&!pausedRef.current&&lastPointRef.current===p)recordPoint(p,true);
-          }
-          return;
-        }
-        if(!runningRef.current || pausedRef.current || gpsUnavailableRef.current || p.accuracy>50) return;
+        lastGpsSuccessAtRef.current=now;
+        gpsWatchdogFailuresRef.current=0;
+        if(!acquiringFixRef.current&&(!runningRef.current||pausedRef.current||gpsUnavailableRef.current))return;
 
-        const previous=lastPointRef.current;
-        if(!previous){
-          lastPointRef.current=p;
+        const decision=filterRef.current.observe(p);
+        if(decision.gap)flagGap();
+        if(decision.kind==="ignored")return;
+        if(acquiringFixRef.current){
+          if(decision.kind!=="anchor")return;
+          acquiringFixRef.current=false;stopAcquirePoll();
+          onFirstFix?.();
+          if(!runningRef.current||pausedRef.current)return;
           recordPoint(p,true);
+          setLivePosition([p.lon,p.lat]);
+          persist();
           return;
         }
-
-        const delta=distanceBetween(previous,p);
-        const timeDelta=(p.timestamp-previous.timestamp)/1000;
-        if(timeDelta<=0)return;
-        if(timeDelta>30){flagGap();lastPointRef.current=p;recordPoint(p,true);persist();return;}
-        if(delta>250 || (timeDelta>0 && delta/timeDelta>45)) return;
-        if(delta<2 && timeDelta<8) return;
-
-        distanceRef.current+=delta;
-        setDistance(distanceRef.current);
-        lastPointRef.current=p;
-        recordPoint(p);
-        persist();
-      },err=>{
+        // Keep the map's current position independent of the distance filter.
+        if(p.accuracy<=GPS_MAX_ACCURACY)setLivePosition([p.lon,p.lat]);
+        if(decision.kind==="anchor"){recordPoint(p,true);persist();}
+        else if(decision.kind==="refine"){recordPoint(p,false,true);persist();}
+        else if(decision.kind==="move"){
+          distanceRef.current+=decision.meters;
+          setDistance(distanceRef.current);
+          recordPoint(p);
+          persist();
+        }
+      };
+      const onError=(err:GeolocationPositionError)=>{
         if(epoch!==readinessEpoch.current)return;
+        if(err.code===3&&acquiringFixRef.current)return;
         if(err.code===1) {
           setInitialGpsState("off");
           markGpsUnavailable("Přístup k poloze není povolen. Zapni polohu v telefonu a zkus GPS znovu.");
@@ -262,7 +266,19 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
           else releaseWakeLock();
         }
         setRequestingLocation(false);
-      },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+      };
+      fixHandlerRef.current=onFix;
+      watchIdRef.current=navigator.geolocation.watchPosition(onFix,onError,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+      if(acquiringFixRef.current){
+        let pending=false;
+        // Some browsers only emit watch updates when the reported position changes.
+        // During the initial lock, explicitly request fresh fixes as well.
+        acquirePollRef.current=window.setInterval(()=>{
+          if(pending||epoch!==readinessEpoch.current||!acquiringFixRef.current||document.hidden)return;
+          pending=true;
+          navigator.geolocation.getCurrentPosition(pos=>{pending=false;if(acquiringFixRef.current)onFix(pos);},()=>{pending=false;},{enableHighAccuracy:true,maximumAge:0,timeout:4000});
+        },2000);
+      }
     } catch {
       setInitialGpsState("off");
       setGpsError("GPS se nepodařilo spustit.");
@@ -299,8 +315,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     pausedAtRef.current=null;
     pausedTotalRef.current=0;
     distanceRef.current=0;
-    trackRef.current=[];
-    lastPointRef.current=null;
+    trackRef.current=[];setLivePosition(null);
+    filterRef.current.reset();
 
     keepScreenOn();
     const started=startGps(()=>{
@@ -331,20 +347,11 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       setPaused(true);
       releaseWakeLock();
       persist();
-      lastPointRef.current=null;
+      filterRef.current.reset();
       return;
     }
 
-    if(watchIdRef.current===null){retryGps();return;}
-    if(pausedAtRef.current) pausedTotalRef.current+=now-pausedAtRef.current;
-    pausedAtRef.current=null;
-    pausedRef.current=false;
-    gpsUnavailableRef.current=false;
-    setPaused(false);
-    setGpsUnavailable(false);
-    setGpsError("");
-    lastPointRef.current=null;
-    keepScreenOn();
+    retryGps();
   };
 
   const retryGps=()=>{
@@ -370,7 +377,6 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       gpsUnavailableRef.current=false;
       setGpsError("");
       setInitialGpsState("ready");
-      lastPointRef.current=null;
     });
     if(!started){
       acquiringFixRef.current=false;
@@ -395,6 +401,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     const started=startedAtRef.current;
     if(!await requestConfirmation("Po ukončení můžeš aktivitu uložit.", "Ukončit měření", false, {title:"Ukončit měření trasy?",cancelLabel:"Pokračovat v měření"})) return;
     if(!runningRef.current || startedAtRef.current!==started) return;
+    acquiringFixRef.current=false;
     stopGps();
     releaseWakeLock();
     const end=Date.now();
@@ -439,7 +446,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
         await new Promise<void>(resolve=>navigator.geolocation.getCurrentPosition(pos=>{
           if(valid()){
             setAccuracy(Math.round(pos.coords.accuracy));
-            setInitialGpsState(pos.coords.accuracy<=75?"ready":"uncertain");
+            setInitialGpsState(pos.coords.accuracy<=GPS_FALLBACK_ACCURACY?"ready":"uncertain");
             setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");
           }
           resolve();
@@ -490,22 +497,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
           lastGpsSuccessAtRef.current = Date.now();
           gpsWatchdogFailuresRef.current = 0;
           setAccuracy(Math.round(pos.coords.accuracy));
-          if(gpsUnavailableRef.current && pos.coords.accuracy <= 75) {
-            setGpsUnavailable(false);
-            gpsUnavailableRef.current=false;
-            setGpsError("");
-            setPaused(false);
-            pausedRef.current=false;
-            if (pausedAtRef.current) {
-              pausedTotalRef.current += Date.now() - pausedAtRef.current;
-              pausedAtRef.current = null;
-            }
-            lastPointRef.current = null;
-            setInitialGpsState("ready");
-            stopGps();
-            startGps();
-            keepScreenOn();
-          }
+          if(gpsUnavailableRef.current && pos.coords.accuracy <= GPS_FALLBACK_ACCURACY)retryGps();
+          else if(!gpsUnavailableRef.current)fixHandlerRef.current?.(pos);
         },
         err=>{
           if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
@@ -552,8 +545,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
       hiddenAtRef.current=null;
       setBackgrounded(false);
       if(hiddenAt!==null && Date.now()-hiddenAt>=GPS_BACKGROUND_GAP_MS && runningRef.current && !pausedRef.current){
-        const fix=lastPointRef.current;
-        if(!fix || Date.now()-fix.timestamp>=GPS_BACKGROUND_GAP_MS){
+        const fixAt=filterRef.current.lastGoodAt;
+        if(fixAt===null || Date.now()-fixAt>=GPS_BACKGROUND_GAP_MS){
           flagGap();
           stopGps();
           if(!startGps()) markGpsUnavailable("GPS se po návratu nepodařilo spustit. Zkus GPS znovu.");
@@ -592,8 +585,31 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
   },[ownerUid,type]);
 
 
+  const cancelAcquisition=(timedOut=false)=>{
+    if(!acquiringFixRef.current)return;
+    acquiringFixRef.current=false;
+    stopGps();
+    setRequestingLocation(false);
+    setInitialGpsState("uncertain");
+    releaseWakeLock();
+    if(runningRef.current){
+      gpsUnavailableRef.current=true;
+      setGpsUnavailable(true);
+      setGpsError(timedOut?"GPS stále není dostatečně přesná. Zkus to znovu venku.":"Ověření polohy bylo přerušeno.");
+    }else{
+      setGpsUnavailable(false);
+      setGpsError(timedOut?"GPS stále není dostatečně přesná. Zkus měření spustit venku.":"");
+    }
+  };
+
+  useEffect(()=>{
+    if(!requestingLocation)return;
+    const timeout=window.setTimeout(()=>cancelAcquisition(true),GPS_ACQUIRE_TIMEOUT);
+    return()=>window.clearTimeout(timeout);
+  },[requestingLocation]);
+
   const status=requestingLocation
-    ? "Získávám polohu…"
+    ? "Zpřesňuji polohu…"
     : gpsUnavailable
       ? "Poloha nedostupná"
       : running
@@ -601,7 +617,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
           ? "Pozastaveno"
           : backgrounded
             ? "Aplikace na pozadí"
-            : "GPS aktivní"
+            : accuracy!==null&&accuracy>GPS_MAX_ACCURACY?"Slabý GPS signál":"GPS aktivní"
         : elapsed>0
           ? "Měření dokončeno"
           : initialGpsState === "off"
@@ -642,10 +658,11 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
     </>}
 
     <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed}/>
-    {(running||canContinue)&&trackRef.current.length>0&&<LiveTrackToggle points={trackRef.current}/>}
+    {(running||canContinue)&&trackRef.current.length>0&&<LiveTrackToggle points={trackRef.current} position={livePosition}/>}
 
     {!running && elapsed===0 && !requestingLocation && initialGpsState!=="ready" && <button type="button" className="run-secondary-button gps-action" onClick={()=>readinessCheckRef.current(true)}><MapPin size={17}/> Ověřit polohu</button>}
     {accuracy!==null && <div className="activity-recorder-gps">Přesnost GPS přibližně {accuracy} m{paused?" · měření pozastaveno":""}</div>}
+    {requestingLocation&&<p className="activity-recorder-help" role="status">Počkej na přesnější GPS. Měření začne automaticky.</p>}
     {hasGap && <p className="activity-recorder-warning" role="status">Část trasy se kvůli výpadku GPS nezměřila. Před uložením zkontroluj vzdálenost.</p>}
     {recoveryWarning&&<div className="activity-recorder-warning" role="status">{recoveryWarning}</div>}
     {gpsError && <div className="activity-recorder-error">{gpsError}</div>}
@@ -653,9 +670,9 @@ export function WebActivityRecorder({ type, onFinished, ownerUid }:{
 
     <div className="activity-recorder-actions">
       {!running && elapsed===0 && !requestingLocation && <button type="button" className="run-primary-button gps-action-full" onClick={start}><Play size={18}/> Spustit {activityName.toLowerCase()}</button>}
-      {requestingLocation && <button type="button" className="run-primary-button gps-action-full" disabled><MapPin size={18}/> Získávám polohu…</button>}
-      {running && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
-      {running && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
+      {requestingLocation && <button type="button" className="run-secondary-button gps-action-full" onClick={()=>cancelAcquisition()}><Square size={18}/> Zrušit čekání na GPS</button>}
+      {running && !requestingLocation && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
+      {running && !requestingLocation && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
       {running && <button type="button" className="run-primary-button gps-action" onClick={stop}><Square size={17}/> Ukončit</button>}
       {canContinue && <button type="button" className="run-primary-button gps-action gps-action-finish" onClick={()=>finishDraft(elapsed)}>Vytvořit záznam</button>}
       {!running && elapsed>0 && <button type="button" className="detail-quiet-action is-danger gps-discard-action" onClick={async()=>{if(await requestConfirmation("Naměřené údaje budou odstraněny.", "Zahodit měření", true)&&!runningRef.current)reset();}}>Zahodit měření</button>}
