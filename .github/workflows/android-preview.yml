@@ -98,7 +98,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               out.write("stable="+("true" if raw else "false")+"\n")
           if not raw:
-              print("Stable signing not configured; build artifact only, public download will not be replaced.")
+              print("Stable signing not configured; publish the verified test APK with the runner debug certificate.")
           PY
       - name: Sestavení APK a AAB
         working-directory: android-preview
@@ -133,8 +133,7 @@ jobs:
           path: android-artifact/
           if-no-files-found: error
           retention-days: 30
-      - name: Zveřejnit novou podepsanou APK
-        if: steps.signing.outputs.stable == 'true'
+      - name: Zveřejnit ověřenou APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -142,8 +141,11 @@ jobs:
           APK_VERSION: ${{ steps.package.outputs.version }}
           APK_CODE: ${{ steps.package.outputs.code }}
           APK_SIGNER: ${{ steps.package.outputs.signer }}
+          STABLE_SIGNING: ${{ steps.signing.outputs.stable }}
         run: |
-          python3 android-preview/scripts/publish-apk.py "android-artifact/$APK_FILE" --version "$APK_VERSION" --code "$APK_CODE" --stable --signer "$APK_SIGNER"
+          SIGNING_FLAGS=()
+          if [ "$STABLE_SIGNING" = "true" ]; then SIGNING_FLAGS+=(--stable); fi
+          python3 android-preview/scripts/publish-apk.py "android-artifact/$APK_FILE" --version "$APK_VERSION" --code "$APK_CODE" --signer "$APK_SIGNER" "${SIGNING_FLAGS[@]}"
       - name: Odstranit dočasný podpisový klíč
         if: always()
         run: rm -f "$RUNNER_TEMP/android-test.p12"
