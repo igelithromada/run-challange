@@ -10,7 +10,7 @@ import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
 type View = "login" | "reset" | "code" | "register";
 
-const RESET_DEFAULT_SENDER = "noreply@dolni-lhota-run.firebaseapp.com";
+const RESET_DEFAULT_SENDER = process.env.NEXT_PUBLIC_PASSWORD_RESET_SENDER?.trim() || "noreply@dolni-lhota-run.firebaseapp.com";
 
 function authCode(error: unknown) {
   return error && typeof error === "object" && "code" in error ? error.code : undefined;
@@ -258,7 +258,7 @@ export default function LoginPage() {
           <div className="auth-form">
             <div className="auth-feedback" role="status" style={{overflowWrap:"anywhere"}}>
               Odkaz pro nastavení nového hesla hledej ve schránce <strong>{resetAddress}</strong>.
-              <p>Výchozí odesílatel: <strong>{RESET_DEFAULT_SENDER}</strong></p>
+              <p>Odesílatel: <strong>{RESET_DEFAULT_SENDER}</strong></p>
               Pokud zpráva nepřijde, zkontroluj složku Spam a správnost e-mailu.
             </div>
             <button type="button" className="auth-primary" onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
