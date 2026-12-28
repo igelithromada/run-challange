@@ -294,8 +294,9 @@ export default function LoginPage() {
 
 
 
-        {view!=="register"&&<footer className="privacy-auth-footer"><PrivacyLink auth/><a className="privacy-auth-link" href="/terms?from=login" target="_blank" rel="noopener noreferrer">Podmínky používání</a></footer>}
+        {view!=="register"&&<footer className="privacy-auth-footer"><a className="privacy-auth-link" href="/android">Stáhnout pro Android</a><PrivacyLink auth/><a className="privacy-auth-link" href="/terms?from=login" target="_blank" rel="noopener noreferrer">Podmínky používání</a></footer>}
       </section>
     </main>
   );
 }
+

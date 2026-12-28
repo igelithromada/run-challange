@@ -1,5 +1,6 @@
 import {
   Info,
+  Smartphone,
   Camera,
   CloudSun,
   CalendarDays,
@@ -36,6 +37,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { id: "routes", label: "Doporučené trasy", route: "/routes", group: "tools", Icon: Map },
 
   { id: "settings", label: "Nastavení", route: "/settings", group: "system", Icon: SlidersHorizontal },
+  { id: "android", label: "Aplikace Android", route: "/android", group: "system", Icon: Smartphone },
   { id: "about", label: "O projektu", route: "/about", group: "system", Icon: Info },
   { id: "admin", label: "Administrace", route: "/admin", group: "system", adminOnly: true, Icon: ShieldCheck },
 ];
@@ -46,3 +48,4 @@ export const NAVIGATION_GROUPS: Array<{ id: NavigationItem["group"]; label: stri
   { id: "tools", label: "Nástroje" },
   { id: "system", label: "Aplikace" },
 ];
+
