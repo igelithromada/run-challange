@@ -30,10 +30,15 @@ export default function RouteElevationProfile({
     px = (sample: RouteSample) => (sample.distanceKm / distance) * 100,
     py = (sample: RouteSample) =>
       88 - (((sample.elevation ?? min) - min) / range) * 68;
-  const points = displaySamples
-    .filter((s) => s.elevation !== null)
-    .map((s) => `${px(s).toFixed(3)},${py(s).toFixed(2)}`)
-    .join(" ");
+  const paths:string[][]=[];
+  let segment:number|undefined, gap=true;
+  const graphSamples=samples.some(s=>s.segment!==undefined)?samples:displaySamples;
+  for(const sample of graphSamples){
+    if(sample.elevation===null){gap=true;continue;}
+    if(gap||sample.segment!==segment){paths.push([]);gap=false;}
+    segment=sample.segment;
+    paths[paths.length-1].push(`${px(sample).toFixed(3)},${py(sample).toFixed(2)}`);
+  }
   const select = (index: number) => {
     if (index >= 0 && samples[index]) {
       setSelected(samples[index]);
@@ -106,18 +111,10 @@ export default function RouteElevationProfile({
         onPointerLeave={()=>{if(pointer.current===null)reset();}}
         onBlur={()=>{if(pointer.current===null)reset();}}
       >
-        <polygon
-          points={`0,88 ${points} 100,88`}
-          fill="currentColor"
-          fillOpacity=".1"
-        />
-        <polyline
-          points={points}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          vectorEffect="non-scaling-stroke"
-        />
+        {paths.map((points,i)=><g key={i}>
+          <polygon points={`${points[0].split(",")[0]},88 ${points.join(" ")} ${points.at(-1)!.split(",")[0]},88`} fill="currentColor" fillOpacity=".1"/>
+          <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+        </g>)}
         {active && (
           <>
             <line
@@ -150,3 +147,4 @@ export default function RouteElevationProfile({
     </div>
   );
 }
+

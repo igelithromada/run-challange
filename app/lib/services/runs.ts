@@ -19,7 +19,8 @@ import {
 } from "firebase/firestore";
 import type { RunData } from "../../types";
 
-export type NewRunData = Omit<RunData, "id">;
+import type { TrackPoint } from "../activityTrack";
+export type NewRunData = Omit<RunData, "id"> & { recordedTrack?: TrackPoint[] };
 
 export const runsCollection = () => collection(db, "runs");
 
@@ -104,3 +105,4 @@ export async function fetchRunById(id: string): Promise<RunData | null> {
   const snapshot = await getDoc(doc(db, "runs", id));
   return snapshot.exists() && snapshot.data().deleting !== true ? mapRunSnapshot(snapshot) : null;
 }
+

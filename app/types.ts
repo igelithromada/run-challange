@@ -8,6 +8,7 @@ export interface OrganizationData { id:string; name:string; slug:string; logoUrl
 
 export interface RunData {
   deleting?:boolean;
+  routePreview?:string;
   id:string; uid:string; organizationId?:string; email?:string; nickname?:string; avatarUrl?:string; teamId?:string;
   repetitions?:number; activityType?:ActivityType; type?:string; km:number|string; minuty:number|string; tempo:number|string; description?:string;
   timestamp?:FirestoreTimestamp; imageUrl?:string; imageUrls?:string[]; imagePublicIds?:string[]; likedBy?:string[];
@@ -68,3 +69,4 @@ export interface AdminUser extends UserData { id:string; }
 /** dayKm/monthlyKm are legacy storage names: values use the selected type’s unit. */
 export interface TrainerPlan { monthKey:string; type:ActivityType; dates:string[]; dayKm:Record<string,number>; monthlyKm:number; createdAt?:FirestoreTimestamp; }
 export interface LegacyTrainerPlan { weekKey?:string; type?:ActivityType; days?:number[]; dayKm?:Record<string,number>; weeklyKm?:number; }
+

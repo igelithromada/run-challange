@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { trackLines, type TrackPoint } from "../lib/activityTrack";
+import { recordedRouteSamples } from "../lib/recordedRouteProfile";
+import { ROUTE_MAP_STYLE } from "../lib/routeMapStyle";
 import RouteElevationProfile from "./RouteElevationProfile";
 import { routeSamples, type RouteSample } from "../lib/routeProfile";
 import { LoaderCircle, MapPinned } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 type Props = {
-  gpxUrl: string;
+  gpxUrl?: string;
+  recordedTrack?: TrackPoint[];
   mapUrl?: string;
   name: string;
   laps?: number;
@@ -34,19 +38,6 @@ type RouteStats = {
 };
 
 const CLIENT_TIMEOUT_MS = 12_000;
-const ROUTE_MAP_STYLE = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm", minzoom: 0, maxzoom: 19 }],
-};
 
 function parseGpx(text: string): ParsedGpx {
   const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -115,7 +106,7 @@ function calculateStats(coordinates: Coordinate[], elevations: (number | null)[]
   };
 }
 
-export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview }: Props) {
+export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const routeSvgRef = useRef<SVGSVGElement | null>(null);
@@ -168,31 +159,34 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
         const ml = await import("maplibre-gl");
         if (!alive || !element) return;
 
-        const response = await fetch(
-          "/api/routes/gpx?url=" + encodeURIComponent(gpxUrl),
-          { signal: controller.signal }
-        );
-        if (!response.ok) throw new Error("GPX se nepodařilo načíst.");
-
-        const text = await response.text();
-        if (!alive) return;
-
-        const parsed = parseGpx(text);
-        const requestedLaps = Number(laps);
-        const lapCount = Number.isFinite(requestedLaps)
-          ? Math.min(10, Math.max(1, Math.floor(requestedLaps)))
-          : 1;
-        const routeLines = lapCount === 1
-          ? [parsed.coordinates]
-          : Array.from({ length: lapCount }, () => parsed.coordinates);
-        const routePoints = routeLines.flat();
-        setSamples(routeSamples(parsed.coordinates, parsed.elevations, lapCount));
-        const routeStats = calculateStats(parsed.coordinates, parsed.elevations);
-        setStats({
-          ...routeStats,
-          distanceKm: routeStats.distanceKm * lapCount,
-          elevationGain: routeStats.elevationGain === null ? null : routeStats.elevationGain * lapCount,
-        });
+        let parsed: ParsedGpx;
+        let routeLines: Coordinate[][];
+        let routeStats: RouteStats;
+        let displaySamples: RouteSample[];
+        if (recordedTrack) {
+          routeLines=trackLines(recordedTrack);
+          displaySamples=recordedRouteSamples(recordedTrack);
+          parsed={coordinates:routeLines.flat(),elevations:displaySamples.map(p=>p.elevation)};
+          const elevations=displaySamples.map(p=>p.elevation).filter((v):v is number=>v!==null);
+          routeStats={distanceKm:displaySamples.at(-1)?.distanceKm??0,elevationGain:elevations.length>=2?displaySamples.at(-1)?.gainMeters??0:null,minElevation:elevations.length>=2?Math.min(...elevations):null,maxElevation:elevations.length>=2?Math.max(...elevations):null};
+        } else {
+          if(!gpxUrl)throw new Error("Chybí trasa.");
+          const response=await fetch("/api/routes/gpx?url="+encodeURIComponent(gpxUrl),{signal:controller.signal});
+          if(!response.ok)throw new Error("GPX se nepodařilo načíst.");
+          const text=await response.text();
+          if(!alive)return;
+          parsed=parseGpx(text);
+          const requestedLaps=Number(laps);
+          const lapCount=Number.isFinite(requestedLaps)?Math.min(10,Math.max(1,Math.floor(requestedLaps))):1;
+          routeLines=Array.from({length:lapCount},()=>parsed.coordinates);
+          displaySamples=routeSamples(parsed.coordinates,parsed.elevations,lapCount);
+          routeStats=calculateStats(parsed.coordinates,parsed.elevations);
+          routeStats={...routeStats,distanceKm:routeStats.distanceKm*lapCount,elevationGain:routeStats.elevationGain===null?null:routeStats.elevationGain*lapCount};
+        }
+        const routePoints=routeLines.flat();
+        if(routePoints.length<2)throw new Error("Trasa je příliš krátká.");
+        setSamples(displaySamples);
+        setStats(routeStats);
 
         const bounds = new ml.LngLatBounds(routePoints[0], routePoints[0]);
         routePoints.forEach(point => bounds.extend(point));
@@ -244,11 +238,11 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
           if (!alive || !map || !routeSvgRef.current) return;
           const svg = routeSvgRef.current;
           svg.setAttribute("viewBox", `0 0 ${element.clientWidth} ${element.clientHeight}`);
-          const points = parsed.coordinates.map(point => {
-            const projected = map!.project(point);
-            return `${projected.x.toFixed(1)},${projected.y.toFixed(1)}`;
-          }).join(" ");
-          svg.querySelectorAll<SVGPolylineElement>(".route-overlay-line").forEach(line => line.setAttribute("points", points));
+          const path = routeLines.map(line=>line.map((point,index)=>{
+            const projected=map!.project(point);
+            return (index===0?"M":"L")+projected.x.toFixed(1)+","+projected.y.toFixed(1);
+          }).join(" ")).join(" ");
+          svg.querySelectorAll<SVGPathElement>(".route-overlay-line").forEach(line=>line.setAttribute("d",path));
           updateSelectedMarker();
           const first = map!.project(routePoints[0]);
           const last = map!.project(routePoints[routePoints.length - 1]);
@@ -281,9 +275,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
               data: {
                 type: "Feature",
                 properties: {},
-                geometry: lapCount === 1
-                  ? { type: "LineString", coordinates: parsed.coordinates }
-                  : { type: "MultiLineString", coordinates: routeLines },
+                geometry: { type: "MultiLineString", coordinates: routeLines.filter(line=>line.length>=2) },
               },
             });
 
@@ -400,7 +392,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
       mapRef.current = null;
       updateOverlay.current = null;
     };
-  }, [gpxUrl, laps, interactive, nearViewport, routeColor, compact]);
+  }, [gpxUrl, recordedTrack, laps, interactive, nearViewport, routeColor, compact]);
   return (
     <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}${compact?" route-visualization-compact":""}`}>
       <dl className="route-compact-stats route-live-stats" data-scrubbing={!!activeSample}>
@@ -410,7 +402,7 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
       </dl>
       {previewDescription&&<p className={compact?"route-compact-description":"route-detail-description"}>{previewDescription}</p>}
       {stats && (
-        <RouteElevationProfile compact={compact} key={gpxUrl+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
+        <RouteElevationProfile compact={compact} key={(gpxUrl??"recorded")+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
           setActiveSample(sample);
           selectedCoordinate.current = sample?.coordinate??null;
           const map = mapRef.current;
@@ -419,12 +411,12 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
         }} />
       )}
 
-      {stats&&stats.minElevation===null&&<p className="route-compact-unavailable">Výškový profil není v GPX uveden.</p>}
+      {stats&&stats.minElevation===null&&<p className="route-compact-unavailable">{recordedTrack?"GPS neposkytla dostatek výškových údajů.":"Výškový profil není v GPX uveden."}</p>}
       <div className={`route-map-shell route-map-${mapStyle} ${interactive ? "route-map-interactive" : "route-map-preview"}`}>
         <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}>
           <svg ref={routeSvgRef} className="route-map-route-overlay" aria-hidden="true">
-            <polyline className="route-overlay-line" fill="none" stroke={routeColor} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <polyline className="route-overlay-line route-overlay-line-inner" fill="none" stroke={mapStyle === "minimal" ? "#a7ffe4" : "#d7eaff"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path className="route-overlay-line" fill="none" stroke={routeColor} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path className="route-overlay-line route-overlay-line-inner" fill="none" stroke={mapStyle === "minimal" ? "#a7ffe4" : "#d7eaff"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             <circle className="route-overlay-start" r="7" fill="#35d69a" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <circle className="route-overlay-end" r="7" fill="#ff6b78" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <circle className="route-overlay-selected" r="9" fill="#ffbe55" stroke="#fff" strokeWidth="3" style={{ display: "none" }} />
@@ -444,10 +436,11 @@ export default function RouteMap({ gpxUrl, mapUrl: _mapUrl, name, laps = 1, inte
         {state === "error" && (
           <div className="route-map-state">
             <MapPinned size={20} />
-            <span>Interaktivní mapa se nepodařila načíst. Trasu můžeš stále otevřít v Mapy.com.</span>
+            <span>{recordedTrack?"Interaktivní mapu se nepodařilo načíst.":"Interaktivní mapa se nepodařila načíst. Trasu můžeš stále otevřít v Mapy.com."}</span>
           </div>
         )}
       </div>
     </div>
   );
 }
+

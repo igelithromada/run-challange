@@ -3,6 +3,7 @@ export type RouteSample = {
   elevation: number | null;
   distanceKm: number;
   gainMeters?: number;
+  segment?: number;
 };
 export function routeDistance(a: [number, number], b: [number, number]) {
   const rad = Math.PI / 180,
@@ -102,6 +103,7 @@ export function routePointAtDistance(
   const after = Math.min(samples.length - 1, before + 1),
     a = samples[before],
     b = samples[after];
+  if (a.segment !== b.segment) return samples[nearest];
   if (target <= a.distanceKm || b.distanceKm <= a.distanceKm) return a;
   const t = (target - a.distanceKm) / (b.distanceKm - a.distanceKm);
   const lonDelta = ((b.coordinate[0] - a.coordinate[0] + 540) % 360) - 180;
@@ -118,3 +120,4 @@ export function routePointAtDistance(
         : a.elevation + (b.elevation - a.elevation) * t,
   };
 }
+

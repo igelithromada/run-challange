@@ -5,6 +5,7 @@ import "./chat.css";
 import "./appearance.css";
 import "./icon-palette.css";
 import "./weather-effects.css";
+import "./activity-track.css";
 import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, customPalette, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
@@ -58,3 +59,4 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </html>
   );
 }
+

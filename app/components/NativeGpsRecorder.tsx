@@ -3,6 +3,8 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Footprints,MapPin,Play,Pause,Square} from "lucide-react";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import { requestConfirmation } from "./AppConfirmation";
+import { readTrack, hasTrack } from "../lib/activityTrack";
+import LiveTrackToggle from "./LiveTrackToggle";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
 import {saveRecorderDraft,clearRecovery,type MeasurementFinished} from "../lib/activityRecovery";
 import type {ActivityType} from "../types";
@@ -53,7 +55,9 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  const transferMeasurement=async(s:NativeGpsState)=>{
   if(!ownerUid||!onFinished)return;
   // Do not discard the native measurement until the editable draft is safely persisted.
-  if(onFinished({type,km:Number((s.meters/1000).toFixed(3)),seconds:s.seconds,hasGap:s.gap})===false){
+  const track=readTrack(s.track)??(s.trackAvailable?readTrack((await nativeGps("track",ownerUid,type)).track):null);
+  if(s.trackAvailable&&!track)throw new Error("Trasu se nepodařilo načíst. Měření zůstalo zachováno.");
+  if(onFinished({type,km:Number((s.meters/1000).toFixed(3)),seconds:s.seconds,hasGap:s.gap,track:track&&hasTrack(track)?track:undefined})===false){
    setError("Záznam se nepodařilo připravit. Měření zůstalo zachováno.");return;
   }
   consumed.current=true;
@@ -72,10 +76,13 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  const phase=state?.phase||"idle";const seconds=state?.seconds||0;const km=(state?.meters||0)/1000;
  const measuring=phase==="waiting"||phase==="running"||phase==="paused";
  const complete=phase==="finished"||phase==="interrupted";
+ const track=state?.busyOther?null:readTrack(state?.track);
+ const loadLiveTrack=useCallback(async()=>{if(!ownerUid)return null;return readTrack((await nativeGps("track",ownerUid,type)).track);},[ownerUid,type]);
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
   <div className="activity-recorder-header"><div><span className="activity-recorder-eyebrow">{type==="chůze"?<Footprints size={20}/>:<Activity size={20}/>} MĚŘENÍ GPS</span><h2>{name} v reálném čase</h2></div><span className={`activity-recorder-status ${phase==="paused"?"is-paused":phase==="interrupted"?"is-error":""}`} role="status">{state?.status||"Ověřuji GPS…"}</span></div>
   {!complete&&<p className="activity-recorder-help">Displej můžeš zamknout. Měření ukončíš také v oznámení.</p>}
   <ActivityMeasurementMetrics distanceKm={km} seconds={seconds}/>
+  {!state?.busyOther&&(state?.trackAvailable||!!track?.length)&&<LiveTrackToggle points={track??undefined} loadPoints={state?.trackAvailable?loadLiveTrack:undefined}/>}
   {state?.accuracy!=null&&<div className="activity-recorder-gps">Přesnost GPS přibližně {Math.round(state.accuracy)} m</div>}
   {state?.gap&&<p className="activity-recorder-warning" role="status">Část trasy se nemusela změřit. Před uložením zkontroluj vzdálenost.</p>}
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}
@@ -90,3 +97,4 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   </div>
  </section>;
 }
+

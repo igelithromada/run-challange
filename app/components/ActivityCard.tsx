@@ -10,6 +10,7 @@ import RecordCard from "./RecordCard";
 import OverlayDialog from "./OverlayDialog";
 import { useEffect, useRef, useState } from "react";
 import { ActivityCardHeading, ActivityCardStats } from "./ActivityCardContent";
+import TrackAttachment from "./TrackAttachment";
 import ActivityGallery from "./ActivityGallery";
 import type { ActivityPoints } from "../lib/activityPoints";
 import ActivityRunHeading from "./ActivityRunHeading";
@@ -21,6 +22,7 @@ import { showAppToast } from "./AppToast";
 export type ActivityCardRun = {
   id: string; uid?: string; nickname?: string; email?: string; avatarUrl?: string;
   repetitions?:number; km: number | string; minuty: number | string; tempo: number | string;
+  routePreview?: string;
   timestamp?: { seconds: number } | Date; imageUrl?: string; imageUrls?: string[]; teamId?: string;
   likedBy?: string[]; likeCount?: number; commentCount?: number; description?: string;
 };
@@ -273,6 +275,8 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
 
         {images.length > 0 && <ActivityGallery key={run.id} images={images} onOpen={index => onPhotosClick(images, run.imageUrl || "", index)} />}
 
+        {run.routePreview&&<TrackAttachment key={run.id} preview={run.routePreview} runId={run.id} allowRemove={auth.currentUser?.uid===run.uid||isAdmin}/>}
+
         <footer className="activity-card-actions activity-social-actions">
           <button
             type="button"
@@ -353,4 +357,5 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
     </>
   );
 }
+
 

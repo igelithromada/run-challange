@@ -1,4 +1,6 @@
 "use client";
+import { hasTrack, trackPreview, type TrackPoint } from "../lib/activityTrack";
+import TrackAttachment from "./TrackAttachment";
 import DateTimeField from "./DateTimeField";
 import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
@@ -43,6 +45,8 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   const strength = isStrengthActivity(type);
   const [showForm, setShowForm] = useState(false);
   const [showGpsRecorder, setShowGpsRecorder] = useState(false);
+  const [track,setTrack]=useState<TrackPoint[]>([]);
+  const [shareTrack,setShareTrack]=useState(true);
   const [measured,setMeasured]=useState(false);
   const [gpsGap,setGpsGap]=useState(false);
   const [showMeasuredDetails,setShowMeasuredDetails]=useState(false);
@@ -69,6 +73,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       draftOwner.current = ownerUid;
       uploadedFiles.current = new WeakMap();
       persistEnabled.current = false;
+      setTrack([]);setShareTrack(true);setShowForm(false);setShowGpsRecorder(false);
     }
   }, [ownerUid]);
   const activityLabel = strength ? labelFor(type).toLowerCase() : type === "chůze" ? "chůzi" : "běh";
@@ -87,10 +92,11 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     const seconds=String(draft.seconds % 60).padStart(2, "0");
     const date=localDateTime();
     // The recorder keeps its own recovery until this handoff is persisted.
-    if(!saveFormDraft(ownerUid,type,{km:distance,minutes,seconds,date,description:"",measured:true,gpsGap:!!draft.hasGap,savedAt:Date.now()}))return false;
+    if(!saveFormDraft(ownerUid,type,{km:distance,minutes,seconds,date,description:"",measured:true,gpsGap:!!draft.hasGap,track:draft.track,shareTrack:true,savedAt:Date.now()}))return false;
     setKm(distance);setDurationMinutes(minutes);setDurationSeconds(seconds);
     setFiles([]);setDescription("");setActivityDate(date);
     submissionIdRef.current=null;
+    setTrack(draft.track??[]);setShareTrack(true);
     setMeasured(true);setGpsGap(!!draft.hasGap);
     setShowMeasuredDetails(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
@@ -104,6 +110,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     setRecoverable(null);setDraftMessage("");setPhotoDraftError("");
     submissionIdRef.current = null;
     uploadedFiles.current = new WeakMap();
+    setTrack([]);setShareTrack(true);
     setMeasured(false);setGpsGap(false);setShowMeasuredDetails(false);
     setKm("");
     setDurationMinutes("");
@@ -132,9 +139,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder)return;
     if(!km&&!durationMinutes&&!durationSeconds&&!description&&!files.length)return;
-    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
+    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
     setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
-  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files,measured,gpsGap]);
+  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files,measured,gpsGap,track,shareTrack]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder||!ownerUid)return;
     let active=true;
@@ -150,6 +157,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     const stored=readFormDraft(ownerUid,type);
     if(stored){
       setKm(stored.km);setDurationMinutes(stored.minutes);setDurationSeconds(stored.seconds);setActivityDate(stored.date);setDescription(stored.description);
+      setTrack(stored.track??[]);setShareTrack(stored.shareTrack!==false);
       setMeasured(!!stored.measured);setGpsGap(!!stored.gpsGap);
       setShowMeasuredDetails(!!stored.measured && (!!stored.gpsGap || Number(stored.km.replace(",","."))<=0 || !parseActivityDuration(stored.minutes,stored.seconds) || !!stored.description));
       submissionIdRef.current=stored.submissionId||null;
@@ -207,8 +215,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
 
     try {
       submissionIdRef.current ||= crypto.randomUUID();
-      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current,savedAt:Date.now()});
       const duration = parsedDuration;
+      const recordedTrack = !strength && shareTrack && hasTrack(track) ? track : undefined;
       const submissionId = submissionIdRef.current;
       const queueOffline = async () => {
         if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
@@ -218,7 +227,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           if (!photo) break;
           uploaded.push(photo);
         }
-        await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
+        await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{recordedTrack,uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
         reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se po připojení.","info");
       };
       if (!navigator.onLine) { await queueOffline(); return; }
@@ -238,6 +247,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       setUploadStatus("Ukládám aktivitu…");
 
       const runData = {
+        recordedTrack,
         uid: user.uid,
         km: strength ? 0 : kmVal,
         repetitions: strength ? kmVal : 0,
@@ -310,6 +320,10 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 <ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
                 {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
+                {hasTrack(track)&&<div className="activity-track-draft">
+                  <TrackAttachment preview={trackPreview(track)} points={track}/>
+                  <label className="activity-track-share"><input type="checkbox" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving}/><span>Přiložit trasu k záznamu<small>Trasu včetně začátku a cíle uvidí i ostatní členové.</small></span></label>
+                </div>}
                 <button type="button" className="run-secondary-button measured-details-toggle" aria-expanded={showMeasuredDetails} disabled={saving} onClick={()=>setShowMeasuredDetails(value=>!value)}>
                   {showMeasuredDetails ? <ChevronUp size={18} aria-hidden="true"/> : <ChevronDown size={18} aria-hidden="true"/>}
                   {showMeasuredDetails ? "Skrýt podrobnosti" : "Upravit údaje, přidat popis či fotky"}
@@ -394,3 +408,4 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     </div>
   );
 }
+
