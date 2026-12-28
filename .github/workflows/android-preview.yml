@@ -1,14 +1,60 @@
-name: Android 1.0 release candidate
+name: Android release candidate
 on:
   push:
     branches: [experiment/android-apk-20261213]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: android-apk-publication
+  cancel-in-progress: false
+
 jobs:
+  seed-download:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Zkontrolovat zveřejněnou verzi
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release download android-test --pattern latest.json --dir "$RUNNER_TEMP/existing" >/dev/null 2>&1; then
+            echo "seed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "seed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Stáhnout již ověřenou APK 1.0.2
+        if: steps.existing.outputs.seed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: Dolni-Lhota-Android-1.0.2
+          run-id: 52407693938
+          github-token: ${{ github.token }}
+          path: seed-apk
+      - name: Zveřejnit počáteční verzi
+        if: steps.existing.outputs.seed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd seed-apk
+          sha256sum -c SHA256.txt
+          cd ..
+          python3 android-preview/scripts/publish-apk.py seed-apk/Dolni-Lhota-v-pohybu-1.0.2-rc3.apk --version 1.0.2-rc3 --code 3
+
   apk:
+    needs: seed-download
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,23 +75,75 @@ jobs:
         run: |
           mkdir -p android-preview/app/src/main/res/drawable-nodpi
           cp public/lhota-icon-512.png android-preview/app/src/main/res/drawable-nodpi/app_icon.png
+      - name: Připravit podpis testovací aplikace
+        id: signing
+        env:
+          SIGNING_SECRET: ${{ secrets.ANDROID_TEST_SIGNING }}
+        run: |
+          python3 - <<'PY'
+          import base64,json,os,pathlib
+          raw=os.environ.get("SIGNING_SECRET","").strip()
+          code=10000+int(os.environ["GITHUB_RUN_NUMBER"])
+          with open(os.environ["GITHUB_ENV"],"a") as env:
+              env.write(f"ANDROID_TEST_VERSION_CODE={code}\n")
+              if raw:
+                  data=json.loads(raw)
+                  password=data["password"]
+                  if not password or "\n" in password or "\r" in password: raise ValueError("Invalid signing password")
+                  print("::add-mask::"+password)
+                  path=pathlib.Path(os.environ["RUNNER_TEMP"])/"android-test.p12"
+                  path.write_bytes(base64.b64decode(data["keystore"],validate=True))
+                  path.chmod(0o600)
+                  env.write(f"ANDROID_TEST_KEYSTORE={path}\nANDROID_TEST_KEY_PASSWORD={password}\n")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write("stable="+("true" if raw else "false")+"\n")
+          if not raw:
+              print("Stable signing not configured; build artifact only, public download will not be replaced.")
+          PY
       - name: Sestavení APK a AAB
         working-directory: android-preview
         run: gradle --no-daemon :app:assembleDebug :app:bundleRelease
       - name: Kontrola balíčků
+        id: package
         run: |
           mkdir -p android-artifact
-          cp android-preview/app/build/outputs/apk/debug/app-debug.apk android-artifact/Dolni-Lhota-v-pohybu-1.0.2-rc3.apk
-          cp android-preview/app/build/outputs/bundle/release/app-release.aab android-artifact/Dolni-Lhota-v-pohybu-1.0.2-unsigned.aab
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-artifact/Dolni-Lhota-v-pohybu-1.0.2-rc3.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android-artifact/Dolni-Lhota-v-pohybu-1.0.2-rc3.apk
-          unzip -t android-artifact/Dolni-Lhota-v-pohybu-1.0.2-unsigned.aab
-          cd android-artifact
-          sha256sum *.apk *.aab > SHA256.txt
+          APK=android-preview/app/build/outputs/apk/debug/app-debug.apk
+          BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
+          BADGING=$(printf '%s\n' "$BADGING" | sed -n '1p')
+          VERSION=$(printf '%s' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          CODE=$(printf '%s' "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          test "$CODE" = "$ANDROID_TEST_VERSION_CODE"
+          test -n "$VERSION"
+          NAME="Dolni-Lhota-v-pohybu-$VERSION-$CODE.apk"
+          cp "$APK" "android-artifact/$NAME"
+          cp android-preview/app/build/outputs/bundle/release/app-release.aab android-artifact/Dolni-Lhota-v-pohybu-unsigned.aab
+          CERT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "android-artifact/$NAME")
+          printf '%s\n' "$CERT"
+          SIGNER=$(printf '%s\n' "$CERT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test -n "$SIGNER"
+          echo "signer=$SIGNER" >> "$GITHUB_OUTPUT"
+          unzip -t android-artifact/Dolni-Lhota-v-pohybu-unsigned.aab
+          (cd android-artifact && sha256sum *.apk *.aab > SHA256.txt)
+          echo "file=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: Dolni-Lhota-Android-1.0.2
+          name: Dolni-Lhota-Android-${{ steps.package.outputs.code }}
           path: android-artifact/
           if-no-files-found: error
           retention-days: 30
-
+      - name: Zveřejnit novou podepsanou APK
+        if: steps.signing.outputs.stable == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK_FILE: ${{ steps.package.outputs.file }}
+          APK_VERSION: ${{ steps.package.outputs.version }}
+          APK_CODE: ${{ steps.package.outputs.code }}
+          APK_SIGNER: ${{ steps.package.outputs.signer }}
+        run: |
+          python3 android-preview/scripts/publish-apk.py "android-artifact/$APK_FILE" --version "$APK_VERSION" --code "$APK_CODE" --stable --signer "$APK_SIGNER"
+      - name: Odstranit dočasný podpisový klíč
+        if: always()
+        run: rm -f "$RUNNER_TEMP/android-test.p12"
