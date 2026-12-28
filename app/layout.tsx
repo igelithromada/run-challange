@@ -1,3 +1,4 @@
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
 import "./professional-ui.css";
 import "./visual-hierarchy.css";
@@ -59,4 +60,5 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
 

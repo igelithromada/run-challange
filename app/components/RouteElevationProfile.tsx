@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useRef } from "react";
+import {formatRouteDistance,routeAxisLabels} from "../lib/projectedRoute";
 import {
   nearestDistance,
   routePointAtDistance,
@@ -68,7 +69,7 @@ export default function RouteElevationProfile({
         aria-valuenow={active?.distanceKm || 0}
         aria-valuetext={
           active
-            ? `${active.distanceKm.toFixed(2)} km, ${active.elevation === null ? "výška neznámá" : `${Math.round(active.elevation)} metrů`}`
+            ? `${formatRouteDistance(active.distanceKm,true)}, ${active.elevation === null ? "výška neznámá" : `${Math.round(active.elevation)} metrů`}`
             : "Posouvej prst po profilu"
         }
         onKeyDown={(event) => {
@@ -140,11 +141,12 @@ export default function RouteElevationProfile({
         )}
       </svg>
       <div className="route-elevation-axis" aria-hidden="true">
-        {(compact?[0,0.5,1]:[0, 0.25, 0.5, 0.75, 1]).map((r) => (
-          <span key={r}>{(distance * r).toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})} km</span>
+        {routeAxisLabels(distance,compact).map((label,i) => (
+          <span key={i}>{label}</span>
         ))}
       </div>
     </div>
   );
 }
+
 

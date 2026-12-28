@@ -1,10 +1,9 @@
 "use client";
-import CloseButton from "../components/CloseButton";
+import RouteDetailDialog from "../components/RouteDetailDialog";
 
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import React, { useState } from "react";
-import OverlayDialog from "../components/OverlayDialog";
 import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
@@ -228,21 +227,8 @@ export default function RoutesPage() {
           .route-card-main-button{display:flex;width:100%;box-sizing:border-box;cursor:pointer;border:0;background:transparent;color:inherit;padding:0;text-align:left;font:inherit}
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
           .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-          .route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
-          .route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;grid-template-rows:auto auto auto auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
-          .route-detail-modal[open]{display:grid}
-          .route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
-          .route-detail-header span{font-size:.72rem;opacity:.7}
-          .route-detail-header h2{margin:.15rem 0;font-size:1.45rem}
-          .route-detail-header p{margin:0;opacity:.75}
-          .route-detail-header>button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0}
-          .route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
-          .route-detail-map{min-height:0;display:flex}
-          .route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
-          .route-detail-actions{margin-top:.55rem;padding:0 0 .15rem}
-          .route-detail-actions a{min-height:48px}
           @media(max-width:620px){.routes-disabled-row{align-items:stretch;flex-direction:column}.routes-disabled-actions{width:100%}.routes-disabled-actions button{flex:1;min-width:0}}
-          @media(max-width:520px){.route-detail-modal{padding:.75rem}.route-detail-header h2{font-size:1.25rem}.route-detail-actions{margin-top:.4rem}.route-detail-actions a{min-height:44px}}        `}</style>
+        `}</style>
         {adminAccess === "allowed" && !showRouteForm && (
           <div className="routes-admin-toolbar">
             <button type="button" className="route-admin-add" onClick={() => { resetRouteForm(); setShowRouteForm(true); setRouteName(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
@@ -332,13 +318,7 @@ export default function RoutesPage() {
         </div>
 
         {selectedRoute && (
-          <OverlayDialog className="route-detail-modal" label={selectedRoute.route.name} onDismiss={closeRouteDetail}>
-              <div className="route-detail-header">
-                <div>
-                  <h2>{selectedRoute.route.name}</h2>
-                </div>
-                <CloseButton autoFocus onClick={closeRouteDetail} label="Zavřít podrobnosti"/>
-              </div>
+          <RouteDetailDialog title={selectedRoute.route.name} onDismiss={closeRouteDetail}>
               {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">
                   <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
@@ -355,9 +335,10 @@ export default function RoutesPage() {
                 )}
                 {selectedRoute.route.gpxUrl && <RouteOpenButton key={selectedRoute.route.gpxUrl} url={selectedRoute.route.gpxUrl} name={selectedRoute.route.name}/>}
               </div>
-          </OverlayDialog>
+          </RouteDetailDialog>
         )}
       </main>
     </>
   );
 }
+

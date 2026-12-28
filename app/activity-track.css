@@ -7,8 +7,27 @@
 .activity-track-share input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#2196f3}
 .activity-track-share small{display:block;margin-top:2px}
 .activity-track-share span{font-size:.93rem}
-.activity-track-detail{padding:16px;display:grid;gap:12px}
 .activity-live-map-toggle{display:grid;gap:8px;margin:8px 0}
 .activity-live-map{display:grid;gap:6px;min-width:0}
-.activity-live-map .activity-live-map-content{height:clamp(220px,38vh,330px);min-height:220px;position:relative;overflow:hidden;border-radius:12px}
+.activity-live-map .activity-live-map-shell{height:clamp(220px,38dvh,330px);min-height:220px;margin:0;border-radius:12px}
+.activity-live-map .activity-live-map-content{height:100%;min-height:0;position:relative}
+.activity-live-recenter{position:absolute;top:10px;left:10px;z-index:7;display:grid;place-items:center;width:42px;height:42px;border:1px solid #c6d0dc;border-radius:8px;background:#fff;color:#236ac8;box-shadow:0 1px 5px #0003;cursor:pointer}
+.activity-live-recenter[aria-pressed=false]{color:#475569}
+.route-map-loading-loading .route-map-route-overlay,.route-map-loading-error .route-map-route-overlay{visibility:hidden!important}
 .activity-live-map>p{font-size:.8rem;margin:0}
+
+
+
+/* Route detail layout is global, not scoped to the recommended-routes page. */
+dialog.route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
+dialog.route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
+.route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
+.route-detail-header h2{flex:1;min-width:0;margin:.15rem 0;font-size:1.45rem}
+.route-detail-header>button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0}
+.route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
+.route-detail-map{min-height:0;display:flex}
+.route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
+.route-detail-actions{margin-top:.55rem;padding:0 0 .15rem}
+.route-detail-actions a{min-height:48px}
+.activity-track-note{margin:.6rem 0 0}
+@media(max-width:520px){dialog.route-detail-modal{padding:.75rem}.route-detail-header h2{font-size:1.25rem}.route-detail-actions{margin-top:.4rem}.route-detail-actions a{min-height:44px}}

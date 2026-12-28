@@ -5,6 +5,8 @@ import { trackLines, type TrackPoint } from "../lib/activityTrack";
 import { recordedRouteSamples } from "../lib/recordedRouteProfile";
 import { ROUTE_MAP_STYLE } from "../lib/routeMapStyle";
 import RouteElevationProfile from "./RouteElevationProfile";
+import RoutePathOverlay, {paintRoutePath,paintRouteMarker} from "./RoutePathOverlay";
+import {formatRouteDistance} from "../lib/projectedRoute";
 import { routeSamples, type RouteSample } from "../lib/routeProfile";
 import { LoaderCircle, MapPinned } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -117,7 +119,7 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
   const [activeSample,setActiveSample]=useState<RouteSample|null>(null);
   const selectedCoordinate = useRef<Coordinate | null>(null);
   const updateOverlay = useRef<(() => void) | null>(null);
-  const routeColor = mapStyle === "minimal" ? "#35d69a" : "#4da3ff";
+
 
   useEffect(() => {
     const element = elementRef.current;
@@ -145,7 +147,7 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
     setSamples([]); setStats(null); setActiveSample(null); setState("loading");
     let alive = true;
     let map: MapLibreMap | null = null;
-    let drawRoute: (() => void) | null = null;
+    let resizeObserver: ResizeObserver | undefined;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
@@ -226,153 +228,35 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
 
         const updateSelectedMarker = () => {
           if (!alive || !map || !routeSvgRef.current) return;
-          const svg = routeSvgRef.current;
-          const selected = svg.querySelector<SVGCircleElement>(".route-overlay-selected");
-          if (selected) {
-            selected.style.display = selectedCoordinate.current ? "" : "none";
-            if (selectedCoordinate.current) { const projected = map.project(selectedCoordinate.current); selected.setAttribute("cx",String(projected.x)); selected.setAttribute("cy",String(projected.y)); }
-          }
+          const instance=map;
+          paintRouteMarker(routeSvgRef.current,".route-overlay-selected",selectedCoordinate.current,c=>instance.project(c));
         };
-
         const updateRouteOverlay = () => {
           if (!alive || !map || !routeSvgRef.current) return;
-          const svg = routeSvgRef.current;
-          svg.setAttribute("viewBox", `0 0 ${element.clientWidth} ${element.clientHeight}`);
-          const path = routeLines.map(line=>line.map((point,index)=>{
-            const projected=map!.project(point);
-            return (index===0?"M":"L")+projected.x.toFixed(1)+","+projected.y.toFixed(1);
-          }).join(" ")).join(" ");
-          svg.querySelectorAll<SVGPathElement>(".route-overlay-line").forEach(line=>line.setAttribute("d",path));
-          updateSelectedMarker();
-          const first = map!.project(routePoints[0]);
-          const last = map!.project(routePoints[routePoints.length - 1]);
-          const start = svg.querySelector<SVGCircleElement>(".route-overlay-start");
-          const end = svg.querySelector<SVGCircleElement>(".route-overlay-end");
-          const startLabel = svg.querySelector<SVGTextElement>(".route-overlay-start-label");
-          const endLabel = svg.querySelector<SVGTextElement>(".route-overlay-end-label");
-          if (start) { start.setAttribute("cx", String(first.x)); start.setAttribute("cy", String(first.y)); }
-          if (end) { end.setAttribute("cx", String(last.x)); end.setAttribute("cy", String(last.y)); }
-          if (startLabel) {
-            startLabel.setAttribute("x", String(first.x - 14));
-            startLabel.setAttribute("y", String(first.y - 12));
-          }
-          if (endLabel) {
-            endLabel.setAttribute("x", String(last.x + 14));
-            endLabel.setAttribute("y", String(last.y + 16));
-          }
+          const instance=map;
+          paintRoutePath(routeSvgRef.current,element.clientWidth,element.clientHeight,routeLines,c=>instance.project(c),false,selectedCoordinate.current);
         };
-
-        updateOverlay.current = updateSelectedMarker;
-        drawRoute = () => {
-          if (!alive || !map || !map.isStyleLoaded() || map.getSource("route")) {
-            updateRouteOverlay();
-            return;
-          }
-
-          try {
-            map.addSource("route", {
-              type: "geojson",
-              data: {
-                type: "Feature",
-                properties: {},
-                geometry: { type: "MultiLineString", coordinates: routeLines.filter(line=>line.length>=2) },
-              },
-            });
-
-            map.addLayer({
-              id: "route-glow",
-              type: "line",
-              source: "route",
-              paint: {
-                "line-color": mapStyle === "minimal" ? "#64d9ff" : "#8fc8ff",
-                "line-width": 10,
-                "line-opacity": 0.22,
-                "line-blur": 2,
-              },
-            });
-
-            map.addLayer({
-              id: "route-line",
-              type: "line",
-              source: "route",
-              paint: {
-                "line-color": routeColor,
-                "line-width": 5,
-                "line-opacity": 1,
-              },
-            });
-
-            map.addSource("route-start", {
-              type: "geojson",
-              data: {
-                type: "Feature",
-                properties: { label: "START" },
-                geometry: { type: "Point", coordinates: routePoints[0] },
-              },
-            });
-
-            map.addSource("route-end", {
-              type: "geojson",
-              data: {
-                type: "Feature",
-                properties: { label: "CÍL" },
-                geometry: { type: "Point", coordinates: routePoints[routePoints.length - 1] },
-              },
-            });
-
-            map.addLayer({
-              id: "route-start",
-              type: "circle",
-              source: "route-start",
-              paint: {
-                "circle-radius": 7,
-                "circle-color": "#35d69a",
-                "circle-stroke-color": "#ffffff",
-                "circle-stroke-width": 2,
-              },
-            });
-
-            map.addLayer({
-              id: "route-end",
-              type: "circle",
-              source: "route-end",
-              paint: {
-                "circle-radius": 7,
-                "circle-color": "#ff6b78",
-                "circle-stroke-color": "#ffffff",
-                "circle-stroke-width": 2,
-              },
-            });
-
-            const fit = () => {
-              if (!alive || !map) return;
-              map.resize();
-              map.fitBounds(bounds, {
-                padding: compact ? { top: 22, bottom: 22, left: 24, right: 24 } : { top: 78, bottom: 54, left: 34, right: 34 },
-                duration: 0,
-                maxZoom: 16,
-              });
-              setState("ready");
-              window.clearTimeout(timeout);
-            };
-
-            map.on("move", updateRouteOverlay);
-            map.on("resize", updateRouteOverlay);
-            fit();
-            requestAnimationFrame(() => {
-              fit();
-              updateRouteOverlay();
-            });
-          } catch (error) {
-            console.error("Route geometry render failed:", error);
-            if (alive) setState("error");
-          }
+        updateOverlay.current=updateSelectedMarker;
+        const fit=()=>{
+          if(!alive||!map)return;
+          map.resize();
+          map.fitBounds(bounds,{
+            padding: compact ? {top:22,bottom:22,left:24,right:24} : {top:78,bottom:54,left:34,right:34},
+            duration:0,maxZoom:16,
+          });
+          updateRouteOverlay();
         };
-
-        map.on("load", () => drawRoute?.());
-        map.on("styledata", () => drawRoute?.());
-        map.on("idle", () => drawRoute?.());
-        window.setTimeout(() => drawRoute?.(), 700);
+        map.on("move",updateRouteOverlay);
+        map.on("resize",updateRouteOverlay);
+        map.on("load",updateRouteOverlay);
+        if(typeof ResizeObserver!=="undefined"){
+          resizeObserver=new ResizeObserver(handleResize);
+          resizeObserver.observe(element);
+        }
+        fit();
+        setState("ready");
+        window.clearTimeout(timeout);
+        requestAnimationFrame(()=>{if(alive)updateRouteOverlay();});
       } catch (error) {
         if (alive && (error as Error).name !== "AbortError") {
           console.error("Route map load failed:", error);
@@ -388,15 +272,16 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
       controller.abort();
       window.clearTimeout(timeout);
       window.removeEventListener("resize", handleResize);
+      resizeObserver?.disconnect();
       map?.remove();
       mapRef.current = null;
       updateOverlay.current = null;
     };
-  }, [gpxUrl, recordedTrack, laps, interactive, nearViewport, routeColor, compact]);
+  }, [gpxUrl, recordedTrack, laps, interactive, nearViewport, compact]);
   return (
     <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}${compact?" route-visualization-compact":""}`}>
       <dl className="route-compact-stats route-live-stats" data-scrubbing={!!activeSample}>
-        <div><dt>{activeSample?"Bod na trase":"Vzdálenost"}</dt><dd>{activeSample?activeSample.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:2,maximumFractionDigits:2})+" km":stats?stats.distanceKm.toLocaleString("cs-CZ",{minimumFractionDigits:1,maximumFractionDigits:1})+" km":previewDistance||"—"}</dd></div>
+        <div><dt>{activeSample?"Bod na trase":"Vzdálenost"}</dt><dd>{activeSample?formatRouteDistance(activeSample.distanceKm,true):stats?formatRouteDistance(stats.distanceKm):previewDistance||"—"}</dd></div>
         <div><dt>{activeSample?"Stoupání dosud":"Stoupání"}</dt><dd>{stats?.elevationGain!=null?`+${Math.round(activeSample?activeSample.gainMeters??0:stats.elevationGain)} m`:"—"}</dd></div>
         <div><dt>Nadm. výška</dt><dd>{activeSample?activeSample.elevation===null?"—":Math.round(activeSample.elevation)+" m n. m.":stats?.minElevation!=null&&stats.maxElevation!=null?`${Math.round(stats.minElevation)}–${Math.round(stats.maxElevation)} m`:"—"}</dd></div>
       </dl>
@@ -413,17 +298,8 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
 
       {stats&&stats.minElevation===null&&<p className="route-compact-unavailable">{recordedTrack?"GPS neposkytla dostatek výškových údajů.":"Výškový profil není v GPX uveden."}</p>}
       <div className={`route-map-shell route-map-${mapStyle} ${interactive ? "route-map-interactive" : "route-map-preview"}`}>
-        <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}>
-          <svg ref={routeSvgRef} className="route-map-route-overlay" aria-hidden="true">
-            <path className="route-overlay-line" fill="none" stroke={routeColor} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <path className="route-overlay-line route-overlay-line-inner" fill="none" stroke={mapStyle === "minimal" ? "#a7ffe4" : "#d7eaff"} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <circle className="route-overlay-start" r="7" fill="#35d69a" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            <circle className="route-overlay-end" r="7" fill="#ff6b78" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            <circle className="route-overlay-selected" r="9" fill="#ffbe55" stroke="#fff" strokeWidth="3" style={{ display: "none" }} />
-            <text className="route-overlay-start-label" textAnchor="middle">START</text>
-            <text className="route-overlay-end-label" textAnchor="middle">CÍL</text>
-          </svg>
-        </div>
+        <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}/>
+        <RoutePathOverlay svgRef={routeSvgRef} minimal={mapStyle==="minimal"}/>
 
         {compact&&onOpenPreview&&<button type="button" className="route-compact-map-open" aria-label={"Otevřít mapu trasy "+name} onClick={onOpenPreview}/>}
         {state === "loading" && (interactive || nearViewport) && (
@@ -443,4 +319,5 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
     </div>
   );
 }
+
 

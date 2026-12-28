@@ -4,8 +4,7 @@ import dynamic from "next/dynamic";
 import { MapPinned, ChevronRight, Trash2 } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { hasTrack, readTrack, type TrackPoint } from "../lib/activityTrack";
-import CloseButton from "./CloseButton";
-import OverlayDialog from "./OverlayDialog";
+import RouteDetailDialog from "./RouteDetailDialog";
 import { requestConfirmation } from "./AppConfirmation";
 
 const RouteMap=dynamic(()=>import("./RouteMap"),{ssr:false,loading:()=> <p role="status">Načítám mapu…</p>});
@@ -48,17 +47,14 @@ function TrackDetail({runId,points,allowRemove,onClose,onRemove}:{runId?:string;
    }catch(e){setError(e instanceof Error?e.message:"Trasu se nepodařilo odstranit.");}
    finally{setBusy(false);}
  };
- return <OverlayDialog className="route-detail-modal" label="Trasa aktivity" onDismiss={onClose}>
-   <div className="activity-track-detail">
-     <div className="route-detail-header"><div><h2>Trasa aktivity</h2></div><CloseButton label="Zavřít trasu" autoFocus onClick={onClose}/></div>
+ return <RouteDetailDialog title="Trasa aktivity" onDismiss={onClose}>
      {!track&&!error&&<p role="status">Načítám trasu…</p>}
      {error&&<p role="alert">{error}</p>}
      {!track&&error&&<button type="button" className="run-secondary-button" onClick={()=>setRetry(i=>i+1)}>Zkusit znovu</button>}
      {track&&<div className="route-detail-map"><RouteMap recordedTrack={track} name="Aktivita" interactive/></div>}
      {track&&<p className="activity-track-note">Výškové údaje z GPS jsou orientační. Při výpadku měření může část trasy chybět.</p>}
      {allowRemove&&runId&&<button type="button" className="detail-quiet-action is-danger" disabled={busy} onClick={()=>void remove()}><Trash2 size={16}/> Odstranit trasu ze záznamu</button>}
-   </div>
- </OverlayDialog>;
+ </RouteDetailDialog>;
 }
 export default function TrackAttachment({preview,points,runId,allowRemove}:{preview:string;points?:TrackPoint[];runId?:string;allowRemove?:boolean}){
  const [open,setOpen]=useState(false),[removed,setRemoved]=useState(false);
@@ -73,3 +69,4 @@ export default function TrackAttachment({preview,points,runId,allowRemove}:{prev
    {open&&<TrackDetail points={points} runId={runId} allowRemove={allowRemove} onClose={()=>setOpen(false)} onRemove={()=>{setRemoved(true);setOpen(false);}}/>}
  </>;
 }
+
