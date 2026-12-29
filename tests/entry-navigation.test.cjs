@@ -148,7 +148,7 @@ test('public landing crest retains the original shape and highlights start and f
  assert.match(read("app/page.tsx"),/<LandingRouteLogo\/>/);
  assert.match(asset,/cx="185" cy="365" r="20" fill="#17bb85"/);
  assert.match(asset,/cx="330" cy="329" r="20" fill="#ef6578"/);
- assert.match(asset,/>START<\/text>/);assert.match(asset,/>CÍL<\/text>/);
+ assert.match(asset,/fill="white">START<\/text>/);assert.match(asset,/fill="white">CÍL<\/text>/);
 });
 
 test('logo traces the original boundary clockwise from the existing start to finish',()=>{
@@ -173,5 +173,6 @@ test('the animated crest is inline on the landing page and uses the same geometr
  assert.match(component,/attributeName="stroke-dashoffset"/);
  assert.match(component,/cx="185" cy="365" r="20" fill="#17bb85"/);
  assert.match(component,/cx="330" cy="329" r="20" fill="#ef6578"/);
+ assert.match(component,/fill="white">START<\/text>/);assert.match(component,/fill="white">CÍL<\/text>/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.landing-route-logo .course-animation\{display:none\}/);
 });

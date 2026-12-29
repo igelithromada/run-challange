@@ -18,6 +18,6 @@ export default function LandingRouteLogo(){
  <animate attributeName="opacity" dur="10s" repeatCount="indefinite" keyTimes="0;.04;.06;.84;.86;1" values="0;0;1;1;0;0"/>
 </g>
 <circle cx="185" cy="365" r="20" fill="#17bb85" stroke="white" strokeWidth="6"/><circle cx="330" cy="329" r="20" fill="#ef6578" stroke="white" strokeWidth="6"/>
-<g fontFamily="Arial,sans-serif" fontSize="35" fontWeight="700" textAnchor="middle"><text x="185" y="422" fill="#83e9c2">START</text><text x="301" y="394" fill="#ffa8b2">CÍL</text></g>
+<g fontFamily="Arial,sans-serif" fontSize="35" fontWeight="700" textAnchor="middle"><text x="185" y="422" fill="white">START</text><text x="301" y="394" fill="white">CÍL</text></g>
 </svg>;
 }
