@@ -12,15 +12,16 @@ import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 import NativeGpsRecorder from "./NativeGpsRecorder";
 import {hasNativeGps} from "../lib/nativeGps";
+import {createGpsPreview,type GpsPreviewResult,type GpsPreviewStatus} from "../lib/gpsPreview";
 import {GpsTrackFilter,GPS_GOOD_ACCURACY,GPS_FALLBACK_ACCURACY,GPS_MAX_ACCURACY,GPS_ACQUIRE_TIMEOUT,validGpsFix,type GpsFix} from "../lib/gpsTrackFilter";
 
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
 const GPS_BACKGROUND_GAP_MS = 10000;
 
-export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange }:{
+export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,initialGpsProbe }:{
   type:ActivityType; ownerUid?:string;
-  onFinished?: MeasurementFinished; onActiveChange?:(active:boolean)=>void;
+  onFinished?: MeasurementFinished; onActiveChange?:(active:boolean)=>void; initialGpsProbe?:Promise<GpsPreviewResult>;
 }) {
   const [running,setRunning]=useState(false);
   const gapDetected = useRef(false);
@@ -35,7 +36,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
   const [requestingLocation,setRequestingLocation]=useState(false);
   const [backgrounded,setBackgrounded]=useState(false);
   const [gpsUnavailable,setGpsUnavailable]=useState(false);
-  const [initialGpsState,setInitialGpsState]=useState<"checking"|"ready"|"off"|"permission"|"uncertain">("checking");
+  const [initialGpsState,setInitialGpsState]=useState<GpsPreviewStatus>("checking");
   const activeMeasurement=running||requestingLocation||elapsed>0;
   useEffect(()=>{onActiveChange?.(activeMeasurement);},[activeMeasurement,onActiveChange]);
 
@@ -250,8 +251,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
         if(epoch!==readinessEpoch.current)return;
         if(err.code===3&&acquiringFixRef.current)return;
         if(err.code===1) {
-          setInitialGpsState("off");
           markGpsUnavailable("Přístup k poloze není povolen. Zapni polohu v telefonu a zkus GPS znovu.");
+          setInitialGpsState("permission");
         } else if(err.code===2) {
           setInitialGpsState("off");
           markGpsUnavailable("GPS není dostupné. Zapni polohu v telefonu a zkus GPS znovu.");
@@ -261,7 +262,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
         if(acquiringFixRef.current){
           acquiringFixRef.current=false;
           stopGps();
-          setInitialGpsState("off");
+          setInitialGpsState(err.code===1?"permission":"off");
           if(runningRef.current)markGpsUnavailable("GPS signál se nepodařilo získat. Zkus GPS znovu.");
           else releaseWakeLock();
         }
@@ -417,92 +418,34 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
     if(onFinished) finishDraft(finalSeconds);
   };
 
-  // Prepare the receiver only while the user is looking at the GPS screen.
-  // High accuracy watch keeps GNSS warm without recording any points or time.
+  // Prepare only while this card is open, without recording a route or time.
   const previewEnabled=!running&&!requestingLocation&&elapsed===0;
   useEffect(() => {
     if(!previewEnabled)return;
-    let active=true,starting=false,permissionRequested=false,positionUnavailable=false;
-    let unavailableSince=0;
-    let previewWatch:number|null=null;
-    let previewFix:((pos:GeolocationPosition)=>void)|null=null,lastFixAt=0,polling=false;
-    let permission:PermissionStatus|undefined;
-    let generation=0;
-    const idle=()=>active&&!runningRef.current&&!acquiringFixRef.current&&document.visibilityState!=="hidden";
-    const stop=()=>{
-      generation++;previewFix=null;lastFixAt=0;
-      if(previewWatch!==null){navigator.geolocation?.clearWatch(previewWatch);previewWatch=null;}
-    };
-    const prepare=async()=>{
-      if(!idle())return;
-      if(!navigator.geolocation){setInitialGpsState("off");setAccuracy(null);return;}
-      if(starting||previewWatch!==null)return;
-      starting=true;
-      const attempt=++generation;
-      const valid=()=>idle()&&attempt===generation;
-      try{
-        let state:PermissionState|undefined;
-        try{
-          const next=await navigator.permissions?.query({name:"geolocation"});
-          if(!valid())return;
-          if(next!==permission){
-            if(permission)permission.onchange=null;
-            permission=next;
-            if(permission)permission.onchange=()=>{stop();void prepare();};
-          }
-          state=next?.state;
-        }catch{/* A confirmed GPS view may request location even without the Permissions API. */}
-        if(!valid())return;
-        // The user explicitly confirmed GPS. Request permission once, not repeatedly.
-        // If denied, wait for a settings/permission change instead of prompting in a loop.
-        if(state==="denied"||(state!=="granted"&&permissionRequested)){
-          setAccuracy(null);setInitialGpsState("permission");return;
-        }
-        if(state!=="granted")permissionRequested=true;
-        positionUnavailable=false;
-        setInitialGpsState("checking");
-        const receive=(pos:GeolocationPosition)=>{
-          if(!valid())return;
-          const accuracy=pos.coords.accuracy;
-          if(!Number.isFinite(accuracy)||accuracy<=0||Date.now()-pos.timestamp>10000||pos.timestamp>Date.now()+1000)return;
-          lastFixAt=Date.now();positionUnavailable=false;
-          setAccuracy(Math.round(accuracy));
-          setInitialGpsState(accuracy<=GPS_GOOD_ACCURACY?"ready":"uncertain");
-          setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");
-        };
-        previewFix=receive;
-        previewWatch=navigator.geolocation.watchPosition(receive,err=>{
-          if(!valid())return;
-          setAccuracy(null);
-          setInitialGpsState(err.code===1?"permission":err.code===2?"off":"uncertain");
-          if(err.code===1){permissionRequested=true;stop();}
-          // Keep the watch alive for provider changes, but avoid repeated system
-          // enable-location prompts while the provider reports it is unavailable.
-          if(err.code===2&&!positionUnavailable){positionUnavailable=true;unavailableSince=Date.now();}
-        },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
-      }catch{if(valid()){setAccuracy(null);setInitialGpsState("off");}}
-      finally{starting=false;}
-    };
-    void prepare();
-    const pulse=window.setInterval(()=>{
-      if(!idle()||previewWatch===null||!previewFix||polling||positionUnavailable||Date.now()-lastFixAt<4000)return;
-      polling=true;
-      const receive=previewFix;
-      navigator.geolocation.getCurrentPosition(pos=>{polling=false;receive(pos);},()=>{polling=false;},{enableHighAccuracy:true,maximumAge:0,timeout:4000});
-    },2500);
-    const visibility=()=>{
-      if(!idle()){stop();return;}
-      // Android quick settings or returning from system settings can restore GPS.
-      if(positionUnavailable&&previewWatch!==null&&Date.now()-unavailableSince>=5000)stop();
-      void prepare();
-    };
-    window.addEventListener("focus",visibility);window.addEventListener("pageshow",visibility);document.addEventListener("visibilitychange",visibility);
+    const preview=createGpsPreview({
+      geo:navigator.geolocation,
+      queryPermission:async()=>(await navigator.permissions?.query({name:"geolocation"}))?.state,
+      isVisible:()=>!runningRef.current&&!acquiringFixRef.current&&document.visibilityState!=="hidden",
+      initialProbe:initialGpsProbe,
+      goodAccuracy:GPS_GOOD_ACCURACY,
+      onStatus:(status,accuracy)=>{
+        setInitialGpsState(status);setAccuracy(accuracy);
+        if(accuracy!==null){setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");}
+      },
+    });
+    const refresh=()=>{if(document.hidden)preview.suspend();else void preview.refresh();};
+    refresh();
+    // Android quick settings may leave the page focused: poll permissions and
+    // restart failed watches even when no visibility or permission event fires.
+    const pulse=window.setInterval(refresh,2000);
+    window.addEventListener("focus",refresh);window.addEventListener("pageshow",refresh);
+    document.addEventListener("visibilitychange",refresh);
     return()=>{
-      active=false;stop();window.clearInterval(pulse);
-      if(permission)permission.onchange=null;
-      window.removeEventListener("focus",visibility);window.removeEventListener("pageshow",visibility);document.removeEventListener("visibilitychange",visibility);
+      preview.dispose();window.clearInterval(pulse);
+      window.removeEventListener("focus",refresh);window.removeEventListener("pageshow",refresh);
+      document.removeEventListener("visibilitychange",refresh);
     };
-  },[previewEnabled,ownerUid,type]);
+  },[previewEnabled,ownerUid,type,initialGpsProbe]);
 
   useEffect(()=>{
     if(!running) return;
@@ -639,7 +582,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
 
   const status=requestingLocation
     ? "Zpřesňuji GPS…"
-    : gpsUnavailable
+    : running&&gpsUnavailable
       ? "Poloha nedostupná"
       : running
         ? paused
@@ -658,7 +601,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
 
   const idleBlocked=!running&&!requestingLocation&&elapsed===0&&(initialGpsState==="permission"||initialGpsState==="off");
   const tone:GpsStatusTone=gpsUnavailable||idleBlocked?"error":backgrounded?"background":paused||requestingLocation||(running&&accuracy!==null&&accuracy>GPS_MAX_ACCURACY)||(!running&&elapsed===0&&initialGpsState!=="ready")?"waiting":"ready";
-  const gpsHint=idleBlocked?(initialGpsState==="permission"?"Povol přesnou polohu v nastavení telefonu.":"Zapni polohu v telefonu.") : undefined;
+  const gpsHint=idleBlocked?"Zapni polohu v telefonu. Pokud už je zapnutá, povol aplikaci přístup k poloze.":undefined;
   const distanceKm=distance/1000;
   const canContinue=!running && !requestingLocation && elapsed>0;
 
@@ -692,7 +635,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
     {backgrounded && <div className="activity-recorder-warning"><Smartphone size={18}/> Telefon je zamčený nebo aplikace běží na pozadí. Prohlížeč může GPS omezit; po návratu zkontroluj výsledek.</div>}
 
     <div className="activity-recorder-actions">
-      {!running && elapsed===0 && !requestingLocation && <button type="button" className="run-primary-button gps-action-full" disabled={idleBlocked} onClick={start}><Play size={18}/> Spustit {activityName.toLowerCase()}</button>}
+      {!running && elapsed===0 && !requestingLocation && <button type="button" className="run-primary-button gps-action-full" onClick={start}><Play size={18}/> Spustit {activityName.toLowerCase()}</button>}
       {requestingLocation && <button type="button" className="run-secondary-button gps-action-full" onClick={()=>cancelAcquisition()}><Square size={18}/> Zrušit čekání na GPS</button>}
       {running && !requestingLocation && !gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={()=>pause(Date.now())}>{paused?<Play size={18}/>:<Pause size={18}/>} {paused?"Pokračovat":"Pozastavit"}</button>}
       {running && !requestingLocation && gpsUnavailable && <button type="button" className="run-secondary-button gps-action" onClick={retryGps}><MapPin size={18}/> Zkusit GPS znovu</button>}
@@ -703,6 +646,6 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange 
   </section>;
 }
 
-export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
+export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void;initialGpsProbe?:Promise<GpsPreviewResult>}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
 
 

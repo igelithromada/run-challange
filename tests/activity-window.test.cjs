@@ -22,15 +22,17 @@ test("entry and GPS use a modal with the activity picker before form content",()
 test("GPS prewarm requests high accuracy without starting or persisting measurement",()=>{
   const recorder=source("app/components/ActivityRecorder.tsx");
   const begin=recorder.indexOf("const previewEnabled=");
-  const end=recorder.indexOf("},[previewEnabled,ownerUid,type]);",begin);
+  const end=recorder.indexOf("},[previewEnabled,ownerUid,type,initialGpsProbe]);",begin);
   assert(begin>0&&end>begin);
   const preview=recorder.slice(begin,end);
   assert.match(preview,/!running&&!requestingLocation&&elapsed===0/);
   assert.match(preview,/document\.visibilityState!=="hidden"/);
-  assert.match(preview,/watchPosition\(receive,[\s\S]*enableHighAccuracy:true,maximumAge:0/);
-  assert.match(preview,/clearWatch\(previewWatch\)/);
-  assert.match(preview,/active=false;stop\(\);window\.clearInterval\(pulse\)/);
+  assert.match(preview,/createGpsPreview/);
+  assert.match(preview,/preview\.dispose\(\);window\.clearInterval\(pulse\)/);
   assert(!/recordPoint\(|persist\(|distanceRef|startedAtRef/.test(preview));
+  const engine=source("app/lib/gpsPreview.ts");
+  assert.match(engine,/enableHighAccuracy:true,maximumAge:0/);
+  assert.match(engine,/clearWatch\(watchId\)/);
 });
 test("native preview is foreground-scoped and compatible with older installers",()=>{
   const native=source("app/components/NativeGpsRecorder.tsx");
@@ -68,8 +70,10 @@ test("GPS status and accuracy are shared and location is prepared automatically"
     assert(!s.includes("Trasa se při měření ukládá"));
     assert(!s.includes("v reálném čase"));
   }
-  assert.match(web,/void prepare\(\);\s*const pulse=/);
-  assert.match(web,/permissionRequested\)\)/);
+  assert.match(web,/window\.setInterval\(refresh,2000\)/);
+  assert(!web.includes("disabled={idleBlocked}"));
+  const form=source("app/components/RunForm.tsx");
+  assert(form.indexOf("requestGpsPreview(navigator.geolocation)")<form.indexOf("setGpsActive(false);setShowGpsRecorder(true)",form.indexOf("const launchGps=async")));
   assert.match(native,/s\.prepareNeedsPermission&&!permissionRequested/);
   assert.match(native,/state\?\.startConfirmedSupported\?"startConfirmed":action/);
   const status=source("app/components/ActivityGpsStatus.tsx");

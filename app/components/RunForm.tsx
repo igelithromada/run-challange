@@ -7,6 +7,7 @@ import EntryFormPanel from "./EntryFormPanel";
 import OverlayDialog from "./OverlayDialog";
 import ActivityTypeSelector from "./ActivityTypeSelector";
 import {hasNativeGps} from "../lib/nativeGps";
+import {requestGpsPreview,type GpsPreviewResult} from "../lib/gpsPreview";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
@@ -53,6 +54,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   const [switching,setSwitching]=useState(false);
   const closing=useRef(false);
   const gpsLaunchPending=useRef(false);
+  const gpsLaunchProbe=useRef<Promise<GpsPreviewResult>|undefined>(undefined);
   const [track,setTrack]=useState<TrackPoint[]>([]);
   const [shareTrack,setShareTrack]=useState(true);
   const [measured,setMeasured]=useState(false);
@@ -81,7 +83,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       draftOwner.current = ownerUid;
       uploadedFiles.current = new WeakMap();
       persistEnabled.current = false;
-      setTrack([]);setShareTrack(true);setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);
+      setTrack([]);setShareTrack(true);setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
     }
   }, [ownerUid]);
   const activityLabel = strength ? labelFor(type).toLowerCase() : type === "chůze" ? "chůzi" : "běh";
@@ -108,7 +110,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     setMeasured(true);setGpsGap(!!draft.hasGap);
     setShowMeasuredDetails(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
-    setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);setShowForm(true);
+    setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;setShowForm(true);
     return true;
   };
 
@@ -128,7 +130,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     setActivityDate(localDateTime());
     setError("");
     setUploadStatus("");
-    setGpsActive(false);setShowGpsRecorder(false);
+    setGpsActive(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
   };
 
   useEffect(() => {
@@ -302,14 +304,14 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       if(showGpsRecorder){
         if(!gpsActive&&!readRecorderDraft(ownerUid,type)){
           // Before recording anything, back returns to the manual entry.
-          setShowGpsRecorder(false);setGpsActive(false);return;
+          setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;setGpsActive(false);return;
         }
         const text=hasNativeGps()
           ?"Rozpracované měření zůstane uložené v telefonu. Pokud stále běží, můžeš se k němu vrátit nebo ho ukončit v oznámení."
           :"Naměřené údaje zůstanou v telefonu. Po zavření okna se měření v prohlížeči přeruší.";
         if(!await requestConfirmation(text,"Odejít z měření",false,{title:"Opustit měření trasy?",cancelLabel:"Zůstat v měření"}))return;
       }
-      setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);
+      setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
       setRecoverable(readRecorderDraft(ownerUid,type)?"gps":readFormDraft(ownerUid,type)?"form":null);
     }finally{closing.current=false;}
   };
@@ -334,9 +336,11 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     try{
       const message=hasNativeGps()
         ?"GPS se připraví. Při měření může aplikace používat polohu i při zamčeném displeji."
-        :"GPS se připraví. Samotné měření spustíš, až bude poloha dostupná.";
+        :"Aplikace požádá telefon o polohu. Pokud je vypnutá, zapni ji v telefonu.";
       const confirmed=await requestConfirmation(message,"Zapnout GPS",false,{title:"Zapnout GPS?",cancelLabel:"Zrušit"});
       if(!confirmed||auth.currentUser?.uid!==ownerUid)return;
+      // Request actual browser geolocation directly after the confirmation gesture.
+      gpsLaunchProbe.current=hasNativeGps()?undefined:requestGpsPreview(navigator.geolocation);
       setGpsActive(false);setShowGpsRecorder(true);
     }finally{gpsLaunchPending.current=false;}
   };
@@ -367,7 +371,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">
-              <ActivityRecorder ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
+              <ActivityRecorder initialGpsProbe={gpsLaunchProbe.current} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
             </div>
           ) : (
             <>
