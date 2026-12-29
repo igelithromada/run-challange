@@ -32,13 +32,19 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  try{await ready(server);browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:393,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});await page.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
  // Public home stays public and no private dashboard HTML is sent before auth.
  await page.goto(base+'/');await page.getByRole('heading',{name:'Každý pohyb se počítá.'}).waitFor();
- assert.equal(await page.locator('.home-activity-feed').count(),0);
+ assert.equal(await page.locator('.landing-demo-app .home-activity-feed').count(),1);
+ assert.equal(await page.locator('.home-activity-feed:not(.landing-demo-app *)').count(),0);
+ await page.getByRole('button',{name:'Můj pokrok',exact:true}).click();
+ await page.locator('.landing-demo-app .progress-chart-section').waitFor();
+ await page.getByRole('button',{name:'Výzvy',exact:true}).click();
+ await page.locator('.landing-demo-app .record-summary-card').waitFor();
+ await page.getByRole('button',{name:'Záznamy',exact:true}).click();
  for(const width of [320,393,768,1280]){
    await page.setViewportSize({width,height:800});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  }
  await page.setViewportSize({width:393,height:800});
- await page.getByRole('link',{name:'Přidat se',exact:true}).click();
+ await page.locator('.landing-hero-actions').getByRole('link',{name:'Registrovat se',exact:true}).click();
  await page.getByRole('heading',{name:'Registrace',exact:true}).waitFor();
  const privateHtml=await (await page.request.get(base+'/app')).text();
  assert.doesNotMatch(privateHtml,/<section[^>]*class="home-activity-feed"/);

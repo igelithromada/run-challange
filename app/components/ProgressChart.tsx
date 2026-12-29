@@ -31,17 +31,18 @@ function ProgressMetrics({ totals, activityType }: { totals: ProgressTotals; act
 }
 
 export default function ProgressChart({
-  runs, activityType, loading = false, error = false,
+  runs, activityType, loading = false, error = false, referenceDate,
 }: {
   runs: ChartRun[];
   activityType: ActivityType;
   loading?: boolean;
   error?: boolean;
+  referenceDate?: string;
 }) {
   const strength = isStrengthActivity(activityType);
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [today] = useState(() => new Date());
+  const [today] = useState(() => referenceDate ? new Date(referenceDate + "T12:00:00") : new Date());
   const monday = weekStart(today);
   const week = localDateKey(addDays(monday, weekOffset * 7));
   const { days, totals } = useMemo(() => weeklyProgress(runs, new Date(week + "T00:00:00")), [runs, week]);

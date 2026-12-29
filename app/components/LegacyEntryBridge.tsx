@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
 import { legacyEntryDestination } from "../lib/entryNavigation";
 import { hasNativeGps } from "../lib/nativeGps";
+import { applyAppearance } from "../lib/useThemeLoader";
+import { DEFAULT_APPEARANCE } from "../lib/appearance";
 
 /** Compatibility for older homescreen shortcuts, Android WebViews and previously
  * delivered activity links rooted at /#run-… . The public browser still sees /.
  */
 export default function LegacyEntryBridge(){
   const router = useRouter();
+  // Reset only the current document, never the saved member preference. The
+  // member shell restores that preference when entering the application.
+  useLayoutEffect(()=>{applyAppearance(DEFAULT_APPEARANCE,false);},[]);
   useEffect(()=>{
     const redirect = () => {
       const installed=hasNativeGps() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone===true;

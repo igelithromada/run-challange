@@ -36,3 +36,14 @@ test('older shortcuts, native APK and old activity links still enter the app',()
  assert.match(manifest,/scope: "\/"/);
  assert.match(read('public/sw.js'),/\["\/", "\/app"\]/);
 });
+
+test('public preview reuses real display components but never reads member data',()=>{
+ const preview=read('app/components/LandingAppPreview.tsx'),landing=read('app/page.tsx');
+ assert.match(landing,/<LandingAppPreview\/>/);
+ for(const component of ['RecordCardHeading','ActivityCardStats','ProgressChart','ChallengeSummaryCard','ActivityTypeIcon'])assert.match(preview,new RegExp('<'+component+'\\b'));
+ assert.match(preview,/inert aria-hidden="true"/);
+ assert.match(preview,/Ukázkový člen/);
+ assert.match(preview,/referenceDate="2026-12-27"/);
+ assert.doesNotMatch(preview,/firebase\/|\.\.\/lib\/services|useSharedFirestoreQuery|fetch\(|auth\.currentUser|<Navbar\b|<RunForm\b/);
+ assert.match(read('app/components/LegacyEntryBridge.tsx'),/applyAppearance\(DEFAULT_APPEARANCE,false\)/);
+});
