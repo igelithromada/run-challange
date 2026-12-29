@@ -13,7 +13,9 @@ html:has(.landing-page),html:has(.landing-page) body {background:#194652;color-s
 .landing-hero {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:40px;padding-block:38px 28px}
 .landing-hero-copy {display:grid;gap:18px;align-content:center;min-width:0}
 .landing-brand {display:flex;align-items:center;gap:15px;font-size:clamp(1.35rem,2.1vw,1.75rem);font-weight:750;line-height:1.12;width:max-content;max-width:100%;justify-self:center;}
-.landing-brand .app-crest {width:116px;height:94px;color:#fff;mask:none;background:url("/lhota-brand-landing.svg?v=2") center / contain no-repeat;}
+.landing-brand .app-crest {width:116px;height:94px;color:#fff;mask:none;background:none;}
+.landing-route-logo .static-course {display:none;}
+@media(prefers-reduced-motion:reduce){.landing-route-logo .course-animation{display:none}.landing-route-logo .static-course{display:inline}}
 .landing-brand small {display:block;margin-top:3px;color:var(--landing-accent);font-size:.87em;font-weight:650;}
 .landing-hero h1 {margin:0;font-size:clamp(2.4rem,4.1vw,3.8rem);font-weight:750;line-height:1.08;letter-spacing:-.04em;color:#fff;}
 .landing-hero h1 em {display:block;font-style:normal;color:inherit;}

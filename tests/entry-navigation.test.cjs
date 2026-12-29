@@ -144,7 +144,8 @@ test('touch and native horizontal momentum preserve offset without recentering',
 });
 test('public landing crest retains the original shape and highlights start and finish',()=>{
  const asset=read('public/lhota-brand-landing.svg'),css=read('app/landing.css');
- assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:url\("\/lhota-brand-landing.svg\?v=2"\)/);
+ assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:none/);
+ assert.match(read("app/page.tsx"),/<LandingRouteLogo\/>/);
  assert.match(asset,/cx="185" cy="365" r="20" fill="#17bb85"/);
  assert.match(asset,/cx="330" cy="329" r="20" fill="#ef6578"/);
  assert.match(asset,/>START<\/text>/);assert.match(asset,/>CÍL<\/text>/);
@@ -163,4 +164,14 @@ test('logo traces the original boundary clockwise from the existing start to fin
  assert.match(asset,/attributeName="stroke-dashoffset" dur="10s" repeatCount="indefinite" calcMode="linear" keyTimes="0;\.04;\.86;1" values="1000;1000;0;0"/);
  assert.match(asset,/@media \(prefers-reduced-motion: reduce\)/);
  assert.match(asset,/class="static-course" href="#clockwise-course"/);
+});
+
+test('the animated crest is inline on the landing page and uses the same geometry as the SVG asset',()=>{
+ const asset=read('public/lhota-brand-landing.svg'),component=read('app/components/LandingRouteLogo.tsx'),css=read('app/landing.css');
+ assert.equal(component.match(/id="landing-clockwise-course" d="([^"]+)"/)[1],asset.match(/id="clockwise-course" d="([^"]+)"/)[1]);
+ assert.match(component,/<animateMotion dur="10s" repeatCount="indefinite"[^>]*><mpath href="#landing-clockwise-course"/);
+ assert.match(component,/attributeName="stroke-dashoffset"/);
+ assert.match(component,/cx="185" cy="365" r="20" fill="#17bb85"/);
+ assert.match(component,/cx="330" cy="329" r="20" fill="#ef6578"/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.landing-route-logo .course-animation\{display:none\}/);
 });
