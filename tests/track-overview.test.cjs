@@ -80,3 +80,23 @@ test('share summaries with runs, remove them with track and defer legacy detail 
  assert.match(source('components/ActivityCard.tsx'),/overviewJson=\{run.routeOverview\}/);
  assert.match(source('components/TrackOverviewPreview.tsx'),/tile.openstreetmap.org/);
 });
+
+test('map tiles and route use one proportion-preserving coordinate system',()=>{
+ const preview=source('components/TrackOverviewPreview.tsx');
+ assert.match(preview,/<svg viewBox=\{[^\n]+preserveAspectRatio="xMidYMid meet" className="activity-track-map-line"/);
+ assert.match(preview,/<image key=.*\n\s*href=.*\n\s*x=\{tile.left\} y=\{tile.top\} width=\{256\} height=\{256\}/);
+ assert.doesNotMatch(preview,/object-fit|height:256\/height/);
+});
+test('completed entry keeps both actions outside scrollable details and explains route sharing',()=>{
+ const form=source('components/RunForm.tsx'),css=source('activity-track.css');
+ const content=form.indexOf('<div className="activity-entry-content">');
+ const footer=form.indexOf('<div className="activity-entry-footer">');
+ assert.ok(content>=0&&footer>content);
+ for(const label of ['label="Popis"','<DateTimeField','Přidat fotografie','Sdílet trasu'])assert.ok(form.indexOf(label,content)<footer&&form.indexOf(label,content)>content);
+ assert.match(form.slice(footer),/Zahodit[\s\S]*Uložit aktivitu/);
+ assert.match(form,/if\(await requestConfirmation\(message,"Zahodit záznam",true/);
+ assert.match(form,/!measured&&onTypeChange/);
+ assert.match(form,/role="switch" aria-label="Sdílet trasu"/);
+ assert.match(css,/\.activity-entry-content\s*\{[^}]+overflow-y:auto/);
+ assert.match(css,/\.activity-entry-footer\s*\{[^}]+flex:none/);
+});

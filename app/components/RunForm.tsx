@@ -18,7 +18,7 @@ import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
-import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp } from "lucide-react";
+import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
 import { createRun } from "../lib/services/runs";
@@ -138,7 +138,8 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   useEffect(() => {
     if (!showForm) return;
     const frame = window.requestAnimationFrame(() => {
-      formPanelRef.current?.closest("dialog")?.scrollTo({top:0,behavior:"instant"});
+      const panel=formPanelRef.current;
+      (panel?.querySelector(".activity-entry-content") ?? panel?.closest("dialog"))?.scrollTo({top:0,behavior:"instant"});
     });
     return () => window.cancelAnimationFrame(frame);
   }, [showForm, showGpsRecorder, measured]);
@@ -315,6 +316,16 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       setRecoverable(readRecorderDraft(ownerUid,type)?"gps":readFormDraft(ownerUid,type)?"form":null);
     }finally{closing.current=false;}
   };
+  const discardForm=async()=>{
+    if(saving||switching||closing.current)return;
+    closing.current=true;
+    try{
+      const message=measured?"Naměřená trasa, údaje a vybrané fotografie budou odstraněny.":"Rozepsaný záznam a vybrané fotografie budou odstraněny.";
+      if(await requestConfirmation(message,"Zahodit záznam",true,{title:"Zahodit aktivitu?",cancelLabel:"Pokračovat"})){
+        reset();setShowForm(false);
+      }
+    }finally{closing.current=false;}
+  };
   const switchType=async(next:import("../types").ActivityType)=>{
     if(next===type||!onTypeChange||saving||switching||showGpsRecorder||closing.current)return;
     setSwitching(true);
@@ -354,18 +365,8 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
         {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v telefonu.</p>}
       </div>
       {showForm && (
-        <OverlayDialog className="activity-entry-dialog" label={dialogTitle} onDismiss={()=>void closeForm()}>
+        <OverlayDialog className={`activity-entry-dialog${!showGpsRecorder?" activity-entry-dialog-form":""}${measured&&!showGpsRecorder?" activity-entry-dialog-measured":""}`} label={dialogTitle} onDismiss={()=>void closeForm()}>
         <EntryFormPanel panelRef={formPanelRef} title={dialogTitle} busy={saving||switching} onClose={()=>void closeForm()}>
-
-          {!showGpsRecorder&&onTypeChange&&<div className="activity-entry-type-panel">
-            <ActivityTypeSelector value={type} onChange={next=>void switchType(next)} disabled={saving||switching} ariaLabel="Typ aktivity záznamu"/>
-          </div>}
-
-          {!strength && !showGpsRecorder && !measured && (
-            <button type="button" className="run-secondary-button gps-form-launch" onClick={()=>void launchGps()} disabled={saving||switching}>
-              <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
-            </button>
-          )}
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">
@@ -373,6 +374,15 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
             </div>
           ) : (
             <>
+              <div className="activity-entry-content">
+              {!measured&&onTypeChange&&<div className="activity-entry-type-panel">
+                <ActivityTypeSelector value={type} onChange={next=>void switchType(next)} disabled={saving||switching} ariaLabel="Typ aktivity záznamu"/>
+              </div>}
+              {!strength && !measured && (
+                <button type="button" className="run-secondary-button gps-form-launch" onClick={()=>void launchGps()} disabled={saving||switching}>
+                  <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
+                </button>
+              )}
               {measured && <>
                 {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>}
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
@@ -408,7 +418,10 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
               </>}
               {measured&&hasTrack(track)&&<div className="activity-track-draft">
                 <TrackAttachment preview={trackPreview(track)} points={track} compact/>
-                <label className="activity-track-share"><input type="checkbox" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving||switching}/><span>Přiložit trasu k záznamu<small>Trasu včetně začátku a cíle uvidí i ostatní členové.</small></span></label>
+                <label className="activity-track-share">
+                  <span><strong>Sdílet trasu</strong><small id="activity-track-share-note">{shareTrack?"Ostatní členové uvidí i start a cíl.":"Trasa se k záznamu neuloží."}</small></span>
+                  <input type="checkbox" role="switch" aria-label="Sdílet trasu" aria-describedby="activity-track-share-note" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving||switching}/>
+                </label>
               </div>}
 
               <FormField label="Popis" hint="volitelné">
@@ -451,12 +464,15 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
-              <div className="run-form-actions run-form-actions-single activity-entry-save">
+              </div>
+              <div className="activity-entry-footer">
+                {(measured || km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="run-danger-button activity-entry-discard" disabled={saving||switching} onClick={()=>void discardForm()}>
+                  <Trash2 size={17} aria-hidden="true"/> Zahodit
+                </button>}
                 <button type="button" className="run-primary-button" onClick={handleSubmit} disabled={saving||switching}>
-                  <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
+                  <Save size={18} aria-hidden="true"/> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>
               </div>
-              {(km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="detail-quiet-action is-danger draft-discard-action" disabled={saving||switching} onClick={async()=>{if(await requestConfirmation("Rozepsaný záznam a vybrané fotografie budou odstraněny.", "Zahodit záznam", true)){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
             </>
           )}
         </EntryFormPanel>

@@ -23,10 +23,10 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
  return <>
   <span className="activity-track-map-preview" style={{aspectRatio:width+"/"+height}} aria-hidden="true">
    {map?<>
-    {visible&&map.tiles.map((tile,i)=><img key={i+"-"+tile.z+"/"+tile.x+"/"+tile.y} src={"https://tile.openstreetmap.org/"+tile.z+"/"+tile.x+"/"+tile.y+".png"}
-      alt="" loading="lazy" decoding="async" draggable={false}
-      style={{left:tile.left/width*100+"%",top:tile.top/height*100+"%",width:256/width*100+"%",height:256/height*100+"%"}}/>)}
-    <svg viewBox={`0 0 ${width} ${height}`} className="activity-track-map-line" aria-hidden="true">
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="activity-track-map-line" aria-hidden="true">
+      {visible&&map.tiles.map((tile,i)=><image key={i+"-"+tile.z+"/"+tile.x+"/"+tile.y}
+        href={"https://tile.openstreetmap.org/"+tile.z+"/"+tile.x+"/"+tile.y+".png"}
+        x={tile.left} y={tile.top} width={256} height={256} preserveAspectRatio="xMidYMid meet"/>)}
       <path d={map.path} fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" opacity=".92"/>
       <path d={map.path} fill="none" stroke="#328cf3" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
       <circle cx={map.start.x} cy={map.start.y} r="5.5" fill="#17bb85" stroke="white" strokeWidth="2"/>
