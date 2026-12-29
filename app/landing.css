@@ -13,7 +13,7 @@ html:has(.landing-page),html:has(.landing-page) body {background:#194652;color-s
 .landing-hero {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:center;gap:40px;padding-block:38px 28px}
 .landing-hero-copy {display:grid;gap:18px;align-content:center;min-width:0}
 .landing-brand {display:flex;align-items:center;gap:15px;font-size:clamp(1.35rem,2.1vw,1.75rem);font-weight:750;line-height:1.12;width:max-content;max-width:100%;justify-self:center;}
-.landing-brand .app-crest {width:116px;height:94px;color:#fff;}
+.landing-brand .app-crest {width:116px;height:94px;color:#fff;mask:none;background:url("/lhota-brand-landing.svg") center / contain no-repeat;}
 .landing-brand small {display:block;margin-top:3px;color:var(--landing-accent);font-size:.87em;font-weight:650;}
 .landing-hero h1 {margin:0;font-size:clamp(2.4rem,4.1vw,3.8rem);font-weight:750;line-height:1.08;letter-spacing:-.04em;color:#fff;}
 .landing-hero h1 em {display:block;font-style:normal;color:inherit;}
@@ -31,19 +31,19 @@ html:has(.landing-page),html:has(.landing-page) body {background:#194652;color-s
 .landing-hero-note svg {color:#87e4b1;flex:none;}
 .landing-hero-note>span {width:4px;height:4px;background:var(--landing-muted);border-radius:50%;flex:none;margin-inline:3px;}
 
-/* Native, swipeable scroll-snap carousel. Actual app components provide the UI. */
+/* Native, swipeable carousel. Never re-enable snap: it would recenter the
+   track on touch, pause, or when the carousel leaves the viewport. */
 .landing-preview {min-width:0;display:grid;justify-items:center;gap:6px;margin:0;width:100%;}
 .landing-preview-track {
   --slide-width:min(82%,350px);--slide-gap:12px;
   display:flex;align-items:stretch;gap:var(--slide-gap);width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;
-  scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;position:relative;padding-block:8px 10px;
+  scroll-snap-type:none;scroll-behavior:auto;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-inline:contain;scrollbar-width:none;position:relative;padding-block:8px 10px;
   -webkit-overflow-scrolling:touch;
 }
 .landing-preview-track::-webkit-scrollbar {display:none;}
-.landing-preview-track.is-auto-animating {scroll-snap-type:none;scroll-behavior:auto;}
 .landing-preview-track::before,.landing-preview-track::after {content:"";flex:0 0 max(0px,calc((100% - var(--slide-width))/2 - var(--slide-gap)));}
 .landing-preview-track:focus-visible {outline:2px solid var(--landing-accent);outline-offset:3px;border-radius:16px;}
-.landing-preview-slide {display:flex;align-items:stretch;flex:0 0 var(--slide-width);min-width:0;scroll-snap-align:center;scroll-snap-stop:always;}
+.landing-preview-slide {display:flex;align-items:stretch;flex:0 0 var(--slide-width);min-width:0;}
 .landing-phone {display:flex;flex-direction:column;width:100%;min-width:0;overflow:hidden;border:4px solid #0e1e2b;border-radius:24px;box-shadow:0 9px 22px #09111b60;pointer-events:none;}
 .landing-demo-app {flex:1 0 auto;position:relative;min-width:0;width:100%;min-height:665px;overflow:hidden;--main-gradient:linear-gradient(180deg,var(--page-color),var(--page-color-end));--theme-accent:var(--hierarchy-accent);background:var(--main-gradient);color:#fff;font-size:16px;line-height:1.45;text-align:left;}
 @supports (zoom:1) {.landing-demo-app {width:var(--preview-layout-width,100%);zoom:var(--preview-scale,1);}}

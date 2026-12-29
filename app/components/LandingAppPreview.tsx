@@ -13,7 +13,7 @@ import ActivityGpsStatus from "./ActivityGpsStatus";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import TrackOverviewPreview from "./TrackOverviewPreview";
 import {LANDING_ROUTE_DISTANCE_METERS,LANDING_ROUTE_EXAMPLE_SECONDS,LANDING_ROUTE_OVERVIEW} from "../lib/landingRouteExample";
-import {advancePreviewPhase,phaseForPreviewPosition,previewPosition} from "../lib/previewCarousel";
+import {advancePreviewPhase,phaseForPreviewPosition,previewPosition,previewDirectionAfterScroll,previewCanResume} from "../lib/previewCarousel";
 import {activityPoints} from "../lib/activityPoints";
 import ActivityLevelButton from "./ActivityLevelButton";
 import {LevelShield} from "./ActivityPointSummary";
@@ -54,7 +54,7 @@ const screens = [
 ] as const;
 // Time for one full traversal. No dwell between slides or at either end.
 const PREVIEW_TRAVERSAL_MS=24000;
-const MANUAL_RESUME_MS=3500;
+
 
 function PreviewNavbar({title}:{title:string}) {
   // Use the member navbar's exact visual classes without its notification
@@ -147,6 +147,8 @@ export default function LandingAppPreview(){
   const [pageVisible,setPageVisible]=useState(true);
   const hovering=useRef(false);
   const interacting=useRef(false);
+  const touching=useRef(false);
+  const lastScrollLeft=useRef(0);
   const keyboardFocus=useRef(false);
   const lastInteraction=useRef(0);
   const reducedMotion=useRef(false);
@@ -156,8 +158,15 @@ export default function LandingAppPreview(){
 
   const stopAnimation=useCallback(()=>{
     phase.current=null;
-    track.current?.classList.remove("is-auto-animating");
+    const row=track.current;
+    if(row){
+      lastScrollLeft.current=row.scrollLeft;
+      row.classList.remove("is-auto-animating");
+    }
   },[]);
+
+  const beginInteraction=()=>{keyboardFocus.current=false;lastInteraction.current=performance.now();stopAnimation();};
+  const finishInteraction=()=>{lastInteraction.current=performance.now();};
 
   const moveTo=useCallback((index:number,smooth=true)=>{
     const row=track.current, slide=slides.current[index];
@@ -170,6 +179,14 @@ export default function LandingAppPreview(){
 
   const syncActive=useCallback(()=>{
     const row=track.current;if(!row)return;
+    const offset=row.scrollLeft;
+    // Inertia after a swipe is native scrolling too: wait until it settles,
+    // and continue in the direction the visitor actually moved.
+    if(phase.current===null&&Math.abs(offset-lastScrollLeft.current)>.5){
+      direction.current=previewDirectionAfterScroll(lastScrollLeft.current,offset,direction.current);
+      lastInteraction.current=performance.now();
+    }
+    lastScrollLeft.current=offset;
     const bounds=row.getBoundingClientRect(), center=bounds.left+bounds.width/2;
     let next=0, distance=Infinity;
     slides.current.forEach((slide,index)=>{if(!slide)return;const rect=slide.getBoundingClientRect();const delta=Math.abs(rect.left+rect.width/2-center);if(delta<distance){distance=delta;next=index;}});
@@ -190,18 +207,19 @@ export default function LandingAppPreview(){
     let previousWidth=0;
     const resize=()=>{if(!phone)return;const width=phone.clientWidth;if(!width||width===previousWidth)return;previousWidth=width;
       row.style.setProperty("--preview-layout-width","350px");row.style.setProperty("--preview-scale",String(width/350));
-      moveTo(activeRef.current,false);
+      // Resizing or showing the browser toolbar must never recenter a slide.
+      stopAnimation();
     };
     const sizeObserver=new ResizeObserver(resize);if(phone)sizeObserver.observe(phone);resize();
     return()=>{stopAnimation();observer.disconnect();sizeObserver.disconnect();motion.removeEventListener("change",syncMotion);document.removeEventListener("visibilitychange",onVisibility);};
-  },[moveTo,stopAnimation]);
+  },[stopAnimation]);
 
   useEffect(()=>{
     if(!playing||!visible||!pageVisible){stopAnimation();return;}
     let frame=0,lastTime=0;
     const step=(now:number)=>{
       const row=track.current;
-      const blocked=!row||reducedMotion.current||document.hidden||hovering.current||interacting.current||keyboardFocus.current||Date.now()-lastInteraction.current<MANUAL_RESUME_MS;
+      const blocked=!row||reducedMotion.current||document.hidden||hovering.current||interacting.current||touching.current||keyboardFocus.current||!previewCanResume(now,lastInteraction.current);
       if(blocked){
         if(phase.current!==null)stopAnimation();
       }else if(row){
@@ -226,16 +244,19 @@ export default function LandingAppPreview(){
     return()=>{cancelAnimationFrame(frame);stopAnimation();};
   },[playing,visible,pageVisible,stopAnimation]);
 
-  const select=(index:number)=>{lastInteraction.current=Date.now();moveTo(index);};
-  return <figure className="landing-preview" onFocusCapture={event=>{if(event.target.matches(":focus-visible")){keyboardFocus.current=true;stopAnimation();}}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))keyboardFocus.current=false;}}>
+  const select=(index:number)=>{lastInteraction.current=performance.now();moveTo(index);};
+  return <figure className="landing-preview" onFocusCapture={event=>{if(event.target.matches(":focus-visible")&&!touching.current&&!interacting.current&&previewCanResume(performance.now(),lastInteraction.current)){keyboardFocus.current=true;stopAnimation();}}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))keyboardFocus.current=false;}}>
     <div className="landing-preview-track" ref={track} role="region" aria-label="Posouvatelné ukázky aplikace" tabIndex={0}
       onScroll={syncActive} onPointerEnter={event=>{if(event.pointerType==="mouse"){hovering.current=true;stopAnimation();}}}
-      onPointerLeave={()=>{hovering.current=false;interacting.current=false;}}
-      onPointerDown={()=>{stopAnimation();interacting.current=true;lastInteraction.current=Date.now();}}
-      onPointerUp={()=>{interacting.current=false;lastInteraction.current=Date.now();}}
-      onPointerCancel={()=>{interacting.current=false;lastInteraction.current=Date.now();}}
-      onWheel={()=>{stopAnimation();lastInteraction.current=Date.now();}}
-      onKeyDown={event=>{if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;event.preventDefault();select((activeRef.current+(event.key==="ArrowRight"?1:screens.length-1))%screens.length);}}>
+      onPointerLeave={event=>{if(event.pointerType!=="touch"){hovering.current=false;if(interacting.current){interacting.current=false;finishInteraction();}}}}
+      onPointerDown={event=>{if(event.pointerType!=="touch"){interacting.current=true;beginInteraction();}}}
+      onPointerUp={event=>{if(event.pointerType!=="touch"){interacting.current=false;finishInteraction();}}}
+      onPointerCancel={event=>{if(event.pointerType!=="touch"){interacting.current=false;finishInteraction();}}}
+      onTouchStart={()=>{touching.current=true;beginInteraction();}}
+      onTouchEnd={event=>{touching.current=event.touches.length>0;if(!touching.current)finishInteraction();}}
+      onTouchCancel={event=>{touching.current=event.touches.length>0;if(!touching.current)finishInteraction();}}
+      onWheel={()=>{beginInteraction();}}
+      onKeyDown={event=>{if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;event.preventDefault();keyboardFocus.current=true;select((activeRef.current+(event.key==="ArrowRight"?1:screens.length-1))%screens.length);}}>
       {screens.map((screen,index)=><div className="landing-preview-slide" key={screen.id} ref={element=>{slides.current[index]=element;}}>
         <div className="landing-phone" role="img" aria-label={`Ukázka skutečného rozhraní: ${screen.label}. ${screen.id==="gps"?"Doporučená trasa, ukázkový čas a tempo.":"Fiktivní údaje."}`}>
           <div className="landing-demo-app" data-preview-weather="rain" inert aria-hidden="true">
@@ -249,7 +270,7 @@ export default function LandingAppPreview(){
       <div className="landing-preview-dots" role="group" aria-label="Vyber ukázku">
         {screens.map((screen,index)=><button key={screen.id} type="button" aria-label={`Zobrazit ${screen.label}`} aria-pressed={active===index} onClick={()=>select(index)}><span/></button>)}
       </div>
-      <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{stopAnimation();lastInteraction.current=0;setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
+      <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{stopAnimation();keyboardFocus.current=false;lastInteraction.current=0;setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
     </div>
     <figcaption><strong>{screens[active].label}</strong><span> · ukázka</span><p>{screens[active].description}</p></figcaption>
   </figure>;

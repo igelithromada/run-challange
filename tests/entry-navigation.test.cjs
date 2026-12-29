@@ -58,7 +58,8 @@ test('public introduction has one registration and login, shared feature rules a
  assert.match(preview,/prefers-reduced-motion: reduce/);
  assert.match(preview,/Pozastavit automatické posouvání/);
  assert.match(preview,/document\.hidden/);
- assert.match(css,/scroll-snap-type:x mandatory/);
+ assert.match(css,/scroll-snap-type:none/);
+ assert.doesNotMatch(css,/scroll-snap-(?:align|stop):|scroll-snap-type:x/);
  assert.match(css,/\.landing-demo-app > \.site-navbar \+ \.container \{[^}]*padding:4px 10px 12px!important/);
 });
 
@@ -82,7 +83,7 @@ test('showcase has five representative screens, two challenges and independent s
  assert.doesNotMatch(preview,/navigator\.geolocation|<ActivityRecorder\b/);
  assert.match(preview,/data-preview-weather="rain"/);
  assert.match(appearance,/html\[data-weather="rain"\], \.landing-demo-app\[data-preview-weather="rain"\]/);
- assert.match(css,/\.landing-preview-track.is-auto-animating \{scroll-snap-type:none/);
+ assert.match(css,/\.landing-preview-track \{[^}]*scroll-snap-type:none/);
  assert.match(css,/\.landing-preview-slide \{display:flex;align-items:stretch/);
  assert.match(css,/\.landing-brand \{[^}]*justify-self:center/);
  assert.match(css,/\.landing-hero h1 em \{[^}]*color:inherit/);
@@ -116,4 +117,35 @@ test('continuous carousel traverses both directions without pauses or jumps',()=
    const restored=phaseForPreviewPosition(p,dir);
    assert.ok(Math.abs(previewPosition(restored)-p)<1e-8);
  }
+});
+
+test('touch and native horizontal momentum preserve offset without recentering',()=>{
+ const preview=read('app/components/LandingAppPreview.tsx');
+ assert.match(preview,/onTouchStart=\{\(\)=>\{touching.current=true;beginInteraction\(\);/);
+ assert.match(preview,/onTouchEnd=\{event=>\{touching.current=event.touches.length>0/);
+ assert.match(preview,/event.pointerType!=="touch"/);
+ assert.match(preview,/phaseForPreviewPosition\(row.scrollLeft\/distance,direction.current\)/);
+ assert.match(preview,/previewDirectionAfterScroll\(lastScrollLeft.current,offset,direction.current\)/);
+ assert.doesNotMatch(preview,/moveTo\(activeRef.current,false\)|MANUAL_RESUME_MS/);
+ const m={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('app/lib/previewCarousel.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);
+ const {previewCanResume,previewDirectionAfterScroll,phaseForPreviewPosition,previewPosition,advancePreviewPhase}=m.exports;
+ assert.equal(previewCanResume(1000,0),true);
+ assert.equal(previewCanResume(1100,1000),false);
+ assert.equal(previewCanResume(1180,1000),true);
+ assert.equal(previewDirectionAfterScroll(460,460,-1),-1);
+ assert.equal(previewDirectionAfterScroll(460,760,-1),1);
+ assert.equal(previewDirectionAfterScroll(760,460,1),-1);
+ for(const dir of [1,-1]){
+   const exactPosition=.41, resumed=phaseForPreviewPosition(exactPosition,dir);
+   assert.ok(Math.abs(previewPosition(resumed)-exactPosition)<1e-10);
+   assert.equal(Math.sign(previewPosition(advancePreviewPhase(resumed,.002))-exactPosition),dir);
+ }
+});
+test('public landing crest retains the original shape and highlights start and finish',()=>{
+ const asset=read('public/lhota-brand-landing.svg'),css=read('app/landing.css');
+ assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:url\("\/lhota-brand-landing.svg"\)/);
+ assert.match(asset,/cx="185" cy="365" r="20" fill="#17bb85"/);
+ assert.match(asset,/cx="330" cy="329" r="20" fill="#ef6578"/);
+ assert.match(asset,/>START<\/text>/);assert.match(asset,/>CÍL<\/text>/);
 });

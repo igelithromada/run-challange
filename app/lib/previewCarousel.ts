@@ -15,3 +15,13 @@ export function phaseForPreviewPosition(position:number,direction:1|-1):number{
  const phase=Math.acos(1-2*clamped)/Math.PI;
  return direction===1?phase:2-phase;
 }
+
+/** A short quiet period lets the browser finish the user's native swipe
+ * momentum, without a visible multi-second pause. A tap also resumes here. */
+export function previewCanResume(now:number,lastInteraction:number):boolean{
+ return lastInteraction===0||now-lastInteraction>=180;
+}
+
+export function previewDirectionAfterScroll(previous:number,current:number,direction:1|-1):1|-1{
+ return Math.abs(current-previous)<=.5?direction:current>previous?1:-1;
+}
