@@ -40,7 +40,7 @@ test('older shortcuts, native APK and old activity links still enter the app',()
 test('public preview reuses real display components but never reads member data',()=>{
  const preview=read('app/components/LandingAppPreview.tsx'),landing=read('app/page.tsx');
  assert.match(landing,/<LandingAppPreview\/>/);
- for(const component of ['RecordCardHeading','ActivityCardStats','ProgressChart','ChallengeSummaryCard','ActivityTypeIcon','ActivityGpsStatus','ActivityMeasurementMetrics','LiveTrackToggle'])assert.match(preview,new RegExp('<'+component+'\\b'));
+ for(const component of ['RecordCardHeading','ActivityCardStats','ProgressChart','ChallengeSummaryCard','ActivityTypeIcon','ActivityGpsStatus','ActivityMeasurementMetrics','TrackOverviewPreview'])assert.match(preview,new RegExp('<'+component+'\\b'));
  assert.match(preview,/inert aria-hidden="true"/);
  assert.match(preview,/Ukázkový člen/);
  assert.match(preview,/referenceDate="2026-12-27"/);
@@ -67,6 +67,7 @@ test('showcase has five representative screens, two challenges and independent s
  const css=read('app/landing.css'),appearance=read('app/appearance.css');
  for(const id of ['records','gps','progress','challenges','weather'])assert.match(preview,new RegExp('id:"'+id+'"'));
  assert.match(preview,/PREVIEW_INTERVAL_MS=3500/);
+ assert.match(preview,/<TrackOverviewPreview[^>]*live\//);
  assert.equal((preview.match(/<ChallengeSummaryCard /g)||[]).length,2);
  assert.match(preview,/renderWeatherCard\(\{weather:exampleWeather,now:weatherNow,sample:true\}\)/);
  assert.match(liveWeather,/return renderWeatherCard\(/);

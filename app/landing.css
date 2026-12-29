@@ -65,12 +65,12 @@ html body .landing-page .landing-preview .landing-demo-app > .site-navbar + .con
 .landing-demo-app .progress-distance-chart {max-height:138px;}
 .landing-demo-app .activity-metrics {min-width:0;}
 .landing-demo-app .challenges-page {display:block;}
-.landing-demo-app .challenges-page .record-summary-card {margin-top:0;}
+.landing-demo-app .challenges-page .record-summary-card {margin-top:0;padding:10px!important;}
 .landing-demo-app .challenges-page .record-summary-card + .record-summary-card {margin-top:10px;}
 .landing-demo-app .landing-gps-preview .entry-form-panel {margin:0;padding:10px;background:var(--overlay-surface);border-color:var(--hierarchy-line);width:100%;}
 .landing-demo-app .landing-gps-preview .activity-recorder {margin:0;padding:8px 0;border:0;background:none;box-shadow:none;}
-.landing-demo-app .activity-live-map .activity-live-map-shell {height:255px;min-height:255px;}
-.landing-demo-app .landing-gps-map-placeholder {height:305px;}
+.landing-demo-app .landing-gps-map .activity-track-map-preview {background:#dce1dc;}
+.landing-demo-app .landing-gps-map .activity-track-attribution {font-size:.64rem;}
 .landing-demo-app .weather-page .weather-card-improved {margin:0;}
 .landing-preview-controls {display:flex;align-items:center;justify-content:center;gap:7px;}
 .landing-preview-dots {display:flex;align-items:center;gap:1px;}

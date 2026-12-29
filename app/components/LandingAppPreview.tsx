@@ -1,7 +1,7 @@
 "use client";
 
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Pause, Play, Plus, PlusCircle, Square} from "lucide-react";
+import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, MapPinned, Pause, Play, Plus, PlusCircle, Square} from "lucide-react";
 import {ActivityTypeIcon} from "./ActivityTypeSelector";
 import {ActivityCardStats, RecordCardHeading} from "./ActivityCardContent";
 import RecordCard from "./RecordCard";
@@ -11,9 +11,10 @@ import WeatherVisual from "./WeatherVisual";
 import {renderWeatherCard} from "./WeatherCardDisplay";
 import ActivityGpsStatus from "./ActivityGpsStatus";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
-import LiveTrackToggle from "./LiveTrackToggle";
+import TrackOverviewPreview from "./TrackOverviewPreview";
+import {buildTrackOverview} from "../lib/activityTrackOverview";
 import EntryFormPanel from "./EntryFormPanel";
-import {trackCoordinate,type TrackPoint} from "../lib/activityTrack";
+import type {TrackPoint} from "../lib/activityTrack";
 import type {WeatherResponse} from "../lib/weather";
 import UserAvatar from "./UserAvatar";
 import {ACTIVITY_TYPES, activityLabel} from "../lib/activity";
@@ -28,7 +29,7 @@ const exampleRuns: ChartRun[] = [
   {id:"demo-2",type:"běh",km:4.7,minuty:30,timestamp:"2026-12-23T12:00:00Z"},
   {id:"demo-3",type:"běh",km:5.4,minuty:33,timestamp:"2026-12-26T12:00:00Z"},
 ];
-const exampleChallenge:ChallengeData = {id:"demo-challenge",name:"Společně 100 km",description:"Společný cíl pro všechny, kteří se chtějí hýbat.",kind:"sharedDistance",activityType:"běh",goal:100,sharedProgress:100,startDate:"2026-12-01",endDate:"2026-12-27",state:"completed",participantCount:12};
+const exampleChallenge:ChallengeData = {id:"demo-challenge",name:"Společně 100 km",description:"Společný cíl pro všechny.",kind:"sharedDistance",activityType:"běh",goal:100,sharedProgress:100,startDate:"2026-12-01",endDate:"2026-12-27",state:"completed",participantCount:12};
 const exampleTeamChallenge:ChallengeData = {id:"demo-team-challenge",name:"Týmový týden",scope:"teams",kind:"distance",activityType:"chůze",goal:50,startDate:"2026-12-14",endDate:"2026-12-20",state:"completed",participantCount:5};
 // Invented route samples around the village; never collected from a device.
 const exampleTrack:TrackPoint[] = [
@@ -36,6 +37,7 @@ const exampleTrack:TrackPoint[] = [
   [4984120,1810100,3330,160,0],[4984180,1810090,3335,227,0],[4984200,1810040,3350,269,0],
   [4984170,1809980,3350,323,0],[4984110,1809950,3340,394,0],
 ];
+const exampleTrackOverview=buildTrackOverview(exampleTrack);
 const weatherNow=Date.parse("2026-12-26T13:30:00+01:00");
 const exampleWeather:WeatherResponse = {
   configured:true,timeZone:{id:"Europe/Prague"},current:{isDay:true,temperature:{degrees:12},feelsLikeTemperature:{degrees:10},weatherCondition:{type:"PARTLY_CLOUDY",description:{text:"Polojasno"}},wind:{speed:{value:8,unit:"KILOMETERS_PER_HOUR"}},relativeHumidity:72,precipitation:{amount:0,probability:{percent:10}}},
@@ -101,7 +103,13 @@ function GpsPreview({mapReady}:{mapReady:boolean}){
           <ActivityGpsStatus status="Měření probíhá" accuracy={4} tone="ready"/>
           <p className="activity-recorder-help">Při měření nech aplikaci otevřenou a nezamykej displej.</p>
           <ActivityMeasurementMetrics distanceKm={.394} seconds={149}/>
-          {mapReady?<LiveTrackToggle points={exampleTrack} position={trackCoordinate(exampleTrack.at(-1)!)}/>:<div className="landing-gps-map-placeholder" aria-hidden="true"/>}
+          <div className="activity-live-map-toggle">
+            <button type="button" className="run-secondary-button gps-action"><MapPinned size={18}/> Skrýt mapu</button>
+            <div className="landing-gps-map">
+              <TrackOverviewPreview overview={exampleTrackOverview} preview="" visible={mapReady} live/>
+              <small className="activity-track-attribution">© OpenStreetMap contributors</small>
+            </div>
+          </div>
           <div className="activity-recorder-actions">
             <button type="button" className="run-secondary-button gps-action"><Pause size={18}/> Pozastavit</button>
             <button type="button" className="run-primary-button gps-action"><Square size={17}/> Ukončit</button>
