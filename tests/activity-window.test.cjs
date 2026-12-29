@@ -38,3 +38,15 @@ test("native preview is foreground-scoped and compatible with older installers",
   assert.match(native,/prepareSupported&&s\.phase==="idle"&&!s\.busyOther&&!document\.hidden/);
   assert.match(native,/nativeGps\("stopPrepare",ownerUid,type\)/);
 });
+
+
+test("activity entry remains a centered card with visible margins and internal scrolling",()=>{
+  const css=source("app/activity-track.css");
+  const rule=css.match(/html body dialog\.activity-entry-dialog\{([^}]+)\}/)?.[1];
+  assert(rule);
+  assert.match(rule,/width:min\(calc\(100% - 24px\),560px\)/);
+  assert.match(rule,/height:auto;max-height:calc\(var\(--activity-card-viewport\) - 24px\)/);
+  assert.match(rule,/transform:translate\(-50%,-50%\)/);
+  assert.match(rule,/border-radius:var\(--card-radius,18px\)/);
+  assert.match(rule,/overflow:auto;overscroll-behavior:contain/);
+});
