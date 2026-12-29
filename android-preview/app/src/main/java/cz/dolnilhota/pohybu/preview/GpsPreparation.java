@@ -28,7 +28,7 @@ final class GpsPreparation implements LocationListener {
   state.put("prepareSupported",true);
   if(context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
    stop();
-   return state.put("status","Poloha neověřena").put("prepareNeedsPermission",true).put("accuracy",JSONObject.NULL);
+   return state.put("status","Poloha není povolená").put("prepareNeedsPermission",true).put("accuracy",JSONObject.NULL);
   }
   try{
    LocationManager next=context.getSystemService(LocationManager.class);

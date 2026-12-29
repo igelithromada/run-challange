@@ -125,10 +125,10 @@ public class MainActivity extends Activity {
    GpsService.stopForOtherOwner(uid);boundOwner=uid;response(reply,id,new JSONObject(),null);return;
   }
   if(!GpsService.validUid(uid)||!uid.equals(boundOwner)||!GpsService.validType(type)){response(reply,id,null,"Přihlášení k měření není připravené.");return;}
-  if("state".equals(cmd)||"track".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type,"track".equals(cmd)).put("prepareSupported",true),null);return;}
-  if("stopPrepare".equals(cmd)){gpsPreparation.stop();response(reply,id,GpsService.snapshot(this,uid,type).put("prepareSupported",true),null);return;}
+  if("state".equals(cmd)||"track".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type,"track".equals(cmd)).put("prepareSupported",true).put("startConfirmedSupported",true),null);return;}
+  if("stopPrepare".equals(cmd)){gpsPreparation.stop();response(reply,id,GpsService.snapshot(this,uid,type).put("prepareSupported",true).put("startConfirmedSupported",true),null);return;}
   if("prepare".equals(cmd)||"preparePermission".equals(cmd)){
-   JSONObject state=GpsService.snapshot(this,uid,type).put("prepareSupported",true);
+   JSONObject state=GpsService.snapshot(this,uid,type).put("prepareSupported",true).put("startConfirmedSupported",true);
    if(!resumed||pendingStart!=null||!"idle".equals(state.optString("phase"))||state.optBoolean("busyOther")){
     gpsPreparation.stop();response(reply,id,state,null);return;
    }
@@ -139,10 +139,13 @@ public class MainActivity extends Activity {
    response(reply,id,gpsPreparation.prepare(state,uid,type),null);return;
   }
   if(GpsService.other(uid,type)){response(reply,id,null,"Jiné měření je rozpracované.");return;}
-  if("start".equals(cmd)){
+  if("start".equals(cmd)||"startConfirmed".equals(cmd)){
    if(!resumed||pendingStart!=null||GpsService.current!=null||!GpsService.launchingOwner.isEmpty()||GpsService.hasDraft(this,uid,type)){response(reply,id,null,"Nejdřív dokonči nebo zahoď předchozí měření.");return;}
    pendingStart=new PendingStart(id,uid,type,reply);
-   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Při měření běhu nebo chůze se přesná poloha používá i při zamčeném displeji. Trasa se ukládá do telefonu. Při uložení aktivity můžeš zvolit, zda ji sdílet s ostatními členy komunity. Měření můžeš kdykoli pozastavit nebo ukončit v aplikaci či v oznámení.")
+   // The current web UI already confirms GPS before opening its measurement card.
+   // Android's mandatory runtime permission prompts remain unchanged.
+   if("startConfirmed".equals(cmd)){requestStartPermissions();return;}
+   new AlertDialog.Builder(this).setTitle("Spustit měření GPS?").setMessage("Přesná poloha se při měření používá i při zamčeném displeji. Měření můžeš kdykoli ukončit v aplikaci nebo v oznámení.")
     .setNegativeButton("Zrušit",(d,w)->cancelStart("Měření nebylo spuštěno.")).setPositiveButton("Spustit",(d,w)->requestStartPermissions())
     .setOnCancelListener(d->cancelStart("Měření nebylo spuštěno.")).show();return;
   }
