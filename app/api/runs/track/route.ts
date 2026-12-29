@@ -41,7 +41,7 @@ export async function DELETE(request:Request){
      if(!run.exists||run.data()?.deleting)return 404;
      if(run.data()?.uid!==decoded.uid&&decoded.admin!==true&&profile?.data()?.role!=="admin")return 403;
      tx.delete(ref.collection("track").doc("gps"));
-     tx.update(ref,{routePreview:FieldValue.delete()});
+     tx.update(ref,{routePreview:FieldValue.delete(),routeOverview:FieldValue.delete()});
      return 200;
    });
    return result===200?reply({ok:true}):reply({error:result===404?"Záznam neexistuje.":"Trasu nemůžeš odstranit."},result);

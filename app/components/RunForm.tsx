@@ -61,7 +61,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   const [shareTrack,setShareTrack]=useState(true);
   const [measured,setMeasured]=useState(false);
   const [gpsGap,setGpsGap]=useState(false);
-  const [showMeasuredDetails,setShowMeasuredDetails]=useState(false);
+  const [showMeasuredValues,setShowMeasuredValues]=useState(false);
   const [km, setKm] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("");
   const [durationSeconds, setDurationSeconds] = useState("");
@@ -110,7 +110,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     submissionIdRef.current=null;
     setTrack(draft.track??[]);setShareTrack(true);
     setMeasured(true);setGpsGap(!!draft.hasGap);
-    setShowMeasuredDetails(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
+    setShowMeasuredValues(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
     setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);closeGpsPreview();setShowForm(true);
     return true;
@@ -123,7 +123,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     submissionIdRef.current = null;
     uploadedFiles.current = new WeakMap();
     setTrack([]);setShareTrack(true);
-    setMeasured(false);setGpsGap(false);setShowMeasuredDetails(false);
+    setMeasured(false);setGpsGap(false);setShowMeasuredValues(false);
     setKm("");
     setDurationMinutes("");
     setDurationSeconds("");
@@ -171,9 +171,9 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       setKm(stored.km);setDurationMinutes(stored.minutes);setDurationSeconds(stored.seconds);setActivityDate(stored.date);setDescription(stored.description);
       setTrack(stored.track??[]);setShareTrack(stored.shareTrack!==false);
       setMeasured(!!stored.measured);setGpsGap(!!stored.gpsGap);
-      setShowMeasuredDetails(!!stored.measured && (!!stored.gpsGap || Number(stored.km.replace(",","."))<=0 || !parseActivityDuration(stored.minutes,stored.seconds) || !!stored.description));
+      setShowMeasuredValues(!!stored.measured && (!!stored.gpsGap || Number(stored.km.replace(",","."))<=0 || !parseActivityDuration(stored.minutes,stored.seconds)));
       submissionIdRef.current=stored.submissionId||null;
-      if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);if(stored.measured&&restoredFiles.length)setShowMeasuredDetails(true);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
+      if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
     }else reset();
     persistEnabled.current=true;setShowForm(true);
     } finally { opening.current=false; }
@@ -193,18 +193,16 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     if (!km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || parsedDuration === null || (!strength && (parsedDuration <= 0 || kmVal > 1000)) || (strength && (!Number.isInteger(kmVal) || kmVal > 100000))) {
       const invalidAmount = !km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || (strength ? !Number.isInteger(kmVal) || kmVal > 100000 : kmVal > 1000);
       const target = invalidAmount ? 'input[type="number"]' : parsedDuration === null && Number(durationSeconds) > 59 ? 'input[aria-label="Sekundy"]' : 'input[aria-label="Minuty"]';
-      if(measured && !showMeasuredDetails){setShowMeasuredDetails(true);window.requestAnimationFrame(()=>formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus());}
+      if(measured && !showMeasuredValues){setShowMeasuredValues(true);window.requestAnimationFrame(()=>formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus());}
       else formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
       setError(strength ? "Zadej celý počet opakování od 1 do 100 000. Čas je volitelný." : "Zadej platnou vzdálenost a celkový čas. Sekundy musí být v rozsahu 0–59.");
       return;
     }
     if (!activityDate || Number.isNaN(new Date(activityDate).getTime())) {
-      if(measured)setShowMeasuredDetails(true);
       setError("Zkontroluj datum a čas aktivity.");
       return;
     }
     if (new Date(activityDate).getTime() > Date.now()) {
-      if(measured)setShowMeasuredDetails(true);
       setError("Vyber datum a čas, kdy už aktivita proběhla.");
       formPanelRef.current?.querySelector<HTMLButtonElement>('[data-date-time-field="activity-date"]')?.focus();
       return;
@@ -376,19 +374,15 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
           ) : (
             <>
               {measured && <>
-                <ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>
+                {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>}
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
                 {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
-                {hasTrack(track)&&<div className="activity-track-draft">
-                  <TrackAttachment preview={trackPreview(track)} points={track}/>
-                  <label className="activity-track-share"><input type="checkbox" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving||switching}/><span>Přiložit trasu k záznamu<small>Trasu včetně začátku a cíle uvidí i ostatní členové.</small></span></label>
-                </div>}
-                <button type="button" className="run-secondary-button measured-details-toggle" aria-expanded={showMeasuredDetails} disabled={saving||switching} onClick={()=>setShowMeasuredDetails(value=>!value)}>
-                  {showMeasuredDetails ? <ChevronUp size={18} aria-hidden="true"/> : <ChevronDown size={18} aria-hidden="true"/>}
-                  {showMeasuredDetails ? "Skrýt podrobnosti" : "Upravit údaje, přidat popis či fotky"}
+                <button type="button" className="detail-quiet-action measured-values-toggle" aria-expanded={showMeasuredValues} disabled={saving||switching} onClick={()=>setShowMeasuredValues(value=>!value)}>
+                  {showMeasuredValues ? <ChevronUp size={17} aria-hidden="true"/> : <ChevronDown size={17} aria-hidden="true"/>}
+                  {showMeasuredValues ? "Hotovo" : "Upravit vzdálenost a čas"}
                 </button>
               </>}
-              {(!measured || showMeasuredDetails) && <>
+              {(!measured || showMeasuredValues) && <>
               <div className={`activity-entry-values${strength?" activity-entry-values-strength":""}`}>
               <FormField label={strength ? "Počet opakování" : "Kilometry"} className="activity-entry-distance">
                 <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving||switching} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "30" : "5,2"} value={km} onChange={e => setKm(e.target.value)} />
@@ -404,12 +398,18 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
               </FormField>
               </div>
 
-              {!strength && !measured && pace !== null && (
+              {!strength && pace !== null && (
                 <div className="run-form-pace" role="status">
                   <span>Vypočítané tempo</span>
                   <strong>{paceValue} /km</strong>
                 </div>
               )}
+
+              </>}
+              {measured&&hasTrack(track)&&<div className="activity-track-draft">
+                <TrackAttachment preview={trackPreview(track)} points={track} compact/>
+                <label className="activity-track-share"><input type="checkbox" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving||switching}/><span>Přiložit trasu k záznamu<small>Trasu včetně začátku a cíle uvidí i ostatní členové.</small></span></label>
+              </div>}
 
               <FormField label="Popis" hint="volitelné">
                 <textarea className="run-form-description" rows={1} disabled={saving||switching} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
@@ -446,7 +446,6 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
                 </div>
               )}
 
-              </>}
               {error && <p className="run-form-status" role="alert">{error}</p>}
               {draftMessage&&draftMessage.includes("nepodařilo")&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}

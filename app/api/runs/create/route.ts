@@ -1,4 +1,5 @@
 import { readTrack, hasTrack, trackPreview } from "../../../lib/activityTrack";
+import {encodeTrackOverview} from "../../../lib/activityTrackOverview";
 import { invalidateResultLedger } from "../../../lib/resultsLedgerServer";
 import {attachTrackedMedia} from "../../../lib/mediaRetirement";
 import { invalidatePointLedger } from "../../../lib/pointLedgerServer";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"Příloha trasy obsahuje neplatná data."},{status:400});
     }
     const routePreview=recordedTrack?trackPreview(recordedTrack):"";
+    const routeOverview=recordedTrack?encodeTrackOverview(recordedTrack):"";
     const activityDate = parseActivityDate(data.timestamp);
     if (!activityDate) return NextResponse.json({ error: "Datum aktivity není platné." }, { status: 400 });
     if (activityDate.getTime() > Date.now()) return NextResponse.json({ error: "Aktivita nemůže být v budoucnosti." }, { status: 400 });
@@ -93,7 +95,7 @@ export async function POST(request: Request) {
       invalidateResultLedger(adminDb,tx,decoded.uid);
       // JSON prevents Firestore's nested-array restriction and keeps the feed small.
       if(recordedTrack && routePreview) tx.create(ref.collection("track").doc("gps"),{version:1,points:JSON.stringify(recordedTrack)});
-      tx.create(ref, { ...safeData, ...(routePreview?{routePreview}:{}), teamIds: memberTeamIds, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
+      tx.create(ref, { ...safeData, ...(routePreview?{routePreview,routeOverview}:{}), teamIds: memberTeamIds, imagePublicIds: safeData.imageUrls.map(url=>cloudinaryPublicIdFromUrl(url)!).filter(Boolean), createdAt: Timestamp.now() });
       return "created";
     });
     if (result === "tooManyPhotos") return NextResponse.json({ error: "K záznamu lze přidat nejvýše tři fotografie." }, { status: 400 });

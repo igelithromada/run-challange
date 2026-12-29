@@ -9,6 +9,7 @@ export interface OrganizationData { id:string; name:string; slug:string; logoUrl
 export interface RunData {
   deleting?:boolean;
   routePreview?:string;
+  routeOverview?:string;
   id:string; uid:string; organizationId?:string; email?:string; nickname?:string; avatarUrl?:string; teamId?:string;
   repetitions?:number; activityType?:ActivityType; type?:string; km:number|string; minuty:number|string; tempo:number|string; description?:string;
   timestamp?:FirestoreTimestamp; imageUrl?:string; imageUrls?:string[]; imagePublicIds?:string[]; likedBy?:string[];
