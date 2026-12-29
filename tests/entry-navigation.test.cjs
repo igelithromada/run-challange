@@ -144,8 +144,23 @@ test('touch and native horizontal momentum preserve offset without recentering',
 });
 test('public landing crest retains the original shape and highlights start and finish',()=>{
  const asset=read('public/lhota-brand-landing.svg'),css=read('app/landing.css');
- assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:url\("\/lhota-brand-landing.svg"\)/);
+ assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:url\("\/lhota-brand-landing.svg\?v=2"\)/);
  assert.match(asset,/cx="185" cy="365" r="20" fill="#17bb85"/);
  assert.match(asset,/cx="330" cy="329" r="20" fill="#ef6578"/);
  assert.match(asset,/>START<\/text>/);assert.match(asset,/>CÍL<\/text>/);
+});
+
+test('logo traces the original boundary clockwise from the existing start to finish',()=>{
+ const asset=read('public/lhota-brand-landing.svg');
+ const outline=asset.match(/<path d="(M185 365[^"]+ Z)"/)[1];
+ const course=asset.match(/id="clockwise-course" d="([^"]+)"/)[1];
+ const pairs=path=>[...path.matchAll(/(-?\d+) (-?\d+)/g)].map(([,x,y])=>x+' '+y);
+ const original=pairs(outline),end=original.indexOf('330 329');
+ assert.deepEqual(pairs(course),[original[0],...original.slice(end).reverse()]);
+ assert.match(course,/^M185 365 L195 333/);
+ assert.match(course,/L330 329$/);
+ assert.match(asset,/<animateMotion dur="10s" repeatCount="indefinite" calcMode="linear" keyTimes="0;\.04;\.86;1" keyPoints="0;0;1;1"><mpath href="#clockwise-course"/);
+ assert.match(asset,/attributeName="stroke-dashoffset" dur="10s" repeatCount="indefinite" calcMode="linear" keyTimes="0;\.04;\.86;1" values="1000;1000;0;0"/);
+ assert.match(asset,/@media \(prefers-reduced-motion: reduce\)/);
+ assert.match(asset,/class="static-course" href="#clockwise-course"/);
 });
