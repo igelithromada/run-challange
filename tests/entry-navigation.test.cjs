@@ -47,3 +47,17 @@ test('public preview reuses real display components but never reads member data'
  assert.doesNotMatch(preview,/firebase\/|\.\.\/lib\/services|useSharedFirestoreQuery|fetch\(|auth\.currentUser|<Navbar\b|<RunForm\b/);
  assert.match(read('app/components/LegacyEntryBridge.tsx'),/applyAppearance\(DEFAULT_APPEARANCE,false\)/);
 });
+
+test('public introduction has one registration and login, shared feature rules and an accessible auto-slider',()=>{
+ const landing=read('app/page.tsx'),preview=read('app/components/LandingAppPreview.tsx'),css=read('app/landing.css');
+ assert.equal((landing.match(/href="\/login"/g)||[]).length,1);
+ assert.equal((landing.match(/href="\/login\?register=1"/g)||[]).length,1);
+ assert.match(landing,/<RecordMetrics layout="summary" className="landing-features" ruled>/);
+ assert.match(preview,/screens\.map\(\(screen,index\)/);
+ assert.match(preview,/scrollTo\(\{left,behavior:/);
+ assert.match(preview,/prefers-reduced-motion: reduce/);
+ assert.match(preview,/Pozastavit automatické posouvání/);
+ assert.match(preview,/document\.hidden/);
+ assert.match(css,/scroll-snap-type:x mandatory/);
+ assert.match(css,/\.landing-demo-app > \.site-navbar \+ \.container \{[^}]*padding:4px 10px 12px!important/);
+});

@@ -1,7 +1,7 @@
 "use client";
 
-import {useState} from "react";
-import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Plus, PlusCircle} from "lucide-react";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Pause, Play, Plus, PlusCircle} from "lucide-react";
 import {ActivityTypeIcon} from "./ActivityTypeSelector";
 import {ActivityCardStats, RecordCardHeading} from "./ActivityCardContent";
 import RecordCard from "./RecordCard";
@@ -23,7 +23,6 @@ const exampleRuns: ChartRun[] = [
 ];
 const exampleChallenge:ChallengeData = {id:"demo-challenge",name:"Společně 100 km",description:"Společný cíl pro všechny, kteří se chtějí hýbat.",kind:"sharedDistance",activityType:"běh",goal:100,sharedProgress:100,startDate:"2026-12-01",endDate:"2026-12-27",state:"completed",participantCount:12};
 const screens = [{id:"records",label:"Záznamy"},{id:"progress",label:"Můj pokrok"},{id:"challenges",label:"Výzvy"}] as const;
-type Screen = typeof screens[number]["id"];
 
 function PreviewNavbar({title}:{title:string}) {
   // Use the member navbar's exact visual classes without its notification
@@ -79,20 +78,86 @@ function ChallengesPreview(){
 }
 
 export default function LandingAppPreview(){
-  const [screen,setScreen]=useState<Screen>("records");
-  const label=screens.find(item=>item.id===screen)!.label;
-  return <figure className="landing-preview">
-    <div className="landing-preview-tabs" role="group" aria-label="Ukázky obrazovek aplikace">
-      {screens.map(item=><button key={item.id} type="button" aria-pressed={screen===item.id} onClick={()=>setScreen(item.id)}>{item.label}</button>)}
-    </div>
-    <div className="landing-preview-stage" role="img" aria-label={`Ukázka skutečného rozhraní: ${label}. Fiktivní údaje.`}>
-      <div className="landing-phone" inert aria-hidden="true">
-        <div className="landing-demo-app">
-          <PreviewNavbar title={screen==="records"?"Dolní Lhota v pohybu":label}/>
-          {screen==="records"?<RecordPreview/>:screen==="progress"?<ProgressPreview/>:<ChallengesPreview/>}
+  const track=useRef<HTMLDivElement>(null);
+  const slides=useRef<(HTMLDivElement|null)[]>([]);
+  const activeRef=useRef(0);
+  const visibleRef=useRef(false);
+  const hovering=useRef(false);
+  const interacting=useRef(false);
+  const keyboardFocus=useRef(false);
+  const lastInteraction=useRef(0);
+  const reducedMotion=useRef(false);
+  const [active,setActive]=useState(0);
+  const [playing,setPlaying]=useState(true);
+
+  const moveTo=useCallback((index:number, smooth=true)=>{
+    const row=track.current, slide=slides.current[index];
+    if(!row||!slide)return;
+    const viewport=row.getBoundingClientRect(), card=slide.getBoundingClientRect();
+    const left=row.scrollLeft+card.left+card.width/2-viewport.left-viewport.width/2;
+    row.scrollTo({left,behavior:smooth&&!reducedMotion.current?"smooth":"auto"});
+  },[]);
+
+  const syncActive=useCallback(()=>{
+    const row=track.current;if(!row)return;
+    const bounds=row.getBoundingClientRect(), center=bounds.left+bounds.width/2;
+    let next=0, distance=Infinity;
+    slides.current.forEach((slide,index)=>{if(!slide)return;const rect=slide.getBoundingClientRect();const delta=Math.abs(rect.left+rect.width/2-center);if(delta<distance){distance=delta;next=index;}});
+    activeRef.current=next;setActive(next);
+  },[]);
+
+  useEffect(()=>{
+    const row=track.current;if(!row)return;
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion=()=>{reducedMotion.current=motion.matches;if(motion.matches)setPlaying(false);};
+    syncMotion();motion.addEventListener("change",syncMotion);
+    const observer=new IntersectionObserver(entries=>{visibleRef.current=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.2);},{threshold:[0,.2]});
+    observer.observe(row);
+    // Keep the genuine mobile UI at its normal layout width and shrink it
+    // proportionally in narrow previews, rather than cramping its text.
+    const phone=slides.current[0]?.querySelector<HTMLElement>(".landing-phone");
+    const resize=()=>{if(!phone)return;const width=phone.clientWidth;if(!width)return;
+      row.style.setProperty("--preview-layout-width","350px");row.style.setProperty("--preview-scale",String(width/350));
+      moveTo(activeRef.current,false);
+    };
+    const sizeObserver=new ResizeObserver(resize);if(phone)sizeObserver.observe(phone);resize();
+    return()=>{observer.disconnect();sizeObserver.disconnect();motion.removeEventListener("change",syncMotion);};
+  },[moveTo]);
+
+  useEffect(()=>{
+    if(!playing)return;
+    const timer=window.setInterval(()=>{
+      if(!visibleRef.current||document.hidden||hovering.current||interacting.current||keyboardFocus.current||Date.now()-lastInteraction.current<8000)return;
+      moveTo((activeRef.current+1)%screens.length);
+    },5500);
+    return()=>window.clearInterval(timer);
+  },[playing,moveTo]);
+
+  const select=(index:number)=>{lastInteraction.current=Date.now();moveTo(index);};
+  return <figure className="landing-preview" onFocusCapture={event=>{if(event.target.matches(":focus-visible"))keyboardFocus.current=true;}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))keyboardFocus.current=false;}}>
+    <div className="landing-preview-track" ref={track} role="region" aria-label="Posouvatelné ukázky aplikace" tabIndex={0}
+      onScroll={syncActive} onPointerEnter={event=>{if(event.pointerType==="mouse")hovering.current=true;}}
+      onPointerLeave={()=>{hovering.current=false;interacting.current=false;}}
+      onPointerDown={()=>{interacting.current=true;lastInteraction.current=Date.now();}}
+      onPointerUp={()=>{interacting.current=false;lastInteraction.current=Date.now();}}
+      onPointerCancel={()=>{interacting.current=false;lastInteraction.current=Date.now();}}
+      onWheel={()=>{lastInteraction.current=Date.now();}}
+      onKeyDown={event=>{if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;event.preventDefault();select((activeRef.current+(event.key==="ArrowRight"?1:screens.length-1))%screens.length);}}>
+      {screens.map((screen,index)=><div className="landing-preview-slide" key={screen.id} ref={element=>{slides.current[index]=element;}}>
+        <div className="landing-phone" role="img" aria-label={`Ukázka skutečného rozhraní: ${screen.label}. Fiktivní údaje.`}>
+          <div className="landing-demo-app" inert aria-hidden="true">
+            <PreviewNavbar title={screen.id==="records"?"Dolní Lhota v pohybu":screen.label}/>
+            {screen.id==="records"?<RecordPreview/>:screen.id==="progress"?<ProgressPreview/>:<ChallengesPreview/>}
+          </div>
         </div>
-      </div>
+      </div>)}
     </div>
-    <figcaption>Skutečné rozhraní aplikace s ukázkovými údaji</figcaption>
+    <div className="landing-preview-controls">
+      <div className="landing-preview-dots" role="group" aria-label="Vyber ukázku">
+        {screens.map((screen,index)=><button key={screen.id} type="button" aria-label={`Zobrazit ${screen.label}`} aria-pressed={active===index} onClick={()=>select(index)}><span/></button>)}
+      </div>
+      <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{lastInteraction.current=Date.now();setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
+    </div>
+    <figcaption>{screens[active].label} · ukázkové údaje</figcaption>
   </figure>;
 }

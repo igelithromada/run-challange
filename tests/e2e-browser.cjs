@@ -34,14 +34,20 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await page.goto(base+'/');await page.getByRole('heading',{name:'Každý pohyb se počítá.'}).waitFor();
  assert.equal(await page.locator('.landing-demo-app .home-activity-feed').count(),1);
  assert.equal(await page.locator('.home-activity-feed:not(.landing-demo-app *)').count(),0);
- await page.getByRole('button',{name:'Můj pokrok',exact:true}).click();
- await page.locator('.landing-demo-app .progress-chart-section').waitFor();
- await page.getByRole('button',{name:'Výzvy',exact:true}).click();
- await page.locator('.landing-demo-app .record-summary-card').waitFor();
- await page.getByRole('button',{name:'Záznamy',exact:true}).click();
+ assert.equal(await page.locator('.landing-preview-slide').count(),3);
+ assert.equal(await page.getByRole('link',{name:'Registrovat se',exact:true}).count(),1);
+ assert.equal(await page.getByRole('link',{name:'Přihlásit se',exact:true}).count(),1);
+ await page.getByRole('button',{name:'Pozastavit automatické posouvání'}).click();
+ for(const name of ['Můj pokrok','Výzvy','Záznamy']){
+   const control=page.getByRole('button',{name:'Zobrazit '+name,exact:true});
+   await control.click();
+   await page.waitForFunction(label=>Array.from(document.querySelectorAll('.landing-preview-dots button')).some(btn=>btn.getAttribute('aria-label')===label&&btn.getAttribute('aria-pressed')==='true'),'Zobrazit '+name);
+ }
  for(const width of [320,393,768,1280]){
    await page.setViewportSize({width,height:800});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const previewGaps=await page.locator('.landing-demo-app > .container').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).paddingTop)));
+   assert.ok(previewGaps.every(gap=>gap<=8),JSON.stringify({width,previewGaps}));
  }
  await page.setViewportSize({width:393,height:800});
  await page.locator('.landing-hero-actions').getByRole('link',{name:'Registrovat se',exact:true}).click();
