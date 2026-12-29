@@ -24,7 +24,7 @@ android {
   debug {
    if (System.getenv('ANDROID_TEST_KEYSTORE')) signingConfig signingConfigs.stableTest
    applicationIdSuffix '.test'
-   versionNameSuffix '-rc8'
+   versionNameSuffix '-rc9'
    resValue 'string', 'app_name', 'Dolní Lhota v pohybu – test'
   }
   release {
@@ -34,6 +34,6 @@ android {
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1'; implementation 'androidx.core:core:1.15.0' }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1'; implementation 'androidx.core:core:1.15.0'; implementation 'com.google.android.gms:play-services-location:21.4.0' }
 
 

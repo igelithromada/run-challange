@@ -32,9 +32,13 @@ final class GpsPreparation implements LocationListener {
   }
   try{
    LocationManager next=context.getSystemService(LocationManager.class);
-   if(next==null||!next.isProviderEnabled(LocationManager.GPS_PROVIDER)){
-    stop();return state.put("status","GPS vypnuto").put("accuracy",JSONObject.NULL);
+   if(next==null||!next.getAllProviders().contains(LocationManager.GPS_PROVIDER)){
+    stop();return state.put("status","GPS není dostupné").put("accuracy",JSONObject.NULL);
    }
+   if(!GpsSettingsResolver.gpsEnabled(context)){
+    stop();return state.put("status","GPS vypnuto").put("prepareNeedsLocation",true).put("accuracy",JSONObject.NULL);
+   }
+   state.put("prepareNeedsLocation",false);
    if(manager==null||!uid.equals(owner)||!activityType.equals(type)){
     stop();manager=next;owner=uid;type=activityType;
     manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000L,0f,this,Looper.getMainLooper());
