@@ -2,7 +2,7 @@
 import {useMemo} from "react";
 import {trackMapPreview,type TrackOverview,MAP_PREVIEW_WIDTH,MAP_PREVIEW_HEIGHT} from "../lib/activityTrackOverview";
 
-export default function TrackOverviewPreview({overview,preview,visible=true,compact=false,live=false}:{overview:TrackOverview|null;preview:string;visible?:boolean;compact?:boolean;live?:boolean}){
+export default function TrackOverviewPreview({overview,preview,visible=true,compact=false,live=false,showProfile=false}:{overview:TrackOverview|null;preview:string;visible?:boolean;compact?:boolean;live?:boolean;showProfile?:boolean}){
  const width=compact?240:MAP_PREVIEW_WIDTH,height=live?320:compact?150:MAP_PREVIEW_HEIGHT;
  const map=useMemo(()=>overview?trackMapPreview(overview.points,width,height):null,[overview,width,height]);
  const profile=overview?.elevation;
@@ -34,8 +34,8 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
     </svg>
    </>:<svg className="activity-track-fallback" viewBox="0 0 100 100" aria-hidden="true"><path d={preview} fill="none" stroke="#4da3ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>}
   </span>
-  {!compact&&!live&&profile&&paths.some(path=>path.length>1)&&<span className="activity-track-mini-profile">
-    <span className="activity-track-mini-profile-caption"><span>Výškový profil</span><strong>{profile.min===profile.max?profile.min:profile.min+"–"+profile.max} m</strong></span>
+  {!compact&&(!live||showProfile)&&profile&&paths.some(path=>path.length>1)&&<span className="activity-track-mini-profile">
+    <span className="activity-track-mini-profile-caption"><span>Výškový profil{live&&showProfile?` · +${profile.gain} m`:null}</span><strong>{profile.min===profile.max?profile.min:profile.min+"–"+profile.max} m</strong></span>
     <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
      {paths.filter(p=>p.length>1).map((p,i)=><g key={i}><polygon points={p[0].split(",")[0]+",29 "+p.join(" ")+" "+p.at(-1)!.split(",")[0]+",29"} fill="currentColor" opacity=".13"/><polyline points={p.join(" ")} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/></g>)}
     </svg>

@@ -51,6 +51,8 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const previewGaps=await page.locator('.landing-demo-app > .container').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).paddingTop)));
    assert.ok(previewGaps.every(gap=>gap<=8),JSON.stringify({width,previewGaps}));
+   const heights=await page.locator('.landing-phone').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
+   assert.ok(Math.max(...heights)-Math.min(...heights)<2,JSON.stringify({width,heights}));
  }
  await page.setViewportSize({width:393,height:800});
  await page.locator('.landing-hero-actions').getByRole('link',{name:'Registrovat se',exact:true}).click();

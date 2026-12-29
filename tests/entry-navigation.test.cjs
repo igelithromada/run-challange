@@ -66,15 +66,42 @@ test('showcase has five representative screens, two challenges and independent s
  const preview=read('app/components/LandingAppPreview.tsx'),weather=read('app/components/WeatherCardDisplay.tsx'),liveWeather=read('app/components/WeatherCard.tsx');
  const css=read('app/landing.css'),appearance=read('app/appearance.css');
  for(const id of ['records','gps','progress','challenges','weather'])assert.match(preview,new RegExp('id:"'+id+'"'));
- assert.match(preview,/PREVIEW_INTERVAL_MS=3500/);
- assert.match(preview,/<TrackOverviewPreview[^>]*live\//);
+ assert.match(preview,/PREVIEW_INTERVAL_MS=4200/);
+ assert.match(preview,/PREVIEW_TRANSITION_MS=1800/);
+ assert.match(preview,/nextPreviewSlide\(activeRef.current,direction.current,screens.length\)/);
+ assert.match(preview,/requestAnimationFrame\(step\)/);
+ assert.match(preview,/<TrackOverviewPreview[^>]*live showProfile\//);
+ assert.match(preview,/LANDING_ROUTE_DISTANCE_METERS\/1000/);
+ assert.doesNotMatch(preview,/nezamykej displej/);
  assert.equal((preview.match(/<ChallengeSummaryCard /g)||[]).length,2);
  assert.match(preview,/renderWeatherCard\(\{weather:exampleWeather,now:weatherNow,sample:true\}\)/);
  assert.match(liveWeather,/return renderWeatherCard\(/);
  assert.doesNotMatch(weather,/firebase|navigator\.geolocation|fetchVillageWeather|fetch\(/);
  assert.doesNotMatch(preview,/navigator\.geolocation|<ActivityRecorder\b/);
- assert.match(preview,/data-preview-period="odpoledne"/);
- assert.match(appearance,/html\[data-auto-period="odpoledne"\], \.landing-demo-app\[data-preview-period="odpoledne"\]/);
+ assert.match(preview,/data-preview-weather="rain"/);
+ assert.match(appearance,/html\[data-weather="rain"\], \.landing-demo-app\[data-preview-weather="rain"\]/);
+ assert.match(css,/\.landing-preview-track.is-auto-animating \{scroll-snap-type:none/);
+ assert.match(css,/\.landing-preview-slide \{display:flex;align-items:stretch/);
  assert.match(css,/\.landing-brand \{[^}]*justify-self:center/);
  assert.match(css,/\.landing-hero h1 em \{[^}]*color:inherit/);
+});
+
+
+test('recommended route fixture preserves real length, altitude bounds and an illustrative consistent time',()=>{
+ const fixture={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('app/lib/landingRouteExample.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(fixture,fixture.exports);
+ const {LANDING_ROUTE_DISTANCE_METERS:distance,LANDING_ROUTE_EXAMPLE_SECONDS:seconds,LANDING_ROUTE_OVERVIEW:route}=fixture.exports;
+ assert.equal(distance,8872);assert.equal(route.points.at(-1)[3],distance);assert.equal(route.elevation.profile.at(-1)[0],distance);
+ assert.equal(route.elevation.gain,176);assert.deepEqual([route.elevation.min,route.elevation.max],[247,307]);
+ assert.ok(route.points.length<=80&&route.points.length>10);assert.ok(route.elevation.profile.length>10);
+ assert.ok(Math.abs(seconds-distance*.36)<1);
+ assert.doesNotMatch(read('app/lib/landingRouteExample.ts'),/gpxUrl|createdBy|Verča|cloudinary|<time>/);
+});
+test('auto-animation reverses at the ends, without skipping any slide',()=>{
+ const m={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('app/lib/previewCarousel.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);
+ let state={index:0,direction:1},seen=[0];
+ for(let i=0;i<9;i++){state=m.exports.nextPreviewSlide(state.index,state.direction,5);seen.push(state.index);}
+ assert.deepEqual(seen,[0,1,2,3,4,3,2,1,0,1]);
+ assert.equal(m.exports.previewEase(0),0);assert.equal(m.exports.previewEase(1),1);assert.ok(Math.abs(m.exports.previewEase(.5)-.5)<.00001);
 });
