@@ -1,11 +1,10 @@
 "use client";
 
 import {useState} from "react";
-import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Plus, PlusCircle, Trophy} from "lucide-react";
+import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Plus, PlusCircle} from "lucide-react";
 import {ActivityTypeIcon} from "./ActivityTypeSelector";
 import {ActivityCardStats, RecordCardHeading} from "./ActivityCardContent";
-import RecordCard, {RecordMetrics} from "./RecordCard";
-import Metric from "./Metric";
+import RecordCard from "./RecordCard";
 import ProgressChart from "./ProgressChart";
 import ChallengeSummaryCard from "./ChallengeSummaryCard";
 import WeatherVisual from "./WeatherVisual";
@@ -70,9 +69,6 @@ function ProgressPreview(){
   return <div className="container progress-page">
     <PreviewSportPicker/>
     <ProgressChart runs={exampleRuns} activityType="běh" referenceDate="2026-12-27"/>
-    <section className="tile progress-records"><div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší vlastní výkony.</p></div></div>
-      <RecordMetrics layout="summary"><Metric tone="distance" label="Nejdelší aktivita" value="5,4" unit="km"/><Metric tone="pace" label="Nejrychlejší tempo" value="6′06″" unit="/km"/></RecordMetrics>
-    </section>
   </div>;
 }
 
