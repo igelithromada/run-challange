@@ -61,3 +61,15 @@ html body .container .run-form-shell dialog.activity-entry-dialog .run-form-head
 .activity-entry-type-panel .activity-picker{margin:0}
 .activity-entry-dialog .activity-entry-save{background:var(--overlay-surface);padding-bottom:.15rem}
 @media(min-width:721px){html body dialog.activity-entry-dialog{padding:1rem}}
+
+
+/* Shared GPS status and accuracy, directly under the one measurement heading. */
+.activity-gps-status{min-width:0;margin:.15rem 0 .45rem}
+.activity-gps-status-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem .65rem}
+.activity-gps-status-row .activity-recorder-status{font-size:.8rem;white-space:normal;line-height:1.35}
+.activity-gps-accuracy{color:var(--ui-text);font-size:.8rem;font-weight:650;white-space:nowrap;line-height:1.4}
+.activity-gps-status-hint{margin:.45rem 0 0}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status{background:#dcefe4;color:#21633b}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-paused{background:#fff0cb;color:#755014}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-error{background:#fde8e8;color:#9d2c2c}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-background{background:#e2edfa;color:#245a94}

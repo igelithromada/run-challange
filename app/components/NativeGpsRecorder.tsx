@@ -1,10 +1,12 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Activity,Footprints,MapPin,Play,Pause,Square} from "lucide-react";
+import {MapPin,Play,Pause,Square} from "lucide-react";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import ActivityGpsStatus,{type GpsStatusTone} from "./ActivityGpsStatus";
 import { requestConfirmation } from "./AppConfirmation";
 import { readTrack, hasTrack } from "../lib/activityTrack";
 import LiveTrackToggle from "./LiveTrackToggle";
+import {GPS_GOOD_ACCURACY} from "../lib/gpsTrackFilter";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
 import {saveRecorderDraft,clearRecovery,type MeasurementFinished} from "../lib/activityRecovery";
 import type {ActivityType} from "../types";
@@ -18,7 +20,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
   if(!s.busyOther&&s.phase!=="idle"&&!consumed.current&&(s.seconds>0||s.meters>0))saveRecorderDraft(ownerUid,type,{elapsed:s.seconds,distance:s.meters,hasGap:s.gap,running:["waiting","running","paused"].includes(s.phase),savedAt:Date.now()});
  },[ownerUid,type]);
  useEffect(()=>{
-  let active=true;let checking=false;let prepareSupported=false;const generation=++epoch.current;consumed.current=false;
+  let active=true;let checking=false;let prepareSupported=false,permissionRequested=false;const generation=++epoch.current;consumed.current=false;
   setState(null);setError("");setBusy(false);busyRef.current=false;
   const refresh=async()=>{
    if(!active||!ownerUid||checking||busyRef.current||document.hidden)return;
@@ -27,7 +29,14 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
      let s=await nativeGps("state",ownerUid,type);
      if(!active||generation!==epoch.current||busyRef.current)return;
      prepareSupported=s.prepareSupported===true;
-     if(prepareSupported&&s.phase==="idle"&&!s.busyOther&&!document.hidden)s=await nativeGps("prepare",ownerUid,type);
+     if(prepareSupported&&s.phase==="idle"&&!s.busyOther&&!document.hidden){
+       s=await nativeGps("prepare",ownerUid,type);
+       // Consent was given when the GPS card was opened. Request OS permission once.
+       if(active&&generation===epoch.current&&!busyRef.current&&!document.hidden&&s.prepareNeedsPermission&&!permissionRequested){
+         permissionRequested=true;
+         s=await nativeGps("preparePermission",ownerUid,type);
+       }
+     }
      if(active&&generation===epoch.current&&!busyRef.current){update(s);setError("");}
    }
    catch(e){if(active&&generation===epoch.current)setError(e instanceof Error?e.message:"GPS není dostupné.");}
@@ -42,7 +51,8 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
   if(!ownerUid||busyRef.current)return;const generation=epoch.current;
   busyRef.current=true;setBusy(true);setError("");
   try{
-   const s=await nativeGps(action,ownerUid,type);
+   const nativeAction=action==="start"&&state?.startConfirmedSupported?"startConfirmed":action;
+   const s=await nativeGps(nativeAction,ownerUid,type);
    if(generation!==epoch.current)return;
    update(s);
    if(action==="discard")clearRecovery("gps",ownerUid,type);
@@ -84,19 +94,21 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
  const complete=phase==="finished"||phase==="interrupted";
  useEffect(()=>{onActiveChange?.(!state?.busyOther&&(measuring||complete||busy));},[state?.busyOther,measuring,complete,busy,onActiveChange]);
  const track=state?.busyOther?null:readTrack(state?.track);
+ const idleBlocked=phase==="idle"&&(state?.prepareNeedsPermission===true||state?.status==="GPS vypnuto"||state?.status==="GPS není dostupné");
+ const status=state?.prepareNeedsPermission?"Poloha není povolená":state?.status==="Připraveno"?(state.prepareSupported?(state.accuracy!=null&&state.accuracy<=GPS_GOOD_ACCURACY?"GPS připravena":"Zpřesňuji GPS…"):"GPS se ověří při spuštění"):state?.status==="Zpřesňuji polohu…"?"Zpřesňuji GPS…":state?.status||"Zpřesňuji GPS…";
+ const tone:GpsStatusTone=state?.busyOther||idleBlocked||phase==="interrupted"||status==="GPS vypnuto"||status==="GPS nedostupné"?"error":status==="GPS aktivní"||status==="GPS připravena"||phase==="finished"?"ready":"waiting";
+ const gpsHint=phase==="idle"?(state?.prepareNeedsPermission?"Povol přesnou polohu v nastavení telefonu.":idleBlocked?"Zapni polohu v telefonu.":undefined):undefined;
  const loadLiveTrack=useCallback(async()=>{if(!ownerUid)return null;return readTrack((await nativeGps("track",ownerUid,type)).track);},[ownerUid,type]);
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
-  <div className="activity-recorder-header"><div><span className="activity-recorder-eyebrow">{type==="chůze"?<Footprints size={20}/>:<Activity size={20}/>} MĚŘENÍ GPS</span><h2>{name} v reálném čase</h2></div><span className={`activity-recorder-status ${phase==="paused"?"is-paused":phase==="interrupted"?"is-error":""}`} role="status">{state?.status||"Ověřuji GPS…"}</span></div>
+  <ActivityGpsStatus status={status} accuracy={state?.accuracy} tone={tone} hint={gpsHint}/>
   {!complete&&<p className="activity-recorder-help">Displej můžeš zamknout. Měření ukončíš také v oznámení.</p>}
   <ActivityMeasurementMetrics distanceKm={km} seconds={seconds}/>
   {!state?.busyOther&&(state?.trackAvailable||!!track?.length)&&<LiveTrackToggle points={track??undefined} position={state?.position} loadPoints={state?.trackAvailable?loadLiveTrack:undefined}/>}
-  {state?.accuracy!=null&&<div className="activity-recorder-gps">Přesnost GPS přibližně {Math.round(state.accuracy)} m</div>}
   {state?.gap&&<p className="activity-recorder-warning" role="status">Část trasy se nemusela změřit. Před uložením zkontroluj vzdálenost.</p>}
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}
   {error&&<div className="activity-recorder-error" role="alert">{error}</div>}
   <div className="activity-recorder-actions">
-   {state?.prepareNeedsPermission&&phase==="idle"&&<button type="button" className="run-secondary-button gps-action-full" disabled={busy} onClick={()=>void command("preparePermission")}> <MapPin size={18}/> Ověřit polohu</button>}
-   {state&&!state.busyOther&&phase==="idle"&&<button type="button" className="run-primary-button gps-action-full" disabled={busy||!ownerUid} onClick={()=>void command("start")}><Play size={18}/> Spustit {name.toLowerCase()}</button>}
+   {state&&!state.busyOther&&phase==="idle"&&<button type="button" className="run-primary-button gps-action-full" disabled={busy||!ownerUid||idleBlocked} onClick={()=>void command("start")}><Play size={18}/> Spustit {name.toLowerCase()}</button>}
    {phase==="waiting"&&<span className="activity-recorder-gps"><MapPin size={17}/> Počkej na přesnější GPS. Měření začne automaticky.</span>}
    {(phase==="running"||phase==="paused")&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command(phase==="paused"?"resume":"pause")}>{phase==="paused"?<Play size={18}/>:<Pause size={18}/>} {phase==="paused"?"Pokračovat":"Pozastavit"}</button>}
    {measuring&&<button type="button" className="run-primary-button gps-action" disabled={busy} onClick={()=>void confirmStop()}><Square size={17}/> Ukončit</button>}

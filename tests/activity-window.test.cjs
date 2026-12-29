@@ -50,3 +50,28 @@ test("activity entry remains a centered card with visible margins and internal s
   assert.match(rule,/border-radius:var\(--card-radius,18px\)/);
   assert.match(rule,/overflow:auto;overscroll-behavior:contain/);
 });
+
+test("GPS confirmation opens the recorder only when accepted",()=>{
+  const form=source("app/components/RunForm.tsx");
+  const launch=form.slice(form.indexOf("const launchGps=async"),form.indexOf("const dialogTitle"));
+  assert.match(launch,/await requestConfirmation\(message,"Zapnout GPS",false,\{title:"Zapnout GPS\?"/);
+  assert(launch.indexOf("if(!confirmed")<launch.indexOf("setShowGpsRecorder(true)"));
+  assert.match(launch,/if\(!confirmed\|\|auth\.currentUser\?\.uid!==ownerUid\)return/);
+  assert.match(form,/onClick=\{\(\)=>void launchGps\(\)\}/);
+});
+test("GPS status and accuracy are shared and location is prepared automatically",()=>{
+  const web=source("app/components/ActivityRecorder.tsx");
+  const native=source("app/components/NativeGpsRecorder.tsx");
+  for(const s of [web,native]){
+    assert.match(s,/<ActivityGpsStatus status=\{status\} accuracy=/);
+    assert(!s.includes("Ověřit polohu"));
+    assert(!s.includes("Trasa se při měření ukládá"));
+    assert(!s.includes("v reálném čase"));
+  }
+  assert.match(web,/void prepare\(\);\s*const pulse=/);
+  assert.match(web,/permissionRequested\)\)/);
+  assert.match(native,/s\.prepareNeedsPermission&&!permissionRequested/);
+  assert.match(native,/state\?\.startConfirmedSupported\?"startConfirmed":action/);
+  const status=source("app/components/ActivityGpsStatus.tsx");
+  assert.match(status,/activity-gps-status-row[\s\S]*activity-recorder-status[\s\S]*activity-gps-accuracy/);
+});

@@ -52,6 +52,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   const [gpsActive,setGpsActive]=useState(false);
   const [switching,setSwitching]=useState(false);
   const closing=useRef(false);
+  const gpsLaunchPending=useRef(false);
   const [track,setTrack]=useState<TrackPoint[]>([]);
   const [shareTrack,setShareTrack]=useState(true);
   const [measured,setMeasured]=useState(false);
@@ -327,7 +328,19 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       if(auth.currentUser?.uid===ownerUid)onTypeChange(next);
     }finally{setSwitching(false);}
   };
-  const dialogTitle=showGpsRecorder?"Měření trasy":`${measured?"Dokončit":"Přidat"} ${activityLabel}`;
+  const launchGps=async()=>{
+    if(gpsLaunchPending.current||saving||switching||closing.current)return;
+    gpsLaunchPending.current=true;
+    try{
+      const message=hasNativeGps()
+        ?"GPS se připraví. Při měření může aplikace používat polohu i při zamčeném displeji."
+        :"GPS se připraví. Samotné měření spustíš, až bude poloha dostupná.";
+      const confirmed=await requestConfirmation(message,"Zapnout GPS",false,{title:"Zapnout GPS?",cancelLabel:"Zrušit"});
+      if(!confirmed||auth.currentUser?.uid!==ownerUid)return;
+      setGpsActive(false);setShowGpsRecorder(true);
+    }finally{gpsLaunchPending.current=false;}
+  };
+  const dialogTitle=showGpsRecorder?(type==="chůze"?"Měření chůze":"Měření běhu"):`${measured?"Dokončit":"Přidat"} ${activityLabel}`;
 
   return (
     <div className={`run-form-shell${showForm&&!showGpsRecorder?" activity-entry-compact":""}`}>
@@ -347,7 +360,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
           </div>}
 
           {!strength && !showGpsRecorder && !measured && (
-            <button type="button" className="run-secondary-button gps-form-launch" onClick={() => {setGpsActive(false);setShowGpsRecorder(true);}} disabled={saving||switching}>
+            <button type="button" className="run-secondary-button gps-form-launch" onClick={()=>void launchGps()} disabled={saving||switching}>
               <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
             </button>
           )}
