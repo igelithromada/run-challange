@@ -8,7 +8,7 @@ import LiveTrackToggle from "./LiveTrackToggle";
 import {nativeGps,type NativeGpsState} from "../lib/nativeGps";
 import {saveRecorderDraft,clearRecovery,type MeasurementFinished} from "../lib/activityRecovery";
 import type {ActivityType} from "../types";
-export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished}){
+export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChange}:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void}){
  const [state,setState]=useState<NativeGpsState|null>(null);
  const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const busyRef=useRef(false);const epoch=useRef(0);const consumed=useRef(false);
@@ -18,19 +18,25 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   if(!s.busyOther&&s.phase!=="idle"&&!consumed.current&&(s.seconds>0||s.meters>0))saveRecorderDraft(ownerUid,type,{elapsed:s.seconds,distance:s.meters,hasGap:s.gap,running:["waiting","running","paused"].includes(s.phase),savedAt:Date.now()});
  },[ownerUid,type]);
  useEffect(()=>{
-  let active=true;let checking=false;const generation=++epoch.current;consumed.current=false;
+  let active=true;let checking=false;let prepareSupported=false;const generation=++epoch.current;consumed.current=false;
   setState(null);setError("");setBusy(false);busyRef.current=false;
   const refresh=async()=>{
    if(!active||!ownerUid||checking||busyRef.current||document.hidden)return;
    checking=true;
-   try{const s=await nativeGps("state",ownerUid,type);if(active&&generation===epoch.current&&!busyRef.current){update(s);setError("");}}
+   try{
+     let s=await nativeGps("state",ownerUid,type);
+     if(!active||generation!==epoch.current||busyRef.current)return;
+     prepareSupported=s.prepareSupported===true;
+     if(prepareSupported&&s.phase==="idle"&&!s.busyOther&&!document.hidden)s=await nativeGps("prepare",ownerUid,type);
+     if(active&&generation===epoch.current&&!busyRef.current){update(s);setError("");}
+   }
    catch(e){if(active&&generation===epoch.current)setError(e instanceof Error?e.message:"GPS není dostupné.");}
    finally{checking=false;}
   };
   void refresh();const timer=window.setInterval(()=>void refresh(),1000);
-  const resume=()=>void refresh();
+  const resume=()=>{if(document.hidden&&prepareSupported&&ownerUid)void nativeGps("stopPrepare",ownerUid,type).catch(()=>{});else void refresh();};
   window.addEventListener("focus",resume);document.addEventListener("visibilitychange",resume);
-  return()=>{active=false;epoch.current++;clearInterval(timer);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);};
+  return()=>{active=false;epoch.current++;clearInterval(timer);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);if(prepareSupported&&ownerUid)void nativeGps("stopPrepare",ownerUid,type).catch(()=>{});};
  },[ownerUid,type,update]);
  const command=async(action:string)=>{
   if(!ownerUid||busyRef.current)return;const generation=epoch.current;
@@ -76,6 +82,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
  const phase=state?.phase||"idle";const seconds=state?.seconds||0;const km=(state?.meters||0)/1000;
  const measuring=phase==="waiting"||phase==="running"||phase==="paused";
  const complete=phase==="finished"||phase==="interrupted";
+ useEffect(()=>{onActiveChange?.(!state?.busyOther&&(measuring||complete||busy));},[state?.busyOther,measuring,complete,busy,onActiveChange]);
  const track=state?.busyOther?null:readTrack(state?.track);
  const loadLiveTrack=useCallback(async()=>{if(!ownerUid)return null;return readTrack((await nativeGps("track",ownerUid,type)).track);},[ownerUid,type]);
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
@@ -88,6 +95,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}
   {error&&<div className="activity-recorder-error" role="alert">{error}</div>}
   <div className="activity-recorder-actions">
+   {state?.prepareNeedsPermission&&phase==="idle"&&<button type="button" className="run-secondary-button gps-action-full" disabled={busy} onClick={()=>void command("preparePermission")}> <MapPin size={18}/> Ověřit polohu</button>}
    {state&&!state.busyOther&&phase==="idle"&&<button type="button" className="run-primary-button gps-action-full" disabled={busy||!ownerUid} onClick={()=>void command("start")}><Play size={18}/> Spustit {name.toLowerCase()}</button>}
    {phase==="waiting"&&<span className="activity-recorder-gps"><MapPin size={17}/> Počkej na přesnější GPS. Měření začne automaticky.</span>}
    {(phase==="running"||phase==="paused")&&<button type="button" className="run-secondary-button gps-action" disabled={busy} onClick={()=>void command(phase==="paused"?"resume":"pause")}>{phase==="paused"?<Play size={18}/>:<Pause size={18}/>} {phase==="paused"?"Pokračovat":"Pozastavit"}</button>}
@@ -97,4 +105,5 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished}:{type:Activ
   </div>
  </section>;
 }
+
 
