@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { measureSidebarTiles } from "../lib/sidebarGeometry";
 import WeatherVisual from "./WeatherVisual";
+import RouteLogo from "./RouteLogo";
 import { UserRound, X } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../lib/firebase";
@@ -103,7 +104,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
       <nav ref={panel} className="site-sidebar-panel" onClick={event => event.stopPropagation()} aria-label="Hlavní navigace">
         <div className="site-sidebar-header">
           <div className="site-sidebar-identity">
-            <span className="app-crest" aria-hidden="true" />
+            <RouteLogo animation="once"/>
             <div>
               <span className="site-sidebar-name">Dolní Lhota v pohybu</span>
               {(nickname || email) && <small className="site-sidebar-subtitle">{nickname || email}</small>}

@@ -144,8 +144,8 @@ test('touch and native horizontal momentum preserve offset without recentering',
 });
 test('public landing crest retains the original shape and highlights start and finish',()=>{
  const asset=read('public/lhota-brand-landing.svg'),css=read('app/landing.css');
- assert.match(css,/\.landing-brand \.app-crest \{[^}]*mask:none;background:none/);
- assert.match(read("app/page.tsx"),/<LandingRouteLogo\/>/);
+ assert.match(css,/\.app-crest\.route-logo \{[^}]*mask:none;background:none/);
+ assert.match(read("app/page.tsx"),/<RouteLogo\/>/);
  assert.match(asset,/cx="185" cy="365" r="20" fill="#17bb85"/);
  assert.match(asset,/cx="330" cy="329" r="20" fill="#ef6578"/);
  assert.match(asset,/fill="white">START<\/text>/);assert.match(asset,/fill="white">CÍL<\/text>/);
@@ -166,13 +166,45 @@ test('logo traces the original boundary clockwise from the existing start to fin
  assert.match(asset,/class="static-course" href="#clockwise-course"/);
 });
 
-test('the animated crest is inline on the landing page and uses the same geometry as the SVG asset',()=>{
- const asset=read('public/lhota-brand-landing.svg'),component=read('app/components/LandingRouteLogo.tsx'),css=read('app/landing.css');
- assert.equal(component.match(/id="landing-clockwise-course" d="([^"]+)"/)[1],asset.match(/id="clockwise-course" d="([^"]+)"/)[1]);
- assert.match(component,/<animateMotion dur="10s" repeatCount="indefinite"[^>]*><mpath href="#landing-clockwise-course"/);
+test('all branded screens reuse one theme-aware animated crest with unique IDs',()=>{
+ const asset=read('public/lhota-brand-landing.svg'),component=read('app/components/RouteLogo.tsx'),css=read('app/landing.css');
+ assert.equal(component.match(/id=\{courseId\} d="([^"]+)"/)[1],asset.match(/id="clockwise-course" d="([^"]+)"/)[1]);
+ assert.match(component,/useId\(\)/);
+ assert.match(component,/id=\{maskId\}/);
+ assert.match(component,/<animateMotion dur=\{duration\} repeatCount=\{repeats\}[^>]*><mpath href=\{.*?courseId/);
  assert.match(component,/attributeName="stroke-dashoffset"/);
- assert.match(component,/cx="185" cy="365" r="20" fill="#17bb85"/);
- assert.match(component,/cx="330" cy="329" r="20" fill="#ef6578"/);
- assert.match(component,/fill="white">START<\/text>/);assert.match(component,/fill="white">CÍL<\/text>/);
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.landing-route-logo .course-animation\{display:none\}/);
+ assert.match(component,/animation==="once"\?"6s":"10s"/);
+ assert.match(component,/animation==="once"\?"1":"indefinite"/);
+ assert.match(component,/cx="185" cy="365" r="20" fill="var\(--route-logo-start\)"/);
+ assert.match(component,/cx="330" cy="329" r="20" fill="var\(--route-logo-finish\)"/);
+ assert.match(component,/fill="currentColor">START<\/text>/);assert.match(component,/fill="currentColor">CÍL<\/text>/);
+ assert.match(css,/color:var\(--hierarchy-text,var\(--ui-text,#fff\)\)/);
+ assert.match(css,/--route-logo-accent:var\(--hierarchy-accent,#8be2ed\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.route-logo .course-animation\{display:none\}/);
+ for(const name of ['app/page.tsx','app/login/page.tsx','app/about/page.tsx','app/android/page.tsx','app/ClientLayout.tsx','app/components/Sidebar.tsx']){
+  assert.match(read(name),/<RouteLogo\b/,name);
+  assert.doesNotMatch(read(name),/<span className="app-crest/,name);
+ }
+ assert.match(read('app/components/Sidebar.tsx'),/<RouteLogo animation="once"\/>/);
+ assert.match(read('app/layout.tsx'),/crest-192.png/);
+});
+
+test('simultaneous crest instances have isolated SVG references and optional animation',()=>{
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const m={exports:{}};
+ new Function('module','exports','require',ts.transpileModule(read('app/components/RouteLogo.tsx'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports,require);
+ const Logo=m.exports.default;
+ const html=renderToStaticMarkup(React.createElement(React.Fragment,null,
+  React.createElement(Logo),React.createElement(Logo,{animation:'once'}),React.createElement(Logo,{animation:'static'})));
+ const ids=[...html.matchAll(/id="(logo-(?:course|mask)-[^"]+)"/g)].map(x=>x[1]);
+ assert.equal(ids.length,6);assert.equal(new Set(ids).size,6);
+ const parts=html.split('</svg>').filter(Boolean);
+ assert.equal(parts.length,3);
+ for(const part of parts){
+  const localIds=[...part.matchAll(/id="([^"]+)"/g)].map(x=>x[1]);
+  for(const [,ref] of part.matchAll(/(?:href="#|url\(#)([^")]+)/g)) assert.ok(localIds.includes(ref),ref);
+ }
+ assert.match(parts[0],/dur="10s" repeatCount="indefinite"/);
+ assert.match(parts[1],/dur="6s" repeatCount="1"/);
+ assert.doesNotMatch(parts[2],/<animate/);
 });

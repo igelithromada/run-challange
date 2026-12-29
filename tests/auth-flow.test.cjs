@@ -98,6 +98,7 @@ function loginFixture({ fetch, signIn, reset, initialSearch = "" }) {
     'firebase/auth': { signInWithEmailAndPassword: signIn, sendPasswordResetEmail: reset },
     '../lib/firebase': { auth: {} },
     '../components/PrivacyLink': {default:()=>null,__esModule:true},
+    '../components/RouteLogo': {default:()=>null,__esModule:true},
   }, { fetch, window:{location:{search:initialSearch}} }).default;
   const render = () => { index = 0; return Login(); };
   const action = caption => find(render(), n => n.type === 'button' && text(n).includes(caption)).props.onClick();

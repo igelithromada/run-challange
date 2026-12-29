@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import PrivacyLink from "../components/PrivacyLink";
+import RouteLogo from "../components/RouteLogo";
 import Link from "next/link";
 import { safeAppDestination } from "../lib/entryNavigation";
 import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
@@ -221,7 +222,7 @@ export default function LoginPage() {
       <section className="auth-card" aria-labelledby="auth-title">
         <Link href="/" className="auth-to-landing"><ArrowLeft size={17} aria-hidden="true"/> Zpět na úvod</Link>
         <div className="auth-brand">
-          <span className="app-crest auth-brand-mark" aria-hidden="true" />
+          <RouteLogo className="auth-brand-mark"/>
           <div>
             <strong>Dolní Lhota</strong>
             <span className="auth-brand-tagline">v pohybu</span>

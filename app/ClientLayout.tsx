@@ -8,6 +8,7 @@ import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
 import ActivityOutbox from "./components/ActivityOutbox";
 import NetworkStatus from "./components/NetworkStatus";
+import RouteLogo from "./components/RouteLogo";
 import { setHapticsEnabled, triggerHaptic } from "./lib/haptics";
 import { getPublicProfile, mergePublicProfile } from "./lib/services/publicProfiles";
 import { getUserProfile, mergeUserProfile } from "./lib/services/users";
@@ -233,7 +234,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
   // The same neutral screen covers a signed-out redirect and a returning login.
   if ((protectedPage && (!authReady || !chatUid)) || (authPage && (!authReady || !!chatUid))) {
     return <main className="entry-auth-gate" role="status" aria-live="polite">
-      <span className="app-crest" aria-hidden="true"/>
+      <RouteLogo/>
       <p>{authReady && !chatUid ? "Přecházím na přihlášení…" : "Ověřuji přihlášení…"}</p>
     </main>;
   }

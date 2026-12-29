@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import LandingAppPreview from "./components/LandingAppPreview";
-import LandingRouteLogo from "./components/LandingRouteLogo";
+import RouteLogo from "./components/RouteLogo";
 import {RecordMetrics} from "./components/RecordCard";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function LandingPage(){
     <main>
       <section className="landing-hero landing-shell">
         <div className="landing-hero-copy">
-          <div className="landing-brand"><LandingRouteLogo/><span>Dolní Lhota<small>v pohybu</small></span></div>
+          <div className="landing-brand"><RouteLogo/><span>Dolní Lhota<small>v pohybu</small></span></div>
           <h1>Každý pohyb <em>se počítá.</em></h1>
           <p>Zaznamenávej pohyb, sleduj pokrok a zapoj se do výzev.</p>
           <div className="landing-hero-actions">
