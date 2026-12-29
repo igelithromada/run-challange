@@ -27,7 +27,9 @@ public class MainActivity extends Activity {
  private ValueCallback<Uri[]> chooser;
  private GeolocationPermissions.Callback geo;
  private String geoOrigin;
- private static final int PICK=20, LOCATION=21, GPS_LOCATION=22, GPS_NOTIFICATION=23;
+ private static final int PICK=20, LOCATION=21, GPS_LOCATION=22, GPS_NOTIFICATION=23, GPS_PREPARE_LOCATION=24;
+ private final GpsPreparation gpsPreparation=new GpsPreparation(this);
+ private boolean preparePermissionPending=false;
  private String boundOwner=""; private boolean resumed=false; private PendingStart pendingStart;
  private static class PendingStart {final String id,owner,type;final JavaScriptReplyProxy reply;PendingStart(String i,String u,String t,JavaScriptReplyProxy r){id=i;owner=u;type=t;reply=r;}}
  static boolean trusted(Uri uri) {
@@ -56,6 +58,7 @@ public class MainActivity extends Activity {
   s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebViewClient(new WebViewClient(){
+   @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap favicon){gpsPreparation.stop();super.onPageStarted(w,url,favicon);}
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
     if(!request.isForMainFrame())return false;
     Uri u=request.getUrl();if(trusted(u))return false;
@@ -102,6 +105,7 @@ public class MainActivity extends Activity {
  }
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){
   super.onRequestPermissionsResult(code,p,g);
+  if(code==GPS_PREPARE_LOCATION){preparePermissionPending=false;return;}
   if(code==GPS_LOCATION||code==GPS_NOTIFICATION){continueStart();return;}
   if(code==LOCATION&&geo!=null){
    boolean allowed=checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
@@ -117,10 +121,23 @@ public class MainActivity extends Activity {
   if("bind".equals(cmd)){
    if(!uid.isEmpty()&&!GpsService.validUid(uid)){response(reply,id,null,"Neplatný účet.");return;}
    if(pendingStart!=null&&!pendingStart.owner.equals(uid))cancelStart("Účet byl změněn.");
+   if(!boundOwner.equals(uid))gpsPreparation.stop();
    GpsService.stopForOtherOwner(uid);boundOwner=uid;response(reply,id,new JSONObject(),null);return;
   }
   if(!GpsService.validUid(uid)||!uid.equals(boundOwner)||!GpsService.validType(type)){response(reply,id,null,"Přihlášení k měření není připravené.");return;}
-  if("state".equals(cmd)||"track".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type,"track".equals(cmd)),null);return;}
+  if("state".equals(cmd)||"track".equals(cmd)){response(reply,id,GpsService.snapshot(this,uid,type,"track".equals(cmd)).put("prepareSupported",true),null);return;}
+  if("stopPrepare".equals(cmd)){gpsPreparation.stop();response(reply,id,GpsService.snapshot(this,uid,type).put("prepareSupported",true),null);return;}
+  if("prepare".equals(cmd)||"preparePermission".equals(cmd)){
+   JSONObject state=GpsService.snapshot(this,uid,type).put("prepareSupported",true);
+   if(!resumed||pendingStart!=null||!"idle".equals(state.optString("phase"))||state.optBoolean("busyOther")){
+    gpsPreparation.stop();response(reply,id,state,null);return;
+   }
+   if("preparePermission".equals(cmd)&&!preparePermissionPending&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+    preparePermissionPending=true;
+    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PREPARE_LOCATION);
+   }
+   response(reply,id,gpsPreparation.prepare(state,uid,type),null);return;
+  }
   if(GpsService.other(uid,type)){response(reply,id,null,"Jiné měření je rozpracované.");return;}
   if("start".equals(cmd)){
    if(!resumed||pendingStart!=null||GpsService.current!=null||!GpsService.launchingOwner.isEmpty()||GpsService.hasDraft(this,uid,type)){response(reply,id,null,"Nejdřív dokonči nebo zahoď předchozí měření.");return;}
@@ -164,12 +181,14 @@ public class MainActivity extends Activity {
    if(lm==null||!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)){response(p.reply,p.id,null,"Zapni GPS v telefonu.");return;}
    GpsService.launchingOwner=p.owner;GpsService.launchingType=p.type;
    startForegroundService(new Intent(this,GpsService.class).setAction(GpsService.START).putExtra("owner",p.owner).putExtra("type",p.type));
+   gpsPreparation.stop();
    response(p.reply,p.id,GpsService.snapshot(this,p.owner,p.type),null);
   }catch(Exception e){GpsService.launchingOwner="";GpsService.launchingType="";response(p.reply,p.id,null,"GPS se nepodařilo spustit.");}
  }
  @Override protected void onResume(){super.onResume();resumed=true;}
- @Override protected void onPause(){resumed=false;super.onPause();}
+ @Override protected void onPause(){resumed=false;gpsPreparation.stop();super.onPause();}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){cancelStart("Spuštění měření přerušeno.");if(chooser!=null)chooser.onReceiveValue(null);if(geo!=null)geo.invoke(geoOrigin,false,false);web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){gpsPreparation.stop();cancelStart("Spuštění měření přerušeno.");if(chooser!=null)chooser.onReceiveValue(null);if(geo!=null)geo.invoke(geoOrigin,false,false);web.destroy();super.onDestroy();}
 }
+
 
