@@ -40,7 +40,7 @@ test('older shortcuts, native APK and old activity links still enter the app',()
 test('public preview reuses real display components but never reads member data',()=>{
  const preview=read('app/components/LandingAppPreview.tsx'),landing=read('app/page.tsx');
  assert.match(landing,/<LandingAppPreview\/>/);
- for(const component of ['RecordCardHeading','ActivityCardStats','ProgressChart','ChallengeSummaryCard','ActivityTypeIcon','ActivityGpsStatus','ActivityMeasurementMetrics','TrackOverviewPreview'])assert.match(preview,new RegExp('<'+component+'\\b'));
+ for(const component of ['RecordCardHeading','ActivityCardStats','ActivityLevelButton','LevelShield','ProgressChart','ChallengeSummaryCard','ActivityTypeIcon','ActivityGpsStatus','ActivityMeasurementMetrics','TrackOverviewPreview'])assert.match(preview,new RegExp('<'+component+'\\b'));
  assert.match(preview,/inert aria-hidden="true"/);
  assert.match(preview,/Ukázkový člen/);
  assert.match(preview,/referenceDate="2026-12-27"/);
@@ -66,9 +66,11 @@ test('showcase has five representative screens, two challenges and independent s
  const preview=read('app/components/LandingAppPreview.tsx'),weather=read('app/components/WeatherCardDisplay.tsx'),liveWeather=read('app/components/WeatherCard.tsx');
  const css=read('app/landing.css'),appearance=read('app/appearance.css');
  for(const id of ['records','gps','progress','challenges','weather'])assert.match(preview,new RegExp('id:"'+id+'"'));
- assert.match(preview,/PREVIEW_INTERVAL_MS=4200/);
- assert.match(preview,/PREVIEW_TRANSITION_MS=1800/);
- assert.match(preview,/nextPreviewSlide\(activeRef.current,direction.current,screens.length\)/);
+ assert.match(preview,/PREVIEW_TRAVERSAL_MS=24000/);
+ assert.match(preview,/advancePreviewPhase\(phase.current,/);
+ assert.doesNotMatch(preview,/setInterval\(/);
+ assert.match(preview,/activityPoints\(exampleRuns,/);
+ assert.match(preview,/<ActivityLevelButton score=\{exampleScore\}/);
  assert.match(preview,/requestAnimationFrame\(step\)/);
  assert.match(preview,/<TrackOverviewPreview[^>]*live showProfile\//);
  assert.match(preview,/LANDING_ROUTE_DISTANCE_METERS\/1000/);
@@ -97,11 +99,21 @@ test('recommended route fixture preserves real length, altitude bounds and an il
  assert.ok(Math.abs(seconds-distance*.36)<1);
  assert.doesNotMatch(read('app/lib/landingRouteExample.ts'),/gpxUrl|createdBy|Verča|cloudinary|<time>/);
 });
-test('auto-animation reverses at the ends, without skipping any slide',()=>{
+test('continuous carousel traverses both directions without pauses or jumps',()=>{
  const m={exports:{}};
  new Function('module','exports',ts.transpileModule(read('app/lib/previewCarousel.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m,m.exports);
- let state={index:0,direction:1},seen=[0];
- for(let i=0;i<9;i++){state=m.exports.nextPreviewSlide(state.index,state.direction,5);seen.push(state.index);}
- assert.deepEqual(seen,[0,1,2,3,4,3,2,1,0,1]);
- assert.equal(m.exports.previewEase(0),0);assert.equal(m.exports.previewEase(1),1);assert.ok(Math.abs(m.exports.previewEase(.5)-.5)<.00001);
+ const {advancePreviewPhase,previewPosition,phaseForPreviewPosition}=m.exports;
+ assert.equal(previewPosition(0),0);assert.equal(previewPosition(1),1);assert.equal(previewPosition(2),0);
+ let phase=0,previous=0;
+ for(let i=1;i<=200;i++){
+  phase=advancePreviewPhase(phase,.01);
+  const position=previewPosition(phase);
+  assert.ok(i<=100?position>previous:position<previous,JSON.stringify({i,position,previous}));
+  assert.ok(Math.abs(position-previous)<.016);
+  previous=position;
+ }
+ for(const p of [0,.25,.5,.75,1]) for(const dir of [1,-1]){
+   const restored=phaseForPreviewPosition(p,dir);
+   assert.ok(Math.abs(previewPosition(restored)-p)<1e-8);
+ }
 });

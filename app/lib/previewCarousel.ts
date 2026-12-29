@@ -1,12 +1,17 @@
-/** Reverse at the ends instead of making a long, abrupt jump to slide one. */
-export function nextPreviewSlide(index:number,direction:1|-1,count:number):{index:number;direction:1|-1}{
- if(count<=1)return {index:0,direction:1};
- const nextDirection:1|-1=index<=0?1:index>=count-1?-1:direction;
- return {index:Math.min(count-1,Math.max(0,index+nextDirection)),direction:nextDirection};
+/** A full phase cycle covers both directions, with no dwell at either end.
+ * The cosine gives a gentle, instantaneous reversal instead of a hard jump.
+ */
+export function advancePreviewPhase(phase:number,delta:number):number{
+ return ((phase+delta)%2+2)%2;
 }
 
-/** Zero velocity at the beginning/end of the auto-scroll. */
-export function previewEase(progress:number):number{
- const t=Math.max(0,Math.min(1,progress));
- return (1-Math.cos(t*Math.PI))/2;
+export function previewPosition(phase:number):number{
+ return (1-Math.cos(phase*Math.PI))/2;
+}
+
+/** Resume from the actual scroll offset, in the previous direction. */
+export function phaseForPreviewPosition(position:number,direction:1|-1):number{
+ const clamped=Math.max(0,Math.min(1,position));
+ const phase=Math.acos(1-2*clamped)/Math.PI;
+ return direction===1?phase:2-phase;
 }

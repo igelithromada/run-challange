@@ -13,7 +13,10 @@ import ActivityGpsStatus from "./ActivityGpsStatus";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import TrackOverviewPreview from "./TrackOverviewPreview";
 import {LANDING_ROUTE_DISTANCE_METERS,LANDING_ROUTE_EXAMPLE_SECONDS,LANDING_ROUTE_OVERVIEW} from "../lib/landingRouteExample";
-import {nextPreviewSlide,previewEase} from "../lib/previewCarousel";
+import {advancePreviewPhase,phaseForPreviewPosition,previewPosition} from "../lib/previewCarousel";
+import {activityPoints} from "../lib/activityPoints";
+import ActivityLevelButton from "./ActivityLevelButton";
+import {LevelShield} from "./ActivityPointSummary";
 import EntryFormPanel from "./EntryFormPanel";
 import type {WeatherResponse} from "../lib/weather";
 import UserAvatar from "./UserAvatar";
@@ -30,6 +33,8 @@ const exampleRuns: ChartRun[] = [
   {id:"demo-2",type:"běh",km:4.7,minuty:30,timestamp:"2026-12-23T12:00:00Z"},
   {id:"demo-3",type:"běh",km:5.4,minuty:33,timestamp:"2026-12-26T12:00:00Z"},
 ];
+const exampleScore=activityPoints(exampleRuns,Date.parse("2026-12-27T12:00:00Z"));
+const exampleRecord=exampleRuns[2];
 const exampleChallenge:ChallengeData = {id:"demo-challenge",name:"Společně 100 km",description:"Společný cíl pro všechny.",kind:"sharedDistance",activityType:"běh",goal:100,sharedProgress:100,startDate:"2026-12-01",endDate:"2026-12-27",state:"completed",participantCount:12};
 const exampleTeamChallenge:ChallengeData = {id:"demo-team-challenge",name:"Týmový týden",scope:"teams",kind:"distance",activityType:"chůze",goal:50,startDate:"2026-12-14",endDate:"2026-12-20",state:"completed",participantCount:5};
 const weatherNow=Date.parse("2026-12-26T13:30:00+01:00");
@@ -47,8 +52,9 @@ const screens = [
   {id:"challenges",label:"Výzvy",description:"Zapoj se do společných i týmových výzev."},
   {id:"weather",label:"Počasí",description:"Aktuální podmínky a předpověď na 24 hodin."},
 ] as const;
-const PREVIEW_INTERVAL_MS=4200;
-const PREVIEW_TRANSITION_MS=1800;
+// Time for one full traversal. No dwell between slides or at either end.
+const PREVIEW_TRAVERSAL_MS=24000;
+const MANUAL_RESUME_MS=3500;
 
 function PreviewNavbar({title}:{title:string}) {
   // Use the member navbar's exact visual classes without its notification
@@ -80,10 +86,10 @@ function RecordPreview(){
     </section>
     <section className="home-activity-feed"><div className="home-section-heading home-feed-heading"><div><h2 className="app-list-heading"><ListChecks size={21}/> Poslední záznamy</h2></div></div>
       <div className="list-container"><RecordCard>
-        <RecordCardHeading avatar={<UserAvatar name="Ukázkový člen"/>} title={<span>Ukázkový člen</span>} meta={<time className="activity-date">26. 12. 2026 14:30</time>}>
-          <div className="activity-kind-row"><small className={`activity-kind-label ${typeStyles.sportLabel}`} data-sport="běh"><ActivityTypeIcon type="běh" size={16}/>Běh</small></div>
+        <RecordCardHeading avatar={<UserAvatar name="Ukázkový člen"/>} title={<span>Ukázkový člen</span>} badge={<span className="activity-level-indicator"><LevelShield level={exampleScore.level} tone={exampleScore.rank.tone}/></span>} meta={<time className="activity-date">26. 12. 2026 14:30</time>}>
+          <div className="activity-kind-row"><small className={`activity-kind-label ${typeStyles.sportLabel}`} data-sport="běh"><ActivityTypeIcon type="běh" size={16}/>Běh</small><ActivityLevelButton score={exampleScore} nickname="Ukázkový člen" recordId={exampleRecord.id} activityType="běh"/></div>
         </RecordCardHeading>
-        <ActivityCardStats activityType="běh" run={{description:"Odpolední běh kolem obce.",km:5.4,minuty:33}}/>
+        <ActivityCardStats activityType="běh" run={{description:"Odpolední běh kolem obce.",km:exampleRecord.km,minuty:exampleRecord.minuty}}/>
         <footer className="activity-card-actions activity-social-actions"><button type="button" className="activity-social-button has-likes"><Heart size={20}/><span>4</span></button><button type="button" className="activity-social-button has-comments"><MessageCircle size={20}/><span>2</span></button><span className="activity-actions-spacer"/></footer>
       </RecordCard></div>
     </section>
@@ -136,8 +142,9 @@ export default function LandingAppPreview(){
   const slides=useRef<(HTMLDivElement|null)[]>([]);
   const activeRef=useRef(0);
   const direction=useRef<1|-1>(1);
-  const animation=useRef<number|null>(null);
-  const visibleRef=useRef(false);
+  const phase=useRef<number|null>(null);
+  const [visible,setVisible]=useState(false);
+  const [pageVisible,setPageVisible]=useState(true);
   const hovering=useRef(false);
   const interacting=useRef(false);
   const keyboardFocus=useRef(false);
@@ -148,29 +155,17 @@ export default function LandingAppPreview(){
   const [mapReady,setMapReady]=useState(false);
 
   const stopAnimation=useCallback(()=>{
-    if(animation.current!==null){cancelAnimationFrame(animation.current);animation.current=null;}
+    phase.current=null;
     track.current?.classList.remove("is-auto-animating");
   },[]);
 
-  const moveTo=useCallback((index:number, smooth=true, slow=false)=>{
+  const moveTo=useCallback((index:number,smooth=true)=>{
     const row=track.current, slide=slides.current[index];
     if(!row||!slide)return;
     stopAnimation();
     const viewport=row.getBoundingClientRect(), card=slide.getBoundingClientRect();
     const left=Math.max(0,Math.min(row.scrollWidth-row.clientWidth,row.scrollLeft+card.left+card.width/2-viewport.left-viewport.width/2));
-    if(!smooth||reducedMotion.current||!slow){
-      row.scrollTo({left,behavior:smooth&&!reducedMotion.current?"smooth":"auto"});
-      return;
-    }
-    const from=row.scrollLeft,start=performance.now();
-    row.classList.add("is-auto-animating");
-    const step=(now:number)=>{
-      const progress=Math.min(1,(now-start)/PREVIEW_TRANSITION_MS);
-      row.scrollLeft=from+(left-from)*previewEase(progress);
-      if(progress<1)animation.current=requestAnimationFrame(step);
-      else{animation.current=null;row.scrollLeft=left;row.classList.remove("is-auto-animating");}
-    };
-    animation.current=requestAnimationFrame(step);
+    row.scrollTo({left,behavior:smooth&&!reducedMotion.current?"smooth":"auto"});
   },[stopAnimation]);
 
   const syncActive=useCallback(()=>{
@@ -178,7 +173,7 @@ export default function LandingAppPreview(){
     const bounds=row.getBoundingClientRect(), center=bounds.left+bounds.width/2;
     let next=0, distance=Infinity;
     slides.current.forEach((slide,index)=>{if(!slide)return;const rect=slide.getBoundingClientRect();const delta=Math.abs(rect.left+rect.width/2-center);if(delta<distance){distance=delta;next=index;}});
-    activeRef.current=next;setActive(next);
+    if(activeRef.current!==next){activeRef.current=next;setActive(next);}
   },[]);
 
   useEffect(()=>{
@@ -186,9 +181,9 @@ export default function LandingAppPreview(){
     const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotion=()=>{reducedMotion.current=motion.matches;if(motion.matches){stopAnimation();setPlaying(false);}};
     syncMotion();motion.addEventListener("change",syncMotion);
-    const observer=new IntersectionObserver(entries=>{visibleRef.current=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.2);if(visibleRef.current)setMapReady(true);},{threshold:[0,.2]});
+    const observer=new IntersectionObserver(entries=>{const inView=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.2);setVisible(inView);if(inView)setMapReady(true);},{threshold:[0,.2]});
     observer.observe(row);
-    const onVisibility=()=>{if(document.hidden)stopAnimation();};document.addEventListener("visibilitychange",onVisibility);
+    const onVisibility=()=>{setPageVisible(!document.hidden);if(document.hidden)stopAnimation();};document.addEventListener("visibilitychange",onVisibility);onVisibility();
     // Keep the genuine mobile UI at its normal layout width and shrink it
     // proportionally in narrow previews, rather than cramping its text.
     const phone=slides.current[0]?.querySelector<HTMLElement>(".landing-phone");
@@ -202,14 +197,34 @@ export default function LandingAppPreview(){
   },[moveTo,stopAnimation]);
 
   useEffect(()=>{
-    if(!playing){stopAnimation();return;}
-    const timer=window.setInterval(()=>{
-      if(!visibleRef.current||document.hidden||hovering.current||interacting.current||keyboardFocus.current||animation.current!==null||Date.now()-lastInteraction.current<8000)return;
-      const next=nextPreviewSlide(activeRef.current,direction.current,screens.length);direction.current=next.direction;
-      moveTo(next.index,true,true);
-    },PREVIEW_INTERVAL_MS);
-    return()=>window.clearInterval(timer);
-  },[playing,moveTo,stopAnimation]);
+    if(!playing||!visible||!pageVisible){stopAnimation();return;}
+    let frame=0,lastTime=0;
+    const step=(now:number)=>{
+      const row=track.current;
+      const blocked=!row||reducedMotion.current||document.hidden||hovering.current||interacting.current||keyboardFocus.current||Date.now()-lastInteraction.current<MANUAL_RESUME_MS;
+      if(blocked){
+        if(phase.current!==null)stopAnimation();
+      }else if(row){
+        const distance=row.scrollWidth-row.clientWidth;
+        if(distance>0){
+          if(phase.current===null){
+            row.classList.add("is-auto-animating");
+            phase.current=phaseForPreviewPosition(row.scrollLeft/distance,direction.current);
+          }else{
+            // The phase is continuous across the entire track and both
+            // directions. Clamp long frames to avoid jumping after throttling.
+            phase.current=advancePreviewPhase(phase.current,Math.min(now-lastTime,50)/PREVIEW_TRAVERSAL_MS);
+            direction.current=phase.current<1?1:-1;
+            row.scrollLeft=previewPosition(phase.current)*distance;
+          }
+        }
+      }
+      lastTime=now;
+      frame=requestAnimationFrame(step);
+    };
+    frame=requestAnimationFrame(step);
+    return()=>{cancelAnimationFrame(frame);stopAnimation();};
+  },[playing,visible,pageVisible,stopAnimation]);
 
   const select=(index:number)=>{lastInteraction.current=Date.now();moveTo(index);};
   return <figure className="landing-preview" onFocusCapture={event=>{if(event.target.matches(":focus-visible")){keyboardFocus.current=true;stopAnimation();}}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))keyboardFocus.current=false;}}>
@@ -234,7 +249,7 @@ export default function LandingAppPreview(){
       <div className="landing-preview-dots" role="group" aria-label="Vyber ukázku">
         {screens.map((screen,index)=><button key={screen.id} type="button" aria-label={`Zobrazit ${screen.label}`} aria-pressed={active===index} onClick={()=>select(index)}><span/></button>)}
       </div>
-      <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{stopAnimation();lastInteraction.current=Date.now();setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
+      <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{stopAnimation();lastInteraction.current=0;setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
     </div>
     <figcaption><strong>{screens[active].label}</strong><span> · ukázka</span><p>{screens[active].description}</p></figcaption>
   </figure>;
