@@ -1,13 +1,20 @@
 "use client";
 
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Pause, Play, Plus, PlusCircle} from "lucide-react";
+import {Bell, ChevronRight, Heart, Home, ListChecks, Menu, MessageCircle, Pause, Play, Plus, PlusCircle, Square} from "lucide-react";
 import {ActivityTypeIcon} from "./ActivityTypeSelector";
 import {ActivityCardStats, RecordCardHeading} from "./ActivityCardContent";
 import RecordCard from "./RecordCard";
 import ProgressChart from "./ProgressChart";
 import ChallengeSummaryCard from "./ChallengeSummaryCard";
 import WeatherVisual from "./WeatherVisual";
+import {renderWeatherCard} from "./WeatherCardDisplay";
+import ActivityGpsStatus from "./ActivityGpsStatus";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import LiveTrackToggle from "./LiveTrackToggle";
+import EntryFormPanel from "./EntryFormPanel";
+import {trackCoordinate,type TrackPoint} from "../lib/activityTrack";
+import type {WeatherResponse} from "../lib/weather";
 import UserAvatar from "./UserAvatar";
 import {ACTIVITY_TYPES, activityLabel} from "../lib/activity";
 import type {ChallengeData} from "../types";
@@ -22,7 +29,29 @@ const exampleRuns: ChartRun[] = [
   {id:"demo-3",type:"běh",km:5.4,minuty:33,timestamp:"2026-12-26T12:00:00Z"},
 ];
 const exampleChallenge:ChallengeData = {id:"demo-challenge",name:"Společně 100 km",description:"Společný cíl pro všechny, kteří se chtějí hýbat.",kind:"sharedDistance",activityType:"běh",goal:100,sharedProgress:100,startDate:"2026-12-01",endDate:"2026-12-27",state:"completed",participantCount:12};
-const screens = [{id:"records",label:"Záznamy"},{id:"progress",label:"Můj pokrok"},{id:"challenges",label:"Výzvy"}] as const;
+const exampleTeamChallenge:ChallengeData = {id:"demo-team-challenge",name:"Týmový týden",scope:"teams",kind:"distance",activityType:"chůze",goal:50,startDate:"2026-12-14",endDate:"2026-12-20",state:"completed",participantCount:5};
+// Invented route samples around the village; never collected from a device.
+const exampleTrack:TrackPoint[] = [
+  [4984000,1810000,3300,0,0],[4984030,1810040,3310,44,0],[4984060,1810090,3320,93,0],
+  [4984120,1810100,3330,160,0],[4984180,1810090,3335,227,0],[4984200,1810040,3350,269,0],
+  [4984170,1809980,3350,323,0],[4984110,1809950,3340,394,0],
+];
+const weatherNow=Date.parse("2026-12-26T13:30:00+01:00");
+const exampleWeather:WeatherResponse = {
+  configured:true,timeZone:{id:"Europe/Prague"},current:{isDay:true,temperature:{degrees:12},feelsLikeTemperature:{degrees:10},weatherCondition:{type:"PARTLY_CLOUDY",description:{text:"Polojasno"}},wind:{speed:{value:8,unit:"KILOMETERS_PER_HOUR"}},relativeHumidity:72,precipitation:{amount:0,probability:{percent:10}}},
+  hourly:Array.from({length:24},(_,i)=>{
+    const start=Date.parse("2026-12-26T14:00:00+01:00")+i*3600000, isDay=i<3||i>=18;
+    return {interval:{startTime:new Date(start).toISOString(),endTime:new Date(start+3600000).toISOString()},isDay,temperature:{degrees:i<13?Math.max(3,12-Math.round(i*.75)):3+Math.round((i-13)*.75)},weatherCondition:{type:i<3?"PARTLY_CLOUDY":i<10?"CLOUDY":"CLEAR"},precipitation:{amount:0,probability:{percent:i<5?10:5}}};
+  }),
+};
+const screens = [
+  {id:"records",label:"Záznamy",description:"Zapisuj běh, chůzi i cvičení."},
+  {id:"gps",label:"Měření trasy",description:"Změř trasu, vzdálenost, čas a tempo pomocí GPS."},
+  {id:"progress",label:"Můj pokrok",description:"Sleduj statistiky, rekordy a osobní cíle."},
+  {id:"challenges",label:"Výzvy",description:"Zapoj se do společných i týmových výzev."},
+  {id:"weather",label:"Počasí",description:"Aktuální podmínky a předpověď na 24 hodin."},
+] as const;
+const PREVIEW_INTERVAL_MS=3500;
 
 function PreviewNavbar({title}:{title:string}) {
   // Use the member navbar's exact visual classes without its notification
@@ -64,6 +93,29 @@ function RecordPreview(){
   </div>;
 }
 
+function GpsPreview({mapReady}:{mapReady:boolean}){
+  return <div className="container landing-gps-preview">
+    <EntryFormPanel title="Měření běhu" onClose={()=>{}}>
+      <div className="run-form-gps-recorder">
+        <section className="activity-recorder">
+          <ActivityGpsStatus status="Měření probíhá" accuracy={4} tone="ready"/>
+          <p className="activity-recorder-help">Při měření nech aplikaci otevřenou a nezamykej displej.</p>
+          <ActivityMeasurementMetrics distanceKm={.394} seconds={149}/>
+          {mapReady?<LiveTrackToggle points={exampleTrack} position={trackCoordinate(exampleTrack.at(-1)!)}/>:<div className="landing-gps-map-placeholder" aria-hidden="true"/>}
+          <div className="activity-recorder-actions">
+            <button type="button" className="run-secondary-button gps-action"><Pause size={18}/> Pozastavit</button>
+            <button type="button" className="run-primary-button gps-action"><Square size={17}/> Ukončit</button>
+          </div>
+        </section>
+      </div>
+    </EntryFormPanel>
+  </div>;
+}
+
+function WeatherPreview(){
+  return <div className="container weather-page">{renderWeatherCard({weather:exampleWeather,now:weatherNow,sample:true})}</div>;
+}
+
 function ProgressPreview(){
   return <div className="container progress-page">
     <PreviewSportPicker/>
@@ -74,7 +126,7 @@ function ProgressPreview(){
 function ChallengesPreview(){
   // The actual challenge card, rendered in detail mode to omit navigation to
   // any fictional or production challenge, including automatic Link prefetch.
-  return <div className="container challenges-page"><ChallengeSummaryCard challenge={exampleChallenge} joined detail/></div>;
+  return <div className="container challenges-page"><ChallengeSummaryCard challenge={exampleChallenge} joined detail/><ChallengeSummaryCard challenge={exampleTeamChallenge} joined displayOnly/></div>;
 }
 
 export default function LandingAppPreview(){
@@ -89,6 +141,7 @@ export default function LandingAppPreview(){
   const reducedMotion=useRef(false);
   const [active,setActive]=useState(0);
   const [playing,setPlaying]=useState(true);
+  const [mapReady,setMapReady]=useState(false);
 
   const moveTo=useCallback((index:number, smooth=true)=>{
     const row=track.current, slide=slides.current[index];
@@ -111,7 +164,7 @@ export default function LandingAppPreview(){
     const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
     const syncMotion=()=>{reducedMotion.current=motion.matches;if(motion.matches)setPlaying(false);};
     syncMotion();motion.addEventListener("change",syncMotion);
-    const observer=new IntersectionObserver(entries=>{visibleRef.current=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.2);},{threshold:[0,.2]});
+    const observer=new IntersectionObserver(entries=>{visibleRef.current=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.2);if(visibleRef.current)setMapReady(true);},{threshold:[0,.2]});
     observer.observe(row);
     // Keep the genuine mobile UI at its normal layout width and shrink it
     // proportionally in narrow previews, rather than cramping its text.
@@ -129,7 +182,7 @@ export default function LandingAppPreview(){
     const timer=window.setInterval(()=>{
       if(!visibleRef.current||document.hidden||hovering.current||interacting.current||keyboardFocus.current||Date.now()-lastInteraction.current<8000)return;
       moveTo((activeRef.current+1)%screens.length);
-    },5500);
+    },PREVIEW_INTERVAL_MS);
     return()=>window.clearInterval(timer);
   },[playing,moveTo]);
 
@@ -145,9 +198,9 @@ export default function LandingAppPreview(){
       onKeyDown={event=>{if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;event.preventDefault();select((activeRef.current+(event.key==="ArrowRight"?1:screens.length-1))%screens.length);}}>
       {screens.map((screen,index)=><div className="landing-preview-slide" key={screen.id} ref={element=>{slides.current[index]=element;}}>
         <div className="landing-phone" role="img" aria-label={`Ukázka skutečného rozhraní: ${screen.label}. Fiktivní údaje.`}>
-          <div className="landing-demo-app" inert aria-hidden="true">
+          <div className="landing-demo-app" data-preview-period="odpoledne" inert aria-hidden="true">
             <PreviewNavbar title={screen.id==="records"?"Dolní Lhota v pohybu":screen.label}/>
-            {screen.id==="records"?<RecordPreview/>:screen.id==="progress"?<ProgressPreview/>:<ChallengesPreview/>}
+            {screen.id==="records"?<RecordPreview/>:screen.id==="gps"?<GpsPreview mapReady={mapReady}/>:screen.id==="progress"?<ProgressPreview/>:screen.id==="challenges"?<ChallengesPreview/>:<WeatherPreview/>}
           </div>
         </div>
       </div>)}
@@ -158,6 +211,6 @@ export default function LandingAppPreview(){
       </div>
       <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{lastInteraction.current=Date.now();setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
     </div>
-    <figcaption>{screens[active].label} · ukázkové údaje</figcaption>
+    <figcaption><strong>{screens[active].label}</strong><span> · ukázka</span><p>{screens[active].description}</p></figcaption>
   </figure>;
 }

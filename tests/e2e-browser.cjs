@@ -34,11 +34,14 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await page.goto(base+'/');await page.getByRole('heading',{name:'Každý pohyb se počítá.'}).waitFor();
  assert.equal(await page.locator('.landing-demo-app .home-activity-feed').count(),1);
  assert.equal(await page.locator('.home-activity-feed:not(.landing-demo-app *)').count(),0);
- assert.equal(await page.locator('.landing-preview-slide').count(),3);
+ assert.equal(await page.locator('.landing-preview-slide').count(),5);
+ assert.equal(await page.locator('.landing-demo-app .challenges-page .record-summary-card').count(),2);
+ assert.equal(await page.locator('.landing-demo-app .weather-hour-card').count(),24);
+ assert.equal(await page.locator('.landing-demo-app .activity-measurement-metrics').count(),1);
  assert.equal(await page.getByRole('link',{name:'Registrovat se',exact:true}).count(),1);
  assert.equal(await page.getByRole('link',{name:'Přihlásit se',exact:true}).count(),1);
  await page.getByRole('button',{name:'Pozastavit automatické posouvání'}).click();
- for(const name of ['Můj pokrok','Výzvy','Záznamy']){
+ for(const name of ['Měření trasy','Můj pokrok','Výzvy','Počasí','Záznamy']){
    const control=page.getByRole('button',{name:'Zobrazit '+name,exact:true});
    await control.click();
    await page.waitForFunction(label=>Array.from(document.querySelectorAll('.landing-preview-dots button')).some(btn=>btn.getAttribute('aria-label')===label&&btn.getAttribute('aria-pressed')==='true'),'Zobrazit '+name);

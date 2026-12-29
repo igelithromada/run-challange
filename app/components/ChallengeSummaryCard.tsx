@@ -15,12 +15,12 @@ import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import type { ChallengeData } from "../types";
 
-type Props = { challenge: ChallengeData; joined: boolean; authorName?: string; detail?: boolean; participantsHref?: string; personalResult?: number };
+type Props = { challenge: ChallengeData; joined: boolean; authorName?: string; detail?: boolean; displayOnly?: boolean; participantsHref?: string; personalResult?: number };
 
 const kindLabel = (kind: ChallengeData["kind"]) => kind === "repetitions" ? "Počet opakování" : kind === "distance" ? "Vzdálenost" : kind === "activities" ? "Počet aktivit" : kind === "activeDays" ? "Aktivní dny" : "Společný cíl";
 const dateLabel = (value: string, year = false) => new Date(value + "T12:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", ...(year ? { year: "numeric" as const } : {}) });
 
-export default function ChallengeSummaryCard({ challenge, joined, authorName, detail = false, participantsHref, personalResult }: Props) {
+export default function ChallengeSummaryCard({ challenge, joined, authorName, detail = false, displayOnly = false, participantsHref, personalResult }: Props) {
   const Heading = detail ? "h1" : "h3";
   const teams = challenge.scope === "teams";
   const shared = sharedChallenge(challenge.kind);
@@ -54,7 +54,7 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
     {!detail && !teams && !shared && joined && personalResult !== undefined && <div className="challenge-shared-progress"><span>Tvůj výsledek: {formatMetricNumber(personalResult,distance?1:0)} / {formatMetricNumber(goal,distance?1:0)} {unit}</span><progress max={goal>0?goal:1} value={Math.min(Math.max(0,personalResult),goal>0?goal:1)} aria-label="Plnění tvého cíle"/></div>}
     <footer className="activity-card-actions record-summary-footer">
       <span>{joined ? teams ? "Tvůj tým je přihlášený · " : "Účastníš se · " : ""}{kindLabel(challenge.kind)}{!detail && !teams && !shared && !(joined && personalResult!==undefined) ? ` · ${formatMetricNumber(goal,distance?1:0)} ${unit}` : ""}</span>
-      {detail ? (authorName && <span>Autor: {authorName}</span>) : <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="record-detail-link" aria-label={`Detail výzvy ${challenge.name}`}>Detail výzvy <ChevronRight size={16} aria-hidden="true" /></Link>}
+      {detail || displayOnly ? (authorName && <span>Autor: {authorName}</span>) : <Link href={`/challenges/${encodeURIComponent(challenge.id)}`} className="record-detail-link" aria-label={`Detail výzvy ${challenge.name}`}>Detail výzvy <ChevronRight size={16} aria-hidden="true" /></Link>}
     </footer>
   </RecordCard>;
 }

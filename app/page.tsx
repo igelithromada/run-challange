@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import LandingAppPreview from "./components/LandingAppPreview";
 import {RecordMetrics} from "./components/RecordCard";
@@ -10,10 +10,12 @@ export const metadata: Metadata = {
 };
 
 const features = [
-  { icon: Footprints, title: "Záznam aktivit", text: "Běh, chůze, cvičení a měření GPS." },
+  { icon: Footprints, title: "Záznam aktivit", text: "Běh, chůze i cvičení." },
+  { icon: Satellite, title: "Měření GPS", text: "Změř trasu přímo v aplikaci." },
   { icon: TrendingUp, title: "Můj pokrok", text: "Statistiky, rekordy a osobní cíle." },
   { icon: Users, title: "Týmy a výzvy", text: "Společné cíle a motivace." },
-  { icon: MapPin, title: "Trasy a počasí", text: "Doporučené trasy a předpověď." },
+  { icon: MapPin, title: "Trasy", text: "Objev doporučené trasy v okolí." },
+  { icon: CloudSun, title: "Počasí", text: "Podmínky a předpověď na 24 hodin." },
 ];
 
 export default function LandingPage(){
