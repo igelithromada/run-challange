@@ -6,7 +6,7 @@ import type { TrackPoint } from "../lib/activityTrack";
 
 const LiveTrackMap=dynamic(()=>import("./LiveTrackMap"),{ssr:false,loading:()=> <p role="status">Načítám mapu…</p>});
 export default function LiveTrackToggle({points,position,loadPoints}:{points?:TrackPoint[];position?:[number,number]|null;loadPoints?:()=>Promise<TrackPoint[]|null>}){
- const [open,setOpen]=useState(false),[loaded,setLoaded]=useState<TrackPoint[]|null>(null),[error,setError]=useState(false);
+ const [open,setOpen]=useState(true),[loaded,setLoaded]=useState<TrackPoint[]|null>(null),[error,setError]=useState(false);
  useEffect(()=>{
    if(!open||!loadPoints)return;
    let active=true,busy=false;

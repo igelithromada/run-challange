@@ -7,7 +7,8 @@ import EntryFormPanel from "./EntryFormPanel";
 import OverlayDialog from "./OverlayDialog";
 import ActivityTypeSelector from "./ActivityTypeSelector";
 import {hasNativeGps} from "../lib/nativeGps";
-import {requestGpsPreview,type GpsPreviewResult} from "../lib/gpsPreview";
+import {createBrowserGpsPreview,type GpsPreviewSession} from "../lib/gpsPreview";
+import {GPS_GOOD_ACCURACY} from "../lib/gpsTrackFilter";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
@@ -53,8 +54,9 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   const [gpsActive,setGpsActive]=useState(false);
   const [switching,setSwitching]=useState(false);
   const closing=useRef(false);
-  const gpsLaunchPending=useRef(false);
-  const gpsLaunchProbe=useRef<Promise<GpsPreviewResult>|undefined>(undefined);
+  const gpsLaunchPreview=useRef<GpsPreviewSession|undefined>(undefined);
+  const closeGpsPreview=()=>{gpsLaunchPreview.current?.dispose();gpsLaunchPreview.current=undefined;};
+  useEffect(()=>()=>{gpsLaunchPreview.current?.dispose();},[]);
   const [track,setTrack]=useState<TrackPoint[]>([]);
   const [shareTrack,setShareTrack]=useState(true);
   const [measured,setMeasured]=useState(false);
@@ -83,7 +85,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       draftOwner.current = ownerUid;
       uploadedFiles.current = new WeakMap();
       persistEnabled.current = false;
-      setTrack([]);setShareTrack(true);setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
+      setTrack([]);setShareTrack(true);setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);closeGpsPreview();
     }
   }, [ownerUid]);
   const activityLabel = strength ? labelFor(type).toLowerCase() : type === "chůze" ? "chůzi" : "běh";
@@ -110,7 +112,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     setMeasured(true);setGpsGap(!!draft.hasGap);
     setShowMeasuredDetails(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
-    setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;setShowForm(true);
+    setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);closeGpsPreview();setShowForm(true);
     return true;
   };
 
@@ -130,7 +132,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     setActivityDate(localDateTime());
     setError("");
     setUploadStatus("");
-    setGpsActive(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
+    setGpsActive(false);setShowGpsRecorder(false);closeGpsPreview();
   };
 
   useEffect(() => {
@@ -304,14 +306,14 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       if(showGpsRecorder){
         if(!gpsActive&&!readRecorderDraft(ownerUid,type)){
           // Before recording anything, back returns to the manual entry.
-          setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;setGpsActive(false);return;
+          setShowGpsRecorder(false);closeGpsPreview();setGpsActive(false);return;
         }
         const text=hasNativeGps()
           ?"Rozpracované měření zůstane uložené v telefonu. Pokud stále běží, můžeš se k němu vrátit nebo ho ukončit v oznámení."
           :"Naměřené údaje zůstanou v telefonu. Po zavření okna se měření v prohlížeči přeruší.";
         if(!await requestConfirmation(text,"Odejít z měření",false,{title:"Opustit měření trasy?",cancelLabel:"Zůstat v měření"}))return;
       }
-      setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);gpsLaunchProbe.current=undefined;
+      setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);closeGpsPreview();
       setRecoverable(readRecorderDraft(ownerUid,type)?"gps":readFormDraft(ownerUid,type)?"form":null);
     }finally{closing.current=false;}
   };
@@ -330,19 +332,17 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       if(auth.currentUser?.uid===ownerUid)onTypeChange(next);
     }finally{setSwitching(false);}
   };
-  const launchGps=async()=>{
-    if(gpsLaunchPending.current||saving||switching||closing.current)return;
-    gpsLaunchPending.current=true;
-    try{
-      const message=hasNativeGps()
-        ?"GPS se připraví. Při měření může aplikace používat polohu i při zamčeném displeji."
-        :"Aplikace požádá telefon o polohu. Pokud je vypnutá, zapni ji v telefonu.";
-      const confirmed=await requestConfirmation(message,"Zapnout GPS",false,{title:"Zapnout GPS?",cancelLabel:"Zrušit"});
-      if(!confirmed||auth.currentUser?.uid!==ownerUid)return;
-      // Request actual browser geolocation directly after the confirmation gesture.
-      gpsLaunchProbe.current=hasNativeGps()?undefined:requestGpsPreview(navigator.geolocation);
-      setGpsActive(false);setShowGpsRecorder(true);
-    }finally{gpsLaunchPending.current=false;}
+  const launchGps=()=>{
+    if(saving||switching||closing.current||showGpsRecorder||auth.currentUser?.uid!==ownerUid)return;
+    closeGpsPreview();
+    // Measuring GPS is already an explicit user action. The browser may ask
+    // for location itself; don't promise to turn on Android's location switch.
+    if(!hasNativeGps()){
+      const preview=createBrowserGpsPreview(GPS_GOOD_ACCURACY);
+      gpsLaunchPreview.current=preview;
+      preview.begin();
+    }
+    setGpsActive(false);setShowGpsRecorder(true);
   };
   const dialogTitle=showGpsRecorder?(type==="chůze"?"Měření chůze":"Měření běhu"):`${measured?"Dokončit":"Přidat"} ${activityLabel}`;
 
@@ -371,7 +371,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">
-              <ActivityRecorder initialGpsProbe={gpsLaunchProbe.current} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
+              <ActivityRecorder initialGpsPreview={gpsLaunchPreview.current} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
             </div>
           ) : (
             <>

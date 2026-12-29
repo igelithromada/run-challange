@@ -22,13 +22,14 @@ test("entry and GPS use a modal with the activity picker before form content",()
 test("GPS prewarm requests high accuracy without starting or persisting measurement",()=>{
   const recorder=source("app/components/ActivityRecorder.tsx");
   const begin=recorder.indexOf("const previewEnabled=");
-  const end=recorder.indexOf("},[previewEnabled,ownerUid,type,initialGpsProbe]);",begin);
+  const end=recorder.indexOf("},[previewEnabled,ownerUid,type,initialGpsPreview]);",begin);
   assert(begin>0&&end>begin);
   const preview=recorder.slice(begin,end);
   assert.match(preview,/!running&&!requestingLocation&&elapsed===0/);
-  assert.match(preview,/document\.visibilityState!=="hidden"/);
-  assert.match(preview,/createGpsPreview/);
-  assert.match(preview,/preview\.dispose\(\);window\.clearInterval\(pulse\)/);
+  assert.match(preview,/document\.hidden/);
+  assert.match(preview,/createBrowserGpsPreview/);
+  assert.match(preview,/preview\.dispose\(\)/);
+  assert.match(preview,/window\.clearInterval\(pulse\)/);
   assert(!/recordPoint\(|persist\(|distanceRef|startedAtRef/.test(preview));
   const engine=source("app/lib/gpsPreview.ts");
   assert.match(engine,/enableHighAccuracy:true,maximumAge:0/);
@@ -53,12 +54,13 @@ test("activity entry remains a centered card with visible margins and internal s
   assert.match(rule,/overflow:auto;overscroll-behavior:contain/);
 });
 
-test("GPS confirmation opens the recorder only when accepted",()=>{
+test("GPS opens directly, starts warmup synchronously and never promises to enable Android GPS",()=>{
   const form=source("app/components/RunForm.tsx");
-  const launch=form.slice(form.indexOf("const launchGps=async"),form.indexOf("const dialogTitle"));
-  assert.match(launch,/await requestConfirmation\(message,"Zapnout GPS",false,\{title:"Zapnout GPS\?"/);
-  assert(launch.indexOf("if(!confirmed")<launch.indexOf("setShowGpsRecorder(true)"));
-  assert.match(launch,/if\(!confirmed\|\|auth\.currentUser\?\.uid!==ownerUid\)return/);
+  const launch=form.slice(form.indexOf("const launchGps=()=>"),form.indexOf("const dialogTitle"));
+  assert.match(launch,/preview\.begin\(\)/);
+  assert(launch.indexOf("preview.begin()")<launch.indexOf("setShowGpsRecorder(true)"));
+  assert(!launch.includes("requestConfirmation"));
+  assert(!launch.includes("Zapnout GPS"));
   assert.match(form,/onClick=\{\(\)=>void launchGps\(\)\}/);
 });
 test("GPS status and accuracy are shared and location is prepared automatically",()=>{
@@ -70,12 +72,20 @@ test("GPS status and accuracy are shared and location is prepared automatically"
     assert(!s.includes("Trasa se při měření ukládá"));
     assert(!s.includes("v reálném čase"));
   }
-  assert.match(web,/window\.setInterval\(refresh,2000\)/);
+  assert.match(web,/window\.setInterval\(refresh,GPS_PREVIEW_PULSE_MS\)/);
   assert(!web.includes("disabled={idleBlocked}"));
   const form=source("app/components/RunForm.tsx");
-  assert(form.indexOf("requestGpsPreview(navigator.geolocation)")<form.indexOf("setGpsActive(false);setShowGpsRecorder(true)",form.indexOf("const launchGps=async")));
+  assert.match(form,/preview\.begin\(\)/);
   assert.match(native,/s\.prepareNeedsPermission&&!permissionRequested/);
   assert.match(native,/state\?\.startConfirmedSupported\?"startConfirmed":action/);
   const status=source("app/components/ActivityGpsStatus.tsx");
   assert.match(status,/activity-gps-status-row[\s\S]*activity-recorder-status[\s\S]*activity-gps-accuracy/);
+});
+
+test("live map defaults to open and is local during active measurement",()=>{
+ const toggle=source("app/components/LiveTrackToggle.tsx");
+ assert.match(toggle,/\[open,setOpen\]=useState\(true\)/);
+ assert.match(toggle,/onClick=\{\(\)=>setOpen\(v=>!v\)\}/);
+ const map=source("app/lib/routeMapStyle.ts");
+ assert.match(map,/https:\/\/tile\.openstreetmap\.org/);
 });

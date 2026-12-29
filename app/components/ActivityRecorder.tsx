@@ -12,16 +12,22 @@ import type { ActivityType } from "../types";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 import NativeGpsRecorder from "./NativeGpsRecorder";
 import {hasNativeGps} from "../lib/nativeGps";
-import {createGpsPreview,type GpsPreviewResult,type GpsPreviewStatus} from "../lib/gpsPreview";
+import {createBrowserGpsPreview,GPS_PREVIEW_PULSE_MS,type GpsPreviewSession,type GpsPreviewStatus} from "../lib/gpsPreview";
 import {GpsTrackFilter,GPS_GOOD_ACCURACY,GPS_FALLBACK_ACCURACY,GPS_MAX_ACCURACY,GPS_ACQUIRE_TIMEOUT,validGpsFix,type GpsFix} from "../lib/gpsTrackFilter";
 
 type ScreenStatus = "idle" | "requesting" | "held" | "unavailable" | "unsupported";
 const SCREEN_RETRY_MS = 10000;
 const GPS_BACKGROUND_GAP_MS = 10000;
+const toGpsFix=(pos:GeolocationPosition):GpsFix=>({
+  lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:pos.coords.accuracy,timestamp:pos.timestamp,
+  speed:pos.coords.speed===null||!Number.isFinite(pos.coords.speed)||pos.coords.speed<0?null:pos.coords.speed,
+  altitude:Number.isFinite(pos.coords.altitude)&&(pos.coords.altitudeAccuracy===null||pos.coords.altitudeAccuracy<=35)?pos.coords.altitude:null,
+});
 
-export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,initialGpsProbe }:{
+
+export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,initialGpsPreview }:{
   type:ActivityType; ownerUid?:string;
-  onFinished?: MeasurementFinished; onActiveChange?:(active:boolean)=>void; initialGpsProbe?:Promise<GpsPreviewResult>;
+  onFinished?: MeasurementFinished; onActiveChange?:(active:boolean)=>void; initialGpsPreview?:GpsPreviewSession;
 }) {
   const [running,setRunning]=useState(false);
   const gapDetected = useRef(false);
@@ -41,6 +47,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   useEffect(()=>{onActiveChange?.(activeMeasurement);},[activeMeasurement,onActiveChange]);
 
   const readinessEpoch=useRef(0);
+  const previewRef=useRef<GpsPreviewSession|null>(null);
   const startedAtRef=useRef<number|null>(null);
   const pausedAtRef=useRef<number|null>(null);
   const pausedTotalRef=useRef(0);
@@ -198,7 +205,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     stopGps();
   };
 
-  const startGps=(onFirstFix?:()=>void)=>{
+  const startGps=(onFirstFix?:()=>void,notBefore?:number)=>{
     if(!("geolocation" in navigator)){
       setGpsError("Tento prohlížeč nepodporuje GPS.");
       return false;
@@ -208,16 +215,10 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       const epoch=readinessEpoch.current;
       const onFix=(pos:GeolocationPosition)=>{
         if(epoch!==readinessEpoch.current)return;
-        const p:GpsFix={
-          lat:pos.coords.latitude,
-          lon:pos.coords.longitude,
-          accuracy:pos.coords.accuracy,
-          timestamp:pos.timestamp,
-          speed:pos.coords.speed===null||!Number.isFinite(pos.coords.speed)||pos.coords.speed<0?null:pos.coords.speed,
-          altitude: Number.isFinite(pos.coords.altitude) && (pos.coords.altitudeAccuracy===null||pos.coords.altitudeAccuracy<=35) ? pos.coords.altitude : null
-        };
+        const p=toGpsFix(pos);
         const now=Date.now();
         if(!validGpsFix(p)||p.timestamp>now+1000||now-p.timestamp>10000)return;
+        if(acquiringFixRef.current&&notBefore!==undefined&&p.timestamp<notBefore)return;
         setAccuracy(Math.round(p.accuracy));
         lastGpsSuccessAtRef.current=now;
         gpsWatchdogFailuresRef.current=0;
@@ -295,6 +296,8 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       return;
     }
 
+    const clickedAt=Date.now();
+    const warm=previewRef.current?.recent()??[];
     stopGps();
     setGpsError("");
     setInitialGpsState("checking");
@@ -318,6 +321,13 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     distanceRef.current=0;
     trackRef.current=[];setLivePosition(null);
     filterRef.current.reset();
+    // At most two fresh pre-start fixes seed the quality gate. The third,
+    // from the active watch, sets the start; no pre-start route or time.
+    for(const position of warm){
+      const fix=toGpsFix(position);
+      if(validGpsFix(fix)&&fix.accuracy<=GPS_GOOD_ACCURACY)filterRef.current.observe(fix);
+      else filterRef.current.reset();
+    }
 
     keepScreenOn();
     const started=startGps(()=>{
@@ -329,7 +339,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       setRunning(true);
       setGpsUnavailable(false);
       setInitialGpsState("ready");
-    });
+    },clickedAt);
 
     if(!started){
       acquiringFixRef.current=false;
@@ -418,34 +428,33 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     if(onFinished) finishDraft(finalSeconds);
   };
 
-  // Prepare only while this card is open, without recording a route or time.
+  // Adopt the watch opened by the user's click; don't wait for an initial
+  // one-shot fix or stop/restart the warm receiver when loading the screen.
   const previewEnabled=!running&&!requestingLocation&&elapsed===0;
   useEffect(() => {
     if(!previewEnabled)return;
-    const preview=createGpsPreview({
-      geo:navigator.geolocation,
-      queryPermission:async()=>(await navigator.permissions?.query({name:"geolocation"}))?.state,
-      isVisible:()=>!runningRef.current&&!acquiringFixRef.current&&document.visibilityState!=="hidden",
-      initialProbe:initialGpsProbe,
-      goodAccuracy:GPS_GOOD_ACCURACY,
-      onStatus:(status,accuracy)=>{
-        setInitialGpsState(status);setAccuracy(accuracy);
-        if(accuracy!==null){setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");}
-      },
+    const preview=initialGpsPreview&&!initialGpsPreview.disposed?initialGpsPreview:createBrowserGpsPreview(GPS_GOOD_ACCURACY);
+    previewRef.current=preview;
+    const unsubscribe=preview.subscribe((status,accuracy)=>{
+      if(runningRef.current||acquiringFixRef.current)return;
+      setInitialGpsState(status);setAccuracy(accuracy);
+      if(accuracy!==null){setGpsUnavailable(false);gpsUnavailableRef.current=false;setGpsError("");}
     });
-    const refresh=()=>{if(document.hidden)preview.suspend();else void preview.refresh();};
+    const refresh=()=>{
+      if(runningRef.current||acquiringFixRef.current)return;
+      if(document.hidden)preview.suspend();else void preview.refresh();
+    };
     refresh();
-    // Android quick settings may leave the page focused: poll permissions and
-    // restart failed watches even when no visibility or permission event fires.
-    const pulse=window.setInterval(refresh,2000);
+    const pulse=window.setInterval(refresh,GPS_PREVIEW_PULSE_MS);
     window.addEventListener("focus",refresh);window.addEventListener("pageshow",refresh);
     document.addEventListener("visibilitychange",refresh);
     return()=>{
-      preview.dispose();window.clearInterval(pulse);
+      unsubscribe();preview.dispose();if(previewRef.current===preview)previewRef.current=null;
+      window.clearInterval(pulse);
       window.removeEventListener("focus",refresh);window.removeEventListener("pageshow",refresh);
       document.removeEventListener("visibilitychange",refresh);
     };
-  },[previewEnabled,ownerUid,type,initialGpsProbe]);
+  },[previewEnabled,ownerUid,type,initialGpsPreview]);
 
   useEffect(()=>{
     if(!running) return;
@@ -601,7 +610,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
 
   const idleBlocked=!running&&!requestingLocation&&elapsed===0&&(initialGpsState==="permission"||initialGpsState==="off");
   const tone:GpsStatusTone=gpsUnavailable||idleBlocked?"error":backgrounded?"background":paused||requestingLocation||(running&&accuracy!==null&&accuracy>GPS_MAX_ACCURACY)||(!running&&elapsed===0&&initialGpsState!=="ready")?"waiting":"ready";
-  const gpsHint=idleBlocked?"Zapni polohu v telefonu. Pokud už je zapnutá, povol aplikaci přístup k poloze.":undefined;
+  const gpsHint=idleBlocked?"Zapni polohu v telefonu a povol přístup k poloze pro tuto aplikaci.":undefined;
   const distanceKm=distance/1000;
   const canContinue=!running && !requestingLocation && elapsed>0;
 
@@ -646,6 +655,6 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   </section>;
 }
 
-export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void;initialGpsProbe?:Promise<GpsPreviewResult>}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
+export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void;initialGpsPreview?:GpsPreviewSession}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
 
 
