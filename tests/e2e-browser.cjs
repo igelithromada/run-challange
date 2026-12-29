@@ -30,7 +30,21 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await seed();mkdirSync('test-artifacts',{recursive:true});const server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3100'],{stdio:'inherit',env:{...process.env,NEXT_PUBLIC_FIREBASE_E2E:'1'}});
  let browser;
  try{await ready(server);browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:393,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});await page.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
- await page.goto(base+'/login');await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Heslo',{exact:true}).fill(password);await page.getByRole('button',{name:'Přihlásit',exact:true}).click();await page.waitForURL(base+'/',{timeout:30000});
+ // Public home stays public and no private dashboard HTML is sent before auth.
+ await page.goto(base+'/');await page.getByRole('heading',{name:'Každý pohyb se počítá.'}).waitFor();
+ assert.equal(await page.locator('.home-activity-feed').count(),0);
+ for(const width of [320,393,768,1280]){
+   await page.setViewportSize({width,height:800});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }
+ await page.setViewportSize({width:393,height:800});
+ await page.getByRole('link',{name:'Přidat se',exact:true}).click();
+ await page.getByRole('heading',{name:'Registrace',exact:true}).waitFor();
+ const privateHtml=await (await page.request.get(base+'/app')).text();
+ assert.doesNotMatch(privateHtml,/<section[^>]*class="home-activity-feed"/);
+ await page.goto(base+'/app');await page.waitForURL(base+'/login',{timeout:30000});
+ assert.equal(await page.locator('.home-activity-feed').count(),0);
+ await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Heslo',{exact:true}).fill(password);await page.getByRole('button',{name:'Přihlásit',exact:true}).click();await page.waitForURL(base+'/app',{timeout:30000});
  const failures=[];
  async function stage(name,fn){try{await fn();console.log('AUDIT PASS: '+name);}catch(error){failures.push(name+': '+error.message);console.error('AUDIT FAIL: '+name,error);await page.screenshot({path:'test-artifacts/failure-'+name+'.png',fullPage:true}).catch(()=>{});}}
  await stage('results',async()=>{
@@ -51,25 +65,25 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const second=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
  await second.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
- await second.goto(base+'/login');await second.getByLabel('E-mail',{exact:true}).fill('a@example.test');await second.getByLabel('Heslo',{exact:true}).fill(password);await second.getByRole('button',{name:'Přihlásit',exact:true}).click();await second.waitForURL(base+'/',{timeout:30000});
+ await second.goto(base+'/login');await second.getByLabel('E-mail',{exact:true}).fill('a@example.test');await second.getByLabel('Heslo',{exact:true}).fill(password);await second.getByRole('button',{name:'Přihlásit',exact:true}).click();await second.waitForURL(base+'/app',{timeout:30000});
  second.on('pageerror',e=>errors.push(e.message));
  await stage('compact-activity-entry',async()=>{
-  await page.setViewportSize({width:393,height:720});await page.goto(base+'/');
+  await page.setViewportSize({width:393,height:720});await page.goto(base+'/app');
   await page.getByRole('button',{name:'Přidat záznam',exact:true}).click();
   const form=page.locator('.activity-entry-compact .run-form-panel'),save=form.getByRole('button',{name:'Uložit aktivitu',exact:true});
-  await save.waitFor();await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-save button');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  await save.waitFor();await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-footer .run-primary-button');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
   await page.screenshot({path:'test-artifacts/compact-activity-entry.png'});
   await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).fill('4.52');
   await form.getByLabel('Minuty',{exact:true}).fill('32');
   await form.getByLabel('Sekundy',{exact:true}).fill('25');
-  await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-save button');const r=e?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight;});
+  await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-footer .run-primary-button');const r=e?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight;});
   await page.screenshot({path:'test-artifacts/compact-activity-entry-filled.png'});
   await form.getByRole('button',{name:'Zahodit rozepsaný záznam'}).click();await page.getByRole('dialog',{name:'Zahodit záznam'}).getByRole('button',{name:'Zahodit záznam'}).click();
   await form.waitFor({state:'hidden'});
   await page.setViewportSize({width:393,height:800});
  });
  await stage('social',async()=>{
- await page.goto(base+'/');const card=page.locator('#run-e2e-1');await card.waitFor({timeout:30000});
+ await page.goto(base+'/app');const card=page.locator('#run-e2e-1');await card.waitFor({timeout:30000});
  const like=card.getByRole('button',{name:/^To se mi líbí/});await like.click();
  await page.waitForFunction(()=>document.querySelector('#run-e2e-1 .activity-social-button')?.getAttribute('aria-pressed')==='true');
  await until(async()=>{const r=(await db.doc('runs/e2e-1').get()).data();return r.likeCount===1&&r.likedBy.includes('me');},'like not persisted');
@@ -107,7 +121,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  // Separate admin account: no privileges given to the normal test users.
  const admin=await browser.newPage({viewport:{width:360,height:800},timezoneId:'Europe/Prague',locale:'cs-CZ'});
  await admin.route('**/*',route=>{const url=new URL(route.request().url());return ['127.0.0.1','localhost'].includes(url.hostname)?route.continue():route.abort();});
- await admin.goto(base+'/login');await admin.getByLabel('E-mail',{exact:true}).fill('admin@example.test');await admin.getByLabel('Heslo',{exact:true}).fill(password);await admin.getByRole('button',{name:'Přihlásit',exact:true}).click();await admin.waitForURL(base+'/');
+ await admin.goto(base+'/login');await admin.getByLabel('E-mail',{exact:true}).fill('admin@example.test');await admin.getByLabel('Heslo',{exact:true}).fill(password);await admin.getByRole('button',{name:'Přihlásit',exact:true}).click();await admin.waitForURL(base+'/app');
  admin.on('pageerror',e=>errors.push(e.message));
  await stage('admin-overview-and-services',async()=>{
  await admin.goto(base+'/admin');const nav=admin.getByRole('navigation',{name:'Sekce administrace'});await nav.waitFor();
@@ -135,7 +149,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await admin.goto(base+'/admin');await admin.getByRole('navigation',{name:'Sekce administrace'}).getByRole('button',{name:'Nastavení',exact:true}).click();await admin.getByText('Aktivity a bodování',{exact:true}).click();await admin.locator('input[name=perKm]').fill('10');await admin.getByRole('button',{name:'Uložit nastavení',exact:true}).click();await admin.getByText('Bodování bylo uloženo.',{exact:true}).waitFor();assert.equal((await db.doc('appSettings/runningPoints').get()).data().perKm,10);
  await admin.screenshot({path:'test-artifacts/admin-browser.png',fullPage:true});
  // Real backend scoring after changing rules; compare with the authoritative record.
- await page.goto(base+'/');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54 bodů');
+ await page.goto(base+'/app');const scoreCard=page.locator('#run-e2e-0');await scoreCard.waitFor();await scoreCard.scrollIntoViewIfNeeded();const points=scoreCard.locator('.activity-run-points');await points.waitFor({timeout:30000});await page.waitForFunction(()=>document.querySelector('#run-e2e-0 .activity-run-points strong')?.textContent?.trim()==='+54 bodů');
  });
  await stage('appearance',async()=>{
  await page.goto(base+'/settings');const appearance=page.locator('.appearance-settings');await appearance.waitFor();

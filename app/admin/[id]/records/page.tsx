@@ -68,10 +68,10 @@ export default function RecordsPage() {
     }
   };
 
-  if (adminAccess !== "allowed") return <><Navbar title="Záznamy uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile">Ověřuji administrátorská oprávnění…</div></main></>;
+  if (adminAccess !== "allowed") return <><Navbar title="Záznamy uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile">Ověřuji administrátorská oprávnění…</div></main></>;
 
   return <>
-    <Navbar title="Záznamy uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} />
+    <Navbar title="Záznamy uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} />
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} />
     <main className="container admin-records-page">
       <BackButton href={"/admin?user="+encodeURIComponent(id)}>Zpět na uživatele</BackButton>

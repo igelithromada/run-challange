@@ -34,12 +34,12 @@ export default function useAdminGuard(redirectOnDenied = true): AdminAccess {
         if (!active || auth.currentUser?.uid !== user.uid) return;
         setAccess(isAdmin ? "allowed" : "denied");
 
-        if (!isAdmin && redirectOnDenied) router.replace("/");
+        if (!isAdmin && redirectOnDenied) router.replace("/app");
       } catch (error) {
         if (!active || auth.currentUser?.uid !== user.uid) return;
         console.error("Nepodařilo se ověřit oprávnění administrátora:", error);
         if (active) setAccess("denied");
-        if (redirectOnDenied) router.replace("/");
+        if (redirectOnDenied) router.replace("/app");
       }
     });
 

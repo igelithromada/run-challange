@@ -61,7 +61,7 @@ export default function EventDetailPage(){
   try{await request(body);showAppToast(remove?"Akce byla zrušena.":"Uloženo.","success");if(remove)router.push("/challenges");else{setEditing(false);setReload(v=>v+1);}}
   catch(e){showAppToast(e instanceof Error?e.message:"Operaci se nepodařilo dokončit.","error");}finally{setBusy(false);}
  };
- return <><Navbar title="Společná aktivita" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
+ return <><Navbar title="Společná aktivita" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push("/app")}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
  <main className="container challenge-detail-page"><BackButton onClick={()=>router.push("/challenges")}>Zpět na výzvy a akce</BackButton>
  {loading?<LoadingSkeleton count={3}/>:error||!item?<div className="tile teams-empty"><strong>{error?"Aktivitu se nepodařilo načíst.":"Aktivita nebyla nalezena."}</strong>{error&&<button className="run-secondary-button" onClick={()=>setReload(v=>v+1)}>Zkusit znovu</button>}</div>:<>
  <EventCard now={now} e={item} uid={uid} history={finished} detail/>

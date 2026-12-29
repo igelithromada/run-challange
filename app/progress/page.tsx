@@ -87,7 +87,7 @@ export default function ProgressPage() {
   const score = useMemo(() => rules ? activityPoints(personalState.data, scoringDay ? undefined : 0, rules) : undefined, [personalState.data, scoringDay, rules]);
 
   return <>
-    <Navbar title="Můj pokrok" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
+    <Navbar title="Můj pokrok" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container progress-page">
       <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />

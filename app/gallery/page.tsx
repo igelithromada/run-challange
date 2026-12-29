@@ -22,7 +22,7 @@ export default function GalleryPage() {
   }), [router]);
 
   return <>
-    <Navbar title="Moje galerie" onMenuClick={() => setMenu(true)} onHomeClick={() => router.push("/")} />
+    <Navbar title="Moje galerie" onMenuClick={() => setMenu(true)} onHomeClick={() => router.push("/app")} />
     <Sidebar visible={menu} onClose={() => setMenu(false)} />
     <main className="container my-gallery-page">
       {uid ? <GalleryContents key={uid} uid={uid} /> : <p role="status">Načítám fotografie…</p>}
@@ -135,7 +135,7 @@ function GalleryContents({ uid }: { uid: string }) {
       status={loading ? "Načítám další fotografie…" : error}
       onOpenRun={() => {
         setActive(null);
-        router.push("/#run-" + encodeURIComponent(photo.runId));
+        router.push("/app#run-" + encodeURIComponent(photo.runId));
       }}
     />}
   </>;

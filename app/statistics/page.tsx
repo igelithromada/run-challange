@@ -189,7 +189,7 @@ export default function StatisticsPage() {
       <Navbar
         title="Výsledky"
         onMenuClick={() => setMenuVisible(true)}
-        onHomeClick={() => router.push("/")}
+        onHomeClick={() => router.push("/app")}
       />
       <Sidebar
         visible={menuVisible}

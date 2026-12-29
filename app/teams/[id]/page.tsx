@@ -182,16 +182,16 @@ export default function TeamDetailPage() {
   };
 
   if (loading) {
-    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><LoadingSkeleton count={3} label="Načítám tým…"/></main></>;
+    return <><Navbar title="Tým" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} /><Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} /><main className="container"><LoadingSkeleton count={3} label="Načítám tým…"/></main></>;
   }
 
-  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><BackButton onClick={()=>router.push("/teams")}>Zpět na týmy</BackButton></div></main></>;
+  if (!team) return <><Navbar title="Tým" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile" role="alert"><p>{loadError?"Tým se nepodařilo načíst.":"Tým nebyl nalezen."}</p><button className="run-secondary-button" onClick={()=>{setLoading(true);setLoadError(false);void load().catch(()=>{setLoadError(true);setLoading(false);});}}>Zkusit znovu</button><BackButton onClick={()=>router.push("/teams")}>Zpět na týmy</BackButton></div></main></>;
 
   const otherMembers = members.filter(member => member.id !== user?.uid);
 
   return (
     <>
-      <Navbar title={team.name || "Tým"} onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar title={team.name || "Tým"} onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container team-detail-page">

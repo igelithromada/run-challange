@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import PrivacyLink from "../components/PrivacyLink";
+import Link from "next/link";
+import { safeAppDestination } from "../lib/entryNavigation";
 import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
 type View = "login" | "reset" | "code" | "register";
@@ -28,7 +30,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [resetAddress, setResetAddress] = useState("");
-  const [view, setView] = useState<View>("login");
+  const [view, setView] = useState<View>(() => typeof window !== "undefined" && new URLSearchParams(window.location?.search || "").get("register") === "1" ? "code" : "login");
   const [busy, setBusy] = useState(false);
   const [legalAccepted,setLegalAccepted]=useState(false);
   const router = useRouter();
@@ -79,7 +81,7 @@ export default function LoginPage() {
   const handleLogin = (event: FormEvent) => submit(event, async () => {
     try {
       await signInWithEmailAndPassword(auth, email.trim(), heslo);
-      router.replace("/");
+      router.replace(safeAppDestination(typeof window === "undefined" ? null : new URLSearchParams(window.location?.search || "").get("next")));
     } catch (error) {
       switch (authCode(error)) {
         case "auth/invalid-credential":
@@ -207,7 +209,7 @@ export default function LoginPage() {
     setPotvrzeniHesla("");
     try {
       await signInWithEmailAndPassword(auth, address, heslo);
-      router.replace("/");
+      router.replace(safeAppDestination(typeof window === "undefined" ? null : new URLSearchParams(window.location?.search || "").get("next")));
     } catch {
       setView("login");
       setMessage("Účet je vytvořený. Přihlas se svým e-mailem a heslem.");
@@ -217,6 +219,7 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="auth-title">
+        <Link href="/" className="auth-to-landing"><ArrowLeft size={17} aria-hidden="true"/> Zpět na úvod</Link>
         <div className="auth-brand">
           <span className="app-crest auth-brand-mark" aria-hidden="true" />
           <div>

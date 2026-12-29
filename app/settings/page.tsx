@@ -358,7 +358,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <Navbar title="Nastavení" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar title="Nastavení" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container settings-page">

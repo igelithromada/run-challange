@@ -1,0 +1,38 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+const read=name=>fs.readFileSync(name,'utf8');
+const mod={exports:{}};
+new Function('module','exports',ts.transpileModule(read('app/lib/entryNavigation.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
+const {isPublicPath,safeAppDestination,loginHref,legacyEntryDestination}=mod.exports;
+test('public entry is separate from all private application screens',()=>{
+ for(const path of ['/','/login','/android','/privacy','/terms','/delete-account'])assert.equal(isPublicPath(path),true,path);
+ for(const path of ['/app','/about','/admin','/settings','/profile','/chat','/myruns','/teams/a','/challenges/a','/user/a'])assert.equal(isPublicPath(path),false,path);
+ const landing=read('app/page.tsx'),shell=read('app/ClientLayout.tsx'),dashboard=read('app/app/page.tsx');
+ assert.match(landing,/href="\/login"/);
+ assert.match(landing,/href="\/login\?register=1"/);
+ assert.doesNotMatch(landing,/useSharedFirestoreQuery|<Navbar|<RunForm/);
+ assert.match(shell,/if \(pathname === "\/"\) return <>\{children\}<\/>/);
+ assert.match(shell,/protectedPage && \(!authReady \|\| !chatUid\)/);
+ assert.ok(shell.indexOf('protectedPage && (!authReady || !chatUid)')<shell.indexOf('<ChatAvailability.Provider'));
+ assert.match(dashboard,/<RunForm/);
+});
+test('deep links and return URLs stay internal and route to the new home',()=>{
+ for(const value of [null,'','/','//evil.test','https://evil.test','javascript:alert(1)','/\\evil.test','/%2f%2fevil.test','/login','/api/runs/create','/app/../../login'])assert.equal(safeAppDestination(value),'/app',String(value));
+ assert.equal(safeAppDestination('/#run-abc'),'/app#run-abc');
+ assert.equal(safeAppDestination('/app#run-abc'),'/app#run-abc');
+ assert.equal(safeAppDestination('/teams/a?tab=x#section'),'/teams/a?tab=x#section');
+ assert.equal(loginHref('/app'),'/login');
+ assert.equal(new URL(loginHref('/app#run-abc'),'https://test.invalid').searchParams.get('next'),'/app#run-abc');
+});
+test('older shortcuts, native APK and old activity links still enter the app',()=>{
+ assert.equal(legacyEntryDestination('','',false),null);
+ assert.equal(legacyEntryDestination('?x=1','#run-abc',false),'/app?x=1#run-abc');
+ assert.equal(legacyEntryDestination('','',true),'/app');
+ const manifest=read('app/manifest.ts');
+ assert.match(manifest,/id: "\/"/); // retain installed identity
+ assert.match(manifest,/start_url: "\/app"/);
+ assert.match(manifest,/scope: "\/"/);
+ assert.match(read('public/sw.js'),/\["\/", "\/app"\]/);
+});

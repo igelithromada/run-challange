@@ -7,6 +7,7 @@ import "./appearance.css";
 import "./icon-palette.css";
 import "./weather-effects.css";
 import "./activity-track.css";
+import "./landing.css";
 import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, customPalette, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="cs" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{__html:`(function(){try{if(location.pathname!=="/")return;var installed=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true||typeof window.LhotaNativeGps?.postMessage==="function";if(installed||location.hash.startsWith("#run-"))location.replace("/app"+location.search+location.hash);}catch(e){}})();`}}/>
         <script dangerouslySetInnerHTML={{__html:`(function(){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__lhotaInstallPrompt=e;});window.addEventListener("appinstalled",function(){window.__lhotaInstallPrompt=null;});})();`}}/>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{
           var s=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_CACHE_KEY)})||"null");

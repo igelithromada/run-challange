@@ -82,10 +82,10 @@ export default function GalleryPage() {
     } finally { setDeleting(false); }
   };
 
-  if(adminAccess!=="allowed") return <><Navbar title="Galerie uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile">Ověřuji administrátorská oprávnění…</div></main></>;
+  if(adminAccess!=="allowed") return <><Navbar title="Galerie uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile">Ověřuji administrátorská oprávnění…</div></main></>;
 
   return <>
-    <Navbar title="Galerie uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} />
+    <Navbar title="Galerie uživatele" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} />
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container admin-gallery-page">
       <BackButton href={"/admin?user="+encodeURIComponent(id)}>Zpět na uživatele</BackButton>
@@ -98,6 +98,6 @@ export default function GalleryPage() {
         {photos.map((photo, index) => <GalleryThumbnail key={photo.key} url={photo.url} date={photo.date} onOpen={() => setLightbox(index)} />)}
       </div>
     </main>
-    {lightbox!==null && photos[lightbox] && <MyGalleryViewer photo={photos[lightbox]} onOpenRun={() => router.push("/#run-" + encodeURIComponent(photos[lightbox].runId))} onClose={()=>setLightbox(null)} onMove={direction=>setLightbox(index=>index===null?null:(index+direction+photos.length)%photos.length)} onDelete={()=>void deleteCurrentPhoto()} deleting={deleting}/>}
+    {lightbox!==null && photos[lightbox] && <MyGalleryViewer photo={photos[lightbox]} onOpenRun={() => router.push("/app#run-" + encodeURIComponent(photos[lightbox].runId))} onClose={()=>setLightbox(null)} onMove={direction=>setLightbox(index=>index===null?null:(index+direction+photos.length)%photos.length)} onDelete={()=>void deleteCurrentPhoto()} deleting={deleting}/>}
   </>;
 }

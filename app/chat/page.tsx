@@ -23,7 +23,7 @@ export default function ChatPage() {
  const enabled = useChatAvailability();
  const router = useRouter();
  useEffect(() => {
-  if (enabled === false) router.replace('/');
+  if (enabled === false) router.replace('/app');
   return onAuthStateChanged(auth, user => { if (!user) router.replace('/login'); });
  }, [enabled, router]);
 
@@ -206,7 +206,7 @@ function ChatContent(){
   if (movingUp && el.scrollTop < 80 && more) void older();
  }
  const remove=async(id:string)=>{const version=generation.current;try{await request({method:'DELETE',body:JSON.stringify({id})});if(version!==generation.current)return;setMessages(old=>old.map(m=>m.id===id?{...m,deleted:true,text:''}:m));}catch(e){setError(e instanceof Error?e.message:'Zprávu nelze odstranit.');}};
- return <><Navbar title="Společný chat" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push('/')}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
+ return <><Navbar title="Společný chat" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push('/app')}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
  <main className="container chat-page" aria-label="Společný chat">
   <h1 className="sr-only">Společný chat</h1>
   <div ref={list} className="chat-messages" role="log" aria-label="Zprávy ve společném chatu" aria-live="polite" aria-relevant="additions text" tabIndex={0} onScroll={handleScroll}>

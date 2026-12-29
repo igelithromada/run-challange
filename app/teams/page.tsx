@@ -163,7 +163,7 @@ export default function TeamsPage() {
 
   return (
     <>
-      <Navbar title="Týmy" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar title="Týmy" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container teams-page">

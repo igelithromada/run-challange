@@ -1,237 +1,95 @@
-"use client";
-import { useRunningPointsRules } from "./lib/useRunningPointsRules";
-import dynamic from "next/dynamic";
-const PhotoViewer = dynamic(() => import("./components/PhotoViewer"), { ssr: false });
-import TodayTraining from "./components/TodayTraining";
-import ReturnMotivation from "./components/ReturnMotivation";
-import CommunityPulse from "./components/CommunityPulse";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { useRouter } from "next/navigation";
-import { auth } from "./lib/firebase";
-import Navbar from "./components/Navbar";
-import { Footprints, PlusCircle, ListChecks } from "lucide-react";
-import Sidebar from "./components/Sidebar";
-import RunForm from "./components/RunForm";
-import ActivityCard from "./components/ActivityCard";
-import LoadingSkeleton from "./components/LoadingSkeleton";
-import RunWeatherRecommendation from "./components/RunWeatherRecommendation";
-import ActivityTypeSelector from "./components/ActivityTypeSelector";
-import { RunData } from "./types";
-import { useSharedFirestoreQuery } from "./lib/useSharedFirestoreQuery";
-import { latestRunsQuery, fetchOlderRuns, fetchRunById } from "./lib/services/runs";
-import { showAppToast } from "./components/AppToast";
-import { mergeActivityFeed, RECENT_ACTIVITY_LIMIT } from "./lib/runData";
-import { recordActivityType } from "./lib/activity";
-import { normalizeActivityType } from "./lib/validation";
-import { getUserProfile } from "./lib/services/users";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CalendarCheck, Check, ChevronRight, Clock3, Footprints, Gauge, Heart, MapPin, Menu, Plus, Smartphone, Target, TrendingUp, Users } from "lucide-react";
+import LegacyEntryBridge from "./components/LegacyEntryBridge";
 
-const FeedCard = memo(function FeedCard({run,onUser,onPhotosClick}:{run:RunData;onUser:(uid:string)=>void;onPhotosClick:React.ComponentProps<typeof ActivityCard>["onPhotosClick"]}) {
-  return <ActivityCard run={run} activityType={recordActivityType(run)} onUserClick={()=>onUser(run.uid)} onPhotosClick={onPhotosClick}/>;
-});
+export const metadata: Metadata = {
+  description: "Dolní Lhota v pohybu je nezávislý a bezplatný komunitní projekt. Zaznamenávej pohyb, sleduj pokrok a zapoj se do společných výzev.",
+};
 
-export default function Page() {
-  const [menuVisible, setMenuVisible] = useState(false);
-  const [targetFailed, setTargetFailed] = useState(false);
-  const [targetAttempt, setTargetAttempt] = useState(0);
-  const [notificationRunId, setNotificationRunId] = useState<string | null>(null);
-  const [olderRuns, setOlderRuns] = useState<RunData[]>([]);
-  const [olderCursor, setOlderCursor] = useState<import("firebase/firestore").QueryDocumentSnapshot | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const { rules, error: settingsError } = useRunningPointsRules();
-  const [preferredType, setSelectedType] = useState<import("./types").ActivityType>("běh");
-  const selectedType = rules?.activeTypes.includes(preferredType) ? preferredType : rules?.activeTypes[0];
-  const [showImages, setShowImages] = useState<string[] | null>(null);
-  const [currentImgIndex, setCurrentImgIndex] = useState(0);
-  const router = useRouter();
-  const [registeredAt,setRegisteredAt]=useState<string|undefined>();
-  const [badWeather,setBadWeather]=useState(false);
-  const [quickStart,setQuickStart]=useState(0);
-  const [formOwner, setFormOwner] = useState<string | null>(null);
-  const owner = useRef<string | null>(null);
-  const viewerGeneration = useRef(0);
-  const selectionVersion = useRef(0);
-  const olderRequest = useRef(false);
+const crest = `/install/${process.env.NEXT_PUBLIC_CREST_VERSION}/crest-192.png`;
+const features = [
+  { icon: Footprints, title: "Zaznamenávej pohyb", text: "Běh, chůze i další aktivity. Zapiš je ručně nebo změř trasu pomocí GPS." },
+  { icon: TrendingUp, title: "Sleduj vlastní pokrok", text: "Měj přehled o svých aktivitách, výsledcích a dosažených cílech." },
+  { icon: Users, title: "Pohybuj se společně", text: "Přidej se do týmu, zapoj se do výzev a vzájemně se motivujte." },
+  { icon: MapPin, title: "Objevuj nové trasy", text: "Najdi doporučené trasy, sleduj počasí a naplánuj si další aktivitu." },
+];
 
-  useEffect(() => {
-    let active = true;
-    const unsubAuth = onAuthStateChanged(auth, async user => {
-      if (!active) return;
-      setRegisteredAt(user?.metadata.creationTime);
-      const nextOwner = user?.uid ?? null;
-      if (nextOwner !== owner.current) {
-        owner.current = nextOwner;
-        setFormOwner(nextOwner);
-        viewerGeneration.current++;
-        selectionVersion.current++;
-        olderRequest.current = false;
-        setOlderRuns([]);
-        setOlderCursor(null);
-        setHasMore(true);
-        setLoadingOlder(false);
-        setShowImages(null);
-        setNotificationRunId(null);
-      }
-      if (!user) { router.push("/login"); return; }
-      const version = selectionVersion.current;
-      try {
-        const cachedActivity = localStorage.getItem("dolni-lhota-default-activity-v1");
-        if (active && (cachedActivity === "běh" || cachedActivity === "chůze" || cachedActivity === "dřepy" || cachedActivity === "kliky")) setSelectedType(cachedActivity);
-        const profile = await getUserProfile(user.uid);
-        if (!active || !profile || auth.currentUser?.uid !== user.uid || version !== selectionVersion.current || window.location.hash.startsWith("#run-")) return;
-        const remoteActivity = normalizeActivityType(profile.defaultActivity);
-        setSelectedType(remoteActivity);
-        try { localStorage.setItem("dolni-lhota-default-activity-v1", remoteActivity); } catch {}
-      } catch {}
-    });
-    return () => { active = false; viewerGeneration.current++; unsubAuth(); };
-  }, [router]);
-
-  useEffect(() => {
-    let active = true;
-    let version = 0;
-    const openTarget = async () => {
-      const user = auth.currentUser;
-      const request = ++version;
-      setTargetFailed(false);
-      if (!user || !window.location.hash.startsWith("#run-")) return;
-      try {
-        const id = decodeURIComponent(window.location.hash.slice(5));
-        const run = await fetchRunById(id);
-        if (!active || request !== version || auth.currentUser?.uid !== user.uid) return;
-        if (!run) { showAppToast("Tato aktivita už byla odstraněna.", "error"); return; }
-        setOlderRuns(previous => [run, ...previous.filter(item => item.id !== run.id)]);
-        setNotificationRunId(run.id);
-      } catch {
-        if (active && request === version) setTargetFailed(true);
-      }
-    };
-    const unsubscribe = onAuthStateChanged(auth, () => { void openTarget(); });
-    window.addEventListener("hashchange", openTarget);
-    return () => { active = false; ++version; unsubscribe(); window.removeEventListener("hashchange", openTarget); };
-  }, [targetAttempt]);
-
-  useEffect(() => {
-    if (!notificationRunId) return;
-    const frame = requestAnimationFrame(() => document.getElementById(`run-${notificationRunId}`)?.scrollIntoView({ block: "start" }));
-    return () => cancelAnimationFrame(frame);
-  }, [notificationRunId]);
-
-  const [feedAttempt, setFeedAttempt] = useState(0);
-  const runsQuery = useMemo(() => latestRunsQuery(RECENT_ACTIVITY_LIMIT), []);
-  const runsState = useSharedFirestoreQuery<RunData>(`runs:latest:${RECENT_ACTIVITY_LIMIT}:${feedAttempt}`, runsQuery);
-  const runs = runsState.data;
-  const allRuns = useMemo(() => mergeActivityFeed(olderRuns, runs), [olderRuns, runs]);
-  const canLoadMore = olderCursor ? hasMore : !!runsState.lastDocument && (runs.length >= RECENT_ACTIVITY_LIMIT || runsState.lastDocument.id !== runs.at(-1)?.id);
-
-  const loadOlderRuns = async () => {
-    const cursor = olderCursor || runsState.lastDocument;
-    if (!cursor || olderRequest.current || !canLoadMore) return;
-    const version = viewerGeneration.current;
-    const viewer = auth.currentUser?.uid;
-    if (!viewer) return;
-    olderRequest.current = true;
-    setLoadingOlder(true);
-    try {
-      const next = await fetchOlderRuns(cursor, 20);
-      if (version !== viewerGeneration.current || auth.currentUser?.uid !== viewer) return;
-      const items = next.items;
-      setOlderRuns(previous => mergeActivityFeed(previous, items));
-      setOlderCursor(next.lastDocument || cursor);
-      setHasMore(next.items.length === 20);
-    } catch {
-      if (version === viewerGeneration.current) showAppToast("Starší záznamy se nepodařilo načíst.", "error");
-    } finally {
-      if (version === viewerGeneration.current) {
-        olderRequest.current = false;
-        setLoadingOlder(false);
-      }
-    }
-  };
-
-  const openUser = useCallback((uid: string) => router.push(`/user/${uid}`), [router]);
-  const handleShowImages = useCallback((images: string[], fallback: string, startIndex = 0) => {
-    let urls: string[] = [];
-
-    if (Array.isArray(images) && images.length > 0) {
-      urls = images;
-    } else if (typeof fallback === "string" && fallback !== "") {
-      urls = [fallback];
-    }
-
-    if (urls.length > 0) {
-      setShowImages(urls);
-      setCurrentImgIndex(Math.max(0, Math.min(startIndex, urls.length - 1)));
-    }
-  }, []);
-
-  return (
-    <>
-      <Navbar onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
-      <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
-
-      <div className="container">
-        <h1 className="sr-only">Dolní Lhota v pohybu</h1>
-
-
-        <RunWeatherRecommendation type={selectedType ?? preferredType} onOutdoorWarning={setBadWeather} />
-
-        
-        <section className="home-quick-add" aria-labelledby="home-add-heading">
-          <div className="home-section-heading">
-            <div>
-              <h2 id="home-add-heading" className="app-list-heading"><PlusCircle size={21} aria-hidden="true"/> Nová aktivita</h2>
+function AppPreview(){
+  return <figure className="landing-preview">
+    <div className="landing-preview-stage" aria-hidden="true">
+      <div className="landing-preview-orbit"/>
+      <div className="landing-phone">
+        <div className="landing-phone-screen">
+          <div className="landing-demo-status"><span>9:41</span><span className="landing-demo-battery"><i/><i/><i/><i/></span></div>
+          <div className="landing-demo-navbar"><img src={crest} alt="" width={28} height={28}/><strong>Dolní Lhota v pohybu</strong><Menu size={18}/></div>
+          <div className="landing-demo-content">
+            <div className="landing-demo-eyebrow">Můj pokrok</div>
+            <div className="landing-demo-distance"><span>12,4</span><small>km</small><span className="landing-demo-growth"><TrendingUp size={12}/> Tento týden</span></div>
+            <div className="landing-demo-chart">{[30,60,44,77,52,94,69].map((h,i)=><div key={i}><span style={{height:h+"%"}}/><small>{["Po","Út","St","Čt","Pá","So","Ne"][i]}</small></div>)}</div>
+            <div className="landing-demo-add"><Plus size={19}/> Přidat záznam <ChevronRight size={15}/></div>
+            <div className="landing-demo-activity">
+              <div className="landing-demo-activity-heading"><span><Footprints size={15}/></span><div><strong>Odpolední chůze</strong><small>Ukázková aktivita</small></div></div>
+              <div className="landing-demo-metrics"><span><MapPin size={14}/><strong>4,2 km</strong></span><span><Clock3 size={14}/><strong>48 min</strong></span><span><Gauge size={14}/><strong>11:26 /km</strong></span></div>
+              <div className="landing-demo-map"><div className="landing-demo-road road-a"/><div className="landing-demo-road road-b"/><div className="landing-demo-road road-c"/><div className="landing-demo-route"/><span className="landing-demo-start"/><span className="landing-demo-end"/></div>
             </div>
+            <div className="landing-demo-challenge"><Target size={17}/><div><strong>Týden v pohybu</strong><small>3 z 5 aktivních dní</small><div className="landing-demo-progress"><span/></div></div></div>
           </div>
-          {selectedType ? <ActivityTypeSelector value={selectedType} onChange={(value) => { selectionVersion.current++; setSelectedType(value); try { localStorage.setItem("dolni-lhota-default-activity-v1", value); } catch {} }} /> : <p className="home-activity-selector-status" role="status">{rules ? "Přidávání aktivit je nyní vypnuté." : settingsError ? "Dostupné aktivity se nepodařilo načíst." : "Načítám aktivity…"}</p>}
-
-          <div className="run-form-wrap">
-            {formOwner && selectedType ? <RunForm key={formOwner + selectedType} type={selectedType} openRequest={quickStart} onOpened={()=>setQuickStart(0)} onTypeChange={value=>{selectionVersion.current++;setSelectedType(value);try{localStorage.setItem("dolni-lhota-default-activity-v1",value);}catch{}setQuickStart(n=>n+1);}} /> : !rules && !settingsError ? <div className="home-form-placeholder" aria-hidden="true"/> : null}
-          </div>
-        </section>
-
-        {formOwner && rules && <TodayTraining key={"training:"+formOwner} uid={formOwner} available={rules.activeTypes} onStart={type=>{selectionVersion.current++;setSelectedType(type);setQuickStart(value=>value+1);}}/>}
-        {formOwner && rules && <ReturnMotivation key={"motivation:"+formOwner} uid={formOwner} registeredAt={registeredAt} available={rules.activeTypes} badWeather={badWeather}/>}
-        <CommunityPulse enabled={!!formOwner}/>
-        <section className="home-activity-feed" aria-labelledby="home-feed-heading">
-          <div className="home-section-heading home-feed-heading">
-            <div>
-              <h2 id="home-feed-heading" className="app-list-heading"><ListChecks size={21} aria-hidden="true"/> Poslední záznamy</h2>
-            </div>
-          </div>
-        {targetFailed && <div role="alert"><p>Záznam se nepodařilo načíst.</p><button className="run-secondary-button" onClick={() => setTargetAttempt(value => value + 1)}>Zkusit znovu</button></div>}
-        <div className="list-container">
-          {runsState.loading && !allRuns.length ? <LoadingSkeleton count={3} variant="activity"/> : allRuns.map(run => {
-            return (
-              <FeedCard
-                key={run.id}
-                run={run}
-                onUser={openUser}
-                onPhotosClick={handleShowImages}
-              />
-            );
-          })}
-          {!runsState.loading && allRuns.length === 0 && (
-            <div className="activity-empty-state">
-              <Footprints size={28} aria-hidden="true" />
-              <strong>{runsState.error ? "Záznamy se nepodařilo načíst" : "Zatím tu není žádný záznam"}</strong>
-              <span>{runsState.error ? "Zkontroluj připojení k internetu." : "Buď první, kdo přidá svou aktivitu."}</span>
-              {runsState.error && <button className="run-secondary-button" onClick={() => setFeedAttempt(value => value + 1)}>Zkusit znovu</button>}
-            </div>
-          )}
         </div>
-        {canLoadMore && (
-          <button type="button" className="activity-load-more app-list-more" onClick={loadOlderRuns} disabled={loadingOlder}>
-            {loadingOlder ? "Načítám starší záznamy…" : "Načíst starší záznamy"}
-          </button>
-        )}
-        </section>
       </div>
-
-      {showImages && <PhotoViewer canNavigate={showImages.length>1} url={showImages[currentImgIndex]} onClose={()=>setShowImages(null)} onMove={direction=>setCurrentImgIndex(index=>(index+direction+showImages.length)%showImages.length)}/>}
-
-    </>
-  );
+      <div className="landing-float landing-float-top"><span><CalendarCheck size={23}/></span><div><strong>Pravidelný pohyb</strong><small>Každý krok se počítá</small></div></div>
+      <div className="landing-float landing-float-bottom"><span><Users size={24}/></span><div><strong>Společné výzvy</strong><small>Motivace v komunitě</small></div></div>
+    </div>
+    <figcaption>Ilustrační náhled aplikace</figcaption>
+  </figure>;
 }
 
+export default function LandingPage(){
+  return <div className="landing-page">
+    <LegacyEntryBridge/>
+    <header className="landing-header">
+      <div className="landing-shell landing-nav">
+        <Link href="/" className="landing-brand" aria-label="Dolní Lhota v pohybu – úvod">
+          <img src={crest} alt="" width={48} height={48}/>
+          <span>Dolní Lhota<small>v pohybu</small></span>
+        </Link>
+        <nav className="landing-nav-links" aria-label="Hlavní navigace">
+          <a href="#moznosti">Co aplikace umí</a>
+          <a href="#projekt">O projektu</a>
+        </nav>
+        <Link className="landing-button landing-button-outline landing-nav-login" href="/login">Přihlásit se <ArrowRight size={17}/></Link>
+      </div>
+    </header>
+    <main>
+      <section className="landing-hero landing-shell">
+        <div className="landing-hero-copy">
+          <div className="landing-kicker"><span/> KOMUNITNÍ PROJEKT · DOLNÍ LHOTA</div>
+          <h1>Každý pohyb <em>se počítá.</em></h1>
+          <p>Dolní Lhota v pohybu spojuje lidi, kteří chtějí žít aktivněji. Zaznamenávej své aktivity, sleduj pokrok a objev radost ze společného pohybu.</p>
+          <div className="landing-hero-actions">
+            <Link href="/login?register=1" className="landing-button landing-button-primary">Přidat se <ArrowRight size={20}/></Link>
+            <Link href="/login" className="landing-button landing-button-outline">Přihlásit se</Link>
+          </div>
+          <div className="landing-hero-note"><Check size={17}/> Zdarma <span/> Pro každého, bez ohledu na kondici</div>
+        </div>
+        <AppPreview/>
+      </section>
+      <section className="landing-section landing-shell" id="moznosti">
+        <div className="landing-section-heading"><h2>V pohybu po svém.<br/> <em>A přitom společně.</em></h2><p>Vše, co potřebuješ k pravidelnému pohybu, na jednom místě.</p></div>
+        <div className="landing-features">
+          {features.map(({icon:Icon,title,text})=><article key={title} className="landing-feature"><div className="landing-feature-icon"><Icon size={28} strokeWidth={1.8}/></div><h3>{title}</h3><p>{text}</p></article>)}
+        </div>
+      </section>
+      <section className="landing-about" id="projekt">
+        <div className="landing-shell landing-about-inner">
+          <div className="landing-about-story"><Heart size={30} strokeWidth={1.8}/><h2>Naše obec.<br/> Naše motivace.</h2><p>Projekt vznikl z nadšení pro pohyb a chuť spojovat lidi v Dolní Lhotě. Nejde o to být nejlepší. Jde o radost z pohybu, vzájemnou podporu a vlastní pokrok.</p><p>Aplikace vzniká nezávisle ve volném čase autora a je pro uživatele zdarma.</p></div>
+          <div className="landing-join"><h3>Začni v okamžiku, který ti vyhovuje.</h3><p>K vytvoření účtu potřebuješ registrační kód. Pokud už účet máš, stačí se přihlásit.</p><Link className="landing-button landing-button-primary" href="/login?register=1">Registrovat se <ArrowRight size={19}/></Link><Link href="/android" className="landing-download"><Smartphone size={19}/> Aplikace pro Android <ArrowUpRight size={16}/></Link></div>
+        </div>
+      </section>
+    </main>
+    <footer className="landing-footer landing-shell">
+      <Link href="/" className="landing-brand landing-footer-brand"><img src={crest} alt="" width={39} height={39}/><span>Dolní Lhota<small>v pohybu</small></span></Link>
+      <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
+    </footer>
+  </div>;
+}

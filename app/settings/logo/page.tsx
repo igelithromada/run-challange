@@ -52,7 +52,7 @@ export default function LogoProposals() {
   const [menu, setMenu] = useState(false);
   const router = useRouter();
   return <>
-    <Navbar title="Návrhy loga" onMenuClick={() => setMenu(true)} onHomeClick={() => router.push("/")} />
+    <Navbar title="Návrhy loga" onMenuClick={() => setMenu(true)} onHomeClick={() => router.push("/app")} />
     <Sidebar visible={menu} onClose={() => setMenu(false)} />
     <main className="container">
       <h1 className="sr-only">Návrhy loga</h1>

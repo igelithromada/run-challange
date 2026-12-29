@@ -134,7 +134,7 @@ test('non-admin users can view routes while admin pages retain their guard',asyn
     const effects=[],paths=[];
     const guard=loadIsolated('app/lib/useAdminGuard.ts',{react:{useState:()=>['loading',()=>{}],useEffect:fn=>effects.push(fn)},'firebase/auth':{onAuthStateChanged:(_,fn)=>{queueMicrotask(()=>fn({uid:'u',getIdTokenResult:async()=>({claims:{}})}));return()=>{};}},'next/navigation':{useRouter:()=>({replace:p=>paths.push(p)})},'./firebase':{auth:{currentUser:{uid:'u'}}},'./services/users':{getUserProfile:async()=>({role:'user'})}},{queueMicrotask});
     guard.default(redirect);effects.forEach(fn=>fn());await new Promise(resolve=>setImmediate(resolve));
-    assert.deepEqual(paths,redirect?['/']:[]);
+    assert.deepEqual(paths,redirect?['/app']:[]);
   }
 });
 test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
@@ -186,7 +186,7 @@ test('notification navigation is limited to encoded internal detail IDs',()=>{
  const {notificationTarget}=require('../app/lib/notifications/target.ts');
  assert.equal(notificationTarget({teamId:'t'}),'/teams/t');
  assert.equal(notificationTarget({challengeId:'výzva?x=1'}),'/challenges/v%C3%BDzva%3Fx%3D1');
- assert.equal(notificationTarget({runId:'r'}),'/#run-r');
+ assert.equal(notificationTarget({runId:'r'}),'/app#run-r');
  assert.equal(notificationTarget({teamId:'https://evil.example'}),null);
  assert.equal(notificationTarget({}),null);
 });

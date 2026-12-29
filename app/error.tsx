@@ -18,7 +18,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <p>Aplikace narazila na neočekávanou chybu. Zkus stránku obnovit.</p>
         <div className="app-fallback-actions">
           <button type="button" className="run-primary-button" onClick={() => reset()}><RefreshCw size={18} /> Zkusit znovu</button>
-          <Link className="run-secondary-button" href="/"><Home size={18} /> Domů</Link>
+          <Link className="run-secondary-button" href="/app"><Home size={18} /> Domů</Link>
         </div>
       </section>
     </main>

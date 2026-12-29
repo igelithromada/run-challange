@@ -215,11 +215,11 @@ export default function AdminPage() {
     }
   };
 
-  if (adminAccess !== "allowed") return <><Navbar title="Administrace" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile admin-loading">Ověřuji administrátorská oprávnění…</div></main></>;
+  if (adminAccess !== "allowed") return <><Navbar title="Administrace" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile admin-loading">Ověřuji administrátorská oprávnění…</div></main></>;
 
   return (
     <>
-      <Navbar title="Administrace" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar title="Administrace" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
       <main className="container admin-page">
         <header className="admin-header">

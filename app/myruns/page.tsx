@@ -209,7 +209,7 @@ export default function MyRunsPage() {
   };
 
   return <>
-    <Navbar title="Moje záznamy" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+    <Navbar title="Moje záznamy" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
     <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
     <div className="container myruns-page">
       <div className="control-caption">Typ aktivity</div>

@@ -14,7 +14,7 @@ function load(path, dependencies = {}, globals = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   vm.runInNewContext(source, {
-    module, exports: module.exports, Response, Request, Buffer, console, process,
+    module, exports: module.exports, Response, Request, Buffer, console, process, URL, URLSearchParams,
     require: name => {
       if (name in dependencies) return dependencies[name];
       const candidate = resolve(filename, '..', name + '.ts');
@@ -76,14 +76,14 @@ function text(node) {
   return node?.props ? text(node.props.children) : '';
 }
 
-function loginFixture({ fetch, signIn, reset }) {
+function loginFixture({ fetch, signIn, reset, initialSearch = "" }) {
   let index = 0;
   const slots = [];
   const destinations = [];
   const hooks = {
     useState: initial => {
       const key = index++;
-      if (!(key in slots)) slots[key] = initial;
+      if (!(key in slots)) slots[key] = typeof initial === "function" ? initial() : initial;
       return [slots[key], value => { slots[key] = value; }];
     },
     useRef: initial => {
@@ -98,7 +98,7 @@ function loginFixture({ fetch, signIn, reset }) {
     'firebase/auth': { signInWithEmailAndPassword: signIn, sendPasswordResetEmail: reset },
     '../lib/firebase': { auth: {} },
     '../components/PrivacyLink': {default:()=>null,__esModule:true},
-  }, { fetch }).default;
+  }, { fetch, window:{location:{search:initialSearch}} }).default;
   const render = () => { index = 0; return Login(); };
   const action = caption => find(render(), n => n.type === 'button' && text(n).includes(caption)).props.onClick();
   const fill = (name, value) => find(render(), n => n.type === 'input' && n.props.name === name).props.onChange({ target: { value } });
@@ -133,7 +133,7 @@ test('an interrupted automatic sign-in leaves a created account ready for normal
   fail = false;
   fixture.fill('password', 'password1');
   await fixture.submit();
-  assert.deepEqual(fixture.destinations, ['/']);
+  assert.deepEqual(fixture.destinations, ['/app']);
 });
 
 test('a changed code returns to the code step and taps cannot submit two requests', async () => {
@@ -190,4 +190,18 @@ test('password reset leaves the form available after delivery request fails', as
   assert.match(fixture.feedback('alert'), /Zkontroluj připojení/);
   assert.equal(fixture.feedback('status'), '');
   assert.ok(find(fixture.render(), n => n.type === 'form'));
+});
+
+test('direct registration link opens the existing code step, not the login step',()=>{
+  const fixture=loginFixture({initialSearch:'?register=1'});
+  assert.match(text(fixture.render()),/Pro registraci potřebuješ platný registrační kód/);
+  assert.ok(find(fixture.render(),n=>n.type==='input'&&n.props.name==='registrationCode'));
+});
+test('successful sign-in returns only to a validated internal destination',async()=>{
+  for(const [next,expected] of [['/app#run-demo','/app#run-demo'],['/teams/abc','/teams/abc'],['//example.invalid','/app'],['javascript:alert(1)','/app']]){
+    const fixture=loginFixture({initialSearch:'?next='+encodeURIComponent(next),signIn:async()=>{}});
+    fixture.fill('email','user@example.org');fixture.fill('password','password1');
+    await fixture.submit();
+    assert.deepEqual(fixture.destinations,[expected]);
+  }
 });

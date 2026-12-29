@@ -5,5 +5,5 @@ export function legalReturn(from:unknown):{href:string;label:string}{
  if(from==="profile")return {href:"/profile",label:"Zpět na můj účet"};
  if(from==="about")return {href:"/about",label:"Zpět k projektu"};
  if(from==="login")return {href:"/login",label:"Zpět k přihlášení"};
- return {href:"/",label:"Zpět do aplikace"};
+ return {href:"/",label:"Zpět na úvod"};
 }

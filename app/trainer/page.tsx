@@ -248,10 +248,10 @@ export default function TrainerPage(){
    openDayEditor(s.key);
  };
 
- if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkový plán…</p></div></main></>;
+ if(loading)return <><Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")}/><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/><main className="container"><div className="tile"><p>Načítám tréninkový plán…</p></div></main></>;
 
  return <>
-  <Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
+  <Navbar title="Tréninkový plán" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")}/>
   <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
   <main className="container progress-page trainer-page">
    <h1 className="sr-only">Tréninkový plán</h1>

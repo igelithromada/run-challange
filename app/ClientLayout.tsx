@@ -1,6 +1,8 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
 import { auth } from "./lib/firebase";
+import { usePathname, useRouter } from "next/navigation";
+import { isPublicPath, loginHref, safeAppDestination } from "./lib/entryNavigation";
 import {syncNativeGpsOwner} from "./lib/nativeGps";
 import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
@@ -19,8 +21,33 @@ import { subscribeToFreshReactions } from "./lib/freshReactionSignal";
 import { removeChatPush, removeTrainerPush, removeAdminUsagePush } from "./lib/pushNotifications";
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // The public introduction is independent of the authenticated app shell:
+  // no weather, notification prompts, member chat or private client effects.
+  if (pathname === "/") return <>{children}</>;
+  return <ApplicationLayout>{children}</ApplicationLayout>;
+}
+
+function ApplicationLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/";
+  const router = useRouter();
   const [chatUid, setChatUid] = useState("");
-  useEffect(() => onAuthStateChanged(auth, user => {setChatUid(user?.uid || "");syncNativeGpsOwner(user?.uid || "");}), []);
+  const [authReady, setAuthReady] = useState(false);
+  const protectedPage = !isPublicPath(pathname);
+  const authPage = pathname === "/login";
+  useEffect(() => onAuthStateChanged(auth, user => {
+    setChatUid(user?.uid || "");
+    syncNativeGpsOwner(user?.uid || "");
+    setAuthReady(true);
+  }), []);
+  useEffect(() => {
+    if (!authReady) return;
+    if (protectedPage && !chatUid) {
+      router.replace(loginHref(window.location.pathname + window.location.search + window.location.hash));
+    } else if (authPage && chatUid) {
+      router.replace(safeAppDestination(new URLSearchParams(window.location.search).get("next")));
+    }
+  }, [authReady, chatUid, protectedPage, authPage, pathname, router]);
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
@@ -201,6 +228,15 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   }, []);
+
+  // Private children are not mounted until Firebase has restored a valid user.
+  // The same neutral screen covers a signed-out redirect and a returning login.
+  if ((protectedPage && (!authReady || !chatUid)) || (authPage && (!authReady || !!chatUid))) {
+    return <main className="entry-auth-gate" role="status" aria-live="polite">
+      <span className="app-crest" aria-hidden="true"/>
+      <p>{authReady && !chatUid ? "Přecházím na přihlášení…" : "Ověřuji přihlášení…"}</p>
+    </main>;
+  }
 
   return (
     <>

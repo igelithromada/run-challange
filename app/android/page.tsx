@@ -23,7 +23,7 @@ export default function AndroidDownload(){
    return()=>{active=false;ctrl.abort();};
  },[revision]);
  return <main className="container about-page">
-   <BackButton href="/">Zpět do aplikace</BackButton>
+   <BackButton href="/app">Zpět do aplikace</BackButton>
    <section className="tile about-project">
      <header className="about-project-header"><span className="app-crest project-brand" aria-hidden="true"/><h1>Aplikace pro Android</h1><p>Dolní Lhota v pohybu</p></header>
      <section className="about-project-section">

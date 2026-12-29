@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v12";
+const CACHE_NAME = "lhota-shell-v13";
 const SHELL_URLS = ["/offline.html", "/lhota-brand.svg"];
 
 self.addEventListener("install", event => {
@@ -7,12 +7,14 @@ self.addEventListener("install", event => {
     await cache.addAll(SHELL_URLS);
     // The homepage is prerendered without a session. The Firebase client
     // restores the signed-in user before opening that user's local draft.
-    const home = await fetch("/", { credentials: "omit", cache: "reload" });
-    if (!home.ok || home.redirected || !home.headers.get("content-type")?.includes("text/html")) return;
-    const html = await home.clone().text();
-    const assets = [...html.matchAll(/(?:src|href)="(\/(?:_next\/static|install)\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&"));
-    await cache.addAll([...new Set(assets)]);
-    await cache.put("/", home);
+    for (const path of ["/", "/app"]) {
+      const home = await fetch(path, { credentials: "omit", cache: "reload" });
+      if (!home.ok || home.redirected || !home.headers.get("content-type")?.includes("text/html")) continue;
+      const html = await home.clone().text();
+      const assets = [...html.matchAll(/(?:src|href)="(\/(?:_next\/static|install)\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&"));
+      await cache.addAll([...new Set(assets)]);
+      await cache.put(path, home);
+    }
     await self.skipWaiting();
   })());
 });
@@ -58,8 +60,8 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => {
       const cache = await caches.open(CACHE_NAME);
-      if (url.pathname === "/") {
-        const home = await cache.match("/");
+      if (url.pathname === "/" || url.pathname === "/app") {
+        const home = await cache.match(url.pathname);
         if (home) return home;
       }
       return await cache.match("/offline.html") || Response.error();
