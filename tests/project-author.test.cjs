@@ -47,3 +47,11 @@ test('both credits use one neutral color, with optical correction on the heavier
  assert.match(svg,/color="#D9DDE0"/);
  assert.match(svg,/fill-opacity="0.90"/);
 });
+test('terms and About describe the same community partner without changing the operator or current funding',()=>{
+ const story=read('app/lib/projectStory.ts'),terms=read('app/terms/page.tsx'),about=read('app/about/page.tsx'),versions=read('app/lib/legalVersions.ts'),privacy=read('app/privacy/page.tsx');
+ assert.match(story,/PROJECT_PARTNER_DESCRIPTION = "Partnerem projektu je SKK Lhoťáček, který podporuje jeho rozvoj a šíření mezi obyvateli obce\."/);
+ assert.match(terms,/provozovaný Radkem Pešákem[\s\S]*\{PROJECT_PARTNER_DESCRIPTION\}/);
+ assert.match(about,/hrazeny ze soukromých prostředků autora[\s\S]*\$\{PROJECT_PARTNER_DESCRIPTION\}/);
+ assert.doesNotMatch(versions,/TERMS_VERSION="2026-12-30-v3"/);
+ assert.match(privacy,/Radek Pešák, provozovatel projektu/);
+});

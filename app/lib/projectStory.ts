@@ -7,3 +7,5 @@ const communityThought = "i malá obec může vytvořit něco, co má smysl a sp
 export const PROJECT_IDEA_QUOTE = communityThought[0].toUpperCase() + communityThought.slice(1);
 export const PROJECT_PURPOSE = `${PROJECT_PURPOSE_INTRO} ${PROJECT_PURPOSE_QUOTE}`;
 export const PROJECT_IDEA = `${PROJECT_IDEA_INTRO} Ukázat, že ${communityThought}`;
+
+export const PROJECT_PARTNER_DESCRIPTION = "Partnerem projektu je SKK Lhoťáček, který podporuje jeho rozvoj a šíření mezi obyvateli obce.";
