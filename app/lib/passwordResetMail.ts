@@ -2,7 +2,7 @@ import {PRIVACY_CONTACT_EMAIL} from "./privacyContact";
 
 import {RESET_ORIGIN,RESET_PATH} from "./passwordResetLink";
 export const RESET_SENDER=PRIVACY_CONTACT_EMAIL;
-const EMAIL_LOGO_URL=RESET_ORIGIN+"/lhota-email-logo.png";
+const EMAIL_LOGO_URL=RESET_ORIGIN+"/lhota-email-logo-mono.png";
 
 /** Only the server-generated token is copied. A fragment avoids putting it in
  * server/CDN logs or HTTP referrers. Never accept a destination from the client. */

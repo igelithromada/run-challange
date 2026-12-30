@@ -32,11 +32,11 @@ test('transactional template uses a public fixed PNG, no inline attachments or r
  assert.match(data.html,/&lt;script&gt;/);
  assert.doesNotMatch(data.html,/<script>|cid:/);
  const imageUrls=Array.from(data.html.matchAll(/<img[^>]+src="([^"]+)"/g),match=>match[1]);
- assert.deepEqual(imageUrls,["https://dolnilhotavpohybu.cz/lhota-email-logo.png"]);
+ assert.deepEqual(imageUrls,["https://dolnilhotavpohybu.cz/lhota-email-logo-mono.png"]);
  assert.match(data.html,/width="110" height="84" alt="Logo Dolní Lhoty v pohybu"/);
  assert.match(data.text,/https:\/\/dolnilhotavpohybu\.cz\/obnoveni-hesla#code=/);
  assert.equal(data.attachments,undefined);
- const png=fs.readFileSync('public/lhota-email-logo.png');
+ const png=fs.readFileSync('public/lhota-email-logo-mono.png');
  assert.equal(png.subarray(1,4).toString(),'PNG');
  assert.equal(png.readUInt32BE(16),220);
  assert.equal(png.readUInt32BE(20),168);
