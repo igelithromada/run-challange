@@ -21,3 +21,15 @@ test('the approved signature is a compact vector with transparent background and
  assert.match(css,/html\[data-theme="white"\] \.about-project \.project-author-signature\{background-color:#3e4145/);
  assert.match(read('app/layout.tsx'),/import "\.\/project-author\.css"/);
 });
+test('the project partner is shown beneath the founder using a genuine monochrome SVG',()=>{
+ const landing=read('app/page.tsx'),partner=read('app/components/ProjectPartner.tsx'),css=read('app/project-author.css'),svg=read('public/project-partner-skk.svg');
+ assert.match(landing,/<footer[^>]*>\s*<ProjectAuthor\/>\s*<ProjectPartner\/>\s*<nav/);
+ assert.equal(landing.split('<ProjectPartner/>').length,2);
+ assert.match(partner,/<strong>SKK Lhoťáček<\/strong>/);
+ assert.match(partner,/<small>Partner projektu<\/small>/);
+ assert.match(svg,/viewBox="0 0 1536 1536"/);
+ assert.match(svg,/<path fill="currentColor" fill-rule="evenodd" d="/);
+ assert.doesNotMatch(svg,/<image|<script|<rect|base64,/);
+ assert.match(css,/mask:url\("\/project-partner-skk\.svg"\)/);
+ assert.match(css,/\.project-author,\.project-partner\{grid-template-columns:/);
+});

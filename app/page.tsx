@@ -6,6 +6,7 @@ import {LandingSessionProvider, LandingEntryLink, LandingRegistrationHint} from 
 import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
 import ProjectAuthor from "./components/ProjectAuthor";
+import ProjectPartner from "./components/ProjectPartner";
 import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
 
@@ -95,6 +96,7 @@ export default function LandingPage(){
     </main>
     <footer className="landing-footer landing-shell">
       <ProjectAuthor/>
+      <ProjectPartner/>
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
     </footer>
   </div></LandingSessionProvider>;
