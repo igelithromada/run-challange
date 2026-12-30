@@ -144,21 +144,19 @@ test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
 });
 
 test('GPS: cancelling stop preserves measurement and confirmed stop counts each pause once',async()=>{
-  let now=1_000_000,hook=0,fix,confirmed=false;const slots=[];let draft;
-  class Clock extends Date {static now(){return now;}}
-  const hooks={useState:value=>{const index=hook++;if(!(index in slots))slots[index]=typeof value==='function'?value():value;return [slots[index],next=>slots[index]=typeof next==='function'?next(slots[index]):next];},useRef:value=>{const index=hook++;return slots[index]||(slots[index]={current:value});},useEffect:()=>{hook++;}};
-  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null,'./NativeGpsRecorder':()=>null,'../lib/nativeGps':{hasNativeGps:()=>false},'./AppConfirmation':{requestConfirmation:async()=>confirmed}},
-    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).WebActivityRecorder;
-  const render=()=>{hook=0;return component({type:'běh',onFinished:value=>draft=value});};
-  const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):Array.isArray(node)?node.map(text).join(''):typeof node?.type==='function'&&node.type.name==='Metric'?text(node.type(node.props)):node?.props?text(node.props.children):'';
-  const button=(node,label)=>{if(!node)return null;if(Array.isArray(node)){for(const child of node){const value=button(child,label);if(value)return value;}return null;}if(node.type==='button'&&text(node).includes(label))return node;return button(node.props?.children,label);};
-  button(render(),'Spustit').props.onClick();
-  fix({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});
-  now+=10_000;button(render(),'Pozastavit').props.onClick();
-  now+=5_000;await button(render(),'Ukončit').props.onClick();
-  assert.ok(button(render(),'Pokračovat'));assert.equal(button(render(),'Vytvořit záznam'),null);assert.equal(draft,undefined);
-  confirmed=true;await button(render(),'Ukončit').props.onClick();
-  assert.equal(draft.seconds,10);assert.equal(button(render(),'Vytvořit záznam'),null);
+  const {createWebGps}=require('./helpers/web-gps.cjs');
+  let confirmed=false,draft;
+  const gps=createWebGps({confirm:()=>confirmed,onFinished:value=>{draft=value;return true;}});
+  try{
+    gps.render();await gps.flush();gps.click('Spustit běh');gps.acquire();
+    gps.advance(10000);gps.click('Pozastavit');gps.render();
+    assert.equal(gps.activeWatches,0,'intentionally paused recording releases the GPS watch');
+    gps.advance(5000);await gps.click('Ukončit');assert.equal(gps.status().status,'Pozastaveno');assert.equal(draft,undefined);
+    // Resume requires fresh fixes; neither wait for a fix nor time spent paused counts.
+    gps.click('Pokračovat');gps.acquire();gps.advance(4000);gps.click('Pozastavit');gps.render();
+    confirmed=true;gps.advance(5000);await gps.click('Ukončit');
+    assert.equal(draft.seconds,14);assert.equal(gps.recovery(),null);
+  }finally{gps.dispose();}
 });
 test('API authentication checks token revocation and rejects accounts during deletion',async()=>{
   let profile={},checked=false;

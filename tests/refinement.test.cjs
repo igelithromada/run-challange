@@ -35,13 +35,21 @@ test('remaining goals interpolate actual units and trainer navigation uses the r
  const nav=load('app/lib/navigation.ts').NAVIGATION_ITEMS;assert.equal(nav.find(item=>item.id==='trainer').label,'Tréninkový plán');assert.equal(nav.find(item=>item.id==='trainer').route,'/trainer');
 });
 test('GPS restores as paused, never starts tracking automatically, and excludes the closed-app interval',async()=>{
- let now=1000000,watcher,watchCount=0,timerId=0;class Clock extends Date{static now(){return now;}}
- const storage=memory(),recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage}),h=hooks(),timers=new Map();
- recovery.saveRecorderDraft('owner','běh',{elapsed:120,distance:400,running:true,savedAt:now-300000});
- const Recorder=load('app/components/ActivityRecorder.tsx',{react:h.api,'./InstallPwaPrompt':blank,'./AppConfirmation':{requestConfirmation:async()=>true}},{localStorage:storage,Date:Clock,document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setInterval:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearInterval:id=>timers.delete(id),addEventListener(){},removeEventListener(){}},navigator:{geolocation:{watchPosition:fn=>{watcher=fn;return ++watchCount;},clearWatch(){},getCurrentPosition(){}},permissions:{query:async()=>({state:'prompt'})}}}).WebActivityRecorder;
- const render=()=>h.render(()=>Recorder({type:'běh',ownerUid:'owner'}));render();let tree=render();assert.match(text(tree),/Pozastaveno/);assert.match(text(tree),/2′00″/);assert.equal(watchCount,0);
- find(tree,n=>n.type==='button'&&text(n)===' Pokračovat').props.onClick();now+=5000;watcher({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});tree=render();assert.match(text(tree),/GPS aktivní/);now+=1000;[...timers.values()].find(t=>t.ms===1000).fn();tree=render();assert.match(text(tree),/2′01″/);assert.equal(recovery.readRecorderDraft('owner','běh').elapsed,121);
- await find(tree,n=>n.type==='button'&&text(n)===' Ukončit').props.onClick();tree=render();assert.equal(recovery.readRecorderDraft('owner','běh').running,false);assert.match(text(tree),/Vytvořit záznam/);
+ const {createWebGps}=require('./helpers/web-gps.cjs');
+ const gps=createWebGps({saved:{elapsed:120,distance:400,running:true,savedAt:700000}});
+ try{
+  gps.render();await gps.flush();assert.equal(gps.status().status,'Pozastaveno');assert.equal(gps.metrics().seconds,120);assert.equal(gps.metrics().distanceKm,.4);assert.equal(gps.watchCount,0);assert.equal(gps.locationRequests,0);assert.equal(gps.requests,0);
+  gps.advance(5000);await gps.tick(2500);assert.equal(gps.watchCount,0);gps.click('Pokračovat');gps.acquire();gps.advance(1000);await gps.tick(1000);assert.equal(gps.metrics().seconds,121);assert.equal(gps.recovery().elapsed,121);
+  await gps.click('Ukončit');assert.equal(gps.recovery().running,false);assert.equal(gps.status().status,'Měření dokončeno');assert.match(gps.text(),/Vytvořit záznam/);
+ }finally{gps.dispose();}
+});
+test('a completed GPS draft opens without requesting location and transfers only on explicit action',async()=>{
+ const {createWebGps}=require('./helpers/web-gps.cjs');const handed=[];
+ const gps=createWebGps({saved:{elapsed:90,distance:250,running:false,savedAt:700000},onFinished:draft=>{handed.push(draft);return true;}});
+ try{
+  gps.render();await gps.flush();assert.equal(gps.status().status,'Měření dokončeno');assert.equal(gps.watchCount,0);assert.equal(gps.locationRequests,0);assert.equal(gps.requests,0);assert.equal(handed.length,0);
+  gps.click('Vytvořit záznam');assert.equal(handed.length,1);assert.equal(handed[0].seconds,90);assert.equal(handed[0].km,.25);assert.equal(gps.recovery(),null);
+ }finally{gps.dispose();}
 });
 test('form recovery restores typed data and photos and preserves them when merely closing the form',async()=>{
  const {IDBFactory}=require('fake-indexeddb'),storage=memory(),idb=new IDBFactory(),recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage,indexedDB:idb});
@@ -204,40 +212,46 @@ test('public profile renders activity cards incrementally, preserves totals and 
  assert.equal(enabled.at(-1),true);
 });
 
+function gpsFormFixture(type){
+ const storage=memory(),h=hooks(),writes=[],idb=new (require('fake-indexeddb').IDBFactory)();
+ const recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage,indexedDB:idb});
+ let started=0,stopped=0;
+ const globals={localStorage:storage,indexedDB:idb,window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},document:{visibilityState:'visible'},navigator:{onLine:true,geolocation:{watchPosition(){return ++started;},clearWatch(){stopped++;}}},crypto:require('node:crypto').webcrypto};
+ const Form=load('app/components/RunForm.tsx',{react:h.api,'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'./firebase':{auth:{currentUser:{uid:'owner'},db:{}}},'../lib/uploadPhoto':{},'../lib/activityOutbox':{putQueuedActivity:async()=>{}},'./AppToast':{showAppToast(){}},'../lib/services/runs':{createRun:async run=>writes.push(run)},'../lib/services/users':{getUserProfile:async()=>({})},'./ActivityRecorder':blank},globals).default;
+ const render=()=>h.render(()=>Form({type})),button=(tree,label)=>find(tree,n=>n.type==='button'&&text(n).includes(label));
+ const complete=draft=>{let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();assert.equal(started,1,'user click starts GPS preview');const handoff=find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished;assert.equal(handoff(draft),true);assert.equal(stopped,1,'handoff disposes GPS preview');return render();};
+ return {render,button,complete,writes,recovery};
+}
 test('GPS completion opens a short save screen, keeps optional fields and restores a measured draft',async()=>{
  for(const type of ['běh','chůze']){
-  const storage=memory(),h=hooks(),writes=[],idb=new (require('fake-indexeddb').IDBFactory)();
-  const recovery=load('app/lib/activityRecovery.ts',{}, {localStorage:storage,indexedDB:idb});
-  const globals={localStorage:storage,indexedDB:idb,window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},navigator:{onLine:true},crypto:require('node:crypto').webcrypto};
-  const Form=load('app/components/RunForm.tsx',{react:h.api,'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'./firebase':{auth:{currentUser:{uid:'owner'}},db:{}},'../lib/uploadPhoto':{},'../lib/activityOutbox':{putQueuedActivity:async()=>{}},'./AppToast':{showAppToast(){}},'../lib/services/runs':{createRun:async run=>writes.push(run)},'../lib/services/users':{getUserProfile:async()=>({})},'./ActivityRecorder':blank},globals).default;
-  const render=()=>h.render(()=>Form({type})),button=(tree,label)=>find(tree,n=>n.type==='button'&&text(n).includes(label));
-  let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();
-  const handoff=find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished;
-  assert.equal(handoff({type,km:4.52,seconds:1830}),true);
-  tree=render();assert.match(text(tree),/4,52/);assert.match(text(tree),/30′30″/);assert.equal(button(tree,'Změřit trasu'),undefined);assert.equal(find(tree,n=>n.type==='textarea'),undefined);assert.equal(writes.length,0);
+  const {render,button,complete,writes,recovery}=gpsFormFixture(type);
+  let tree=complete({type,km:4.52,seconds:1830});
+  const metrics=t=>find(t,n=>n.type?.name==='ActivityMeasurementMetrics');
+  const distance=t=>find(t,n=>n.type==='input'&&n.props['aria-label']==='Vzdálenost v kilometrech');
+  assert.equal(metrics(tree).props.distanceKm,4.52);assert.equal(metrics(tree).props.seconds,1830);
+  assert.match(renderToStaticMarkup(metrics(tree)),/4,52/);assert.match(renderToStaticMarkup(metrics(tree)),/30′30″/);
+  assert.equal(distance(tree),undefined);assert.equal(button(tree,'Změřit trasu'),undefined);
+  assert.ok(find(tree,n=>n.type==='textarea'),'optional notes remain visible immediately');assert.match(text(tree),/Přidat fotografie/);assert.equal(writes.length,0);
   assert.ok(button(tree,'Uložit aktivitu'));assert.equal(recovery.readFormDraft('owner',type).measured,true);
+  find(tree,n=>n.type==='textarea').props.onChange({target:{value:'Výlet'}});tree=render();
   find(tree,n=>n.type?.name==='EntryFormPanel').props.onClose();tree=render();
   button(tree,'Pokračovat v aktivitě').props.onClick();
   for(let i=0;i<100;i++){await new Promise(r=>setImmediate(r));tree=render();if(button(tree,'Uložit aktivitu'))break;}
-  assert.ok(button(tree,'Uložit aktivitu'));assert.equal(button(tree,'Změřit trasu'),undefined);
-  button(tree,'Upravit údaje').props.onClick();tree=render();
-  assert.ok(find(tree,n=>n.type==='textarea'));assert.match(text(tree),/Přidat fotografie/);
-  find(tree,n=>n.type==='textarea').props.onChange({target:{value:'Výlet'}});
-  tree=render();button(tree,'Skrýt podrobnosti').props.onClick();tree=render();await button(tree,'Uložit aktivitu').props.onClick();tree=render();
+  assert.ok(button(tree,'Uložit aktivitu'));assert.equal(button(tree,'Změřit trasu'),undefined);assert.equal(find(tree,n=>n.type==='textarea').props.value,'Výlet');
+  button(tree,'Upravit vzdálenost a čas').props.onClick();tree=render();assert.equal(metrics(tree),undefined,'no duplicate calculation above editable values');assert.equal(distance(tree).props.value,'4.52');
+  assert.ok(find(tree,n=>n.type==='textarea'));button(tree,'Hotovo').props.onClick();tree=render();assert.ok(metrics(tree));assert.equal(distance(tree),undefined);
+  await button(tree,'Uložit aktivitu').props.onClick();tree=render();
   assert.equal(writes.length,1);assert.equal(writes[0].km,4.52);assert.equal(writes[0].minuty,30.5);assert.equal(writes[0].description,'Výlet');
   assert.equal(recovery.readFormDraft('owner',type),null);
  }
 });
 test('zero GPS distance opens editable fields and prevents invalid save',async()=>{
- const h=hooks(),storage=memory(),writes=[],idb=new (require('fake-indexeddb').IDBFactory)();
- const Form=load('app/components/RunForm.tsx',{react:h.api,'../lib/firebase':{auth:{currentUser:{uid:'owner'}}},'./firebase':{auth:{currentUser:{uid:'owner'}},db:{}},'../lib/uploadPhoto':{},'../lib/activityOutbox':{putQueuedActivity:async()=>{}},'./AppToast':{showAppToast(){}},'../lib/services/runs':{createRun:async run=>writes.push(run)},'../lib/services/users':{getUserProfile:async()=>({})},'./ActivityRecorder':blank},{localStorage:storage,indexedDB:idb,window:{requestAnimationFrame:()=>1,cancelAnimationFrame(){}},navigator:{onLine:true},crypto:require('node:crypto').webcrypto}).default;
- const render=()=>h.render(()=>Form({type:'běh'})),button=(tree,label)=>find(tree,n=>n.type==='button'&&text(n).includes(label));
- let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();
- find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished({type:'běh',km:0,seconds:6,hasGap:true});
- tree=render();assert.match(text(tree),/GPS nenaměřila vzdálenost/);assert.match(text(tree),/GPS zaznamenala výpadek/);
+ const {render,button,complete,writes}=gpsFormFixture('běh');
+ let tree=complete({type:'běh',km:0,seconds:6,hasGap:true});
+ assert.match(text(tree),/GPS nenaměřila vzdálenost/);assert.match(text(tree),/GPS zaznamenala výpadek/);
  const field=find(tree,n=>n.type==='input'&&n.props['aria-label']==='Vzdálenost v kilometrech');assert.ok(field);
  await button(tree,'Uložit aktivitu').props.onClick();assert.equal(writes.length,0);
- field.props.onChange({target:{value:'0.03'}});tree=render();await button(tree,'Uložit aktivitu').props.onClick();assert.equal(writes.length,1);
+ field.props.onChange({target:{value:'0.03'}});tree=render();await button(tree,'Uložit aktivitu').props.onClick();assert.equal(writes.length,1);assert.equal(writes[0].km,.03);assert.equal(writes[0].minuty,.1);
 });
 test('native GPS stop transfers the summary directly and discards only after draft acceptance',async()=>{
  for(const accept of [true,false]){

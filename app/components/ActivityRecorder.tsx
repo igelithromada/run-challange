@@ -298,6 +298,9 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
 
     const clickedAt=Date.now();
     const warm=previewRef.current?.recent()??[];
+    // Transfer the warm fixes and release the preview immediately; the active
+    // watch starts in this same click rather than competing with the preview.
+    previewRef.current?.dispose();previewRef.current=null;
     stopGps();
     setGpsError("");
     setInitialGpsState("checking");
@@ -357,8 +360,10 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       setElapsed(activeSecondsAt(now));
       setPaused(true);
       releaseWakeLock();
+      // An intentional pause must stop the receiver as well as the clock.
+      // Otherwise a late error from the old watch can trigger automatic recovery.
+      stopGps();
       persist();
-      filterRef.current.reset();
       return;
     }
 
@@ -432,7 +437,9 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   // one-shot fix or stop/restart the warm receiver when loading the screen.
   const previewEnabled=!running&&!requestingLocation&&elapsed===0;
   useEffect(() => {
-    if(!previewEnabled)return;
+    // The restoration effect runs after this one on mount. Never open a
+    // location watch merely to restore a paused or completed activity.
+    if(!previewEnabled || readRecorderDraft(ownerUid,type))return;
     const preview=initialGpsPreview&&!initialGpsPreview.disposed?initialGpsPreview:createBrowserGpsPreview(GPS_GOOD_ACCURACY);
     previewRef.current=preview;
     const unsubscribe=preview.subscribe((status,accuracy)=>{
