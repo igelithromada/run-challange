@@ -27,14 +27,19 @@ test('the official Firebase action code is placed only in a fragment of our fixe
  assert.throws(()=>brandedResetLink(link.replace('resetPassword','verifyEmail')));
  assert.throws(()=>brandedResetLink(link.replace(sample,'bad')));
 });
-test('transactional template uses an inline real logo, no remote images and escapes markup',()=>{
+test('transactional template uses a public fixed PNG, no inline attachments or recipient-specific image URLs, and escapes markup',()=>{
  const data=brandedEmail({heading:'<script>',body:'Ahoj',button:'Nastavit',link:brandedResetLink(link),footer:'Ignoruj'});
  assert.match(data.html,/&lt;script&gt;/);
- assert.doesNotMatch(data.html,/<script>|<img[^>]+src="https?:/);
- assert.match(data.html,/cid:lhota-logo/);
+ assert.doesNotMatch(data.html,/<script>|cid:/);
+ const imageUrls=Array.from(data.html.matchAll(/<img[^>]+src="([^"]+)"/g),match=>match[1]);
+ assert.deepEqual(imageUrls,["https://dolnilhotavpohybu.cz/lhota-email-logo.png"]);
+ assert.match(data.html,/width="110" height="84" alt="Logo Dolní Lhoty v pohybu"/);
  assert.match(data.text,/https:\/\/dolnilhotavpohybu\.cz\/obnoveni-hesla#code=/);
- assert.equal(data.attachments[0].content_id,'lhota-logo');
- assert.equal(Buffer.from(data.attachments[0].content,'base64').subarray(1,4).toString(),'PNG');
+ assert.equal(data.attachments,undefined);
+ const png=fs.readFileSync('public/lhota-email-logo.png');
+ assert.equal(png.subarray(1,4).toString(),'PNG');
+ assert.equal(png.readUInt32BE(16),220);
+ assert.equal(png.readUInt32BE(20),168);
 });
 function fixture({key='fixture-key',unknown=false,limitScope='',fail=false}={}){
  const pending=[],calls=[],messages=[],logs=[];
