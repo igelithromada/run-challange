@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
+import { Check, Smartphone, MessageCircle } from "lucide-react";
+import { NAVIGATION_ITEMS } from "./lib/navigation";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import {LandingSessionProvider, LandingEntryLink, LandingRegistrationHint} from "./components/LandingSession";
 import LandingAppPreview from "./components/LandingAppPreview";
@@ -22,13 +23,15 @@ export const metadata: Metadata = {
   twitter: {card:"summary_large_image", title:shareTitle, description, images:[shareImage]},
 };
 
+// Reuse the same artwork as the corresponding destinations in the member menu.
+const menuIcons = Object.fromEntries(NAVIGATION_ITEMS.map(({id,Icon})=>[id,Icon]));
 const features = [
-  { icon: Footprints, title: "Měj přehled o svém pohybu", text: "Zapiš si běh, chůzi i cvičení." },
-  { icon: Satellite, title: "Zaznamenej si svou trasu", text: "Podívej se, kudy ses vydal/a." },
-  { icon: TrendingUp, title: "Sleduj, jak se zlepšuješ", text: "Překonávej vlastní rekordy a plň si cíle." },
-  { icon: Users, title: "Motivuj se s ostatními", text: "Přidej se k týmu nebo společné výzvě." },
-  { icon: MapPin, title: "Objevuj své okolí", text: "Vyzkoušej doporučené trasy kolem obce." },
-  { icon: CloudSun, title: "Vyraz ve správný čas", text: "Předem zjisti, jaké bude počasí." },
+  { icon: menuIcons.myrun, title: "Měj přehled o svém pohybu", text: "Zapiš si běh, chůzi i cvičení." },
+  { icon: MessageCircle, title: "Buď v kontaktu", text: "Domluv se s ostatními ve společném chatu." },
+  { icon: menuIcons.progress, title: "Sleduj, jak se zlepšuješ", text: "Překonávej vlastní rekordy a plň si cíle." },
+  { icon: menuIcons.teams, title: "Hýbej se s ostatními", text: "Přidej se k týmu nebo společné výzvě." },
+  { icon: menuIcons.routes, title: "Objevuj své okolí", text: "Vyzkoušej doporučené trasy kolem obce." },
+  { icon: menuIcons.weather, title: "Vyraz ve správný čas", text: "Sleduj aktuální počasí a předpověď." },
 ];
 
 export default function LandingPage(){

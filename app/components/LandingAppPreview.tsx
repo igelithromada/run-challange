@@ -261,6 +261,8 @@ export default function LandingAppPreview(){
           <div className="landing-demo-app" data-preview-weather="rain" inert aria-hidden="true">
             <PreviewNavbar title={screen.id==="records"?"Dolní Lhota v pohybu":screen.label}/>
             {screen.id==="records"?<RecordPreview/>:screen.id==="gps"?<GpsPreview mapReady={mapReady}/>:screen.id==="progress"?<ProgressPreview/>:screen.id==="challenges"?<ChallengesPreview/>:<WeatherPreview/>}
+            {/* The real mobile app hides chat while the recording form is open. */}
+            {screen.id!=="gps"&&<span className="landing-preview-chat" aria-hidden="true"><MessageCircle size={23}/></span>}
           </div>
         </div>
       </div>)}

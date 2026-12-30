@@ -128,7 +128,7 @@ test('public marketing copy leads with benefits and explains the question and pr
  assert.match(contact,/mailto:\$\{PRIVACY_CONTACT_EMAIL\}/);
  assert.match(landing,/Co ti projekt přinese/);
  assert.match(landing,/Měj přehled o svém pohybu/);
- assert.match(landing,/Motivuj se s ostatními/);
+ assert.match(landing,/Hýbej se s ostatními/);
  assert.match(landing,/canonical: `\$\{publicUrl\}\/`/);
  assert.match(landing,/openGraph: \{type:"website", locale:"cs_CZ"/);
  assert.match(landing,/twitter: \{card:"summary_large_image"/);
@@ -314,4 +314,17 @@ test('public landing highlights the original crest and proportional village outl
  assert.match(css,/\.landing-nav \{[^}]*flex-shrink:0/);
  assert.match(page,/<RouteLogo\/><span>Dolní Lhota<small>v pohybu<\/small><\/span>/);
  assert.match(logo,/viewBox="0 -12 584 446"/);
+});
+
+test('public feature icons follow the member menu and the inert previews show the mobile chat launcher outside GPS forms',()=>{
+ const landing=read('app/page.tsx'),preview=read('app/components/LandingAppPreview.tsx'),css=read('app/landing.css'),chat=read('app/chat.css');
+ assert.match(landing,/NAVIGATION_ITEMS\.map\(\(\{id,Icon\}\)=>\[id,Icon\]\)/);
+ for(const id of ['myrun','progress','teams','routes','weather'])assert.match(landing,new RegExp('icon: menuIcons\\.'+id));
+ assert.match(landing,/icon: MessageCircle, title: "Buď v kontaktu"/);
+ assert.match(landing,/Sleduj aktuální počasí a předpověď/);
+ assert.doesNotMatch(landing,/Motivuj se s ostatními|Zaznamenej si svou trasu|Předem zjisti, jaké bude počasí/);
+ assert.match(preview,/screen\.id!=="gps"&&<span className="landing-preview-chat" aria-hidden="true"><MessageCircle size=\{23\}\/>/);
+ assert.match(css,/\.landing-demo-app \.landing-preview-chat \{position:absolute;[^}]*width:48px;height:48px/);
+ assert.match(chat,/\.floating-chat,\.landing-preview-chat\{position:fixed/);
+ assert.doesNotMatch(preview,/<FloatingChat\b/);
 });
