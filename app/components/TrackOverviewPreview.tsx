@@ -20,6 +20,8 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
   }
   return groups;
  },[profile]);
+ // Match the SVG route path precision across Node and browser Math implementations.
+ // Otherwise sub-pixel Mercator rounding differences can trigger hydration warnings.
  return <>
   <span className="activity-track-map-preview" style={{aspectRatio:width+"/"+height}} aria-hidden="true">
    {map?<>
@@ -29,8 +31,8 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
         x={tile.left} y={tile.top} width={256} height={256} preserveAspectRatio="xMidYMid meet"/>)}
       <path d={map.path} fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" opacity=".92"/>
       <path d={map.path} fill="none" stroke="#328cf3" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-      <circle cx={map.start.x} cy={map.start.y} r="5.5" fill="#17bb85" stroke="white" strokeWidth="2"/>
-      {live?<g><circle cx={map.end.x} cy={map.end.y} r="15" fill="#1976ed" fillOpacity=".24" stroke="#1976ed" strokeOpacity=".65"/><circle cx={map.end.x} cy={map.end.y} r="8" fill="#1976ed" stroke="white" strokeWidth="3"/></g>:<circle cx={map.end.x} cy={map.end.y} r="5.5" fill="#ef6578" stroke="white" strokeWidth="2"/>}
+      <circle cx={map.start.x.toFixed(1)} cy={map.start.y.toFixed(1)} r="5.5" fill="#17bb85" stroke="white" strokeWidth="2"/>
+      {live?<g><circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="15" fill="#1976ed" fillOpacity=".24" stroke="#1976ed" strokeOpacity=".65"/><circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="8" fill="#1976ed" stroke="white" strokeWidth="3"/></g>:<circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="5.5" fill="#ef6578" stroke="white" strokeWidth="2"/>}
     </svg>
    </>:<svg className="activity-track-fallback" viewBox="0 0 100 100" aria-hidden="true"><path d={preview} fill="none" stroke="#4da3ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>}
   </span>

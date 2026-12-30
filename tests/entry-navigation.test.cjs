@@ -48,10 +48,11 @@ test('public preview reuses real display components but never reads member data'
  assert.match(read('app/components/LegacyEntryBridge.tsx'),/applyAppearance\(DEFAULT_APPEARANCE,false\)/);
 });
 
-test('public introduction has one registration and login, shared feature rules and an accessible auto-slider',()=>{
+test('public introduction has primary and closing registration links, shared feature rules and an accessible auto-slider',()=>{
  const landing=read('app/page.tsx'),preview=read('app/components/LandingAppPreview.tsx'),css=read('app/landing.css');
  assert.equal((landing.match(/href="\/login"/g)||[]).length,1);
- assert.equal((landing.match(/href="\/login\?register=1"/g)||[]).length,1);
+ assert.equal((landing.match(/href="\/login\?register=1"/g)||[]).length,2);
+ assert.match(landing,/Přidat se ke komunitě/);
  assert.match(landing,/<RecordMetrics layout="summary" className="landing-features" ruled>/);
  assert.match(preview,/screens\.map\(\(screen,index\)/);
  assert.match(preview,/scrollTo\(\{left,behavior:/);
@@ -85,8 +86,21 @@ test('showcase has five representative screens, two challenges and independent s
  assert.match(appearance,/html\[data-weather="rain"\], \.landing-demo-app\[data-preview-weather="rain"\]/);
  assert.match(css,/\.landing-preview-track \{[^}]*scroll-snap-type:none/);
  assert.match(css,/\.landing-preview-slide \{display:flex;align-items:stretch/);
- assert.match(css,/\.landing-brand \{[^}]*justify-self:center/);
- assert.match(css,/\.landing-hero h1 em \{[^}]*color:inherit/);
+ assert.match(css,/\.landing-brand \{[^}]*justify-self:start/);
+ assert.match(css,/\.landing-hero h1 em \{[^}]*color:var\(--landing-accent\)/);
+});
+
+test('public page prioritizes the two project thoughts before features, keeping responsive rules and a clear closing action',()=>{
+ const landing=read('app/page.tsx'),css=read('app/landing.css');
+ const shared=read('app/lib/projectStory.ts');
+ assert.ok(landing.indexOf('id="projekt"')<landing.indexOf('id="moznosti"'));
+ assert.ok(landing.indexOf('id="moznosti"')<landing.indexOf('className="landing-join landing-shell"'));
+ assert.match(landing,/className="landing-story-thought">\{PROJECT_PURPOSE_QUOTE\}/);
+ assert.match(landing,/className="landing-story-thought">\{PROJECT_IDEA_QUOTE\}/);
+ assert.match(shared,/Nejde o to být nejlepší, ale mít radost z pohybu a společných zážitků\./);
+ assert.match(shared,/i malá obec může vytvořit něco, co má smysl a spojuje lidi\./);
+ assert.match(css,/@media\(min-width:901px\)\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.landing-story-thought \{[^}]*color:var\(--landing-accent\)/);
 });
 
 

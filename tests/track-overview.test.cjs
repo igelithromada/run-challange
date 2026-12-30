@@ -86,6 +86,7 @@ test('map tiles and route use one proportion-preserving coordinate system',()=>{
  assert.match(preview,/<svg viewBox=\{[^\n]+preserveAspectRatio="xMidYMid meet" className="activity-track-map-line"/);
  assert.match(preview,/<image key=.*\n\s*href=.*\n\s*x=\{tile.left\} y=\{tile.top\} width=\{256\} height=\{256\}/);
  assert.doesNotMatch(preview,/object-fit|height:256\/height/);
+ for(const point of ["start","end"])for(const axis of ["x","y"])assert.ok(preview.includes("map."+point+"."+axis+".toFixed(1)"));
 });
 test('completed entry keeps both actions outside scrollable details and explains route sharing',()=>{
  const form=source('components/RunForm.tsx'),css=source('activity-track.css');
