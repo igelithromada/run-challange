@@ -104,6 +104,19 @@ test('public page prioritizes the two project thoughts before features, keeping 
 });
 
 
+test('public landing separates navigation and introduces both community thoughts before the live previews',()=>{
+ const landing=read('app/page.tsx'),css=read('app/landing.css');
+ const header=landing.slice(landing.indexOf('<header'),landing.indexOf('</header>'));
+ assert.match(header,/href="\/login"/);
+ assert.match(header,/href="#projekt"/);
+ assert.match(header,/href="#moznosti"/);
+ assert.ok(landing.indexOf('id="landing-heading"')<landing.indexOf('id="projekt"'));
+ assert.ok(landing.indexOf('id="projekt"')<landing.indexOf('<LandingAppPreview/>'));
+ assert.ok(landing.indexOf('<LandingAppPreview/>')<landing.indexOf('id="moznosti"'));
+ assert.match(css,/\.landing-intro \{[^}]*grid-template-columns:minmax/);
+ assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.landing-intro\{grid-template-columns:1fr/);
+});
+
 test('recommended route fixture preserves real length, altitude bounds and an illustrative consistent time',()=>{
  const fixture={exports:{}};
  new Function('module','exports',ts.transpileModule(read('app/lib/landingRouteExample.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(fixture,fixture.exports);

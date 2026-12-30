@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun, Heart } from "lucide-react";
+import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
@@ -23,36 +23,47 @@ const features = [
 export default function LandingPage(){
   return <div className="landing-page">
     <LegacyEntryBridge/>
+    <header className="landing-header landing-shell">
+      <Link href="/" className="landing-brand" aria-label="Dolní Lhota v pohybu – úvod"><RouteLogo/><span>Dolní Lhota<small>v pohybu</small></span></Link>
+      <nav className="landing-nav" aria-label="Hlavní navigace">
+        <a href="#projekt">O projektu</a>
+        <a href="#moznosti">Možnosti aplikace</a>
+        <Link href="/login" className="landing-button landing-button-outline">Přihlásit se</Link>
+      </nav>
+    </header>
     <main>
-      <section className="landing-hero landing-shell">
-        <div className="landing-hero-copy">
-          <div className="landing-brand"><RouteLogo/><span>Dolní Lhota<small>v pohybu</small></span></div>
-          <h1>Každý pohyb <em>se počítá.</em></h1>
-          <p>Nezáleží na tempu, vzdálenosti ani kondici. Vyraz ven, sleduj svůj pokrok a buď součástí naší komunity.</p>
-          <div className="landing-hero-actions">
-            <Link href="/login?register=1" className="landing-button landing-button-primary">Registrovat se <ArrowRight size={19}/></Link>
-            <Link href="/login" className="landing-button landing-button-outline">Přihlásit se</Link>
-          </div>
-          <div className="landing-hero-note"><Check size={17}/> Zdarma pro každého <span/> Registrace s kódem</div>
+      <div className="landing-intro landing-shell">
+        <div className="landing-intro-content">
+          <section className="landing-hero" aria-labelledby="landing-heading">
+            <div className="landing-hero-copy">
+              <h1 id="landing-heading">Každý pohyb <em>se počítá.</em></h1>
+              <p>Nezáleží na tempu, vzdálenosti ani kondici. Vyraz ven, sleduj svůj pokrok a buď součástí naší komunity.</p>
+              <div className="landing-hero-actions">
+                <Link href="/login?register=1" className="landing-button landing-button-primary">Registrovat se <ArrowRight size={19}/></Link>
+              </div>
+              <div className="landing-hero-note"><Check size={17}/> Zdarma pro každého <span/> Registrace s kódem</div>
+            </div>
+          </section>
+          <section className="landing-about" id="projekt" aria-label="O projektu">
+            <div className="landing-story">
+              <article>
+                <h2>Proč projekt vznikl</h2>
+                <p className="landing-story-thought">{PROJECT_PURPOSE_QUOTE}</p>
+                <p>{PROJECT_PURPOSE_INTRO}</p>
+              </article>
+              <article>
+                <h2>Myšlenka projektu</h2>
+                <p className="landing-story-thought">{PROJECT_IDEA_QUOTE}</p>
+                <p>{PROJECT_IDEA_INTRO}</p>
+              </article>
+            </div>
+            <p className="landing-independent">Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p>
+          </section>
         </div>
-        <LandingAppPreview/>
-      </section>
-      <section className="landing-about landing-shell" id="projekt" aria-labelledby="landing-project-heading">
-        <h2 id="landing-project-heading">O projektu</h2>
-        <div className="landing-story">
-          <article>
-            <h3><Heart size={23} aria-hidden="true"/> Proč projekt vznikl</h3>
-            <p className="landing-story-thought">{PROJECT_PURPOSE_QUOTE}</p>
-            <p>{PROJECT_PURPOSE_INTRO}</p>
-          </article>
-          <article>
-            <h3><Users size={23} aria-hidden="true"/> Myšlenka projektu</h3>
-            <p className="landing-story-thought">{PROJECT_IDEA_QUOTE}</p>
-            <p>{PROJECT_IDEA_INTRO}</p>
-          </article>
-        </div>
-        <p className="landing-independent">Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p>
-      </section>
+        <section className="landing-showcase" aria-label="Ukázky aplikace">
+          <LandingAppPreview/>
+        </section>
+      </div>
       <section className="landing-section landing-shell" id="moznosti">
         <h2>Co aplikace umí</h2>
         <div className="container landing-features-scope">
