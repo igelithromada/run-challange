@@ -5,6 +5,7 @@ import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import {LandingSessionProvider, LandingEntryLink, LandingRegistrationHint} from "./components/LandingSession";
 import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
+import ProjectAuthor from "./components/ProjectAuthor";
 import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
 
@@ -70,6 +71,7 @@ export default function LandingPage(){
               </article>
             </div>
             <p className="landing-independent">Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p>
+            <ProjectAuthor/>
           </section>
         </div>
         <section className="landing-showcase" aria-label="Ukázky aplikace">
@@ -93,6 +95,7 @@ export default function LandingPage(){
       </section>
     </main>
     <footer className="landing-footer landing-shell">
+      <div className="landing-footer-credit"><strong>© {new Date().getFullYear()} Dolní Lhota v pohybu</strong><span>Vytvořil Radek Pešák</span></div>
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
     </footer>
   </div></LandingSessionProvider>;
