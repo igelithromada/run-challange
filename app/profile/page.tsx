@@ -5,7 +5,7 @@ import {createPortal} from "react-dom";
 import { uploadPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useRef, useState } from "react";
-import { onAuthStateChanged, signOut, updatePassword } from "firebase/auth";
+import { onAuthStateChanged, signOut, signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import AvatarCropper from "../components/AvatarCropper";
 import Navbar from "../components/Navbar";
@@ -154,8 +154,8 @@ export default function ProfilePage() {
 
   const handlePasswordChange = async () => {
     if(savingPassword)return;
-    if (newPassword.length < 6) {
-      flash("Nové heslo musí mít alespoň 6 znaků.", "error");
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      flash("Nové heslo musí mít 6 až 128 znaků.", "error");
       return;
     }
     if (newPassword !== newPasswordConfirm) {
@@ -163,27 +163,31 @@ export default function ProfilePage() {
       return;
     }
     const user = auth.currentUser;
-    if (!user) {
+    if (!user || user.uid!==userId || !user.email) {
       flash("Nejsi přihlášen.", "error");
       return;
     }
     setSavingPassword(true);
     try {
-      await updatePassword(user, newPassword);
-      setNewPassword("");
-      setNewPasswordConfirm("");
+      const token=await user.getIdToken();
+      const response=await fetch("/api/account/password",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({password:newPassword})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.ok!==true){flash(typeof result.error==="string"?result.error:"Heslo se nepodařilo změnit. Zkus to prosím znovu.","error");return;}
+      if(auth.currentUser?.uid!==user.uid)return;
+      const password=newPassword;
+      setNewPassword("");setNewPasswordConfirm("");
       setShowNewPassword(false);setShowConfirmPassword(false);
+      // The server performed the Firebase operation; renew this device's session
+      // with the new credential, without returning refresh tokens through our API.
+      try{await signInWithEmailAndPassword(auth,user.email,password);}
+      catch{
+        if(auth.currentUser?.uid===user.uid)await signOut(auth).catch(()=>{});
+        flash("Heslo bylo změněno. Přihlas se novým heslem.");
+        router.replace("/login");return;
+      }
       flash("Heslo bylo změněno.");
-    } catch (error) {
-      const code = error && typeof error === "object" && "code" in error
-        ? String((error as { code?: unknown }).code || "")
-        : "";
-      flash(
-        code.includes("requires-recent-login")
-          ? "Z bezpečnostních důvodů se nejprve odhlaš a znovu přihlas. Potom změnu hesla zopakuj."
-          : "Heslo se nepodařilo změnit. Zkus to prosím znovu.",
-        "error"
-      );
+    } catch {
+      flash("Výsledek změny hesla se nepodařilo ověřit. Zkontroluj připojení a případně se přihlas novým heslem.","error");
     } finally {
       setSavingPassword(false);
     }
@@ -286,18 +290,18 @@ export default function ProfilePage() {
           <div className="settings-password-grid">
             <div className="auth-password-field">
               <label htmlFor="profile-new-password">Nové heslo</label>
-              <div className="auth-password-control"><input id="profile-new-password" type={showNewPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPassword} disabled={savingPassword} onChange={e => setNewPassword(e.target.value)} />
+              <div className="auth-password-control"><input id="profile-new-password" type={showNewPassword?"text":"password"} autoComplete="new-password" minLength={6} maxLength={128} value={newPassword} disabled={savingPassword} onChange={e => setNewPassword(e.target.value)} />
               <button type="button" className="auth-password-toggle" onClick={()=>setShowNewPassword(v=>!v)} aria-label={showNewPassword?"Skrýt nové heslo":"Zobrazit nové heslo"} aria-pressed={showNewPassword}>{showNewPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
             </div>
             <div className="auth-password-field">
               <label htmlFor="profile-confirm-password">Potvrzení nového hesla</label>
-              <div className="auth-password-control"><input id="profile-confirm-password" type={showConfirmPassword?"text":"password"} autoComplete="new-password" minLength={6} value={newPasswordConfirm} disabled={savingPassword} onChange={e => setNewPasswordConfirm(e.target.value)} />
+              <div className="auth-password-control"><input id="profile-confirm-password" type={showConfirmPassword?"text":"password"} autoComplete="new-password" minLength={6} maxLength={128} value={newPasswordConfirm} disabled={savingPassword} onChange={e => setNewPasswordConfirm(e.target.value)} />
               <button type="button" className="auth-password-toggle" onClick={()=>setShowConfirmPassword(v=>!v)} aria-label={showConfirmPassword?"Skrýt potvrzení hesla":"Zobrazit potvrzení hesla"} aria-pressed={showConfirmPassword}>{showConfirmPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
             </div>
           </div>
           {newPassword.length>0&&newPassword.length<6&&<p className="profile-validation" role="status">Heslo musí mít alespoň 6 znaků.</p>}
           {newPasswordConfirm.length>0&&newPassword!==newPasswordConfirm&&<p className="profile-validation" role="status">Hesla se neshodují.</p>}
-          <button type="button" className="run-primary-button settings-save-button" onClick={() => void handlePasswordChange()} disabled={!profileReady||savingPassword||newPassword.length<6||newPassword!==newPasswordConfirm}>
+          <button type="button" className="run-primary-button settings-save-button" onClick={() => void handlePasswordChange()} disabled={!profileReady||savingPassword||newPassword.length<6||newPassword.length>128||newPassword!==newPasswordConfirm}>
             {savingPassword ? "Měním heslo…" : "Změnit heslo"}
           </button>
         </details>

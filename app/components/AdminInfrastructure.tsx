@@ -16,7 +16,7 @@ const groups: { title: string; services: Service[] }[] = [
   ]},
   { title: "E-mail", services: [
     { name: "Seznam Email Profi", purpose: "Běžná schránka pro příjem pošty, ruční odesílání a odpovědi. DNS pošty je u WEDOS.", detail: PRIVACY_CONTACT_EMAIL, url: "https://emailprofi.seznam.cz/", Icon: Mail, extra: {label:"Otevřít e-mailovou schránku",url:"https://email.seznam.cz/"} },
-    { name: "Resend", purpose: "Automatické odesílání obnovy hesla z uvedené adresy. Upozornění na spotřebu mají vlastní konfiguraci Resendu.", detail: PRIVACY_CONTACT_EMAIL+" · region Irsko (eu-west-1)", url: "https://resend.com/domains", Icon: Send, extra: {label:"Historie odeslaných e-mailů",url:"https://resend.com/emails"} },
+    { name: "Resend", purpose: "Automatické e-maily při registraci, obnově a změně hesla a smazání účtu z uvedené adresy. Upozornění na spotřebu mají vlastní konfiguraci Resendu.", detail: PRIVACY_CONTACT_EMAIL+" · region Irsko (eu-west-1)", url: "https://resend.com/domains", Icon: Send, extra: {label:"Historie odeslaných e-mailů",url:"https://resend.com/emails"} },
   ]},
   { title: "Mapy a počasí", services: [
     { name: "OpenStreetMap", purpose: "Mapové podklady pro měření a zobrazení tras.", url: "https://www.openstreetmap.org/", Icon: Map },
@@ -43,7 +43,7 @@ export default function AdminInfrastructure(){
           </li>)}
         </ul>
       </section>)}
-      <p className="admin-infrastructure-note">Přístupové údaje a API klíče jsou uložené v zabezpečeném nastavení příslušných služeb a ve Vercelu, ne v tomto přehledu. Obnova hesla používá výhradně Resend; Firebase SMTP není potřeba.</p>
+      <p className="admin-infrastructure-note">Přístupové údaje a API klíče jsou uložené v zabezpečeném nastavení příslušných služeb a ve Vercelu, ne v tomto přehledu. Obnova hesla používá výhradně Resend, stejně jako ostatní e-maily k účtu; Firebase SMTP není potřeba.</p>
     </div>
   </details>;
 }

@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import Link from "next/link";
 import {ArrowLeft,CheckCircle2,Eye,EyeOff,KeyRound} from "lucide-react";
-import {confirmPasswordReset,verifyPasswordResetCode} from "firebase/auth";
+import {verifyPasswordResetCode} from "firebase/auth";
 import {auth} from "../lib/firebase";
 import {resetCodeFromFragment} from "../lib/passwordResetLink";
 import RouteLogo from "./RouteLogo";
@@ -51,7 +51,13 @@ export default function PasswordResetForm(){
   if(password!==confirmation){setError("Hesla se neshodují.");return;}
   saving.current=true;setBusy(true);
   try{
-   await confirmPasswordReset(auth,codeRef.current,password);
+   const response=await fetch("/api/password-reset/confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:codeRef.current,password})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||result.ok!==true){
+    if(result.code==="invalid-link"){codeRef.current=null;setPassword("");setConfirmation("");setEmail("");setState("invalid");}
+    else setError(typeof result.error==="string"?result.error:"Heslo se nepodařilo změnit. Zkus to znovu.");
+    return;
+   }
    codeRef.current=null;setPassword("");setConfirmation("");setEmail("");setState("success");
   }catch(reason){
    if(invalidCode(reason)){codeRef.current=null;setPassword("");setConfirmation("");setEmail("");setState("invalid");}

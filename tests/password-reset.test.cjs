@@ -77,19 +77,19 @@ test('origin, recipient and IP protections precede link generation and daily cap
   const limited=fixture({limitScope:scope}),r=await limited.post('member@example.org');
   assert.equal(r.status,429);assert.equal(r.headers.get('Retry-After'),'90');assert.equal(limited.pending.length,0);
  }
- const quota=fixture({limitScope:'password-reset-send-budget'});assert.equal((await quota.post('member@example.org')).status,200);await quota.flush();assert.equal(quota.messages.length,0);
+ for(const scope of ['password-reset-send-budget','transactional-mail-send-budget']){const quota=fixture({limitScope:scope});assert.equal((await quota.post('member@example.org')).status,200);await quota.flush();assert.equal(quota.messages.length,0);}
 });
 test('provider failures cannot disclose account existence or credentials or token',async()=>{
  const f=fixture({fail:true});assert.deepEqual(await (await f.post('member@example.org')).json(),{ok:true,delivery:'resend'});await f.flush();
  assert.doesNotMatch(JSON.stringify(f.logs),/member@example\.org|fixture-key|sensitive demo text|example_code_token/);
  assert.equal(f.logs.length,1);
 });
-test('reset page is public, strips the credential from location and confirms directly with Firebase',()=>{
+test('reset page is public, strips the credential from location and confirms via the server Firebase operation',()=>{
  const page=fs.readFileSync('app/components/PasswordResetForm.tsx','utf8');
  assert.match(page,/verifyPasswordResetCode\(auth,code\)/);
- assert.match(page,/confirmPasswordReset\(auth,codeRef.current,password\)/);
+ assert.match(page,/fetch\("\/api\/password-reset\/confirm"/);
  assert.match(page,/window.history.replaceState/);
- assert.doesNotMatch(page,/fetch\(/);
+ assert.doesNotMatch(page,/confirmPasswordReset\(auth|sendPasswordResetEmail/);
  assert.match(fs.readFileSync('app/ClientLayout.tsx','utf8'),/pathname === "\/obnoveni-hesla"\) return <>\{children\}<\/>/);
  assert.match(fs.readFileSync('app/obnoveni-hesla/page.tsx','utf8'),/referrer:"no-referrer"/);
 });

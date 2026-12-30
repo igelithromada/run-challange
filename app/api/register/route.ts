@@ -3,6 +3,9 @@ import { configuredRegistrationCode, matchesRegistrationCode, registrationCode }
 import { consumeRateLimit } from "../../../lib/rateLimit";
 import {TERMS_VERSION,PRIVACY_VERSION,validLegalAcceptance} from "../../lib/legalVersions";
 
+import {scheduleAccountEmail} from "../../lib/accountMail";
+
+export const maxDuration=30;
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -44,9 +47,10 @@ export async function POST(request: Request) {
       await acceptanceRef.set({termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION,termsAccepted:true,privacyAcknowledged:true,acceptedAt:Date.now()});
     }catch(error){
       // Do not report success for a registration without its acceptance evidence.
-      try{await adminAuth.deleteUser(user.uid);await acceptanceRef.delete();}catch(cleanupError){console.error("Úklid nedokončené registrace selhal:",cleanupError);}
+      try{await adminAuth.deleteUser(user.uid);await acceptanceRef.delete();}catch{console.error("Úklid nedokončené registrace selhal.");}
       throw error;
     }
+    scheduleAccountEmail(adminDb,request,"welcome",email,user.uid);
     if (body.signIn === "password") return Response.json({ ok: true });
 
     // Older tabs still expect a custom token after creating the account.
@@ -54,7 +58,7 @@ export async function POST(request: Request) {
       const customToken = await adminAuth.createCustomToken(user.uid);
       return Response.json({ ok: true, customToken });
     } catch (error) {
-      console.error("Nepodařilo se vytvořit přihlašovací token po registraci:", error);
+      console.error("Nepodařilo se vytvořit přihlašovací token po registraci.");
       return Response.json({ ok: true });
     }
   } catch (error) {
@@ -65,7 +69,7 @@ export async function POST(request: Request) {
     if (code === "auth/invalid-email" || code === "auth/invalid-password") {
       return Response.json({ error: "Zkontroluj formát e-mailu a hesla." }, { status: 400 });
     }
-    console.error("POST /api/register:", error);
+    console.error("POST /api/register: registrace se nepodařila.");
     return Response.json({ error: "Registrace se nepodařila. Zkus to prosím znovu." }, { status: 500 });
   }
 }

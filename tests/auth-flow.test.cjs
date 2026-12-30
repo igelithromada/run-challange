@@ -29,12 +29,14 @@ test('registration shares the code rules and creates an account even if custom t
   let code = 'first-code';
   const calls = [];
   const evidence=[];
+  const messages=[];
   const adminDb = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ code }) }),collection:()=>({doc:()=>({set:async value=>evidence.push(value),delete:async()=>{}})}) }) }) };
   const adminAuth = {
     createUser: async input => { calls.push(input); return { uid: 'fixture' }; },
     createCustomToken: async () => { throw new Error('fixture signing is unavailable'); },
   };
   const deps = {
+    '../../lib/accountMail': {scheduleAccountEmail:(_db,_request,...args)=>messages.push(args)},
     '../../lib/firebaseAdmin': { getAdminServices: () => ({ adminAuth, adminDb }) },
     '../../../lib/rateLimit': { consumeRateLimit: async () => ({ allowed: true }) },
   };
@@ -50,6 +52,7 @@ test('registration shares the code rules and creates an account even if custom t
   assert.equal(calls.length, 0);
   assert.equal((await post(register,{...account,code,legalAcceptance:undefined})).status,400);
   assert.equal((await post(register,{...account,code,legalAcceptance:{...legalAcceptance,termsVersion:'old'}})).status,400);
+  assert.equal(messages.length,0);
   assert.equal(calls.length,0);
   const created = await post(register, { ...account, code, signIn: 'password' });
   assert.deepEqual(await created.json(), { ok: true });
@@ -62,6 +65,7 @@ test('registration shares the code rules and creates an account even if custom t
   assert.ok(!('consent' in evidence[0]));
   const legacy = await post(register, { ...account, code });
   assert.deepEqual(await legacy.json(), { ok: true });
+  assert.deepEqual(messages,[['welcome','test@example.org','fixture'],['welcome','test@example.org','fixture']]);
 });
 
 function find(node, predicate) {

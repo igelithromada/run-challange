@@ -2,6 +2,7 @@ import {after} from "next/server";
 import {getAdminServices} from "../../lib/firebaseAdmin";
 import {consumeRateLimit} from "../../../lib/rateLimit";
 import {brandedResetLink,sendBrandedResetEmail} from "../../lib/passwordResetMail";
+import {TRANSACTIONAL_MAIL_DAILY_LIMIT} from "../../lib/accountMail";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -45,6 +46,8 @@ export async function POST(request:Request){
     const link=brandedResetLink(generated);
     const daily=await consumeRateLimit(adminDb,request,"password-reset-send-budget",75,{identity:"all",windowMs:24*60*60*1000});
     if(!daily.allowed){console.warn("Password reset: daily sending budget reached");return;}
+    const total=await consumeRateLimit(adminDb,request,"transactional-mail-send-budget",TRANSACTIONAL_MAIL_DAILY_LIMIT,{identity:"all",windowMs:24*60*60*1000});
+    if(!total.allowed){console.warn("Password reset: combined daily sending budget reached");return;}
     await sendBrandedResetEmail(key,email,link);
    }catch(error){
     if(code(error)==="auth/user-not-found"||code(error)==="auth/user-disabled")return;

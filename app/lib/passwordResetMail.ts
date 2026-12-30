@@ -25,8 +25,27 @@ export function brandedEmail({heading,body,button,link,footer}:{heading:string;b
  };
 }
 
-export async function sendBrandedResetEmail(apiKey:string,to:string,link:string){
- const content=brandedEmail({heading:"Obnovení hesla",body:"Požádal jsi o obnovení hesla ke svému účtu. Nové heslo si nastavíš pomocí tlačítka níže.",button:"Nastavit nové heslo",link,footer:"Pokud jsi o obnovení hesla nepožádal, můžeš tento e-mail ignorovat."});
- const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({from:"Dolní Lhota v pohybu <"+RESET_SENDER+">",reply_to:RESET_SENDER,to:[to],subject:"Obnovení hesla – Dolní Lhota v pohybu",...content}),signal:AbortSignal.timeout(8000)});
+/** Same verified sender and logo for every account event. No passwords, action tokens
+ * (except the requested reset link), user data or activity content in these notices. */
+export type AccountMailKind="welcome"|"password-changed"|"password-recovered"|"account-deleted";
+const accountMessages:Record<AccountMailKind,Parameters<typeof brandedEmail>[0]>={
+ welcome:{heading:"Vítej v Dolní Lhotě v pohybu!",body:"Tvůj účet je vytvořený. Můžeš zaznamenávat svůj pohyb, objevovat doporučené trasy a zapojit se do výzev nebo týmů. Těšíme se, že jsi s námi!",button:"Otevřít aplikaci",link:RESET_ORIGIN+"/app",footer:"Pokud jsi účet nezaložil, kontaktuj nás na e-mailu níže."},
+ "password-changed":{heading:"Heslo bylo změněno",body:"Přihlašovací heslo k tvému účtu bylo úspěšně změněno. Pokud jsi změnu provedl ty, nemusíš nic dalšího dělat.",button:"Obnovit heslo",link:RESET_ORIGIN+"/login?reset=1",footer:"Pokud jsi heslo nezměnil ty, co nejdříve si ho obnov a kontaktuj nás."},
+ "password-recovered":{heading:"Heslo bylo obnoveno",body:"Pomocí odkazu pro obnovení hesla bylo k tvému účtu úspěšně nastaveno nové heslo. Pokud jsi změnu provedl ty, nemusíš nic dalšího dělat.",button:"Obnovit heslo",link:RESET_ORIGIN+"/login?reset=1",footer:"Pokud jsi heslo neobnovil ty, co nejdříve si ho obnov a kontaktuj nás."},
+ "account-deleted":{heading:"Účet byl smazán",body:"Tvůj účet v aplikaci Dolní Lhota v pohybu byl smazán. Děkujeme, že jsi byl součástí naší komunity.",button:"O projektu",link:RESET_ORIGIN+"/",footer:"Pokud jsi o smazání nepožádal, kontaktuj nás na e-mailu níže."},
+};
+
+async function sendBrandedEmail(apiKey:string,to:string,subject:string,content:ReturnType<typeof brandedEmail>,idempotencyKey?:string){
+ const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json",...(idempotencyKey?{"Idempotency-Key":idempotencyKey}:{})},body:JSON.stringify({from:"Dolní Lhota v pohybu <"+RESET_SENDER+">",reply_to:RESET_SENDER,to:[to],subject,...content}),signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw new Error("Resend delivery status "+response.status);
+}
+
+export async function sendBrandedResetEmail(apiKey:string,to:string,link:string){
+ const heading="Obnovení hesla";
+ const content=brandedEmail({heading,body:"Požádal jsi o obnovení hesla ke svému účtu. Nové heslo si nastavíš pomocí tlačítka níže.",button:"Nastavit nové heslo",link,footer:"Pokud jsi o obnovení hesla nepožádal, můžeš tento e-mail ignorovat."});
+ await sendBrandedEmail(apiKey,to,heading+" – Dolní Lhota v pohybu",content);
+}
+export async function sendBrandedAccountEmail(apiKey:string,to:string,kind:AccountMailKind,idempotencyKey:string){
+ const message=accountMessages[kind];
+ await sendBrandedEmail(apiKey,to,message.heading+(kind==="welcome"?"":" – Dolní Lhota v pohybu"),brandedEmail(message),idempotencyKey);
 }
