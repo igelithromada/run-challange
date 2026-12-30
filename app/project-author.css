@@ -1,12 +1,13 @@
 /* A restrained, shared editorial signature, not another app card. */
 .project-author,.project-partner{
+  --project-credit-ink:#d9dde0;
   display:grid;grid-template-columns:clamp(112px,39%,172px) minmax(0,1fr);
   align-items:center;gap:14px;min-width:0;padding-top:15px;
   border-top:1px solid var(--hierarchy-line);color:var(--hierarchy-text);
 }
 .project-author-signature{
   display:block;width:100%;aspect-ratio:1211 / 455;max-width:172px;
-  background-color:#d9dde0;
+  background-color:var(--project-credit-ink);
   -webkit-mask:url("/project-author-signature.svg") center / contain no-repeat;
   mask:url("/project-author-signature.svg") center / contain no-repeat;
 }
@@ -18,7 +19,7 @@
 .project-partner-logo{
   /* Match the signature height: 455 / 1211 of the shared grid column. */
   display:block;width:37.5723%;aspect-ratio:1;justify-self:center;border-radius:50%;
-  background-color:#d9dde0;
+  background-color:var(--project-credit-ink);
   -webkit-mask:url("/project-partner-skk.svg") center / contain no-repeat;
   mask:url("/project-partner-skk.svg") center / contain no-repeat;
 }
