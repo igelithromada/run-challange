@@ -38,6 +38,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  assert.equal(await page.locator('.landing-demo-app .challenges-page .record-summary-card').count(),2);
  assert.equal(await page.locator('.landing-demo-app .weather-hour-card').count(),24);
  assert.equal(await page.locator('.landing-demo-app .activity-measurement-metrics').count(),1);
+ await page.getByRole('link',{name:'Přihlásit se',exact:true}).waitFor();
  assert.equal(await page.getByRole('link',{name:'Přidat se k nám',exact:true}).count(),2);
  assert.equal(await page.getByRole('link',{name:'Přihlásit se',exact:true}).count(),1);
  await page.getByRole('button',{name:'Pozastavit automatické posouvání'}).click();
@@ -62,6 +63,17 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await page.goto(base+'/app');await page.waitForURL(base+'/login',{timeout:30000});
  assert.equal(await page.locator('.home-activity-feed').count(),0);
  await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Heslo',{exact:true}).fill(password);await page.getByRole('button',{name:'Přihlásit',exact:true}).click();await page.waitForURL(base+'/app',{timeout:30000});
+ // A returning member sees the public marketing page but all entry actions open /app.
+ await page.goto(base+'/');
+ await page.locator('.landing-nav a[href="/app"]').waitFor();
+ assert.equal(await page.getByRole('link',{name:'Do aplikace',exact:true}).count(),3);
+ assert.equal(await page.getByRole('link',{name:'Přihlásit se',exact:true}).count(),0);
+ assert.equal(await page.getByRole('link',{name:'Přidat se k nám',exact:true}).count(),0);
+ assert.equal(await page.locator('.landing-registration-help').count(),0);
+ await page.reload();
+ await page.locator('.landing-nav a[href="/app"]').waitFor();
+ await page.locator('.landing-nav').getByRole('link',{name:'Do aplikace',exact:true}).click();
+ await page.waitForURL(base+'/app');
  const failures=[];
  async function stage(name,fn){try{await fn();console.log('AUDIT PASS: '+name);}catch(error){failures.push(name+': '+error.message);console.error('AUDIT FAIL: '+name,error);await page.screenshot({path:'test-artifacts/failure-'+name+'.png',fullPage:true}).catch(()=>{});}}
  await stage('results',async()=>{

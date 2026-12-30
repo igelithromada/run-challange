@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
+import { Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
+import {LandingSessionProvider, LandingEntryLink, LandingRegistrationHint} from "./components/LandingSession";
 import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
 import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE} from "./lib/projectStory";
@@ -29,14 +30,14 @@ const features = [
 ];
 
 export default function LandingPage(){
-  return <div className="landing-page">
+  return <LandingSessionProvider><div className="landing-page">
     <LegacyEntryBridge/>
     <header className="landing-header landing-shell">
       <Link href="/" className="landing-brand" aria-label="Dolní Lhota v pohybu – úvod"><RouteLogo/><span>Dolní Lhota<small>v pohybu</small></span></Link>
       <nav className="landing-nav" aria-label="Hlavní navigace">
         <a href="#projekt">O projektu</a>
         <a href="#moznosti">Co ti projekt přinese</a>
-        <Link href="/login" className="landing-button landing-button-outline">Přihlásit se</Link>
+        <LandingEntryLink variant="header"/>
       </nav>
     </header>
     <main>
@@ -47,11 +48,11 @@ export default function LandingPage(){
               <h1 id="landing-heading">Každý pohyb <em>se počítá.</em></h1>
               <p>Přidej se k lidem z Dolní Lhoty, kteří chtějí žít aktivněji. Ať už chodíš, běháš nebo cvičíš, každý krok má smysl. <strong>Společně a zdarma.</strong></p>
               <div className="landing-hero-actions">
-                <Link href="/login?register=1" className="landing-button landing-button-primary">Přidat se k nám <ArrowRight size={19}/></Link>
+                <LandingEntryLink variant="primary"/>
               </div>
               <div className="landing-entry-info">
                 <div className="landing-hero-note"><Check size={17} aria-hidden="true"/> Stačí prohlížeč, nic nemusíš instalovat.</div>
-                <p className="landing-registration-help">Při registraci tě čeká krátká otázka o naší obci.</p>
+                <LandingRegistrationHint/>
               </div>
             </div>
           </section>
@@ -86,7 +87,7 @@ export default function LandingPage(){
       <section className="landing-join landing-shell" aria-labelledby="landing-join-heading">
         <h2 id="landing-join-heading">Pojďme se hýbat společně.</h2>
         <div className="landing-join-actions">
-          <Link href="/login?register=1" className="landing-button landing-button-primary">Přidat se k nám <ArrowRight size={19}/></Link>
+          <LandingEntryLink variant="primary"/>
           <Link href="/android" className="landing-button landing-button-outline landing-download"><Smartphone size={20}/> Aplikace pro Android</Link>
         </div>
       </section>
@@ -94,5 +95,5 @@ export default function LandingPage(){
     <footer className="landing-footer landing-shell">
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
     </footer>
-  </div>;
+  </div></LandingSessionProvider>;
 }

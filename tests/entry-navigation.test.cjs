@@ -5,13 +5,14 @@ const ts=require('typescript');
 const read=name=>fs.readFileSync(name,'utf8');
 const mod={exports:{}};
 new Function('module','exports',ts.transpileModule(read('app/lib/entryNavigation.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
-const {isPublicPath,safeAppDestination,loginHref,legacyEntryDestination}=mod.exports;
+const {isPublicPath,safeAppDestination,loginHref,legacyEntryDestination,landingEntryAction}=mod.exports;
 test('public entry is separate from all private application screens',()=>{
  for(const path of ['/','/login','/android','/privacy','/terms','/delete-account','/obnoveni-hesla'])assert.equal(isPublicPath(path),true,path);
  for(const path of ['/app','/about','/admin','/settings','/profile','/chat','/myruns','/teams/a','/challenges/a','/user/a'])assert.equal(isPublicPath(path),false,path);
  const landing=read('app/page.tsx'),shell=read('app/ClientLayout.tsx'),dashboard=read('app/app/page.tsx');
- assert.match(landing,/href="\/login"/);
- assert.match(landing,/href="\/login\?register=1"/);
+ assert.match(landing,/<LandingSessionProvider>/);
+ assert.match(landing,/<LandingEntryLink variant="header"\/>/);
+ assert.match(landing,/<LandingEntryLink variant="primary"\/>/);
  assert.doesNotMatch(landing,/useSharedFirestoreQuery|<Navbar|<RunForm/);
  assert.match(shell,/if \(pathname === "\/"\) return <>\{children\}<\/>/);
  assert.match(shell,/protectedPage && \(!authReady \|\| !chatUid\)/);
@@ -50,9 +51,8 @@ test('public preview reuses real display components but never reads member data'
 
 test('public introduction has primary and closing registration links, shared feature rules and an accessible auto-slider',()=>{
  const landing=read('app/page.tsx'),preview=read('app/components/LandingAppPreview.tsx'),css=read('app/landing.css');
- assert.equal((landing.match(/href="\/login"/g)||[]).length,1);
- assert.equal((landing.match(/href="\/login\?register=1"/g)||[]).length,2);
- assert.equal((landing.match(/Přidat se k nám/g)||[]).length,2);
+ assert.equal((landing.match(/<LandingEntryLink variant="header"\/>/g)||[]).length,1);
+ assert.equal((landing.match(/<LandingEntryLink variant="primary"\/>/g)||[]).length,2);
  assert.match(landing,/<RecordMetrics layout="summary" className="landing-features" ruled>/);
  assert.match(preview,/screens\.map\(\(screen,index\)/);
  assert.match(preview,/scrollTo\(\{left,behavior:/);
@@ -107,7 +107,7 @@ test('public page prioritizes the two project thoughts before features, keeping 
 test('public landing separates navigation and introduces both community thoughts before the live previews',()=>{
  const landing=read('app/page.tsx'),css=read('app/landing.css');
  const header=landing.slice(landing.indexOf('<header'),landing.indexOf('</header>'));
- assert.match(header,/href="\/login"/);
+ assert.match(header,/<LandingEntryLink variant="header"\/>/);
  assert.match(header,/href="#projekt"/);
  assert.match(header,/href="#moznosti"/);
  assert.ok(landing.indexOf('id="landing-heading"')<landing.indexOf('id="projekt"'));
@@ -121,7 +121,7 @@ test('public marketing copy leads with benefits and explains the question and pr
  const landing=read('app/page.tsx'),login=read('app/login/page.tsx'),contact=read('app/lib/registrationContact.ts');
  assert.match(landing,/Společně a zdarma/);
  assert.match(landing,/Stačí prohlížeč, nic nemusíš instalovat/);
- assert.match(landing,/Při registraci tě čeká krátká otázka o naší obci/);
+ assert.match(read("app/components/LandingSession.tsx"),/Při registraci tě čeká krátká otázka o naší obci/);
  assert.match(login,/Potřebuješ poradit\? Napiš nám na/);
  assert.doesNotMatch(landing+login,/registrační kód/i);
  assert.match(login,/href=\{REGISTRATION_CONTACT_HREF\}/);
@@ -285,4 +285,22 @@ test('public landing retains app accents but uses independent high-contrast copy
  assert.doesNotMatch(css,/\.landing-preview figcaption/);
  assert.match(preview,/aria-label=\{`Zobrazit \$\{screen.label\}`\}/);
  assert.match(preview,/Pozastavit automatické posouvání/);
+});
+
+
+test('landing actions reflect Firebase restoration, session and sign-out without opening registration for existing members',()=>{
+ for(const variant of ['header','primary']){
+   assert.deepEqual(landingEntryAction('checking',variant),{href:'/login',label:'Do aplikace'});
+   assert.deepEqual(landingEntryAction('signed-in',variant),{href:'/app',label:'Do aplikace'});
+ }
+ assert.deepEqual(landingEntryAction('signed-out','header'),{href:'/login',label:'Přihlásit se'});
+ assert.deepEqual(landingEntryAction('signed-out','primary'),{href:'/login?register=1',label:'Přidat se k nám'});
+ const component=read('app/components/LandingSession.tsx'),landing=read('app/page.tsx');
+ assert.match(component,/useEffect\(\(\)=>onAuthStateChanged\(auth,user=>/);
+ assert.match(component,/setState\(user\?"signed-in":"signed-out"\)/);
+ assert.match(component,/useState<LandingAuthState>\("checking"\)/);
+ assert.match(component,/state==="signed-out"\?<p className="landing-registration-help"/);
+ assert.doesNotMatch(component,/getUserProfile|localStorage|useSharedFirestoreQuery|firebase\/firestore|signOut\(/);
+ assert.match(landing,/<LandingRegistrationHint\/>/);
+ assert.match(landing,/<LandingSessionProvider>[\s\S]*<\/LandingSessionProvider>/);
 });

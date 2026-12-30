@@ -32,3 +32,15 @@ export function loginHref(destination: string): string {
 export function legacyEntryDestination(search: string, hash: string, installed: boolean): string | null {
   return installed || hash.startsWith("#run-") ? APP_HOME + search + hash : null;
 }
+
+export type LandingAuthState = "checking" | "signed-in" | "signed-out";
+
+/** Do not advertise registration or a signed-in session before Auth restores
+ * persistence. The neutral entry safely passes through the existing login gate. */
+export function landingEntryAction(state:LandingAuthState,variant:"header"|"primary"){
+  if(state==="signed-in")return {href:APP_HOME,label:"Do aplikace"};
+  if(state==="checking")return {href:"/login",label:"Do aplikace"};
+  return variant==="header"
+    ? {href:"/login",label:"Přihlásit se"}
+    : {href:"/login?register=1",label:"Přidat se k nám"};
+}
