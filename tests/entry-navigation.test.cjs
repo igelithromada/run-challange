@@ -117,12 +117,13 @@ test('public landing separates navigation and introduces both community thoughts
  assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.landing-intro\{grid-template-columns:1fr/);
 });
 
-test('public marketing copy leads with benefits and provides a code-request contact without exposing the code',()=>{
+test('public marketing copy leads with benefits and explains the question and provides a support contact',()=>{
  const landing=read('app/page.tsx'),login=read('app/login/page.tsx'),contact=read('app/lib/registrationContact.ts');
  assert.match(landing,/Společně a zdarma/);
  assert.match(landing,/Stačí prohlížeč, nic nemusíš instalovat/);
- assert.match(landing,/href=\{REGISTRATION_CONTACT_HREF\}/);
- assert.match(login,/Nemáš kód\? Napiš nám na/);
+ assert.match(landing,/Při registraci tě čeká krátká otázka o naší obci/);
+ assert.match(login,/Potřebuješ poradit\? Napiš nám na/);
+ assert.doesNotMatch(landing+login,/registrační kód/i);
  assert.match(login,/href=\{REGISTRATION_CONTACT_HREF\}/);
  assert.match(contact,/mailto:\$\{PRIVACY_CONTACT_EMAIL\}/);
  assert.match(landing,/Co ti projekt přinese/);

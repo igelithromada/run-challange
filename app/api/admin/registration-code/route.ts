@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { authErrorResponse, requireAdmin } from "../../../lib/apiAuth";
-import { configuredRegistrationCode, registrationCode } from "../../../lib/registrationCode";
+import { configuredRegistrationQuestion, registrationAnswer, registrationQuestion } from "../../../lib/registrationCode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
   try {
     const { adminDb } = await requireAdmin(request);
-    return NextResponse.json({ code: await configuredRegistrationCode(adminDb) ?? "" });
+    const config = await configuredRegistrationQuestion(adminDb);
+    // Allow an administrator to repair an incomplete configuration.
+    return NextResponse.json(config ?? {question: "", answer: ""}, { headers: noStore });
   } catch (error) {
     const status = authErrorResponse(error)?.status ?? 500;
-    return NextResponse.json({ error: status === 403 ? "Nemáš oprávnění správce." : "Registrační kód se nepodařilo načíst." }, { status });
+    return NextResponse.json({ error: status === 403 ? "Nemáš oprávnění správce." : "Registrační otázku se nepodařilo načíst." }, { status, headers: noStore });
   }
 }
 
@@ -19,20 +22,23 @@ export async function POST(request: Request) {
   try {
     const { adminDb } = await requireAdmin(request);
     const body = await request.json().catch(() => ({}));
-    const code = registrationCode(body?.code);
-    if (!code) {
-      return NextResponse.json({ error: "Registrační kód musí mít 4 až 128 znaků." }, { status: 400 });
+    const question = registrationQuestion(body?.question);
+    const answer = registrationAnswer(body?.answer);
+    if (!question || !answer) {
+      return NextResponse.json({ error: "Vyplň otázku (8 až 240 znaků) a správnou odpověď (1 až 128 znaků)." }, { status: 400, headers: noStore });
     }
 
+    // Replace only the dedicated registration document, removing the obsolete code.
     await adminDb.collection("appConfig").doc("registration").set({
-      code,
+      question,
+      answer,
       updatedAt: new Date(),
       source: "admin",
-    }, { merge: true });
+    });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true }, { headers: noStore });
   } catch (error) {
     const status = authErrorResponse(error)?.status ?? 500;
-    return NextResponse.json({ error: status === 403 ? "Nemáš oprávnění správce." : "Registrační kód se nepodařilo uložit." }, { status });
+    return NextResponse.json({ error: status === 403 ? "Nemáš oprávnění správce." : "Registrační otázku se nepodařilo uložit." }, { status, headers: noStore });
   }
 }

@@ -1,5 +1,5 @@
 import { getAdminServices } from "../../lib/firebaseAdmin";
-import { configuredRegistrationCode, matchesRegistrationCode, registrationCode } from "../../lib/registrationCode";
+import { configuredRegistrationQuestion, matchesRegistrationAnswer, registrationAnswer, REGISTRATION_ATTEMPT_LIMIT, REGISTRATION_ATTEMPT_SCOPE } from "../../lib/registrationCode";
 import { consumeRateLimit } from "../../../lib/rateLimit";
 import {TERMS_VERSION,PRIVACY_VERSION,validLegalAcceptance} from "../../lib/legalVersions";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     const { adminAuth, adminDb } = getAdminServices();
-    const rate = await consumeRateLimit(adminDb, request, "register", 30);
+    const rate = await consumeRateLimit(adminDb, request, REGISTRATION_ATTEMPT_SCOPE, REGISTRATION_ATTEMPT_LIMIT);
     if (!rate.allowed) {
       return Response.json({ error: "Příliš mnoho pokusů. Zkus to později." }, {
         status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) },
@@ -22,17 +22,17 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null);
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
-    const code = registrationCode(body?.code);
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email) || password.length < 6 || password.length > 128 || !code) {
-      return Response.json({ error: "Zkontroluj e-mail, heslo a registrační kód." }, { status: 400 });
+    const answer = registrationAnswer(body?.answer);
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email) || password.length < 6 || password.length > 128 || !answer) {
+      return Response.json({ error: "Zkontroluj e-mail, heslo a odpověď na otázku." }, { status: 400 });
     }
 
-    const configuredCode = await configuredRegistrationCode(adminDb);
-    if (!configuredCode) {
-      return Response.json({ error: "Registrace není na serveru nakonfigurována." }, { status: 503 });
+    const config = await configuredRegistrationQuestion(adminDb);
+    if (!config) {
+      return Response.json({ error: "Registrační otázka teď není dostupná." }, { status: 503 });
     }
-    if (!matchesRegistrationCode(code, configuredCode)) {
-      return Response.json({ error: "Registrační kód už není platný. Zadej aktuální kód." }, { status: 403 });
+    if (!matchesRegistrationAnswer(answer, config.answer)) {
+      return Response.json({ error: "Otázka nebo odpověď se změnila. Odpověz prosím znovu." }, { status: 403 });
     }
 
     // Validate the actual document versions on the server, not just the checkbox UI.

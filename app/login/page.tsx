@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LogIn, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
@@ -13,7 +13,7 @@ import { REGISTRATION_CONTACT_HREF } from "../lib/registrationContact";
 import { safeAppDestination } from "../lib/entryNavigation";
 import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
-type View = "login" | "reset" | "code" | "register";
+type View = "login" | "reset" | "question" | "register";
 
 const RESET_DEFAULT_SENDER = PRIVACY_CONTACT_EMAIL;
 
@@ -29,14 +29,17 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [existingAccount, setExistingAccount] = useState(false);
-  const [kod, setKod] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [question, setQuestion] = useState("");
+  const [questionFailed, setQuestionFailed] = useState(false);
+  const [questionReload, setQuestionReload] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [resetAddress, setResetAddress] = useState("");
   const [view, setView] = useState<View>(() => {
     if(typeof window==="undefined")return "login";
     const query=new URLSearchParams(window.location?.search||"");
-    return query.get("register")==="1"?"code":query.get("reset")==="1"?"reset":"login";
+    return query.get("register")==="1"?"question":query.get("reset")==="1"?"reset":"login";
   });
   const [busy, setBusy] = useState(false);
   const [legalAccepted,setLegalAccepted]=useState(false);
@@ -52,6 +55,24 @@ export default function LoginPage() {
     } catch {}
   }, []);
 
+  useEffect(() => {
+    if (view !== "question") return;
+    let active = true;
+    setQuestion("");
+    setQuestionFailed(false);
+    void (async () => {
+      try {
+        const response = await fetch("/api/registration-code", { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || typeof result.question !== "string" || !result.question.trim()) throw new Error("Question unavailable");
+        if (active) setQuestion(result.question);
+      } catch {
+        if (active) setQuestionFailed(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [view, questionReload]);
+
   function switchView(next: View) {
     if (inFlight.current) return;
     setError("");
@@ -63,7 +84,7 @@ export default function LoginPage() {
     setHeslo("");
     setPotvrzeniHesla("");
     setLegalAccepted(false);
-    if (next === "login") setKod("");
+    if (next === "login" || next === "question") { setAnswer(""); setQuestion(""); setQuestionFailed(false); }
     setView(next);
   }
 
@@ -145,31 +166,38 @@ export default function LoginPage() {
     }
   });
 
-  const handleCheckCode = (event: FormEvent) => submit(event, async () => {
-    const code = kod.trim();
-    if (code.length < 4 || code.length > 128) {
-      setError("Registrační kód musí mít 4 až 128 znaků.");
+  const handleCheckAnswer = (event: FormEvent) => submit(event, async () => {
+    const submitted = answer.trim();
+    if (!submitted || submitted.length > 128) {
+      setError("Napiš prosím odpověď na otázku.");
       return;
     }
     try {
       const response = await fetch("/api/registration-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ answer: submitted }),
       });
-      if (response.ok) {
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.valid === true) {
         setView("register");
       } else if (response.status === 429) {
         setError("Příliš mnoho pokusů. Zkus to později.");
       } else if (response.status === 503) {
-        setError("Registrace zatím není na serveru nastavena. Kontaktuj správce.");
+        setError("Registrace je dočasně nedostupná. Zkus to později.");
       } else if (response.status === 403 || response.status === 400) {
-        setError("Neplatný registrační kód.");
+        if (typeof result.question === "string" && result.question !== question) {
+          setQuestion(result.question);
+          setAnswer("");
+          setError("Otázka se změnila. Odpověz prosím znovu.");
+        } else {
+          setError("To není správná odpověď. Zkus to ještě jednou.");
+        }
       } else {
-        setError("Kód se nepodařilo ověřit. Zkus to prosím znovu.");
+        setError("Odpověď se nepodařilo ověřit. Zkus to prosím znovu.");
       }
     } catch {
-      setError("Kód se nepodařilo ověřit. Zkontroluj připojení k internetu.");
+      setError("Odpověď se nepodařilo ověřit. Zkontroluj připojení k internetu.");
     }
   });
 
@@ -188,16 +216,17 @@ export default function LoginPage() {
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, password: heslo, code: kod.trim(), signIn: "password", legalAcceptance:{termsAccepted:true,privacyAcknowledged:true,termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION} }),
+        body: JSON.stringify({ email: address, password: heslo, answer: answer.trim(), signIn: "password", legalAcceptance:{termsAccepted:true,privacyAcknowledged:true,termsVersion:TERMS_VERSION,privacyVersion:PRIVACY_VERSION} }),
       });
       const result = await response.json().catch(() => ({}));
       if (response.status === 403) {
-        setKod("");
+        setAnswer("");
         setHeslo("");
         setPotvrzeniHesla("");
-        setView("code");
+        setQuestion("");
+        setView("question");
         setLegalAccepted(false);
-        setError("Registrační kód už není platný. Zadej aktuální kód.");
+        setError("Otázka nebo odpověď se změnila. Odpověz prosím znovu.");
         return;
       }
       if (response.status === 409) {
@@ -214,7 +243,7 @@ export default function LoginPage() {
       return;
     }
 
-    setKod("");
+    setAnswer("");
     setHeslo("");
     setPotvrzeniHesla("");
     try {
@@ -240,15 +269,15 @@ export default function LoginPage() {
 
         <div className="auth-heading">
           <h1 id="auth-title">
-            {view === "login" ? "Vítej zpět" : view === "reset" ? (resetAddress ? "Zkontroluj e-mail" : "Obnovení hesla") : view === "code" ? "Přidej se k nám" : "Vytvořit účet"}
+            {view === "login" ? "Vítej zpět" : view === "reset" ? (resetAddress ? "Zkontroluj e-mail" : "Obnovení hesla") : view === "question" ? "Přidej se k nám" : "Vytvořit účet"}
           </h1>
           <p>
             {view === "login"
               ? "Přihlas se a pokračuj ve svých aktivitách."
               : view === "reset"
                 ? (resetAddress ? "Žádost o obnovení hesla byla přijata." : busy ? "Odesílám žádost o obnovení hesla…" : "Zadej e-mail, se kterým ses registroval/a.")
-              : view === "code"
-                ? "K připojení do komunity potřebuješ registrační kód."
+              : view === "question"
+                ? "Odpověz na krátkou otázku o naší obci."
                 : "Už jen pár údajů a můžeš se přidat k nám."}
           </p>
         </div>
@@ -263,7 +292,7 @@ export default function LoginPage() {
             <div className="auth-password-field"><label htmlFor="auth-password"><span>Heslo</span></label><div className="auth-password-control"><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
             <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
-            <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Přidat se k nám</strong></button>
+            <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("question")}>Nemáš účet? <strong>Přidat se k nám</strong></button>
           </form>
         )}
 
@@ -285,11 +314,12 @@ export default function LoginPage() {
           </form>
         ))}
 
-        {view === "code" && (
-          <form className="auth-form" onSubmit={handleCheckCode}>
-            <label><span>Registrační kód</span><input name="registrationCode" type="text" autoComplete="off" maxLength={128} value={kod} onChange={e => setKod(e.target.value)} required /></label>
-            <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Ověřuji…" : "Pokračovat"}</button>
-            <p className="auth-registration-help">Nemáš kód? Napiš nám na <a href={REGISTRATION_CONTACT_HREF}>{PRIVACY_CONTACT_EMAIL}</a>.</p>
+        {view === "question" && (
+          <form className="auth-form" onSubmit={handleCheckAnswer}>
+            {question ? <p className="auth-registration-question" id="registration-question">{question}</p> : questionFailed ? <div role="status">Otázku se nepodařilo načíst. <button type="button" className="auth-link-button" onClick={() => setQuestionReload(value => value + 1)}>Zkusit znovu</button></div> : <p role="status">Načítám otázku…</p>}
+            <label><span>Odpověď</span><input name="registrationAnswer" type="text" autoComplete="off" maxLength={128} value={answer} onChange={e => setAnswer(e.target.value)} aria-describedby={question ? "registration-question" : undefined} disabled={busy || !question} required /></label>
+            <button type="submit" className="auth-primary" disabled={busy || !question || !answer.trim()}> {busy ? "Ověřuji…" : "Pokračovat"} <ArrowRight size={18}/></button>
+            <p className="auth-registration-help">Potřebuješ poradit? Napiš nám na <a href={REGISTRATION_CONTACT_HREF}>{PRIVACY_CONTACT_EMAIL}</a>.</p>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
         )}

@@ -197,3 +197,5 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
   .landing-hero-note{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.landing-button,.landing-preview-dots button span{transition:none}}
+
+.auth-registration-question { font-size:1.08rem; font-weight:650; line-height:1.45; color:var(--ui-text); text-align:left; margin:0; }

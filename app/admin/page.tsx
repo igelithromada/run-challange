@@ -36,9 +36,10 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [registrationCode, setRegistrationCode] = useState("");
-  const [registrationCodeBusy, setRegistrationCodeBusy] = useState(false);
-  const [registrationCodeMessage, setRegistrationCodeMessage] = useState("");
+  const [registrationQuestion, setRegistrationQuestion] = useState("");
+  const [registrationAnswer, setRegistrationAnswer] = useState("");
+  const [registrationBusy, setRegistrationBusy] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState("");
   const router = useRouter();
   const filteredUsers = useMemo(() => { const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("cs"); const q = normalize(search.trim()); return users.filter(u => (userFilter === "all" || (userFilter === "blocked" ? u.blocked : userFilter === "admin" ? u.role === "admin" : !u.blocked)) && (!q || normalize(`${u.nickname} ${u.email}`).includes(q))); }, [users, search, userFilter]);
 
@@ -87,31 +88,44 @@ export default function AdminPage() {
   }, [adminAccess]);
 
   useEffect(() => {
-    if (adminAccess !== "allowed") return;
-    const loadRegistrationCode = async () => {
+    if (adminAccess !== "allowed" || section !== "settings") return;
+    let active = true;
+    setRegistrationQuestion("");
+    setRegistrationAnswer("");
+    setRegistrationBusy(true);
+    setRegistrationMessage("");
+    const loadRegistrationQuestion = async () => {
       try {
         const currentUser = auth.currentUser;
-        if (!currentUser) return;
+        if (!currentUser) throw new Error("Nejsi přihlášen.");
         const token = await currentUser.getIdToken();
-        const response = await fetch("/api/admin/registration-code", { headers: { Authorization: `Bearer ${token}` } });
+        const response = await fetch("/api/admin/registration-code", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "Kód se nepodařilo načíst.");
-        setRegistrationCode(result.code || "");
+        if (!response.ok) throw new Error(result.error || "Otázku se nepodařilo načíst.");
+        if (active) {
+          setRegistrationQuestion(result.question || "");
+          setRegistrationAnswer(result.answer || "");
+        }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Registrační kód se nepodařilo načíst.");
+        if (active) setRegistrationMessage(e instanceof Error ? e.message : "Registrační otázku se nepodařilo načíst.");
+      } finally {
+        if (active) setRegistrationBusy(false);
       }
     };
-    void loadRegistrationCode();
-  }, [adminAccess]);
+    void loadRegistrationQuestion();
+    return () => { active = false; };
+  }, [adminAccess, section]);
 
-  const saveRegistrationCode = async () => {
-    const code = registrationCode.trim();
-    if (code.length < 4 || code.length > 128) {
-      setRegistrationCodeMessage("Kód musí mít 4 až 128 znaků.");
+  const saveRegistrationQuestion = async () => {
+    const question = registrationQuestion.trim();
+    const answer = registrationAnswer.trim();
+    if (registrationBusy) return;
+    if (question.length < 8 || question.length > 240 || !answer || answer.length > 128) {
+      setRegistrationMessage("Vyplň otázku a správnou odpověď.");
       return;
     }
-    setRegistrationCodeBusy(true);
-    setRegistrationCodeMessage("");
+    setRegistrationBusy(true);
+    setRegistrationMessage("");
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Nejsi přihlášen.");
@@ -119,15 +133,16 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/registration-code", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ question, answer }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Kód se nepodařilo uložit.");
-      setRegistrationCode(code);
-      setRegistrationCodeMessage("Registrační kód byl uložen.");
+      if (!response.ok) throw new Error(result.error || "Otázku se nepodařilo uložit.");
+      setRegistrationQuestion(question);
+      setRegistrationAnswer(answer);
+      setRegistrationMessage("Registrační otázka byla uložena.");
     } catch (e) {
-      setRegistrationCodeMessage(e instanceof Error ? e.message : "Kód se nepodařilo uložit.");
-    } finally { setRegistrationCodeBusy(false); }
+      setRegistrationMessage(e instanceof Error ? e.message : "Otázku se nepodařilo uložit.");
+    } finally { setRegistrationBusy(false); }
   };
 
   const updateUser = async (id: string, patch: Partial<AdminUser>) => {
@@ -286,13 +301,14 @@ export default function AdminPage() {
         <AdminRunningPointsSettings/>
 
 
-        <section className="tile admin-registration-code">
-          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
-          <div className="professional-form admin-registration-form">
-            <FormField label="Registrační kód"><input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" /></FormField>
-            <button type="button" className="run-primary-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
+        <section className="tile admin-registration-question">
+          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační otázka</h2><span>Noví členové musí správně odpovědět na otázku o obci. Stávajících účtů se změna netýká.</span></div></div>
+          <div className="professional-form">
+            <FormField label="Otázka o obci"><textarea rows={2} value={registrationQuestion} onChange={e => setRegistrationQuestion(e.target.value)} maxLength={240} disabled={registrationBusy} aria-label="Otázka o obci" /></FormField>
+            <FormField label="Správná odpověď"><input type="text" value={registrationAnswer} onChange={e => setRegistrationAnswer(e.target.value)} maxLength={128} autoComplete="off" disabled={registrationBusy} aria-label="Správná odpověď" /></FormField>
+            <button type="button" className="run-primary-button" onClick={() => void saveRegistrationQuestion()} disabled={registrationBusy||registrationQuestion.trim().length<8||!registrationAnswer.trim()}>{registrationBusy ? "Pracuji…" : "Uložit otázku"}</button>
           </div>
-          {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
+          {registrationMessage && <p className="admin-muted" role="status">{registrationMessage}</p>}
         </section>
 
         </>}

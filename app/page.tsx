@@ -6,7 +6,6 @@ import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
 import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
-import {REGISTRATION_CONTACT_HREF} from "./lib/registrationContact";
 
 const description = "Bezplatný komunitní projekt pro všechny, kteří se chtějí více hýbat. Přidej se k lidem z Dolní Lhoty, ať už chodíš, běháš nebo cvičíš.";
 const publicUrl = "https://dolnilhotavpohybu.cz";
@@ -52,7 +51,7 @@ export default function LandingPage(){
               </div>
               <div className="landing-entry-info">
                 <div className="landing-hero-note"><Check size={17} aria-hidden="true"/> Stačí prohlížeč, nic nemusíš instalovat.</div>
-                <p className="landing-registration-help">K připojení potřebuješ kód. <a href={REGISTRATION_CONTACT_HREF}>Napiš nám o něj.</a></p>
+                <p className="landing-registration-help">Při registraci tě čeká krátká otázka o naší obci.</p>
               </div>
             </div>
           </section>

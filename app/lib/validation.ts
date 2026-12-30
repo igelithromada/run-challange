@@ -22,7 +22,6 @@ export function isValidDateOnly(value: unknown): value is string {
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
-export function isValidRegistrationCode(value: unknown): value is string { return typeof value === "string" && value.trim().length >= 4 && value.trim().length <= 128; }
 
 export function isValidPushSubscription(value: unknown): value is { endpoint:string; keys:{p256dh:string;auth:string} } {
   if (!value || typeof value !== "object") return false;
