@@ -77,7 +77,7 @@ html body dialog:is(.activity-entry-dialog,.entry-form-dialog){
 }
 html body .container .run-form-shell dialog.activity-entry-dialog .run-form-panel{
   width:100%;max-width:none;min-width:0;margin:0;padding:0!important;
-  border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
   scroll-margin:0;
 }
 html body .container .run-form-shell dialog.activity-entry-dialog .run-form-heading{
@@ -155,8 +155,8 @@ html body .container .activity-entry-dialog-measured :is(.run-form-description,.
 /* Generic create/edit forms share the floating activity-card geometry. Keep
    the original card/list mounted, with a scrollable form above it. */
 html body dialog.entry-form-dialog {--entry-padding:.85rem;--entry-viewport:min(100dvh,var(--overlay-height,100dvh));--entry-gap-top:max(12px,env(safe-area-inset-top));--entry-gap-bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));top:calc(var(--overlay-top,0px) + (var(--entry-viewport) + var(--entry-gap-top) - var(--entry-gap-bottom)) / 2);max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom));padding:var(--entry-padding);overflow:hidden;}
-html body .container dialog.entry-form-dialog .entry-form-panel {width:100%;max-width:none;min-width:0;margin:0;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;display:flex;flex-direction:column;gap:.5rem;min-height:0;max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom) - var(--entry-padding) * 2 - 2px);overflow:hidden!important;}
-html body .container dialog.entry-form-dialog .run-form-heading {flex:none;margin:0;padding:0 0 .45rem;border-bottom:1px solid var(--hierarchy-line);}
+html body .container dialog.entry-form-dialog .entry-form-panel {width:100%;max-width:none;min-width:0;margin:0;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;display:flex;flex-direction:column;gap:.5rem;min-height:0;max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom) - var(--entry-padding) * 2 - 2px);overflow:visible!important;}
+html body .container dialog.entry-form-dialog .run-form-heading {flex:none;margin:0;padding:4px 4px .45rem;border-bottom:1px solid var(--hierarchy-line);}
 html body .container dialog.entry-form-dialog .run-form-heading h3 {overflow-wrap:anywhere;}
 html body .container dialog.entry-form-dialog .entry-form-fields {display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;gap:.75rem;padding:3px;scroll-padding:5px;}
 html body .container dialog.entry-form-dialog .entry-form-fields > * {flex-shrink:0;min-width:0;}

@@ -45,3 +45,19 @@ test('calendar centers on the visual viewport with safe margins and fixed action
 test('active comments use high contrast semantic colors, independent of the current teal theme',()=>{
  const css=read('app/appearance.css');assert.match(css,/--social-comment-ink:#133958;\s*--social-comment-bg:#b9dcf4/);assert.match(css,/--social-comment-ink:#fff;\s*--social-comment-bg:#225e8a/);assert.match(css,/\.activity-social-button\.has-comments \{[\s\S]*?--social-state-bg:var\(--social-comment-bg\)/);
 });
+test('the floating form header is not clipped by the legacy rounded inner panel',()=>{
+ const legacy=read('app/styles.css'),css=read('app/activity-track.css');
+ assert.match(legacy,/\.run-form-panel\s*\{[^}]*border-radius:var\(--card-radius\)\s*!important/);
+ for(const selector of [
+   'html body .container .run-form-shell dialog.activity-entry-dialog .run-form-panel',
+   'html body .container dialog.entry-form-dialog .entry-form-panel'
+ ]){
+   const start=css.indexOf(selector+'{')>=0?css.indexOf(selector+'{'):css.indexOf(selector+' {');
+   assert.ok(start>=0,selector);
+   const rule=css.slice(start,css.indexOf('}',start)+1);
+   assert.match(rule,/border-radius:0!important/);
+ }
+ assert.match(css,/dialog\.entry-form-dialog \.entry-form-panel \{[^}]*overflow:visible!important/);
+ assert.match(css,/dialog\.entry-form-dialog \.run-form-heading \{[^}]*padding:4px 4px \.45rem/);
+ assert.match(css,/dialog\.entry-form-dialog \.entry-form-fields \{[^}]*overflow-y:auto/);
+});
