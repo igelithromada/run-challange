@@ -46,11 +46,11 @@ const exampleWeather:WeatherResponse = {
   }),
 };
 const screens = [
-  {id:"records",label:"Záznamy",description:"Zapisuj běh, chůzi i cvičení."},
-  {id:"gps",label:"Měření trasy",description:"Doporučená trasa · ukázkový čas a tempo."},
-  {id:"progress",label:"Můj pokrok",description:"Sleduj statistiky, rekordy a osobní cíle."},
-  {id:"challenges",label:"Výzvy",description:"Zapoj se do společných i týmových výzev."},
-  {id:"weather",label:"Počasí",description:"Aktuální podmínky a předpověď na 24 hodin."},
+  {id:"records",label:"Záznamy"},
+  {id:"gps",label:"Měření trasy"},
+  {id:"progress",label:"Můj pokrok"},
+  {id:"challenges",label:"Výzvy"},
+  {id:"weather",label:"Počasí"},
 ] as const;
 // Time for one full traversal. No dwell between slides or at either end.
 const PREVIEW_TRAVERSAL_MS=24000;
@@ -272,6 +272,5 @@ export default function LandingAppPreview(){
       </div>
       <button type="button" className="landing-preview-play" aria-label={playing?"Pozastavit automatické posouvání":"Spustit automatické posouvání"} title={playing?"Pozastavit":"Přehrát"} onClick={()=>{stopAnimation();keyboardFocus.current=false;lastInteraction.current=0;setPlaying(value=>!value);}}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
     </div>
-    <figcaption><strong>{screens[active].label}</strong><span> · ukázka</span><p>{screens[active].description}</p></figcaption>
   </figure>;
 }

@@ -2,12 +2,13 @@
 /* Public screens share one palette, independent of the member's saved appearance. */
 html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)),
 html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
-  background:#143845;color-scheme:dark;
+  background:#111e30;color-scheme:dark;
 }
 :is(.landing-page,.auth-page,.entry-auth-gate--public) {
-  --landing-ink:#f7fafb;--landing-muted:#c6d6df;--landing-accent:#8be2ed;
+  --landing-ink:#f7fafb;--landing-copy:#dce7f1;--landing-muted:#afc3d2;--landing-accent:#8be2ed;
+  --landing-surface:#182a3e;
   --landing-line:rgba(207,233,242,.21);
-  --landing-background:radial-gradient(ellipse at 86% 20%,#2b6270 0%,transparent 42%),linear-gradient(154deg,#163d49 0%,#142f40 50%,#22264f 100%);
+  --landing-background:linear-gradient(160deg,#111e30 0%,#14283b 48%,#22264f 100%);
 }
 .landing-page {
   color:var(--landing-ink);
@@ -35,7 +36,7 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
 .landing-hero-copy {display:grid;gap:20px;align-content:center;min-width:0}
 .landing-hero h1 {margin:0;font-size:clamp(3.2rem,5.25vw,4.7rem);font-weight:700;line-height:1.05;letter-spacing:-.05em;color:var(--landing-ink);}
 .landing-hero h1 em {display:block;font-style:normal;color:var(--landing-accent);}
-.landing-hero-copy>p {font-size:clamp(1rem,1.4vw,1.16rem);max-width:490px;color:var(--landing-muted);line-height:1.6;margin:0;}
+.landing-hero-copy>p {font-size:clamp(1rem,1.4vw,1.16rem);max-width:490px;color:var(--landing-copy);line-height:1.6;margin:0;}
 .landing-hero-copy>p strong {color:var(--landing-ink);font-weight:650;}
 .landing-hero-actions {display:flex;flex-wrap:wrap;gap:10px;}
 .landing-button {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;border-radius:10px;padding:12px 20px;line-height:1.3;font-size:.95rem;font-weight:700;text-align:center;transition:background .16s ease,transform .16s ease;border:1px solid transparent;white-space:nowrap;}
@@ -51,7 +52,7 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
 .landing-entry-info {display:grid;gap:6px;min-width:0;}
 .landing-registration-help {color:var(--landing-muted);font-size:.8rem;line-height:1.55;margin:0;}
 .landing-page .landing-registration-help a {color:var(--landing-accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
-.landing-showcase {min-width:0;align-self:start;position:relative;padding-block:18px 10px;border-radius:28px;background:linear-gradient(145deg,#ffffff0a,#0c202a0a);border:1px solid rgba(207,233,242,.13);}
+.landing-showcase {min-width:0;align-self:start;position:relative;padding-block:8px 0;background:none;border:0;border-radius:0;}
 /* Native, swipeable carousel. Never re-enable snap: it would recenter the
    track on touch, pause, or when the carousel leaves the viewport. */
 .landing-preview {min-width:0;display:grid;justify-items:center;gap:6px;margin:0;width:100%;max-width:100%;justify-self:center;}
@@ -101,9 +102,6 @@ html body .landing-page .landing-preview .landing-demo-app > .site-navbar + .con
 .landing-preview-dots button span {display:block;width:8px;height:8px;border-radius:99px;background:#d0dce75c;transition:width .18s ease,background .18s ease;}
 .landing-preview-dots button[aria-pressed=true] span {width:19px;background:var(--landing-accent);}
 .landing-preview-play {border:1px solid var(--landing-line);}
-.landing-preview figcaption {color:var(--landing-muted);font-size:.83rem;text-align:center;min-height:3.3em;padding:0 14px 6px;}
-.landing-preview figcaption strong {color:#fff;}
-.landing-preview figcaption p {margin:2px 0 0;font-size:.81rem;line-height:1.35;}
 
 /* The introduction reuses the app metric group; the public grid has a desktop-specific third column. */
 .landing-section {padding-block:32px 38px;border-top:1px solid var(--landing-line);scroll-margin-top:16px;}
@@ -120,15 +118,15 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
 .landing-features .landing-feature {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;text-align:left;padding:10px 16px!important;}
 .landing-feature>svg {color:var(--landing-accent);flex:none;}
 .landing-feature h3 {font-size:1.1rem;font-weight:650;line-height:1.25;margin:1px 0 0;color:#fff;}
-.landing-feature p {font-size:.88rem;line-height:1.45;color:var(--landing-muted);margin:0;max-width:260px;}
+.landing-feature p {font-size:.88rem;line-height:1.45;color:var(--landing-copy);margin:0;max-width:260px;}
 /* Keep the mission alongside the hero and ahead of the demo in reading order. */
 .landing-about {display:grid;gap:15px;margin-top:32px;padding-top:24px;border-top:1px solid var(--landing-line);scroll-margin-top:24px;}
 .landing-story {display:grid;gap:20px;}
 .landing-story article {display:grid;gap:6px;min-width:0;}
-.landing-story h2 {font-size:.84rem;font-weight:650;line-height:1.4;margin:0;color:var(--landing-muted);}
-.landing-about p {color:var(--landing-muted);font-size:.94rem;line-height:1.55;max-width:550px;margin:0;}
-.landing-about p.landing-story-thought {color:var(--landing-accent);font-size:clamp(1.25rem,1.8vw,1.66rem);font-weight:650;line-height:1.3;letter-spacing:-.025em;text-wrap:pretty;}
-.landing-about p.landing-independent {font-size:.81rem;max-width:510px;opacity:.94;}
+.landing-story h2 {font-size:.84rem;font-weight:650;line-height:1.4;margin:0;color:var(--landing-accent);}
+.landing-about p {color:var(--landing-copy);font-size:.94rem;line-height:1.55;max-width:550px;margin:0;}
+.landing-about p.landing-story-thought {color:var(--landing-ink);font-size:clamp(1.25rem,1.8vw,1.66rem);font-weight:650;line-height:1.3;letter-spacing:-.025em;text-wrap:pretty;}
+.landing-about p.landing-independent {font-size:.81rem;max-width:510px;color:var(--landing-muted);}
 .landing-join {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 30px;background:rgba(177,223,236,.08);border:1px solid var(--landing-line);border-radius:18px;}
 .landing-join h2 {margin:0;color:var(--landing-ink);font-size:clamp(1.6rem,2.8vw,2.1rem);font-weight:700;line-height:1.2;letter-spacing:-.035em;text-wrap:balance;}
 .landing-join-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;}
@@ -177,7 +175,7 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
   .landing-about p.landing-story-thought{font-size:clamp(1.28rem,5vw,1.6rem)}
   .landing-about p{font-size:.93rem}
   .landing-about p.landing-independent{font-size:.82rem}
-  .landing-showcase{width:100%;padding-block:12px 6px;border-radius:20px}
+  .landing-showcase{width:calc(100% + 40px);margin-inline:-20px;padding-block:4px 0}
   .landing-preview-track{--slide-width:min(85%,330px);--slide-gap:10px}
   .landing-phone{border-width:3px;border-radius:21px}
   .landing-section{padding-block:26px 30px}
@@ -194,6 +192,7 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
 }
 @media(max-width:350px){
   .landing-shell{width:calc(100% - 28px)}
+  .landing-showcase{width:calc(100% + 28px);margin-inline:-14px}
   .landing-brand{font-size:1rem;gap:6px}
   .landing-brand .app-crest{width:56px;height:46px}
   .landing-nav .landing-button{font-size:.79rem;padding-inline:9px}
@@ -211,7 +210,7 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
   --ui-border:var(--landing-line);
   --ui-bg-soft:#ffffff0b;
   --ui-bg-hover:#ffffff16;
-  --overlay-surface:#132c39;
+  --overlay-surface:var(--landing-surface);
   --hierarchy-text:var(--landing-ink);
   --hierarchy-muted:var(--landing-muted);
   --hierarchy-accent:var(--landing-accent);

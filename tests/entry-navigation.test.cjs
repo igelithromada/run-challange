@@ -100,7 +100,7 @@ test('public page prioritizes the two project thoughts before features, keeping 
  assert.match(shared,/Nejde o to být nejlepší, ale mít radost z pohybu a společných zážitků\./);
  assert.match(shared,/i malá obec může vytvořit něco, co má smysl a spojuje lidi\./);
  assert.match(css,/@media\(min-width:901px\)\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(css,/\.landing-story-thought \{[^}]*color:var\(--landing-accent\)/);
+ assert.match(css,/\.landing-story-thought \{[^}]*color:var\(--landing-ink\)/);
 });
 
 
@@ -268,4 +268,21 @@ test('public account screens use the landing palette without inheriting member t
  assert.match(login,/className="auth-page"/);
  assert.match(reset,/className="auth-page"/);
  assert.doesNotMatch(login,/style=\{\{position:"relative"\}\}.*name="passwordConfirmation"/);
+});
+
+test('public landing retains app accents but uses independent high-contrast copy and unframed caption-free previews',()=>{
+ const css=read('app/landing.css'),preview=read('app/components/LandingAppPreview.tsx'),appearance=read('app/appearance.css'),hierarchy=read('app/visual-hierarchy.css');
+ assert.match(hierarchy,/--hierarchy-accent:\s*#8be2ed/);
+ assert.match(appearance,/--page-color-end:\s*#22264f/);
+ assert.match(css,/--landing-accent:#8be2ed/);
+ assert.match(css,/--landing-background:linear-gradient\([^;]+#22264f 100%\);/);
+ assert.match(css,/\.landing-hero-copy>p \{[^}]*color:var\(--landing-copy\)/);
+ assert.match(css,/\.landing-about p\.landing-story-thought \{[^}]*color:var\(--landing-ink\)/);
+ assert.match(css,/\.landing-showcase \{[^}]*background:none;border:0;border-radius:0/);
+ assert.match(css,/\.landing-showcase\{width:calc\(100% \+ 40px\);margin-inline:-20px/);
+ assert.match(css,/\.landing-showcase\{width:calc\(100% \+ 28px\);margin-inline:-14px/);
+ assert.doesNotMatch(preview,/<figcaption\b/);
+ assert.doesNotMatch(css,/\.landing-preview figcaption/);
+ assert.match(preview,/aria-label=\{`Zobrazit \$\{screen.label\}`\}/);
+ assert.match(preview,/Pozastavit automatické posouvání/);
 });
