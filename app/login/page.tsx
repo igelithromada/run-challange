@@ -9,6 +9,7 @@ import PrivacyLink from "../components/PrivacyLink";
 import RouteLogo from "../components/RouteLogo";
 import Link from "next/link";
 import { PRIVACY_CONTACT_EMAIL } from "../lib/privacyContact";
+import { REGISTRATION_CONTACT_HREF } from "../lib/registrationContact";
 import { safeAppDestination } from "../lib/entryNavigation";
 import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
@@ -239,7 +240,7 @@ export default function LoginPage() {
 
         <div className="auth-heading">
           <h1 id="auth-title">
-            {view === "login" ? "Vítej zpět" : view === "reset" ? (resetAddress ? "Zkontroluj e-mail" : "Obnovení hesla") : view === "code" ? "Registrace" : "Vytvořit účet"}
+            {view === "login" ? "Vítej zpět" : view === "reset" ? (resetAddress ? "Zkontroluj e-mail" : "Obnovení hesla") : view === "code" ? "Přidej se k nám" : "Vytvořit účet"}
           </h1>
           <p>
             {view === "login"
@@ -247,8 +248,8 @@ export default function LoginPage() {
               : view === "reset"
                 ? (resetAddress ? "Žádost o obnovení hesla byla přijata." : busy ? "Odesílám žádost o obnovení hesla…" : "Zadej e-mail, se kterým ses registroval/a.")
               : view === "code"
-                ? "Pro registraci potřebuješ platný registrační kód."
-                : "Vytvoř si účet a zaznamenávej své aktivity."}
+                ? "K připojení do komunity potřebuješ registrační kód."
+                : "Už jen pár údajů a můžeš se přidat k nám."}
           </p>
         </div>
 
@@ -262,7 +263,7 @@ export default function LoginPage() {
             <div className="auth-password-field"><label htmlFor="auth-password"><span>Heslo</span></label><div className="auth-password-control"><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
             <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
-            <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Registrovat</strong></button>
+            <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("code")}>Nemáš účet? <strong>Přidat se k nám</strong></button>
           </form>
         )}
 
@@ -287,7 +288,8 @@ export default function LoginPage() {
         {view === "code" && (
           <form className="auth-form" onSubmit={handleCheckCode}>
             <label><span>Registrační kód</span><input name="registrationCode" type="text" autoComplete="off" maxLength={128} value={kod} onChange={e => setKod(e.target.value)} required /></label>
-            <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Ověřuji…" : "Ověřit kód"}</button>
+            <button type="submit" className="auth-primary" disabled={busy}><KeyRound size={18} /> {busy ? "Ověřuji…" : "Pokračovat"}</button>
+            <p className="auth-registration-help">Nemáš kód? Napiš nám na <a href={REGISTRATION_CONTACT_HREF}>{PRIVACY_CONTACT_EMAIL}</a>.</p>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
           </form>
         )}

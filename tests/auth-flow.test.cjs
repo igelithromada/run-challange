@@ -110,7 +110,7 @@ function loginFixture({ fetch=async()=>Response.json({ok:true,delivery:"resend"}
   const submit = () => find(render(), n => n.type === 'form').props.onSubmit({ preventDefault() {} });
   const feedback = role => text(find(render(), n => n.props?.role === role));
   async function fillRegistration() {
-    action('Registrovat');
+    action('Přidat se k nám');
     fill('registrationCode', 'my-code');
     await submit();
     fill('email', 'user@example.org');
@@ -210,7 +210,7 @@ test('unavailable or legacy password reset delivery cannot trigger Firebase send
 
 test('direct registration link opens the existing code step, not the login step',()=>{
   const fixture=loginFixture({initialSearch:'?register=1'});
-  assert.match(text(fixture.render()),/Pro registraci potřebuješ platný registrační kód/);
+  assert.match(text(fixture.render()),/K připojení do komunity potřebuješ registrační kód/);
   assert.ok(find(fixture.render(),n=>n.type==='input'&&n.props.name==='registrationCode'));
 });
 test('successful sign-in returns only to a validated internal destination',async()=>{

@@ -38,7 +38,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  assert.equal(await page.locator('.landing-demo-app .challenges-page .record-summary-card').count(),2);
  assert.equal(await page.locator('.landing-demo-app .weather-hour-card').count(),24);
  assert.equal(await page.locator('.landing-demo-app .activity-measurement-metrics').count(),1);
- assert.equal(await page.getByRole('link',{name:'Registrovat se',exact:true}).count(),1);
+ assert.equal(await page.getByRole('link',{name:'Přidat se k nám',exact:true}).count(),2);
  assert.equal(await page.getByRole('link',{name:'Přihlásit se',exact:true}).count(),1);
  await page.getByRole('button',{name:'Pozastavit automatické posouvání'}).click();
  for(const name of ['Měření trasy','Můj pokrok','Výzvy','Počasí','Záznamy']){
@@ -55,8 +55,8 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
    assert.ok(Math.max(...heights)-Math.min(...heights)<2,JSON.stringify({width,heights}));
  }
  await page.setViewportSize({width:393,height:800});
- await page.locator('.landing-hero-actions').getByRole('link',{name:'Registrovat se',exact:true}).click();
- await page.getByRole('heading',{name:'Registrace',exact:true}).waitFor();
+ await page.locator('.landing-hero-actions').getByRole('link',{name:'Přidat se k nám',exact:true}).click();
+ await page.getByRole('heading',{name:'Přidej se k nám',exact:true}).waitFor();
  const privateHtml=await (await page.request.get(base+'/app')).text();
  assert.doesNotMatch(privateHtml,/<section[^>]*class="home-activity-feed"/);
  await page.goto(base+'/app');await page.waitForURL(base+'/login',{timeout:30000});

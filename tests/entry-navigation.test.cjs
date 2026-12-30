@@ -52,7 +52,7 @@ test('public introduction has primary and closing registration links, shared fea
  const landing=read('app/page.tsx'),preview=read('app/components/LandingAppPreview.tsx'),css=read('app/landing.css');
  assert.equal((landing.match(/href="\/login"/g)||[]).length,1);
  assert.equal((landing.match(/href="\/login\?register=1"/g)||[]).length,2);
- assert.match(landing,/Přidat se ke komunitě/);
+ assert.equal((landing.match(/Přidat se k nám/g)||[]).length,2);
  assert.match(landing,/<RecordMetrics layout="summary" className="landing-features" ruled>/);
  assert.match(preview,/screens\.map\(\(screen,index\)/);
  assert.match(preview,/scrollTo\(\{left,behavior:/);
@@ -117,6 +117,23 @@ test('public landing separates navigation and introduces both community thoughts
  assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?\.landing-intro\{grid-template-columns:1fr/);
 });
 
+test('public marketing copy leads with benefits and provides a code-request contact without exposing the code',()=>{
+ const landing=read('app/page.tsx'),login=read('app/login/page.tsx'),contact=read('app/lib/registrationContact.ts');
+ assert.match(landing,/Společně a zdarma/);
+ assert.match(landing,/Stačí prohlížeč, nic nemusíš instalovat/);
+ assert.match(landing,/href=\{REGISTRATION_CONTACT_HREF\}/);
+ assert.match(login,/Nemáš kód\? Napiš nám na/);
+ assert.match(login,/href=\{REGISTRATION_CONTACT_HREF\}/);
+ assert.match(contact,/mailto:\$\{PRIVACY_CONTACT_EMAIL\}/);
+ assert.match(landing,/Co ti projekt přinese/);
+ assert.match(landing,/Měj přehled o svém pohybu/);
+ assert.match(landing,/Motivuj se s ostatními/);
+ assert.match(landing,/canonical: `\$\{publicUrl\}\/`/);
+ assert.match(landing,/openGraph: \{type:"website", locale:"cs_CZ"/);
+ assert.match(landing,/twitter: \{card:"summary_large_image"/);
+ assert.match(landing,/lhota-share.jpg.*width:1200, height:630/);
+ assert.ok(fs.statSync('public/lhota-share.jpg').size>1000);
+});
 test('recommended route fixture preserves real length, altitude bounds and an illustrative consistent time',()=>{
  const fixture={exports:{}};
  new Function('module','exports',ts.transpileModule(read('app/lib/landingRouteExample.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(fixture,fixture.exports);
