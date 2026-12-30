@@ -8,7 +8,7 @@ import { parseActivityDate } from "../lib/runData";
 import FormField from "../components/FormField";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { uploadPhoto } from "../lib/uploadPhoto";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Timestamp } from "firebase/firestore";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 import { onAuthStateChanged } from "firebase/auth";
@@ -235,7 +235,9 @@ export default function MyRunsPage() {
       <h2 className="app-list-heading"><ListChecks size={21} aria-hidden="true"/> Historie aktivit</h2>
 
       <div className="list-container myruns-list">
-        {filteredRuns.slice(0, visibleCount).map(run => editingId === run.id ? <EntryFormPanel key={run.id} title="Upravit aktivitu" busy={busy} onClose={()=>{setEditingId(null);setFile(null);setActionError("");}}>
+        {filteredRuns.slice(0, visibleCount).map(run => <Fragment key={run.id}>
+          <ActivityCard run={run} activityType={selectedType} onEdit={() => handleEdit(run)} onDelete={() => handleDelete(run.id)} onPhotosClick={(images, _fallback, startIndex = 0) => { setCurrentImageIndex(startIndex); setShowImageUrls(images); setShowImageRunId(run.id); }} />
+          {editingId === run.id && <EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>{setEditingId(null);setFile(null);setActionError("");}}>
           <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}><input disabled={busy} inputMode={strength?"numeric":"decimal"} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} value={km} onChange={e => setKm(e.target.value)} /></FormField>
           <FormField label="Celkový čas" hint={strength?"volitelné":undefined} group><div className="run-form-time-fields"><label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={busy} placeholder="min" inputMode="numeric" type="number" min="0" max="9999" step="1" value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/></label><label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={busy} placeholder="s" inputMode="numeric" type="number" min="0" max="59" step="1" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value.replace(/[^0-9]/g,"").slice(0,2))}/></label></div></FormField>
           {!strength && pace && <div className="run-form-pace" role="status"><span>Vypočítané tempo</span><strong>{pace}</strong></div>}
@@ -244,7 +246,8 @@ export default function MyRunsPage() {
           {(run.imageUrls?.length || (run.imageUrl ? 1 : 0)) < 3 && <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (max. 3)"}</span><input type="file" disabled={busy} accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}
           {actionError && <p className="run-form-status" role="alert">{actionError}</p>}
           <div className="run-form-actions run-form-actions-single"><button type="button" className="run-primary-button" disabled={busy} onClick={() => handleUpdate(run.id)}>{busy ? "Ukládám…" : "Uložit změny"}</button></div>
-        </EntryFormPanel> : <ActivityCard key={run.id} run={run} activityType={selectedType} onEdit={() => handleEdit(run)} onDelete={() => handleDelete(run.id)} onPhotosClick={(images, _fallback, startIndex = 0) => { setCurrentImageIndex(startIndex); setShowImageUrls(images); setShowImageRunId(run.id); }} />)}
+        </EntryFormPanel>}
+        </Fragment>)}
       </div>
       {showImageUrls && showImageUrls.length>0 && <PhotoViewer canNavigate={showImageUrls.length>1} url={showImageUrls[currentImageIndex]} onClose={()=>{setShowImageUrls(null);setShowImageRunId(null);setCurrentImageIndex(0);}} onMove={direction=>setCurrentImageIndex(index=>(index+direction+showImageUrls.length)%showImageUrls.length)} onDelete={()=>void handleDeletePhoto()} deleting={deletingPhoto}/>}
       {loading && runs.length === 0 && <LoadingSkeleton count={3} />}

@@ -50,6 +50,7 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
       onClick={show}><Icon size={17} aria-hidden="true"/><span>{pickerLabel(value,type)}</span></button>
     {open&&createPortal(<OverlayDialog label={label} className="app-date-time-dialog" onDismiss={close}>
       <div className="picker-heading"><h2><Icon size={21} aria-hidden="true"/>{label}</h2><button type="button" aria-label="Zavřít výběr" className="picker-icon" onClick={close}><X size={20}/></button></div>
+      <div className="picker-body">
       {hasDate&&<div className="picker-calendar">
         <div className="picker-month-nav">
           <button type="button" className="picker-icon" aria-label="Předchozí rok" disabled={!canMove(-12)} onClick={()=>move(-12)}><ChevronsLeft size={17}/></button>
@@ -75,6 +76,7 @@ export default function DateTimeField({type,label,value,onChange,min,max,disable
         {hourly&&<span className="picker-hourly-minutes" aria-hidden="true">: 00</span>}
       </div>}
       <p className="picker-summary" data-invalid={!valid} role="status">{valid?pickerLabel(next,type):<><AlertCircle size={16} aria-hidden="true"/><span>{error}</span></>}</p>
+      </div>
       <div className="picker-actions">
         {clearable&&<button type="button" className="picker-clear" onClick={()=>{onChange("");close();}}>Vymazat</button>}
         <button type="button" className="run-secondary-button" onClick={close}>Zrušit</button>

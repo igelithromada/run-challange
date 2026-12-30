@@ -159,11 +159,13 @@ export default function TeamDetailPage() {
     const target = members.find(member => member.id === selectedManager);
     if (!target || target.id === user?.uid) return;
     if (!(await requestConfirmation(`Předat správu uživateli ${target.nickname || "Uživatel"} a odejít z týmu?`, "Předat správu a odejít"))) return;
+    setDeleting(true);
     try {
       await request("transfer", { newManagerId: selectedManager, leaveCurrentManager: true });
       showAppToast("Správa byla předána a z týmu jsi odešel.", "success");
       router.push("/teams");
     } catch (error) {
+      setDeleting(false);
       showAppToast(error instanceof Error ? error.message : "Správu se nepodařilo předat.", "error");
     }
   };
@@ -204,8 +206,12 @@ export default function TeamDetailPage() {
         {user && <TeamPerformance id={id} uid={user.uid} members={membersError ? undefined : members} managerId={team.managerId}/>}
         {isManager && (
           <div className="team-settings-card detail-edit-section">
-            {editing ? (
-              <EntryFormPanel title="Upravit tým" onClose={closeEdit} busy={saving}>
+              <button type="button" className="detail-quiet-action detail-edit-launch" aria-haspopup="dialog" aria-expanded={editing} onClick={openEdit} disabled={deleting}>
+                <Pencil size={17} aria-hidden="true" /> Upravit tým
+              </button>
+
+            {editing && (
+              <EntryFormPanel title="Upravit tým" onClose={closeEdit} busy={saving || deleting}>
                 <FormField label="Název týmu">
                   <input value={name} maxLength={40} onChange={e => setName(e.target.value)} />
                 </FormField>
@@ -216,21 +222,8 @@ export default function TeamDetailPage() {
                 <button type="button" className="run-primary-button" onClick={() => void save()} disabled={saving || deleting || !name.trim()}>
                   <Save size={18} aria-hidden="true" />{saving ? "Ukládám…" : "Uložit změny"}
                 </button>
-              </EntryFormPanel>
-            ) : (
-              <button type="button" className="detail-quiet-action detail-edit-launch" onClick={openEdit} disabled={deleting}>
-                <Pencil size={17} aria-hidden="true" /> Upravit tým
-              </button>
-            )}
-          </div>
-        )}
-
-        {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
-
-        {isMember && !membersError && (!isManager || editing) && (
-          <section className="team-management-actions detail-secondary-actions">
-            {isManager ? (
-              otherMembers.length ? (
+                {isMember && !membersError && <section className="team-management-actions detail-secondary-actions entry-form-management" aria-label="Správa týmu">
+                {otherMembers.length ? (
                 <div className="team-transfer-actions">
                   <strong>Předat správu a odejít</strong>
                   <p>Nejdříve vyber nového správce.</p>
@@ -239,18 +232,19 @@ export default function TeamDetailPage() {
                 </div>
               ) : (
                 <p>Jsi jediný člen. Pokud chceš tým opustit, můžeš ho smazat.</p>
-              )
-            ) : (
-              <button type="button" className="detail-quiet-action team-leave-button" onClick={() => void leave()}>Odejít z týmu</button>
-            )}
-
-            {isManager && (
+              )}
               <button type="button" className="detail-quiet-action is-danger team-detail-delete" disabled={saving || deleting} onClick={() => void deleteTeam()}>
                 <Trash2 size={17} aria-hidden="true" /> {deleting ? "Mažu tým…" : "Smazat tým"}
               </button>
+                </section>}
+              </EntryFormPanel>
             )}
-          </section>
+          </div>
         )}
+
+        {membersError && <div className="tile" role="alert">Členy se nepodařilo načíst. <button className="run-secondary-button" onClick={()=>void load().catch(()=>showAppToast("Tým se nepodařilo načíst.","error"))}>Zkusit znovu</button></div>}
+
+        {isMember && !membersError && !isManager && <section className="team-management-actions detail-secondary-actions"><button type="button" className="detail-quiet-action team-leave-button" onClick={() => void leave()}>Odejít z týmu</button></section>}
       </main>
     </>
   );

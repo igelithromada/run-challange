@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun } from "lucide-react";
+import { ArrowRight, Check, Footprints, MapPin, Smartphone, TrendingUp, Users, Satellite, CloudSun, Heart } from "lucide-react";
 import LegacyEntryBridge from "./components/LegacyEntryBridge";
 import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
+import {PROJECT_PURPOSE, PROJECT_IDEA} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
 
 export const metadata: Metadata = {
@@ -45,8 +46,12 @@ export default function LandingPage(){
         </div>
       </section>
       <section className="landing-about landing-shell" id="projekt">
-        <div><h2>O projektu</h2><p>Nezávislý komunitní projekt pro Dolní Lhotu, který spojuje lidi pohybem. Vzniká ve volném čase a je zdarma.</p></div>
-        <Link href="/android" className="landing-download"><Smartphone size={20}/> Stáhnout pro Android <ArrowRight size={17}/></Link>
+        <h2>O projektu</h2>
+        <div className="landing-story">
+          <article><Heart size={25} aria-hidden="true"/><h3>Proč projekt vznikl</h3><p>{PROJECT_PURPOSE}</p></article>
+          <article><Users size={25} aria-hidden="true"/><h3>Myšlenka projektu</h3><p>{PROJECT_IDEA}</p></article>
+        </div>
+        <div className="landing-about-footer"><p>Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p><Link href="/android" className="landing-download"><Smartphone size={20}/> Stáhnout pro Android <ArrowRight size={17}/></Link></div>
       </section>
     </main>
     <footer className="landing-footer landing-shell">

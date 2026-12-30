@@ -1,5 +1,4 @@
 "use client";
-import TeamRules from "../components/TeamRules";
 import EntryFormPanel from "../components/EntryFormPanel";
 import RecordCard from "../components/RecordCard";
 import TeamCardContent from "../components/TeamCardContent";
@@ -169,17 +168,15 @@ export default function TeamsPage() {
       <main className="container teams-page">
         <header className="teams-header">
           <h1>Týmy</h1>
-          <p>Přidej se k týmu nebo založ vlastní.</p>
         </header>
 
         {membershipKnown && (myTeamIds.length > 0 ? (
           myTeamIds.length > 1 ? <p role="status">Ponech si jeden tým a ostatní opusť v jejich detailu.</p> : null
-        ) : !showCreate ? (
-          <button type="button" disabled={teamsLoading} className="run-primary-button teams-create-launch" onClick={() => setShowCreate(true)}>
+        ) : <>
+          <button type="button" disabled={teamsLoading} className="run-primary-button teams-create-launch" aria-haspopup="dialog" aria-expanded={showCreate} onClick={() => setShowCreate(true)}>
             <Plus size={18} /> Vytvořit tým
           </button>
-        ) : (
-          <EntryFormPanel title="Vytvořit tým" description="Každý tým je veřejný a po vytvoření se stáváš jeho správcem." busy={creating} onClose={() => setShowCreate(false)}>
+        {showCreate && <EntryFormPanel title="Vytvořit tým" description="Každý tým je veřejný a po vytvoření se stáváš jeho správcem." busy={creating} onClose={() => setShowCreate(false)}>
               <FormField label="Název týmu">
                 <input type="text" maxLength={40} placeholder="Např. Dolní Lhota běhá" value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") void createTeam(); }} />
               </FormField>
@@ -192,10 +189,9 @@ export default function TeamsPage() {
                   <Plus size={18} /> {creating ? "Vytvářím…" : "Vytvořit tým"}
                 </button>
               </div>
-          </EntryFormPanel>
-        ))}
+          </EntryFormPanel>}
+        </>)}
 
-        <TeamRules/>
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
           <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
             Můj tým

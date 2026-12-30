@@ -366,7 +366,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       </div>
       {showForm && (
         <OverlayDialog className={`activity-entry-dialog${!showGpsRecorder?" activity-entry-dialog-form":""}${measured&&!showGpsRecorder?" activity-entry-dialog-measured":""}`} label={dialogTitle} onDismiss={()=>void closeForm()}>
-        <EntryFormPanel panelRef={formPanelRef} title={dialogTitle} busy={saving||switching} onClose={()=>void closeForm()}>
+        <EntryFormPanel inline panelRef={formPanelRef} title={dialogTitle} busy={saving||switching} onClose={()=>void closeForm()}>
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">

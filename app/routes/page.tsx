@@ -13,6 +13,7 @@ import RouteMap from "../components/RouteMap";
 import RouteOpenButton from "../components/RouteOpenButton";
 import {gpxDownloadUrl} from "../lib/gpxSharing";
 import FormField from "../components/FormField";
+import EntryFormPanel from "../components/EntryFormPanel";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
 import { auth } from "../lib/firebase";
@@ -88,7 +89,6 @@ export default function RoutesPage() {
     setRouteFile(null);
     const input = document.getElementById("routes-admin-gpx") as HTMLInputElement | null;
     if (input) input.value = "";
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const saveRoute = async () => {
@@ -182,15 +182,8 @@ export default function RoutesPage() {
 
       <main className="container routes-page">
         {adminAccess === "allowed" && showRouteForm && (
-          <section className="entry-form-panel run-form-panel routes-admin-form-panel">
-            <div className="admin-section-heading">
-              <FileUp size={21}/>
-              <div>
-                <h2>{editingRouteId ? "Upravit trasu" : "Přidat trasu"}</h2>
-                <span>{editingRouteId ? "Uprav údaje trasy nebo případně nahraď GPX soubor." : "Přidej novou doporučenou trasu pomocí GPX souboru."}</span>
-              </div>
-            </div>
-            <div className="admin-route-form professional-form entry-form-fields">
+          <EntryFormPanel title={editingRouteId ? "Upravit trasu" : "Přidat trasu"} busy={routeBusy} onClose={resetRouteForm}>
+            <div className="admin-route-form professional-form">
               <label className="run-form-upload"><span><FileUp size={19} aria-hidden="true"/> {routeFile?routeFile.name:editingRouteId?"Nahradit GPX soubor (volitelné)":"Vybrat GPX soubor"}</span><input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} /></label>
               <FormField label="Název trasy"><input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" /></FormField>
               <FormField label="Popis trasy"><textarea className="run-form-description" aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} /></FormField>
@@ -201,7 +194,7 @@ export default function RoutesPage() {
                 <button type="button" className="run-secondary-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
               </div>
             </div>
-          </section>
+          </EntryFormPanel>
         )}
 
         <style>{`
@@ -229,9 +222,9 @@ export default function RoutesPage() {
           .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           @media(max-width:620px){.routes-disabled-row{align-items:stretch;flex-direction:column}.routes-disabled-actions{width:100%}.routes-disabled-actions button{flex:1;min-width:0}}
         `}</style>
-        {adminAccess === "allowed" && !showRouteForm && (
+        {adminAccess === "allowed" && (
           <div className="routes-admin-toolbar">
-            <button type="button" className="route-admin-add" onClick={() => { resetRouteForm(); setShowRouteForm(true); setRouteName(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+            <button type="button" className="route-admin-add" aria-haspopup="dialog" aria-expanded={showRouteForm} onClick={() => { resetRouteForm(); setShowRouteForm(true); setRouteName(""); }}>
               <Upload size={18}/> Přidat trasu
             </button>
           </div>

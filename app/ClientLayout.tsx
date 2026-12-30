@@ -252,7 +252,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
         <NotificationPermissionOffer key={`permission:${chatUid}`} uid={chatUid} chatEnabled={chatEnabled===true}/>
         <ChatAvailability.Provider value={chatEnabled}>
           {children}
-          {chatEnabled && <FloatingChat/>}
+          {chatEnabled && pathname!=="/android" && <FloatingChat/>}
         </ChatAvailability.Provider>
       </div>
     </>

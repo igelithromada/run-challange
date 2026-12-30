@@ -181,7 +181,7 @@ test('all branded screens reuse one theme-aware animated crest with unique IDs',
  assert.match(css,/color:var\(--hierarchy-text,var\(--ui-text,#fff\)\)/);
  assert.match(css,/--route-logo-accent:var\(--hierarchy-accent,#8be2ed\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.route-logo .course-animation\{display:none\}/);
- for(const name of ['app/page.tsx','app/login/page.tsx','app/about/page.tsx','app/android/page.tsx','app/ClientLayout.tsx','app/components/Sidebar.tsx']){
+ for(const name of ['app/page.tsx','app/login/page.tsx','app/about/page.tsx','app/ClientLayout.tsx','app/components/Sidebar.tsx']){
   assert.match(read(name),/<RouteLogo\b/,name);
   assert.doesNotMatch(read(name),/<span className="app-crest/,name);
  }

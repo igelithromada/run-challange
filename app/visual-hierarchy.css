@@ -922,10 +922,6 @@ html body .container :is(.results-overview,.results-person,.team-performance) > 
 html body .container :is(.results-person,.team-performance) {min-width:0;box-sizing:border-box;}
 .container .team-detail-page,.container.team-detail-page {min-width:0;}
 .container.team-detail-page .unified-results {min-width:0;width:100%;box-sizing:border-box;}
-.container .team-rules-compact {min-width:0;max-width:100%;color:var(--hierarchy-text);font-size:.9rem;}
-.container .team-rules-compact summary {cursor:pointer;min-height:44px;line-height:1.4;padding:.6rem 0;box-sizing:border-box;font-weight:650;}
-.container .team-rules-compact > div {border-top:1px solid var(--hierarchy-line);padding:.25rem 0 .4rem;overflow-wrap:anywhere;white-space:normal;}
-.container .team-rules-compact p {margin:.55rem 0;line-height:1.5;color:var(--hierarchy-muted);}
 html body .route-elevation-profile .route-elevation-header {display:grid;gap:.65rem;align-items:stretch;}
 html body .route-elevation-profile .route-elevation-header > strong {font-size:1rem;color:var(--hierarchy-text);}
 .route-profile-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0;min-width:0;}
@@ -957,7 +953,7 @@ html body :is(.container,.activity-awards-dialog) [data-metric-layout="summary"]
 html body :is(.container,.activity-awards-dialog) .app-metric-heading > span:not(.app-metric-icon) {
  min-width:0;overflow-wrap:anywhere;white-space:normal;
 }
-html body .container :is(.chart-hint,.results-context-row .results-context,.team-rules-compact p,.run-weather-copy p,.activity-recorder-help,.activity-recorder-gps,.gallery-thumbnail-caption,.gallery-thumbnail-caption small,.settings-notification-copy small,.progress-section-title p,.run-form-heading p,.professional-form-label small,.professional-form-field > span small,.duration-unit-label) {
+html body .container :is(.chart-hint,.results-context-row .results-context,.run-weather-copy p,.activity-recorder-help,.activity-recorder-gps,.gallery-thumbnail-caption,.gallery-thumbnail-caption small,.settings-notification-copy small,.progress-section-title p,.run-form-heading p,.professional-form-label small,.professional-form-field > span small,.duration-unit-label) {
  font-size:var(--readable-caption)!important;line-height:1.5;overflow-wrap:anywhere;opacity:1;
 }
 html body .container :is(.run-primary-button,.run-secondary-button,.run-danger-button,.activity-load-more,.results-main-tabs button,.results-filter-actions button,.teams-tabs button,.activity-type-selector > button,.routes-sort-toolbar button,.weather-location-selector button,.run-form-close) {

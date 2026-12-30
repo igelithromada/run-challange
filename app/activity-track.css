@@ -61,9 +61,9 @@ dialog.route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max
 
 
 /* A floating activity card. The main page remains visible, but inert. */
-html:has(dialog.activity-entry-dialog[open]){overflow:hidden!important;overscroll-behavior:none}
-dialog.activity-entry-dialog::backdrop{background:rgba(8,16,22,.56);backdrop-filter:blur(2px)}
-html body dialog.activity-entry-dialog{
+html:has(dialog:is(.activity-entry-dialog,.entry-form-dialog)[open]){overflow:hidden!important;overscroll-behavior:none}
+dialog:is(.activity-entry-dialog,.entry-form-dialog)::backdrop{background:rgba(8,16,22,.56);backdrop-filter:blur(2px)}
+html body dialog:is(.activity-entry-dialog,.entry-form-dialog){
   --activity-card-viewport:min(100dvh,var(--overlay-height,100dvh));
   position:fixed;inset:auto;left:50%;
   top:calc(var(--overlay-top,0px) + var(--activity-card-viewport) / 2);
@@ -151,3 +151,16 @@ html body .container .activity-entry-dialog-measured .activity-measurement-metri
 html body .container .activity-entry-dialog-measured :is(.run-form-description,.run-form-upload,button.app-date-time-field){min-height:44px}
 @media(min-width:721px){html body dialog.activity-entry-dialog.activity-entry-dialog-form{--activity-card-padding:1rem}}
 @media(max-width:350px){.activity-entry-dialog-measured .activity-track-attachment-compact .activity-track-open{grid-template-columns:82px minmax(0,1fr)}}
+
+/* Generic create/edit forms share the floating activity-card geometry. Keep
+   the original card/list mounted, with a scrollable form above it. */
+html body dialog.entry-form-dialog {--entry-padding:.85rem;--entry-viewport:min(100dvh,var(--overlay-height,100dvh));--entry-gap-top:max(12px,env(safe-area-inset-top));--entry-gap-bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));top:calc(var(--overlay-top,0px) + (var(--entry-viewport) + var(--entry-gap-top) - var(--entry-gap-bottom)) / 2);max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom));padding:var(--entry-padding);overflow:hidden;}
+html body .container dialog.entry-form-dialog .entry-form-panel {width:100%;max-width:none;min-width:0;margin:0;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;display:flex;flex-direction:column;gap:.5rem;min-height:0;max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom) - var(--entry-padding) * 2 - 2px);overflow:hidden!important;}
+html body .container dialog.entry-form-dialog .run-form-heading {flex:none;margin:0;padding:0 0 .45rem;border-bottom:1px solid var(--hierarchy-line);}
+html body .container dialog.entry-form-dialog .run-form-heading h3 {overflow-wrap:anywhere;}
+html body .container dialog.entry-form-dialog .entry-form-fields {display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;gap:.75rem;padding:3px;scroll-padding:5px;}
+html body .container dialog.entry-form-dialog .entry-form-fields > * {flex-shrink:0;min-width:0;}
+html body .container dialog.entry-form-dialog .entry-form-fields :is(input,textarea,button,.run-form-upload) {scroll-margin-block:4px;}
+.entry-form-notice {display:flex;align-items:center;gap:.5rem;flex:none;color:var(--hierarchy-danger);max-height:120px;overflow:auto;border-bottom:1px solid var(--hierarchy-line);padding:.25rem 0;font-size:.85rem;overflow-wrap:anywhere;}
+.entry-form-notice span {flex:1;min-width:0;}
+.entry-form-management {border-top:1px solid var(--hierarchy-line);padding-top:.6rem;}

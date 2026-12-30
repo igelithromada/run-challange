@@ -98,7 +98,7 @@ function RecordPreview(){
 
 function GpsPreview({mapReady}:{mapReady:boolean}){
   return <div className="container landing-gps-preview">
-    <EntryFormPanel title="Měření běhu" onClose={()=>{}}>
+    <EntryFormPanel inline title="Měření běhu" onClose={()=>{}}>
       <div className="run-form-gps-recorder">
         <section className="activity-recorder">
           <ActivityGpsStatus status="Měření probíhá" accuracy={4} tone="ready"/>

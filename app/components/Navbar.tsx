@@ -14,7 +14,7 @@ import { notificationTarget } from "../lib/notifications/target";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 
 type NavbarProps = {
-  onMenuClick: () => void;
+  onMenuClick?: () => void;
   onHomeClick?: () => void;
   showHome?: boolean;
   title?: string;
@@ -55,9 +55,9 @@ export default function Navbar({
         )}
         <div className="site-navbar-title" title={title}>{title}</div>
         <NotificationsBell />
-        <button type="button" className="site-navbar-button" onClick={onMenuClick} aria-label="Otevřít navigaci">
+        {onMenuClick ? <button type="button" className="site-navbar-button" onClick={onMenuClick} aria-label="Otevřít navigaci">
           <Menu size={25} strokeWidth={2.1} aria-hidden="true" />
-        </button>
+        </button> : <span className="site-navbar-spacer" aria-hidden="true"/>}
       </div>
     </header>
   );
