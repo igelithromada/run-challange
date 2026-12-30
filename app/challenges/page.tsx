@@ -1,4 +1,6 @@
 "use client";
+import MonthYearHeading from "../components/MonthYearChooser";
+import {selectableMonth} from "../lib/monthSelection";
 import DateTimeField from "../components/DateTimeField";
 import { isValidDateOnly, isValidChallengeGoal } from "../lib/validation";
 import { challengeToday, latestChallengeStart } from "../lib/challengeDates";
@@ -27,7 +29,6 @@ import type { ActivityType, ChallengeData, ChallengeKind, ChallengeList, TeamDat
 import styles from "./page.module.css";
 import { ChallengeChoices, ChallengeGoalChoices } from "./ChallengeChoices";
 
-const MONTHS = ["Leden","Únor","Březen","Duben","Květen","Červen","Červenec","Srpen","Září","Říjen","Listopad","Prosinec"];
 
 const entryTypes = {
   competition: {
@@ -249,7 +250,7 @@ export default function ChallengesPage() {
             </div>
         </EntryFormPanel>}
       <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>{setFailedKey(null);setFilter("current");}}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>{setFailedKey(null);setFilter("planned");}}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>{setFailedKey(null);setFilter("completed");}}>Dokončené</button></div>
-      {filter!=="current"&&<div className="challenge-month"><button onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><strong>{MONTHS[month.getMonth()]} {month.getFullYear()}</strong><button onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
+      {filter!=="current"&&<div className="challenge-month"><button type="button" disabled={!selectableMonth(month.getFullYear(),month.getMonth()-1)} onClick={()=>shift(-1)} aria-label="Předchozí měsíc"><ChevronLeft/></button><MonthYearHeading month={month} onSelect={setMonth}/><button type="button" disabled={!selectableMonth(month.getFullYear(),month.getMonth()+1)} onClick={()=>shift(1)} aria-label="Další měsíc"><ChevronRight/></button></div>}
       <section aria-label="Výzvy a společné aktivity" aria-busy={(!list&&failedKey!==listKey)||eventsLoading}>
         {failedKey===listKey&&<div className="tile teams-empty" role="alert"><strong>Výzvy se nepodařilo načíst.</strong><button className="run-secondary-button" onClick={()=>setFailedKey(null)}>Zkusit znovu</button></div>}
         {eventsError&&<div className="tile teams-empty" role="alert"><strong>Akce se nepodařilo načíst.</strong><button type="button" className="run-secondary-button" onClick={()=>setEventAttempt(v=>v+1)}>Zkusit znovu</button></div>}

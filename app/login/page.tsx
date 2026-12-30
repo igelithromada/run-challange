@@ -277,7 +277,7 @@ export default function LoginPage() {
               : view === "reset"
                 ? (resetAddress ? "Žádost o obnovení hesla byla přijata." : busy ? "Odesílám žádost o obnovení hesla…" : "Zadej e-mail, se kterým ses registroval/a.")
               : view === "question"
-                ? "Odpověz na krátkou otázku o naší obci."
+                ? "Projekt je určený hlavně pro občany Dolní Lhoty. Proto tě před registrací čeká krátká otázka o naší obci."
                 : "Už jen pár údajů a můžeš se přidat k nám."}
           </p>
         </div>

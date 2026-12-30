@@ -1,6 +1,6 @@
 // When either published text changes, update its identifier before release.
-export const TERMS_VERSION="2026-12-30-v2";
-export const PRIVACY_VERSION="2026-12-30-v13";
+export const TERMS_VERSION="2026-12-30-v3";
+export const PRIVACY_VERSION="2026-12-30-v14";
 export function validLegalAcceptance(value:unknown):boolean{
  if(!value||typeof value!=="object")return false;
  const a=value as Record<string,unknown>;

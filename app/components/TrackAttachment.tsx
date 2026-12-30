@@ -93,15 +93,15 @@ export default function TrackAttachment({preview,overviewJson,points,runId,allow
  if(!preview||removed)return null;
  return <>
    <div ref={ref} className={`activity-track-attachment${compact?" activity-track-attachment-compact":""}`}>
-     <button type="button" className="activity-track-open" onClick={()=>setOpen(true)} aria-label="Otevřít trasu a výškový profil">
+     <div className="activity-track-open">
        <span className="activity-track-attachment-heading">
          <strong><MapPinned size={17}/> Trasa aktivity</strong>
          {overview?.elevation&&<span className="activity-track-gain">+{overview.elevation.gain} m <small>stoupání</small></span>}
          <ChevronRight className="activity-track-chevron" size={18} aria-hidden="true"/>
        </span>
        <TrackOverviewPreview overview={overview} preview={preview} visible={near} compact={compact}/>
-     </button>
-     {overview&&near&&<a className="activity-track-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>}
+       <button type="button" className="activity-track-hit" onClick={()=>setOpen(true)} aria-label="Otevřít trasu a výškový profil"/>
+     </div>
    </div>
    {open&&<TrackDetail points={points??legacyTrack??undefined} runId={runId} allowRemove={allowRemove} onClose={()=>setOpen(false)} onRemove={()=>{setRemoved(true);setOpen(false);}}/>}
  </>;

@@ -23,7 +23,7 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
  // Match the SVG route path precision across Node and browser Math implementations.
  // Otherwise sub-pixel Mercator rounding differences can trigger hydration warnings.
  return <>
-  <span className="activity-track-map-preview" style={{aspectRatio:width+"/"+height}} aria-hidden="true">
+  <span className="activity-track-map-preview" style={{aspectRatio:width+"/"+height}}>
    {map?<>
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="activity-track-map-line" aria-hidden="true">
       {visible&&map.tiles.map((tile,i)=><image key={i+"-"+tile.z+"/"+tile.x+"/"+tile.y}
@@ -34,6 +34,7 @@ export default function TrackOverviewPreview({overview,preview,visible=true,comp
       <circle cx={map.start.x.toFixed(1)} cy={map.start.y.toFixed(1)} r="5.5" fill="#17bb85" stroke="white" strokeWidth="2"/>
       {live?<g><circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="15" fill="#1976ed" fillOpacity=".24" stroke="#1976ed" strokeOpacity=".65"/><circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="8" fill="#1976ed" stroke="white" strokeWidth="3"/></g>:<circle cx={map.end.x.toFixed(1)} cy={map.end.y.toFixed(1)} r="5.5" fill="#ef6578" stroke="white" strokeWidth="2"/>}
     </svg>
+    {visible&&<a className="activity-track-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" aria-label="Mapové podklady: OpenStreetMap – licence">© OpenStreetMap contributors</a>}
    </>:<svg className="activity-track-fallback" viewBox="0 0 100 100" aria-hidden="true"><path d={preview} fill="none" stroke="#4da3ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>}
   </span>
   {!compact&&(!live||showProfile)&&profile&&paths.some(path=>path.length>1)&&<span className="activity-track-mini-profile">

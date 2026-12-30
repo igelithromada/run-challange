@@ -1,5 +1,7 @@
 "use client";
 
+import MonthYearHeading from "./MonthYearChooser";
+import {selectableMonth} from "../lib/monthSelection";
 import { useMemo, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { activityAmount, activityUnit } from "../lib/activity";
@@ -39,9 +41,12 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
   const total = monthDays.reduce((sum, [, day]) => sum + day.amount, 0);
 
   function selectMonth(delta: number) {
-    const nextOffset = offset + delta;
+    selectCalendarMonth(new Date(month.getFullYear(), month.getMonth()+delta, 1, 12));
+  }
+  function selectCalendarMonth(next:Date) {
+    if(!selectableMonth(next.getFullYear(),next.getMonth(),undefined,todayKey))return;
+    const nextOffset = (next.getFullYear()-today.getFullYear())*12+next.getMonth()-today.getMonth();
     setOffset(nextOffset);
-    const next = new Date(today.getFullYear(), today.getMonth() + nextOffset, 1, 12);
     const firstActive = [...totals.keys()].filter(date => date.startsWith(key(next).slice(0, 7))).sort()[0];
     setSelected(nextOffset === 0 ? todayKey : firstActive ?? key(next));
   }
@@ -51,8 +56,8 @@ export default function ActivityCalendar({ runs, activityType = "běh" }: { runs
       <CalendarDays className="training-plan-icon" aria-hidden="true"/><div><h2 id="activity-calendar-title">Kalendář aktivit</h2></div>
     </div>
     <div className="trainer-month-nav activity-month-nav">
-      <button type="button" className="ui-icon-button" aria-label="Předchozí měsíc" onClick={() => selectMonth(-1)}><ChevronLeft size={18}/></button>
-      <strong aria-live="polite">{monthLabel}</strong>
+      <button type="button" className="ui-icon-button" aria-label="Předchozí měsíc" disabled={!selectableMonth(month.getFullYear(),month.getMonth()-1)} onClick={() => selectMonth(-1)}><ChevronLeft size={18}/></button>
+      <MonthYearHeading month={month} max={todayKey} onSelect={selectCalendarMonth}/>
       <button type="button" className="ui-icon-button" aria-label="Další měsíc" disabled={offset === 0} onClick={() => selectMonth(1)}><ChevronRight size={18}/></button>
     </div>
     <div className="trainer-calendar-weekdays" aria-hidden="true">

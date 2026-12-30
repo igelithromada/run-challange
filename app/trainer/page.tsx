@@ -1,4 +1,6 @@
 "use client";
+import MonthYearHeading from "../components/MonthYearChooser";
+import {selectableMonth} from "../lib/monthSelection";
 import CloseButton from "../components/CloseButton";
 
 import OverlayDialog from "../components/OverlayDialog";
@@ -30,7 +32,6 @@ type OldPlan = LegacyTrainerPlan;
 
 const monthKeyOf=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 const num=(v:unknown)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
-const monthTitle=(d:Date)=>d.toLocaleDateString("cs-CZ",{month:"long",year:"numeric"});
 
 export default function TrainerPage(){
  const router=useRouter();
@@ -267,9 +268,9 @@ export default function TrainerPage(){
     <div className="progress-section-title"><MetricCalendar className="training-plan-icon" aria-hidden="true"/><div><h2>Plán na měsíc</h2></div></div>
 
     <div className="trainer-month-nav">
-      <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label="Předchozí měsíc"><ChevronLeft size={19}/></button>
-      <strong aria-live="polite">{monthTitle(month)}</strong>
-      <button className="ui-icon-button" type="button" disabled={saving} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label="Další měsíc"><ChevronRight size={19}/></button>
+      <button className="ui-icon-button" type="button" disabled={saving||!selectableMonth(month.getFullYear(),month.getMonth()-1)} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label="Předchozí měsíc"><ChevronLeft size={19}/></button>
+      <MonthYearHeading month={month} onSelect={setMonth} disabled={saving}/>
+      <button className="ui-icon-button" type="button" disabled={saving||!selectableMonth(month.getFullYear(),month.getMonth()+1)} onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label="Další měsíc"><ChevronRight size={19}/></button>
     </div>
     <div className="trainer-calendar-toolbar">
       <button type="button" className={`trainer-bulk-toggle ${bulkMode?"active":""}`} aria-pressed={bulkMode} disabled={saving} onClick={()=>{setBulkMode(v=>!v);setBulkDates([]);setSaveError("");setModalOpen(false);}}>

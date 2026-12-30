@@ -94,7 +94,6 @@ html body .landing-page .landing-preview .landing-demo-app > .site-navbar + .con
 .landing-demo-app .landing-gps-preview .entry-form-panel {margin:0;padding:10px;background:var(--overlay-surface);border-color:var(--hierarchy-line);width:100%;}
 .landing-demo-app .landing-gps-preview .activity-recorder {margin:0;padding:8px 0;border:0;background:none;box-shadow:none;}
 .landing-demo-app .landing-gps-map .activity-track-map-preview {background:#dce1dc;}
-.landing-demo-app .landing-gps-map .activity-track-attribution {font-size:.64rem;}
 .landing-demo-app .landing-gps-map .activity-track-mini-profile {margin-top:8px;}
 .landing-demo-app .weather-page .weather-card-improved {margin:0;}
 .landing-preview-controls {display:flex;align-items:center;justify-content:center;gap:10px;margin-top:5px;}

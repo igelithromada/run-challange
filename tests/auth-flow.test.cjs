@@ -264,7 +264,7 @@ test('unavailable or legacy password reset delivery cannot trigger Firebase send
 
 test('direct registration link opens the question step, not the login step',()=>{
   const fixture=loginFixture({initialSearch:'?register=1'});
-  assert.match(text(fixture.render()),/Odpověz na krátkou otázku o naší obci/);
+  assert.match(text(fixture.render()),/Projekt je určený hlavně pro občany Dolní Lhoty.*krátká otázka o naší obci/);
   assert.ok(find(fixture.render(),n=>n.type==='input'&&n.props.name==='registrationAnswer'));
 });
 test('successful sign-in returns only to a validated internal destination',async()=>{

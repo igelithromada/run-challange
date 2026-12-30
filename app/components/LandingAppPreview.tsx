@@ -107,7 +107,6 @@ function GpsPreview({mapReady}:{mapReady:boolean}){
             <button type="button" className="run-secondary-button gps-action"><MapPinned size={18}/> Skrýt mapu</button>
             <div className="landing-gps-map">
               <TrackOverviewPreview overview={LANDING_ROUTE_OVERVIEW} preview="" visible={mapReady} live showProfile/>
-              <small className="activity-track-attribution">© OpenStreetMap contributors</small>
             </div>
           </div>
           <div className="activity-recorder-actions">

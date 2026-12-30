@@ -1,6 +1,6 @@
 /* Direct, lightweight previews in the activity feed (no map engine per card). */
 .activity-track-attachment{position:relative;width:100%;margin:8px 0;min-width:0}
-.activity-track-open{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.activity-track-open{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
 .activity-track-attachment-heading{width:100%;display:flex;align-items:center;gap:7px;min-width:0}
 .activity-track-attachment-heading strong{display:flex;align-items:center;gap:6px;min-width:0;font-size:.95rem;flex:1}
 .activity-track-attachment-heading strong svg{flex:none;color:var(--activity-gps-accent,#61d0d5)}
@@ -13,14 +13,18 @@
 .activity-track-mini-profile{width:100%;display:grid;gap:2px;color:#6bdfac}
 .activity-track-mini-profile-caption{display:flex;justify-content:space-between;font-size:.73rem;color:var(--ui-text)}
 .activity-track-mini-profile>svg{width:100%;height:40px;display:block}
-.activity-track-attribution{display:block;width:max-content;max-width:100%;margin:3px 0 0 auto;font-size:.62rem;color:inherit;opacity:.76;text-decoration:underline}
+.activity-track-hit{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;background:transparent;padding:0;border-radius:12px;cursor:pointer}
+.activity-track-hit:focus-visible{outline:2px solid var(--hierarchy-accent,#61d0d5);outline-offset:3px}
+.activity-track-open .activity-track-map-preview{z-index:2;pointer-events:none}
+.activity-track-map-credit{position:absolute;right:0;bottom:0;z-index:1;pointer-events:auto;background:rgba(255,255,255,.92);color:#16303a!important;padding:2px 4px;max-width:100%;font-size:10px;font-weight:500;line-height:1.15;text-decoration:underline;text-align:right;border-radius:4px 0 0 0}
+.activity-track-map-credit:focus-visible{outline:2px solid #16303a;outline-offset:-2px}
 .activity-track-attachment-compact .activity-track-open{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;padding:7px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:11px}
 .activity-track-attachment-compact .activity-track-map-preview{grid-column:1;grid-row:1;border-radius:7px}
 .activity-track-attachment-compact .activity-track-attachment-heading{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px}
 .activity-track-attachment-compact .activity-track-attachment-heading strong{grid-column:1;font-size:.88rem}
 .activity-track-attachment-compact .activity-track-gain{grid-column:1;grid-row:2}
 .activity-track-attachment-compact .activity-track-chevron{grid-column:2;grid-row:1/span 2}
-.activity-track-attachment-compact .activity-track-attribution{font-size:.58rem;margin-top:1px}
+.activity-track-attachment-compact .activity-track-map-credit{font-size:9px}
 .activity-track-share small,.activity-track-note{font-size:.8rem;opacity:.76;line-height:1.4}
 .measured-values-toggle{display:flex!important;align-items:center;justify-content:flex-end;align-self:flex-end;gap:5px;width:auto!important;min-height:32px!important;margin:0!important;padding:3px 0!important;font-size:.8rem!important}
 html[data-theme="white"] .activity-track-mini-profile{color:#168f62}
