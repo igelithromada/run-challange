@@ -14,7 +14,7 @@ test('privacy notice is public and linked before account creation and in both ac
 
 test('public legal pages share the operator-approved email',()=>{
  const contact=read('app/lib/privacyContact.ts');
- assert.match(contact,/pesakradek@seznam\.cz/);
+ assert.match(contact,/info@dolnilhotavpohybu\.cz/);
  for(const path of ['app/privacy/page.tsx','app/terms/page.tsx']){const source=read(path);assert.match(source,/privacyContact/);assert.match(source,/mailto:/);}
 });
 

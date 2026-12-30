@@ -1,6 +1,6 @@
 export const APP_HOME = "/app";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/android", "/privacy", "/terms", "/delete-account"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/android", "/privacy", "/terms", "/delete-account", "/obnoveni-hesla"]);
 const PRIVATE_ROOTS = new Set(["app", "about", "admin", "challenges", "chat", "gallery", "myruns", "profile", "progress", "routes", "settings", "statistics", "teams", "trainer", "user", "weather"]);
 const BASE = "https://lhota.invalid";
 

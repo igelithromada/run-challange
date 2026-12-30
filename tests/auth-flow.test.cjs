@@ -76,7 +76,7 @@ function text(node) {
   return node?.props ? text(node.props.children) : '';
 }
 
-function loginFixture({ fetch, signIn, reset, initialSearch = "" }) {
+function loginFixture({ fetch=async()=>Response.json({ok:true,delivery:"firebase"}), signIn, reset, initialSearch = "" }) {
   let index = 0;
   const slots = [];
   const destinations = [];
@@ -170,7 +170,7 @@ test('password reset reports the same result for existing and unknown emails', a
   await fixture.submit();
   const message = fixture.feedback('status');
   assert.match(message, /test@example.org/);
-  assert.match(message, /noreply@dolni-lhota-run.firebaseapp.com/);
+  assert.match(message, /info@dolnilhotavpohybu\.cz/);
   assert.match(text(fixture.render()), /Zkontroluj e-mail/);
   assert.doesNotMatch(text(fixture.render()), /Zadej e-mail/);
   assert.equal(find(fixture.render(), n => n.type === 'form'), undefined);
@@ -205,4 +205,24 @@ test('successful sign-in returns only to a validated internal destination',async
     await fixture.submit();
     assert.deepEqual(fixture.destinations,[expected]);
   }
+});
+
+test('activated password reset calls only the server-side sender', async () => {
+ const calls=[];
+ const fixture=loginFixture({initialSearch:'?reset=1',fetch:async(url,options)=>{
+   calls.push([url,JSON.parse(options.body)]);
+   return Response.json({ok:true,delivery:'resend'});
+ },reset:async()=>assert.fail('Firebase SMTP must not send a duplicate')});
+ fixture.fill('email','Test@Example.org');
+ await fixture.submit();
+ assert.deepEqual(calls,[['/api/password-reset',{email:'test@example.org'}]]);
+ assert.match(fixture.feedback('status'),/info@dolnilhotavpohybu\.cz/);
+});
+
+test('server reset rate limits remain visible and do not fall back to another sender',async()=>{
+ const fixture=loginFixture({fetch:async()=>Response.json({error:'rate limited'},{status:429}),reset:async()=>assert.fail('Rate limit cannot trigger an alternate sender')});
+ fixture.action('Zapomněl jsem heslo');
+ fixture.fill('email','test@example.org');
+ await fixture.submit();
+ assert.match(fixture.feedback('alert'),/Příliš mnoho pokusů/);
 });

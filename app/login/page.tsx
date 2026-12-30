@@ -8,12 +8,13 @@ import { auth } from "../lib/firebase";
 import PrivacyLink from "../components/PrivacyLink";
 import RouteLogo from "../components/RouteLogo";
 import Link from "next/link";
+import { PRIVACY_CONTACT_EMAIL } from "../lib/privacyContact";
 import { safeAppDestination } from "../lib/entryNavigation";
 import {TERMS_VERSION,PRIVACY_VERSION} from "../lib/legalVersions";
 
 type View = "login" | "reset" | "code" | "register";
 
-const RESET_DEFAULT_SENDER = process.env.NEXT_PUBLIC_PASSWORD_RESET_SENDER?.trim() || "noreply@dolni-lhota-run.firebaseapp.com";
+const RESET_DEFAULT_SENDER = PRIVACY_CONTACT_EMAIL;
 
 function authCode(error: unknown) {
   return error && typeof error === "object" && "code" in error ? error.code : undefined;
@@ -31,7 +32,11 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [resetAddress, setResetAddress] = useState("");
-  const [view, setView] = useState<View>(() => typeof window !== "undefined" && new URLSearchParams(window.location?.search || "").get("register") === "1" ? "code" : "login");
+  const [view, setView] = useState<View>(() => {
+    if(typeof window==="undefined")return "login";
+    const query=new URLSearchParams(window.location?.search||"");
+    return query.get("register")==="1"?"code":query.get("reset")==="1"?"reset":"login";
+  });
   const [busy, setBusy] = useState(false);
   const [legalAccepted,setLegalAccepted]=useState(false);
   const router = useRouter();
@@ -113,7 +118,13 @@ export default function LoginPage() {
     const address = email.trim().toLowerCase();
     try {
       auth.languageCode = "cs";
-      await sendPasswordResetEmail(auth, address);
+      const response=await fetch("/api/password-reset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:address})}).catch(()=>{throw {code:"auth/network-request-failed"};});
+      const result=await response.json().catch(()=>({}));
+      if(response.status===429)throw {code:"auth/too-many-requests"};
+      if(response.status===400)throw {code:"auth/invalid-email"};
+      if(!response.ok||result.ok!==true)throw new Error("Reset request failed");
+      if(result.delivery==="firebase")await sendPasswordResetEmail(auth,address);
+      else if(result.delivery!=="resend")throw new Error("Unknown reset delivery mode");
       setResetAddress(address);
     } catch (error) {
       switch (authCode(error)) {

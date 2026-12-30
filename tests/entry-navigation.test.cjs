@@ -7,7 +7,7 @@ const mod={exports:{}};
 new Function('module','exports',ts.transpileModule(read('app/lib/entryNavigation.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
 const {isPublicPath,safeAppDestination,loginHref,legacyEntryDestination}=mod.exports;
 test('public entry is separate from all private application screens',()=>{
- for(const path of ['/','/login','/android','/privacy','/terms','/delete-account'])assert.equal(isPublicPath(path),true,path);
+ for(const path of ['/','/login','/android','/privacy','/terms','/delete-account','/obnoveni-hesla'])assert.equal(isPublicPath(path),true,path);
  for(const path of ['/app','/about','/admin','/settings','/profile','/chat','/myruns','/teams/a','/challenges/a','/user/a'])assert.equal(isPublicPath(path),false,path);
  const landing=read('app/page.tsx'),shell=read('app/ClientLayout.tsx'),dashboard=read('app/app/page.tsx');
  assert.match(landing,/href="\/login"/);

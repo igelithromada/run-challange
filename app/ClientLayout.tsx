@@ -26,6 +26,8 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   // The public introduction is independent of the authenticated app shell:
   // no weather, notification prompts, member chat or private client effects.
   if (pathname === "/") return <>{children}</>;
+  // Password reset is a standalone public screen, with no private app effects.
+  if (pathname === "/obnoveni-hesla") return <>{children}</>;
   return <ApplicationLayout>{children}</ApplicationLayout>;
 }
 
