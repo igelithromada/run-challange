@@ -720,29 +720,42 @@
 .run-weather-compact .weather-visual-wrap { flex-shrink: 0; }
 
 
-/* Navigace: všechny položky mají stejný rozměr napříč skupinami. */
+/* Navigace: skutečný viditelný viewport, jednotné dlaždice a bezpečné okraje. */
+.site-sidebar-overlay {
+  inset: var(--sidebar-viewport-top, 0px) auto auto var(--sidebar-viewport-left, 0px) !important;
+  width: var(--sidebar-viewport-width, 100%) !important;
+  height: var(--sidebar-viewport-height, 100dvh) !important;
+  padding: max(12px, calc(env(safe-area-inset-top, 0px) + 8px))
+    max(12px, calc(env(safe-area-inset-right, 0px) + 8px))
+    max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px))
+    max(12px, calc(env(safe-area-inset-left, 0px) + 8px)) !important;
+}
 .site-sidebar-panel {
-  --sidebar-tile-height: 6rem;
+  --sidebar-tile-height: clamp(4.5rem, calc((var(--sidebar-viewport-height, 100dvh) - 24rem) / 4), 6rem);
   --sidebar-uniform-height: max(var(--sidebar-tile-height), var(--sidebar-measured-height, 0px));
+  --sidebar-spacing: clamp(.4rem, calc((var(--sidebar-viewport-height, 100dvh) - 30rem) / 35), .65rem);
   display: flex !important;
   flex-direction: column;
   height: auto !important;
-  max-height: calc(100dvh - 24px) !important;
+  max-height: 100% !important;
+  min-height: 0;
   padding: .75rem !important;
-  gap: .65rem !important;
-  overflow: hidden !important;
+  gap: var(--sidebar-spacing) !important;
+  overflow: hidden auto !important;
+  overscroll-behavior: contain;
+  scroll-padding-block: calc(clamp(72px, 23vw, 100px) * .764 + .75rem) .75rem;
 }
+.site-sidebar-panel::before { inset: 0; }
 .site-sidebar-panel > .site-sidebar-header,
 .site-sidebar-panel > .site-sidebar-profile { flex: 0 0 auto; width: 100%; box-sizing: border-box; }
-.site-sidebar-header { position: relative; }
+.site-sidebar-panel > .site-sidebar-header { position: sticky; top: 0; z-index: 2; background: inherit; }
+.site-sidebar-panel > .site-sidebar-header .site-sidebar-icon-button { flex: 0 0 44px; width: 44px; height: 44px; }
+.site-sidebar-panel > .site-sidebar-profile { margin: .15rem 0 .35rem; }
 .site-sidebar-groups {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  gap: .65rem;
+  overflow: visible;
+  gap: var(--sidebar-spacing);
   padding: .2rem 3px .35rem;
 }
 .site-sidebar-section { flex: 0 0 auto; }
@@ -777,9 +790,6 @@
   min-height: 2.4em;
   line-height: 1.2 !important;
   overflow-wrap: anywhere;
-}
-@media (max-height: 620px) {
-  .site-sidebar-panel { --sidebar-tile-height: 6rem; }
 }
 
 

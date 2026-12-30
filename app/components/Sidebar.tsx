@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
-import { measureSidebarTiles } from "../lib/sidebarGeometry";
+import { bindSidebarViewport, measureSidebarTiles } from "../lib/sidebarGeometry";
 import WeatherVisual from "./WeatherVisual";
 import RouteLogo from "./RouteLogo";
 import { UserRound, X } from "lucide-react";
@@ -22,6 +22,12 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const panel = useRef<HTMLElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!visible || !overlay.current) return;
+    return bindSidebarViewport(overlay.current);
+  }, [visible]);
 
   const handleNavigation = (id: string) => {
     const item = NAVIGATION_ITEMS.find(entry => entry.id === id);
@@ -100,7 +106,7 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
   if (!visible) return null;
 
   return createPortal(
-    <div className="site-sidebar-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Navigační nabídka">
+    <div ref={overlay} className="site-sidebar-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="Navigační nabídka">
       <nav ref={panel} className="site-sidebar-panel" onClick={event => event.stopPropagation()} aria-label="Hlavní navigace">
         <div className="site-sidebar-header">
           <div className="site-sidebar-identity">

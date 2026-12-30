@@ -1,3 +1,23 @@
+/** Match the visible part of the window, including mobile browser bars and zoom. */
+export function bindSidebarViewport(overlay: HTMLElement): () => void {
+  const viewport = window.visualViewport;
+  const resize = () => {
+    overlay.style.setProperty("--sidebar-viewport-height", `${viewport?.height ?? window.innerHeight}px`);
+    overlay.style.setProperty("--sidebar-viewport-width", `${viewport?.width ?? window.innerWidth}px`);
+    overlay.style.setProperty("--sidebar-viewport-top", `${viewport?.offsetTop ?? 0}px`);
+    overlay.style.setProperty("--sidebar-viewport-left", `${viewport?.offsetLeft ?? 0}px`);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  viewport?.addEventListener("resize", resize);
+  viewport?.addEventListener("scroll", resize);
+  return () => {
+    window.removeEventListener("resize", resize);
+    viewport?.removeEventListener("resize", resize);
+    viewport?.removeEventListener("scroll", resize);
+  };
+}
+
 /** Fit every navigation tile to the tallest real label at the current font size. */
 export function measureSidebarTiles(root: HTMLElement) {
   let tallest = 0;
