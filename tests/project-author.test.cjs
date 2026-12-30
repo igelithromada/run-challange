@@ -33,3 +33,9 @@ test('the project partner is shown beneath the founder using a genuine monochrom
  assert.match(css,/mask:url\("\/project-partner-skk\.svg"\)/);
  assert.match(css,/\.project-author,\.project-partner\{grid-template-columns:/);
 });
+test('the partner logo has a truly circular outline and exactly the signature height at every grid width',()=>{
+ const css=read('app/project-author.css'),svg=read('public/project-partner-skk.svg');
+ assert.match(svg,/<circle cx="768" cy="768" r="746" fill="none" stroke="currentColor" stroke-width="20"\/>/);
+ assert.match(css,/\.project-partner-logo\{[\s\S]*?width:37\.5723%;aspect-ratio:1;justify-self:center;border-radius:50%/);
+ assert.ok(Math.abs(0.375723-455/1211)<0.000001);
+});

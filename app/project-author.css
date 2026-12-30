@@ -16,12 +16,13 @@
 .landing-footer :is(.project-author,.project-partner){width:min(100%,390px);margin:0 auto 10px;padding:7px 0 11px;border:0;color:var(--landing-ink);text-align:left;}
 /* The partner uses the same credit grid and a true monochrome vector. */
 .project-partner-logo{
-  display:block;width:min(100%,124px);aspect-ratio:1;justify-self:center;
+  /* Match the signature height: 455 / 1211 of the shared grid column. */
+  display:block;width:37.5723%;aspect-ratio:1;justify-self:center;border-radius:50%;
   background-color:#d9dde0;
   -webkit-mask:url("/project-partner-skk.svg") center / contain no-repeat;
   mask:url("/project-partner-skk.svg") center / contain no-repeat;
 }
-.landing-footer .project-partner{border-top:1px solid var(--landing-line);padding-block:14px 11px;}
+.landing-footer .project-partner{border-top:1px solid var(--landing-line);padding-block:7px 11px;}
 .landing-footer .project-author-info small{color:var(--landing-accent);}
 .about-project .project-author{margin-top:16px;}
 html[data-theme="white"] .about-project .project-author-signature{background-color:#3e4145;}
