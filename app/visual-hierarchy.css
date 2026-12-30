@@ -848,6 +848,20 @@ html body .container.unified-results .results-person-open {min-width:0;}
 .admin-page .admin-disclosure>summary>svg:last-child {margin-left:auto;flex:none;}
 .admin-page .admin-disclosure[open]>summary>svg:last-child {transform:rotate(180deg);}
 .admin-page .admin-disclosure:not(.tile) {border-top:1px solid var(--hierarchy-line);}
+.admin-page .admin-infrastructure>summary {font-size:1.05rem;min-height:44px;}
+.admin-page .admin-infrastructure-content {min-width:0;padding-top:.45rem;}
+.admin-page .admin-infrastructure-group {min-width:0;margin:0 0 .85rem;}
+.admin-page .admin-infrastructure-group h3 {margin:.3rem 0;font-size:.82rem;color:var(--ui-muted);font-weight:700;}
+.admin-page .admin-infrastructure-list {list-style:none;padding:0;margin:0;}
+.admin-page .admin-infrastructure-item {min-width:0;padding:.6rem 0;border-top:1px solid var(--hierarchy-line);}
+.admin-page .admin-infrastructure-link {display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:start;gap:.65rem;min-height:44px;color:inherit;text-decoration:none;}
+.admin-page .admin-infrastructure-link>svg {margin-top:.15rem;flex:none;color:var(--hierarchy-accent);}
+.admin-page .admin-infrastructure-copy {display:grid;gap:.22rem;min-width:0;overflow-wrap:anywhere;}
+.admin-page .admin-infrastructure-copy strong {font-size:.92rem;line-height:1.3;}
+.admin-page .admin-infrastructure-copy small,.admin-page .admin-infrastructure-copy>span {font-size:.78rem;line-height:1.45;color:var(--ui-muted);}
+.admin-page .admin-infrastructure-extra {display:flex;align-items:center;gap:.35rem;min-height:36px;margin-left:calc(20px + .65rem);font-size:.76rem;color:var(--hierarchy-accent);text-decoration:underline;overflow-wrap:anywhere;}
+.admin-page .admin-infrastructure-extra svg {flex:none;}
+.admin-page .admin-infrastructure-note {margin:0;padding-top:.65rem;border-top:1px solid var(--hierarchy-line);font-size:.75rem;line-height:1.5;color:var(--ui-muted);overflow-wrap:anywhere;}
 .admin-page .admin-detail-content {display:grid;gap:.6rem;padding:.4rem 0;}
 .admin-page .admin-detail-content>a {display:flex;align-items:center;justify-content:space-between;gap:.4rem;color:inherit;text-decoration:underline;font-size:.8rem;min-height:30px;}
 .admin-page .admin-detail-content small {font-size:.75rem;line-height:1.45;overflow-wrap:anywhere;}

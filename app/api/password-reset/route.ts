@@ -24,10 +24,12 @@ export async function POST(request:Request){
  const email=typeof input==="string"?input.trim().toLowerCase():"";
  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return Response.json({error:"E-mail nemá platný formát."},{status:400});
 
- // Adding the dedicated, domain-restricted API key is the activation switch.
- // Until then, let the existing tested Firebase SMTP flow handle the request.
+ // Resend is the sole delivery provider; Firebase only issues the action code.
  const key=process.env.PASSWORD_RESET_RESEND_API_KEY?.trim();
- if(!key)return Response.json({ok:true,delivery:"firebase"},{headers:{"Cache-Control":"no-store"}});
+ if(!key){
+  console.error("Password reset: delivery is not configured");
+  return Response.json({error:"Obnovení hesla je dočasně nedostupné."},{status:503,headers:{"Cache-Control":"no-store"}});
+ }
  try{
   const {adminAuth,adminDb}=getAdminServices();
   const ip=await consumeRateLimit(adminDb,request,"password-reset-ip",6);

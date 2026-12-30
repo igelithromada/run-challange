@@ -147,6 +147,15 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),false,'usage details must start closed');
  assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'admin overview overflow');
  await nav.getByRole('button',{name:'Služby',exact:true}).click();
+ await admin.locator('.admin-infrastructure summary').waitFor();
+ assert.equal(await admin.locator('.admin-infrastructure').evaluate(el=>el.open),false,'infrastructure details start closed');
+ await admin.locator('.admin-infrastructure summary').click();
+ await admin.getByRole('link',{name:/Seznam Email Profi/}).waitFor();
+ assert.equal(await admin.getByRole('link',{name:/Resend –/}).getAttribute('href'),'https://resend.com/domains');
+ await admin.setViewportSize({width:320,height:780});
+ assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'infrastructure directory overflow');
+ await admin.locator('.admin-infrastructure summary').click();
+ await admin.setViewportSize({width:360,height:800});
  await admin.getByRole('heading',{name:'Kontrola obrázků'}).waitFor();await admin.getByRole('heading',{name:'Automatická upozornění'}).waitFor();
  await admin.locator('.admin-usage .admin-disclosure summary').click();
  assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),true);

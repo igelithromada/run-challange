@@ -3,7 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, KeyRound, LogIn, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import PrivacyLink from "../components/PrivacyLink";
 import RouteLogo from "../components/RouteLogo";
@@ -117,20 +117,17 @@ export default function LoginPage() {
   const handleForgotPassword = (event: FormEvent) => submit(event, async () => {
     const address = email.trim().toLowerCase();
     try {
-      auth.languageCode = "cs";
       const response=await fetch("/api/password-reset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:address})}).catch(()=>{throw {code:"auth/network-request-failed"};});
       const result=await response.json().catch(()=>({}));
       if(response.status===429)throw {code:"auth/too-many-requests"};
       if(response.status===400)throw {code:"auth/invalid-email"};
-      if(!response.ok||result.ok!==true)throw new Error("Reset request failed");
-      if(result.delivery==="firebase")await sendPasswordResetEmail(auth,address);
-      else if(result.delivery!=="resend")throw new Error("Unknown reset delivery mode");
+      if(response.status===503)throw {code:"reset/unavailable"};
+      if(!response.ok||result.ok!==true||result.delivery!=="resend")throw new Error("Reset request failed");
       setResetAddress(address);
     } catch (error) {
       switch (authCode(error)) {
-        case "auth/user-not-found":
-          // Keep the response identical for known and unknown accounts.
-          setResetAddress(address);
+        case "reset/unavailable":
+          setError("Obnovení hesla je dočasně nedostupné. Zkus to později nebo kontaktuj správce.");
           break;
         case "auth/invalid-email":
           setError("E-mail nemá platný formát.");

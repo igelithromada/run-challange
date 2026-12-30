@@ -55,9 +55,11 @@ function fixture({key='fixture-key',unknown=false,limitScope='',fail=false}={}){
  },{process:{env:{PASSWORD_RESET_RESEND_API_KEY:key}},console:{warn:(...args)=>logs.push(args),error:(...args)=>logs.push(args)}});
  return {calls,messages,logs,pending,post:(email,origin='https://dolnilhotavpohybu.cz')=>route.POST(new Request('https://dolnilhotavpohybu.cz/api/password-reset',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify({email})})),flush:async()=>{for(const fn of pending.splice(0))await fn();}};
 }
-test('without verified sender credentials the original SMTP stays enabled',async()=>{
+test('without Resend credentials the reset is unavailable without an alternate sender',async()=>{
  const f=fixture({key:''});const response=await f.post('member@example.org');
- assert.deepEqual(await response.json(),{ok:true,delivery:'firebase'});assert.equal(f.pending.length,0);assert.equal(f.calls.length,0);
+ assert.equal(response.status,503);assert.match((await response.json()).error,/dočasně nedostupné/);
+ assert.equal(f.pending.length,0);assert.equal(f.calls.length,0);assert.equal(f.messages.length,0);
+ assert.doesNotMatch(JSON.stringify(f.logs),/member@example\.org/);
 });
 test('known and unknown email requests have the identical response before background delivery',async()=>{
  const known=fixture(),unknown=fixture({unknown:true});

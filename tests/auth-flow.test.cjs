@@ -76,7 +76,7 @@ function text(node) {
   return node?.props ? text(node.props.children) : '';
 }
 
-function loginFixture({ fetch=async()=>Response.json({ok:true,delivery:"firebase"}), signIn, reset, initialSearch = "" }) {
+function loginFixture({ fetch=async()=>Response.json({ok:true,delivery:"resend"}), signIn, reset=async()=>assert.fail('Client must not call Firebase email delivery'), initialSearch = "" }) {
   let index = 0;
   const slots = [];
   const destinations = [];
@@ -156,13 +156,13 @@ test('a changed code returns to the code step and taps cannot submit two request
   fixture.fill('registrationCode', 'updated-code');
 });
 
-test('password reset reports the same result for existing and unknown emails', async () => {
-  let unknown = false;
+test('password reset presents the same accepted result for existing and unknown emails', async () => {
+  const requested=[];
   const fixture = loginFixture({
-    reset: async (auth, email) => {
-      assert.equal(auth.languageCode, 'cs');
-      assert.equal(email, 'test@example.org');
-      if (unknown) throw { code: 'auth/user-not-found' };
+    fetch: async(url, options) => {
+      assert.equal(url, '/api/password-reset');
+      requested.push(JSON.parse(options.body).email);
+      return Response.json({ok:true,delivery:'resend'});
     },
   });
   fixture.action('Zapomněl jsem heslo');
@@ -176,21 +176,32 @@ test('password reset reports the same result for existing and unknown emails', a
   assert.equal(find(fixture.render(), n => n.type === 'form'), undefined);
   fixture.action('Zkusit znovu nebo změnit e-mail');
   assert.match(text(fixture.render()), /Zadej e-mail/);
-  unknown = true;
   await fixture.submit();
+  assert.deepEqual(requested,['test@example.org','test@example.org']);
   assert.equal(fixture.feedback('status'), message);
   assert.equal(fixture.feedback('alert'), '');
 });
 
 
 test('password reset leaves the form available after delivery request fails', async () => {
-  const fixture = loginFixture({ reset: async () => { throw { code: 'auth/network-request-failed' }; } });
+  const fixture = loginFixture({ fetch: async () => { throw new Error('network'); } });
   fixture.action('Zapomněl jsem heslo');
   fixture.fill('email', 'test@example.org');
   await fixture.submit();
   assert.match(fixture.feedback('alert'), /Zkontroluj připojení/);
   assert.equal(fixture.feedback('status'), '');
   assert.ok(find(fixture.render(), n => n.type === 'form'));
+});
+
+test('unavailable or legacy password reset delivery cannot trigger Firebase sending',async()=>{
+  const source=fs.readFileSync('app/login/page.tsx','utf8');
+  assert.doesNotMatch(source,/sendPasswordResetEmail/);
+  for(const [response,error] of [[Response.json({error:'Unavailable'},{status:503}),/dočasně nedostupné/],[Response.json({ok:true,delivery:'firebase'}),/nepodařilo odeslat/]]){
+    const fixture=loginFixture({fetch:async()=>response});
+    fixture.action('Zapomněl jsem heslo');fixture.fill('email','test@example.org');await fixture.submit();
+    assert.match(fixture.feedback('alert'),error);
+    assert.equal(fixture.feedback('status'),'');
+  }
 });
 
 test('direct registration link opens the existing code step, not the login step',()=>{

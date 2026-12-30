@@ -15,6 +15,7 @@ import AdminRunningPointsSettings from "../components/AdminRunningPointsSettings
 import AdminFeedback from "../components/AdminFeedback";
 import AdminUsage from "../components/AdminUsage";
 import AdminMediaAudit from "../components/AdminMediaAudit";
+import AdminInfrastructure from "../components/AdminInfrastructure";
 import Sidebar from "../components/Sidebar";
 import FormField from "../components/FormField";
 import ChoiceField from "../components/ChoiceField";
@@ -231,6 +232,7 @@ export default function AdminPage() {
         {!selectedUser && <nav className="admin-section-nav" aria-label="Sekce administrace">
           {([{id:"overview",label:"Přehled",Icon:LayoutDashboard},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
         </nav>}
+        {!selectedUser && section==="services" && <AdminInfrastructure/>}
         {!selectedUser && <div hidden={section!=="overview"} className="admin-section-stack">
           <section className="tile admin-overview"><div className="admin-section-heading"><Users size={20}/><div><h2>Uživatelé</h2><span>Stav účtů</span></div></div><RecordMetrics><Metric label="Celkem" value={loading?"—":users.length}/><Metric label="Aktivní" value={loading?"—":users.filter(u=>!u.blocked).length}/><Metric label="Blokovaní" value={loading?"—":users.filter(u=>u.blocked).length}/></RecordMetrics><button type="button" className="run-secondary-button" onClick={()=>setSection("users")}>Spravovat uživatele</button></section>
           <AdminFeedback/>
