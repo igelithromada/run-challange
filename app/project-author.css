@@ -13,12 +13,10 @@
 .project-author-info{display:grid;min-width:0;gap:2px;line-height:1.35;}
 .project-author-info strong{font-size:1rem;font-weight:700;overflow-wrap:anywhere;}
 .project-author-info small{font-size:.82rem;line-height:1.4;color:var(--hierarchy-accent);overflow-wrap:anywhere;}
-.landing-about .project-author{border-color:var(--landing-line);color:var(--landing-ink);}
-.landing-about .project-author-info small{color:var(--landing-accent);}
+.landing-footer .project-author{width:min(100%,390px);margin:0 auto 10px;padding:7px 0 11px;border:0;color:var(--landing-ink);text-align:left;}
+.landing-footer .project-author-info small{color:var(--landing-accent);}
 .about-project .project-author{margin-top:16px;}
 html[data-theme="white"] .about-project .project-author-signature{background-color:#3e4145;}
-.landing-footer-credit{display:grid;gap:3px;text-align:center;padding:12px 0 7px;color:var(--landing-copy);font-size:.82rem;line-height:1.4;}
-.landing-footer-credit span{color:var(--landing-muted);font-size:.78rem;}
 @media(max-width:350px){
   .project-author{grid-template-columns:minmax(90px,36%) minmax(0,1fr);gap:10px;}
   .project-author-info strong{font-size:.95rem;}

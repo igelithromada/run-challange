@@ -71,7 +71,6 @@ export default function LandingPage(){
               </article>
             </div>
             <p className="landing-independent">Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p>
-            <ProjectAuthor/>
           </section>
         </div>
         <section className="landing-showcase" aria-label="Ukázky aplikace">
@@ -95,7 +94,7 @@ export default function LandingPage(){
       </section>
     </main>
     <footer className="landing-footer landing-shell">
-      <div className="landing-footer-credit"><strong>© {new Date().getFullYear()} Dolní Lhota v pohybu</strong><span>Vytvořil Radek Pešák</span></div>
+      <ProjectAuthor/>
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
     </footer>
   </div></LandingSessionProvider>;

@@ -2,11 +2,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
-test('the public landing credits the author after the community story, in the footer and shares the credit with About',()=>{
+test('the public landing credits the author only in the footer and shares the credit with About',()=>{
  const landing=read('app/page.tsx'),about=read('app/about/page.tsx'),component=read('app/components/ProjectAuthor.tsx');
- assert.ok(landing.indexOf('PROJECT_IDEA_INTRO}</p>')<landing.indexOf('<ProjectAuthor/>'));
- assert.ok(landing.indexOf('<ProjectAuthor/>')<landing.indexOf('className="landing-showcase"'));
- assert.match(landing,/<footer[\s\S]*Vytvořil Radek Pešák[\s\S]*Podmínky používání/);
+ assert.equal(landing.split('<ProjectAuthor/>').length,2);
+ assert.ok(landing.indexOf('</main>')<landing.indexOf('<ProjectAuthor/>'));
+ assert.match(landing,/<footer[^>]*>\s*<ProjectAuthor\/>[\s\S]*Podmínky používání/);
+ assert.doesNotMatch(landing,/©|Vytvořil Radek Pešák/);
  assert.match(about,/<ProjectAuthor operator\/>/);
  assert.match(component,/Radek Pešák/);
  assert.match(component,/Zakladatel, autor a provozovatel projektu/);
