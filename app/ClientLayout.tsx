@@ -235,7 +235,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
   // Private children are not mounted until Firebase has restored a valid user.
   // The same neutral screen covers a signed-out redirect and a returning login.
   if ((protectedPage && (!authReady || !chatUid)) || (authPage && (!authReady || !!chatUid))) {
-    return <main className="entry-auth-gate" role="status" aria-live="polite">
+    return <main className={authPage ? "entry-auth-gate entry-auth-gate--public" : "entry-auth-gate"} role="status" aria-live="polite">
       <RouteLogo/>
       <p>{authReady && !chatUid ? "Přecházím na přihlášení…" : "Ověřuji přihlášení…"}</p>
     </main>;
@@ -243,7 +243,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <WeatherEffects/>
+      {!authPage && <WeatherEffects/>}
       <div className="app-content-layer">
         <NetworkStatus />
         <AppToast />

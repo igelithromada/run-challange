@@ -1,10 +1,17 @@
 /* Public introduction: community-first editorial layout using the default app palette. */
-html:has(.landing-page),html:has(.landing-page) body {background:#143845;color-scheme:dark;}
-.landing-page {
+/* Public screens share one palette, independent of the member's saved appearance. */
+html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)),
+html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
+  background:#143845;color-scheme:dark;
+}
+:is(.landing-page,.auth-page,.entry-auth-gate--public) {
   --landing-ink:#f7fafb;--landing-muted:#c6d6df;--landing-accent:#8be2ed;
   --landing-line:rgba(207,233,242,.21);
+  --landing-background:radial-gradient(ellipse at 86% 20%,#2b6270 0%,transparent 42%),linear-gradient(154deg,#163d49 0%,#142f40 50%,#22264f 100%);
+}
+.landing-page {
   color:var(--landing-ink);
-  background:radial-gradient(ellipse at 86% 20%,#2b6270 0%,transparent 42%),linear-gradient(154deg,#163d49 0%,#142f40 50%,#22264f 100%);
+  background:var(--landing-background);
   font-size:16px;line-height:1.55;min-height:100dvh;width:100%;overflow:clip;isolation:isolate;text-align:left;color-scheme:dark;
 }
 .landing-page * {box-sizing:border-box}
@@ -19,7 +26,6 @@ html:has(.landing-page),html:has(.landing-page) body {background:#143845;color-s
 .route-logo[data-animation="static"] .static-course {display:inline;}
 @media(prefers-reduced-motion:reduce){.route-logo .course-animation{display:none}.route-logo .static-course{display:inline}}
 .landing-brand .app-crest {width:86px;height:68px;color:#fff;--route-logo-accent:var(--landing-accent);--route-logo-start:#17bb85;--route-logo-finish:#ef6578;flex:none;}
-.auth-brand .auth-brand-tagline {color:var(--hierarchy-accent);}
 .landing-brand small {display:block;margin-top:3px;color:var(--landing-accent);font-size:.87em;font-weight:600;}
 .landing-nav {display:flex;align-items:center;gap:30px;font-size:.92rem;font-weight:600;white-space:nowrap;}
 .landing-nav>a:not(.landing-button) {color:var(--landing-muted);padding-block:12px;}
@@ -45,8 +51,6 @@ html:has(.landing-page),html:has(.landing-page) body {background:#143845;color-s
 .landing-entry-info {display:grid;gap:6px;min-width:0;}
 .landing-registration-help {color:var(--landing-muted);font-size:.8rem;line-height:1.55;margin:0;}
 .landing-page .landing-registration-help a {color:var(--landing-accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
-.auth-registration-help {font-size:.86rem;line-height:1.55;color:var(--ui-muted);margin:0;text-align:center;overflow-wrap:anywhere;}
-.auth-registration-help a {color:var(--hierarchy-accent,var(--ui-text));font-weight:600;text-decoration:underline;text-underline-offset:3px;}
 .landing-showcase {min-width:0;align-self:start;position:relative;padding-block:18px 10px;border-radius:28px;background:linear-gradient(145deg,#ffffff0a,#0c202a0a);border:1px solid rgba(207,233,242,.13);}
 /* Native, swipeable carousel. Never re-enable snap: it would recenter the
    track on touch, pause, or when the carousel leaves the viewport. */
@@ -198,4 +202,126 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
 }
 @media(prefers-reduced-motion:reduce){.landing-button,.landing-preview-dots button span{transition:none}}
 
-.auth-registration-question { font-size:1.08rem; font-weight:650; line-height:1.45; color:var(--ui-text); text-align:left; margin:0; }
+/* Unauthenticated flows are the public introduction's continuation. Reset the
+   inherited UI tokens locally, even when a member's custom theme is cached on
+   the root. All forms can grow naturally when headings wrap or a keyboard opens. */
+.auth-page,.entry-auth-gate--public {
+  --ui-text:var(--landing-ink);
+  --ui-muted:var(--landing-muted);
+  --ui-border:var(--landing-line);
+  --ui-bg-soft:#ffffff0b;
+  --ui-bg-hover:#ffffff16;
+  --overlay-surface:#132c39;
+  --hierarchy-text:var(--landing-ink);
+  --hierarchy-muted:var(--landing-muted);
+  --hierarchy-accent:var(--landing-accent);
+  --hierarchy-line:var(--landing-line);
+  --hierarchy-success:#69e6a3;
+  --hierarchy-danger:#ff9da7;
+  --custom-field:#f5f8fa;
+  --custom-button-ink:#12313b;
+  --control-outline:var(--landing-line);
+  --ui-focus-ring:0 0 0 3px #8be2ed44;
+  background:var(--landing-background);
+  color:var(--landing-ink);
+  color-scheme:dark;
+  box-sizing:border-box;
+  width:100%;
+  min-height:100dvh;
+  font-size:16px;
+  line-height:1.45;
+}
+html:has(:is(.auth-page,.entry-auth-gate--public)) body {min-height:100dvh;color:#f7fafb;}
+html body .app-content-layer:has(>.auth-page) {min-height:100dvh;background:transparent!important;}
+.auth-page {
+  display:grid;
+  justify-items:center;
+  align-items:safe center;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.auth-page *, .entry-auth-gate--public * {box-sizing:border-box;}
+html body .auth-page .auth-card {
+  width:min(100%,440px);min-width:0;
+  display:flex;flex-direction:column;gap:12px;
+  padding:clamp(18px,4.5vw,28px);
+  border:1px solid var(--landing-line)!important;
+  border-radius:20px;
+  background:var(--overlay-surface)!important;
+  color:var(--landing-ink)!important;
+  box-shadow:0 16px 48px #071a2b36;
+  -webkit-backdrop-filter:none;
+}
+.auth-page .auth-to-landing {
+  align-self:flex-start;min-height:44px;
+  margin:-5px 0 -7px;padding:4px 0;
+  color:var(--landing-muted);
+  font-size:.875rem;line-height:1.3;
+}
+.auth-page .auth-brand {gap:12px;margin:0 0 4px;align-items:center;}
+.auth-page .auth-brand-mark {width:70px;height:56px;color:var(--landing-ink);--route-logo-accent:var(--landing-accent);--route-logo-start:#17bb85;--route-logo-finish:#ef6578;}
+.auth-page .auth-brand strong {font-size:1.2rem;line-height:1.15;}
+.auth-page .auth-brand-tagline {color:var(--landing-accent);font-size:1rem;margin-top:3px;line-height:1.2;}
+.auth-page .auth-heading h1 {font-size:clamp(1.65rem,6.6vw,2rem);line-height:1.15;letter-spacing:-.025em;font-weight:700;color:var(--landing-ink);margin:0;}
+.auth-page .auth-heading p {margin:6px 0 0;color:var(--landing-muted);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere;}
+.auth-page .auth-form {gap:10px;min-width:0;}
+.auth-page .auth-form > p {margin:0;line-height:1.45;}
+.auth-page .auth-form > p:not(.auth-registration-question):not(.auth-feedback) {font-size:.875rem;color:var(--landing-muted);}
+.auth-page .auth-form label {gap:4px;font-size:.84rem;line-height:1.3;color:var(--landing-ink);}
+html body .auth-page .auth-card .auth-form input:not([type=checkbox]) {
+  min-height:46px;padding:10px 12px;
+  border:1px solid var(--landing-line)!important;border-radius:10px;
+  background:#f5f8fa!important;color:#12313b!important;font-size:1rem;
+  color-scheme:light;
+}
+.auth-page .auth-form input:focus-visible {outline:2px solid var(--landing-accent);outline-offset:2px;}
+html body .auth-page .auth-form :is(.auth-primary,.auth-secondary) {
+  min-height:46px;margin:0;padding:10px 12px;border-radius:10px;
+  font-size:1rem;font-weight:700;line-height:1.3;text-decoration:none;
+}
+html body .auth-page .auth-form .auth-primary {
+  background:var(--landing-accent)!important;color:#12313b!important;border:1px solid var(--landing-accent)!important;
+}
+html body .auth-page .auth-form .auth-primary:not(:disabled):hover {background:#c2f3f6!important;}
+html body .auth-page .auth-form .auth-primary:disabled {background:#365862!important;color:#d4e2e8!important;border-color:var(--landing-line)!important;opacity:1;cursor:not-allowed;}
+.auth-page .auth-form .auth-secondary {border:1px solid var(--landing-line);background:transparent;color:var(--landing-ink);}
+.auth-page .auth-form .auth-secondary:not(:disabled):hover {background:var(--ui-bg-hover);}
+.auth-page .auth-link-button {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:44px;margin:0;padding:5px 0;opacity:1;color:var(--landing-muted);font-size:.9rem;line-height:1.3;}
+.auth-page .auth-link-button strong {color:var(--landing-accent);}
+.auth-page .auth-link-button:not(:disabled):hover {color:var(--landing-ink);}
+.auth-page :is(a,button):focus-visible {outline:2px solid var(--landing-accent);outline-offset:3px;}
+html body .auth-page .auth-password-toggle {color:#475569;}
+.auth-page .auth-registration-question {font-size:1.06rem;font-weight:650;line-height:1.4;color:var(--landing-ink);text-align:left;margin:1px 0 0;}
+.auth-page .auth-registration-help {font-size:.85rem;line-height:1.45;color:var(--landing-muted);text-align:center;overflow-wrap:anywhere;}
+.auth-page .auth-registration-help a {color:var(--landing-accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+.auth-page .auth-feedback {margin:0;padding:9px 10px;color:var(--landing-ink);font-size:.84rem;line-height:1.45;overflow-wrap:anywhere;}
+.auth-page .auth-feedback p {margin:5px 0;}
+.auth-page .auth-legal-acceptance input[type=checkbox] {accent-color:var(--landing-accent);}
+.auth-page .auth-legal-links a {color:var(--landing-accent);}
+.auth-page .privacy-auth-footer {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;
+  gap:0 6px;margin:0;padding:5px 0 0;border-top:1px solid var(--landing-line);
+}
+.auth-page .privacy-auth-footer > a:first-child {grid-column:1/-1;}
+.auth-page .privacy-auth-link {min-height:44px;font-size:.8rem;line-height:1.25;color:var(--landing-muted);text-align:center;text-underline-offset:3px;}
+.auth-page .privacy-auth-link svg {width:15px;height:15px;}
+@media(max-height:740px) and (max-width:560px) {
+  .auth-page {padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));}
+  html body .auth-page .auth-card {gap:9px;padding:14px 18px;}
+  .auth-page .auth-brand {margin-bottom:0;}
+  .auth-page .auth-brand-mark {width:66px;height:52px;}
+  .auth-page .auth-form {gap:8px;}
+  .auth-page .auth-to-landing {margin:-5px 0 -8px;}
+  .auth-page .privacy-auth-footer {padding-top:2px;}
+}
+@media(max-width:350px) {
+  .auth-page {padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));}
+  html body .auth-page .auth-card {padding-inline:14px;}
+  .auth-page .privacy-auth-link svg {display:none;}
+}
+/* A little extra room when mobile browser controls leave a very short viewport;
+   preserve full-size touch targets rather than shrinking text. */
+@media(max-height:620px) and (max-width:560px) {
+  html body .auth-page .auth-card {gap:6px;padding-block:12px;}
+  .auth-page .auth-form {gap:7px;}
+  .auth-page .auth-brand-mark {width:62px;height:48px;}
+}

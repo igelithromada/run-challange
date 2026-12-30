@@ -253,3 +253,19 @@ test('simultaneous crest instances have isolated SVG references and optional ani
  assert.match(parts[1],/dur="6s" repeatCount="1"/);
  assert.doesNotMatch(parts[2],/<animate/);
 });
+
+test('public account screens use the landing palette without inheriting member themes',()=>{
+ const css=read('app/landing.css'),layout=read('app/layout.tsx'),shell=read('app/ClientLayout.tsx'),login=read('app/login/page.tsx'),reset=read('app/components/PasswordResetForm.tsx');
+ assert.match(css,/:is\(\.landing-page,\.auth-page,\.entry-auth-gate--public\) \{[^}]*--landing-background:/);
+ assert.match(css,/\.auth-page,\.entry-auth-gate--public \{[^}]*--hierarchy-accent:var\(--landing-accent\)[^}]*background:var\(--landing-background\)[^}]*min-height:100dvh/);
+ assert.match(css,/\.auth-page \{[^}]*align-items:safe center[^}]*safe-area-inset-bottom/);
+ assert.match(css,/html body \.auth-page \.auth-card \{[^}]*background:var\(--overlay-surface\)!important/);
+ assert.match(css,/\.auth-page \.privacy-auth-footer \{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/@media\(max-height:740px\) and \(max-width:560px\)/);
+ assert.match(layout,/if\(\["\/","\/login","\/obnoveni-hesla"\]\.includes\(location.pathname\)\)return/);
+ assert.match(shell,/authPage \? "entry-auth-gate entry-auth-gate--public"/);
+ assert.match(shell,/\{!authPage && <WeatherEffects\/>\}/);
+ assert.match(login,/className="auth-page"/);
+ assert.match(reset,/className="auth-page"/);
+ assert.doesNotMatch(login,/style=\{\{position:"relative"\}\}.*name="passwordConfirmation"/);
+});
