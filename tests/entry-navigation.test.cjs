@@ -304,3 +304,14 @@ test('landing actions reflect Firebase restoration, session and sign-out without
  assert.match(landing,/<LandingRegistrationHint\/>/);
  assert.match(landing,/<LandingSessionProvider>[\s\S]*<\/LandingSessionProvider>/);
 });
+
+test('public landing highlights the original crest and proportional village outline while reserving room for account entry',()=>{
+ const css=read('app/landing.css'),page=read('app/page.tsx'),logo=read('app/components/RouteLogo.tsx');
+ assert.match(css,/\.landing-brand \.app-crest \{width:138px;height:auto;aspect-ratio:584 \/ 446;min-width:100px[^}]*flex:0 1 auto/);
+ assert.match(css,/\.landing-brand \.app-crest\{width:clamp\(96px,32vw,136px\);min-width:83px\}/);
+ assert.match(css,/\.landing-brand \.app-crest\{width:96px;min-width:76px\}/);
+ assert.match(css,/\.landing-brand>span \{flex:none;white-space:nowrap;\}/);
+ assert.match(css,/\.landing-nav \{[^}]*flex-shrink:0/);
+ assert.match(page,/<RouteLogo\/><span>Dolní Lhota<small>v pohybu<\/small><\/span>/);
+ assert.match(logo,/viewBox="0 -12 584 446"/);
+});

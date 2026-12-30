@@ -50,6 +50,14 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  for(const width of [320,393,768,1280]){
    await page.setViewportSize({width,height:800});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const headerGeometry=await page.evaluate(()=>{
+     const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+     const logo=rect('.landing-brand .app-crest'),title=rect('.landing-brand>span'),button=rect('.landing-nav .landing-button'),header=rect('.landing-header');
+     return {logoWidth:logo.width,logoRatio:logo.width/logo.height,logoRight:logo.right,titleLeft:title.left,titleRight:title.right,buttonLeft:button.left,buttonRight:button.right,headerRight:header.right};
+   });
+   assert.ok(headerGeometry.logoWidth>=(width===320?76:width===393?112:100),JSON.stringify({width,headerGeometry}));
+   assert.ok(Math.abs(headerGeometry.logoRatio-584/446)<.035,JSON.stringify({width,headerGeometry}));
+   assert.ok(headerGeometry.logoRight<=headerGeometry.titleLeft+1&&headerGeometry.titleRight<=headerGeometry.buttonLeft+1&&headerGeometry.buttonRight<=headerGeometry.headerRight+1,JSON.stringify({width,headerGeometry}));
    const previewGaps=await page.locator('.landing-demo-app > .container').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).paddingTop)));
    assert.ok(previewGaps.every(gap=>gap<=8),JSON.stringify({width,previewGaps}));
    const heights=await page.locator('.landing-phone').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().height));
