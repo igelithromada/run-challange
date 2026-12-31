@@ -111,7 +111,7 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
  return <section className="activity-recorder" aria-label={`Měření ${name.toLowerCase()}`}>
   <ActivityGpsStatus status={status} accuracy={state?.accuracy} tone={tone} hint={gpsHint}/>
   {!complete&&<p className="activity-recorder-help">Displej můžeš zamknout. Měření ukončíš také v oznámení.</p>}
-  <ActivityMeasurementMetrics distanceKm={km} seconds={seconds}/>
+  <ActivityMeasurementMetrics distanceKm={km} seconds={seconds} activityType={type}/>
   {!state?.busyOther&&(state?.trackAvailable||!!track?.length)&&<LiveTrackToggle points={track??undefined} position={state?.position} loadPoints={state?.trackAvailable?loadLiveTrack:undefined}/>}
   {state?.gap&&<p className="activity-recorder-warning" role="status">Část trasy se nemusela změřit. Před uložením zkontroluj vzdálenost.</p>}
   {state?.busyOther&&<p className="activity-recorder-warning">Jiné měření je rozpracované. Otevři jeho typ aktivity nebo ho ukonči v oznámení.</p>}

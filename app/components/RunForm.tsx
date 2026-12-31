@@ -12,7 +12,7 @@ import {GPS_GOOD_ACCURACY} from "../lib/gpsTrackFilter";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
 import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
 import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
-import { formatCompactActivityTime, recordDisplayPace } from "../lib/activityMetrics";
+import { activityRateMetric, paceFromDistance } from "../lib/activityMetrics";
 import FormField from "./FormField";
 import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
@@ -95,8 +95,8 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
 
   const parsedDuration = parseActivityDuration(durationMinutes, durationSeconds);
-  const pace = recordDisplayPace({ km: Number(km.replace(",", ".")), minuty: (parsedDuration ?? 0) / 60 });
-  const paceValue = pace === null ? "—" : formatCompactActivityTime(pace);
+  const pace = paceFromDistance(Number(km.replace(",", ".")), (parsedDuration ?? 0) / 60);
+  const rate = activityRateMetric(type,pace,"calculated");
 
   const handleGpsFinished = (draft: Measurement) => {
     const distance=draft.km.toFixed(2);
@@ -384,7 +384,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
                 </button>
               )}
               {measured && <>
-                {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0}/>}
+                {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0} activityType={type}/>}
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
                 {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
                 <button type="button" className="detail-quiet-action measured-values-toggle" aria-expanded={showMeasuredValues} disabled={saving||switching} onClick={()=>setShowMeasuredValues(value=>!value)}>
@@ -410,8 +410,8 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
 
               {!strength && pace !== null && (
                 <div className="run-form-pace" role="status">
-                  <span>Vypočítané tempo</span>
-                  <strong>{paceValue} /km</strong>
+                  <span>{rate.label}</span>
+                  <strong>{rate.value} {rate.unit}</strong>
                 </div>
               )}
 

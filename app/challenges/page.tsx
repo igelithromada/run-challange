@@ -8,6 +8,7 @@ import { EventCard, EventFields, emptyEvent, localTime, eventEnd, validEventWind
 import EntryFormPanel from "../components/EntryFormPanel";
 import { challengeKindFor, challengeUnit } from "../lib/challengeMeasurement";
 import { isStrengthActivity } from "../lib/activity";
+import {eventPaceForStorage} from "../lib/eventPace";
 import CoverField, { useCoverDraft } from "../components/CoverField";
 
 import { useEffect, useRef, useState } from "react";
@@ -207,7 +208,8 @@ export default function ChallengesPage() {
     finally{setEventBusy(false);}
   };
   const resetEvent=()=>{const start=Math.ceil((Date.now()+3600000)/900000)*900000;setEventDraft({...emptyEvent,when:localTime(start),until:localTime(start+7200000)});};
-  const validEvent=validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>now&&Date.parse(eventDraft.when)<=now+90*86400000;
+  const eventPace=eventPaceForStorage(activityType,eventDraft.pace);
+  const validEvent=eventPace!==null&&validEventWindow(eventDraft)&&name.trim()&&eventDraft.place.trim()&&Date.parse(eventDraft.when)>now&&Date.parse(eventDraft.when)<=now+90*86400000;
   const visibleEvents=events.filter(e=>filter==="completed"?eventEnd(e)<=now&&localTime(e.startsAt).slice(0,7)===key:eventEnd(e)>now&&(filter==="current"||e.startsAt>now&&localTime(e.startsAt).slice(0,7)===key));
   const entries=[...(list?.items??[]).map(challenge=>({kind:"challenge" as const,challenge,date:challenge.startDate+"T00:00",id:challenge.id})),...(!eventsLoading&&!eventsError?visibleEvents:[]).map(event=>({kind:"event" as const,event,date:localTime(event.startsAt),id:event.id}))].sort((a,b)=>{const joined=(entry:typeof a)=>entry.kind==="challenge"?!!list?.joinedIds.includes(entry.id):!!uid&&Object.prototype.hasOwnProperty.call(entry.event.members,uid);return filter==="completed"?b.date.localeCompare(a.date):Number(joined(b))-Number(joined(a))||a.date.localeCompare(b.date);});
   return <>
@@ -221,7 +223,7 @@ export default function ChallengesPage() {
       {showCreate && <EntryFormPanel title="Vytvořit událost" busy={creating||eventBusy} onClose={() => {setShowCreate(false);}}>
             <ChallengeChoices label="Co chceš vytvořit?" choices={entryChoices} value={formType}
               onChange={setFormType} disabled={creating || eventBusy} />
-            <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={setActivityType} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy}/></FormField>
+            <FormField label="Typ aktivity" group><ActivityTypeSelector value={activityType} onChange={v=>{if(v!==activityType)setEventDraft(d=>({...d,pace:""}));setActivityType(v);}} ariaLabel="Typ aktivity pro novou událost" disabled={creating || eventBusy}/></FormField>
             <FormField label="Název"><input className="professional-input" maxLength={40} placeholder={entryTypes[formType].example} value={name} onChange={e=>setName(e.target.value)}/></FormField>
             <FormField label="Popis" hint="volitelné"><textarea className="professional-input" maxLength={200} value={description} onChange={e=>setDescription(e.target.value)}/></FormField>
             {formType==="event"?<EventFields now={now} draft={{...eventDraft,name,description,type:activityType}} field={(k,v)=>setEventDraft(d=>({...d,[k]:v}))} commonFields={false}/>:<>
@@ -246,7 +248,7 @@ export default function ChallengesPage() {
                 <p>Vytvořením přihlásíš celý tým <strong>{memberTeams[0].name}</strong>.</p>}
             </div>}
             <div className="professional-form-actions">
-            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:isStrengthActivity(activityType)?"":eventDraft.pace,startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":entryTypes[formType].submit}</button>
+            <button type="button" className="run-primary-button" disabled={creating||eventBusy||!name.trim()||(formType==="event"?!validEvent:!validChallenge)} onClick={()=>formType==="event"?void eventAction({...eventDraft,name,description,type:activityType,distance:isStrengthActivity(activityType)?"":eventDraft.distance,pace:eventPace??"",startsAt:Date.parse(eventDraft.when),endsAt:Date.parse(eventDraft.until),action:"create"},true):void create()}><Plus size={18}/>{creating||eventBusy?"Ukládám…":entryTypes[formType].submit}</button>
             </div>
         </EntryFormPanel>}
       <div className={`teams-tabs ${styles.stateTabs}`} role="group" aria-label="Stav výzvy nebo aktivity"><button aria-pressed={filter==="current"} onClick={()=>{setFailedKey(null);setFilter("current");}}>Aktuální</button><button aria-pressed={filter==="planned"} onClick={()=>{setFailedKey(null);setFilter("planned");}}>Plánované</button><button aria-pressed={filter==="completed"} onClick={()=>{setFailedKey(null);setFilter("completed");}}>Dokončené</button></div>

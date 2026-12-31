@@ -3,7 +3,7 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight } from "lucide-react";
 import { activityUnit, isStrengthActivity } from "../lib/activity";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { formatCompactActivityTime, formatMetricNumber, activityRateMetric, paceFromDistance } from "../lib/activityMetrics";
 import { addDays, localDateKey, weekStart, WEEKDAYS } from "../lib/calendarDates";
 import { weeklyProgress, type ChartRun, type ProgressTotals } from "../lib/progressChart";
 import { ActivityTypeIcon, type ActivityType } from "./ActivityTypeSelector";
@@ -26,7 +26,7 @@ function ProgressMetrics({ totals, activityType }: { totals: ProgressTotals; act
       value={formatMetricNumber(totals.amount)} unit={activityUnit(activityType)}/>
     <Metric tone="time" label="Čas" value={hasTime ? formatCompactActivityTime(totals.minutes) : "—"}/>
     <Metric tone="count" icon={<CalendarDays/>} label="Aktivity" value={totals.count}/>
-    {!strength && <Metric tone="pace" label="Průměrné tempo" value={hasTime ? formatCompactActivityTime(totals.minutes / totals.amount) : "—"} unit={hasTime ? "/km" : undefined}/>}
+    {!strength && <Metric tone="pace" {...activityRateMetric(activityType,hasTime?paceFromDistance(totals.amount,totals.minutes):null,"average")}/>}
   </RecordMetrics>;
 }
 

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal, FileDown, Trophy, RefreshCw } from "lucide-react";
 import useAdminGuard from "../lib/useAdminGuard";
 import { showAppToast } from "../components/AppToast";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { activityRateLabel, activityRateGap, formatMetricNumber } from "../lib/activityMetrics";
 import RecordCard from "../components/RecordCard";
 import ResultsSummary from "../components/ResultsSummary";
 import ResultsPersonRow from "../components/ResultsPersonRow";
@@ -161,7 +161,7 @@ export default function StatisticsPage() {
   const myRankIndex = ranked.findIndex(p => p.uid === uid);
   const myRank = ranked[myRankIndex];
   const leader = ranked[0];
-  const gap = myRank && leader ? Math.max(0, effectiveMetric === "tempo" ? myRank.pace - leader.pace : effectiveMetric === "repetitions" ? leader.repetitions - myRank.repetitions : leader.km - myRank.km) : 0;
+  const gap = myRank && leader ? Math.max(0, effectiveMetric === "repetitions" ? leader.repetitions - myRank.repetitions : leader.km - myRank.km) : 0;
   const podium = showPodium ? ranked.slice(0, 3) : [];
   const podiumIds = new Set(podium.map((p) => p.uid));
   const rows = visible.filter((p) => !podiumIds.has(p.uid));
@@ -211,7 +211,7 @@ export default function StatisticsPage() {
         >
           {(
             [
-              ...(strength ? [{ id: "repetitions", label: "Opakování" }] as const : [{ id: "km", label: "Kilometry" }, { id: "tempo", label: "Tempo" }] as const),
+              ...(strength ? [{ id: "repetitions", label: "Opakování" }] as const : [{ id: "km", label: "Kilometry" }, { id: "tempo", label: activityRateLabel(selectedType) }] as const),
             ] as const
           ).map((item) => (
             <button
@@ -355,8 +355,8 @@ export default function StatisticsPage() {
             {view === "já" ? <RecordCard className="results-my-ranking">
               <h2><Trophy size={20} aria-hidden="true"/> Moje umístění</h2>
               {myRank ? <>
-                <div className="results-my-position"><strong>{myRankIndex + 1}. místo</strong><small>z {ranked.length} účastníků · {effectiveMetric === "tempo" ? "podle tempa" : effectiveMetric === "repetitions" ? "podle opakování" : "podle kilometrů"}</small></div>
-                {myRankIndex === 0 ? <p>Jsi na prvním místě.</p> : <div className="results-my-gap"><span>Ztráta na první místo</span><strong>{effectiveMetric === "tempo" ? formatCompactActivityTime(gap) + " /km" : formatMetricNumber(gap, effectiveMetric === "repetitions" ? 0 : 2) + (effectiveMetric === "km" ? " km" : " opak.")}</strong></div>}
+                <div className="results-my-position"><strong>{myRankIndex + 1}. místo</strong><small>z {ranked.length} účastníků · {effectiveMetric === "tempo" ? (selectedType==="chůze"?"podle rychlosti":"podle tempa") : effectiveMetric === "repetitions" ? "podle opakování" : "podle kilometrů"}</small></div>
+                {myRankIndex === 0 ? <p>Jsi na prvním místě.</p> : <div className="results-my-gap"><span>Ztráta na první místo</span><strong>{effectiveMetric === "tempo" ? activityRateGap(selectedType,myRank.pace,leader.pace) : formatMetricNumber(gap, effectiveMetric === "repetitions" ? 0 : 2) + (effectiveMetric === "km" ? " km" : " opak.")}</strong></div>}
               </> : <p>V tomto období zatím nemáš výsledek.</p>}
             </RecordCard> : <section
               ref={listRef}

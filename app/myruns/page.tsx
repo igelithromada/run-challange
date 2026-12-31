@@ -3,7 +3,7 @@ import DateTimeField from "../components/DateTimeField";
 import { requestConfirmation } from "../components/AppConfirmation";
 import Metric from "../components/Metric";
 import PhotoViewer from "../components/PhotoViewer";
-import { activityPaceLabel, isStrengthActivity, activityAmount, parseActivityDuration, recordActivityType, validateActivityValues } from "../lib/activity";
+import { isStrengthActivity, activityAmount, parseActivityDuration, recordActivityType, validateActivityValues } from "../lib/activity";
 import { parseActivityDate } from "../lib/runData";
 import FormField from "../components/FormField";
 import EntryFormPanel from "../components/EntryFormPanel";
@@ -22,7 +22,7 @@ import LoadingSkeleton from "../components/LoadingSkeleton";
 import ActivityTypeSelector, { ActivityTypeIcon } from "../components/ActivityTypeSelector";
 import { ListChecks, SlidersHorizontal, ChevronDown, AlertCircle } from "lucide-react";
 import { formatResultDuration } from "../lib/results";
-import { activityMetrics, formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { activityMetrics, activityRateMetric, paceFromDistance, formatMetricNumber } from "../lib/activityMetrics";
 import { showAppToast } from "../components/AppToast";
 import type { RunData as BaseRunData, ActivityType } from "../types";
 import { personalHistoryQuery, updateRun } from "../lib/services/runs";
@@ -108,8 +108,9 @@ export default function MyRunsPage() {
   const summaryUnavailable = invalidDates ? "—" : loading && runs.length === 0 ? "…" : runsState.error && runs.length === 0 ? "—" : null;
   const totalKm = metrics.km;
   const totalMin = metrics.minutes;
-  const pace = activityPaceLabel(km, parseActivityDuration(durationMinutes, durationSeconds));
-  const avgTempo = metrics.pace;
+  const pace = paceFromDistance(Number(km.replace(",", ".")), (parseActivityDuration(durationMinutes, durationSeconds) ?? 0)/60);
+  const rate = activityRateMetric(selectedType,pace,"calculated");
+  const averageRate = activityRateMetric(selectedType,summaryUnavailable?null:metrics.pace,"shortAverage");
 
 
   const handleEdit = (run: RunData) => {
@@ -229,7 +230,7 @@ export default function MyRunsPage() {
           ? <Metric icon={<ActivityTypeIcon type={selectedType}/>} label="Celkem opakování" tone="repetitions" value={summaryUnavailable ?? formatMetricNumber(metrics.repetitions, 0)}/>
           : <Metric label="Celkem km" tone="distance" value={summaryUnavailable ?? formatMetricNumber(totalKm)} unit={summaryUnavailable ? undefined : "km"}/>}
         <Metric label="Čas" tone="time" value={summaryUnavailable ?? (strength && totalMin === 0 ? "—" : formatResultDuration(totalMin))}/>
-        {!strength && <Metric label="Prům. tempo" tone="pace" value={summaryUnavailable ?? (avgTempo > 0 ? formatCompactActivityTime(avgTempo) : "—")} unit={!summaryUnavailable && avgTempo > 0 ? "/km" : undefined}/>}
+        {!strength && <Metric tone="pace" {...averageRate} value={summaryUnavailable ?? averageRate.value}/>}
         <Metric icon={<ListChecks/>} label="Počet aktivit" tone="count" value={summaryUnavailable ?? formatMetricNumber(filteredRuns.length, 0)}/>
       </div>
       <h2 className="app-list-heading"><ListChecks size={21} aria-hidden="true"/> Historie aktivit</h2>
@@ -240,7 +241,7 @@ export default function MyRunsPage() {
           {editingId === run.id && <EntryFormPanel title="Upravit aktivitu" busy={busy} onClose={()=>{setEditingId(null);setFile(null);setActionError("");}}>
           <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}><input disabled={busy} inputMode={strength?"numeric":"decimal"} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} value={km} onChange={e => setKm(e.target.value)} /></FormField>
           <FormField label="Celkový čas" hint={strength?"volitelné":undefined} group><div className="run-form-time-fields"><label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={busy} placeholder="min" inputMode="numeric" type="number" min="0" max="9999" step="1" value={durationMinutes} onChange={e=>setDurationMinutes(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/></label><label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={busy} placeholder="s" inputMode="numeric" type="number" min="0" max="59" step="1" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value.replace(/[^0-9]/g,"").slice(0,2))}/></label></div></FormField>
-          {!strength && pace && <div className="run-form-pace" role="status"><span>Vypočítané tempo</span><strong>{pace}</strong></div>}
+          {!strength && pace!==null && <div className="run-form-pace" role="status"><span>{rate.label}</span><strong>{rate.value} {rate.unit}</strong></div>}
           <FormField label="Popis" hint="volitelné"><textarea className="run-form-description" disabled={busy} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
           <FormField label="Datum a čas aktivity"><DateTimeField type="datetime-local" label="Datum a čas aktivity" disabled={busy} max={toLocalInput(new Date())} maxMessage="Datum a čas nesmí být v budoucnosti." value={activityDate} onChange={setActivityDate}/></FormField>
           {(run.imageUrls?.length || (run.imageUrl ? 1 : 0)) < 3 && <label className="run-form-upload"><span>{file ? `Vybraná fotografie: ${file.name}` : "Přidat fotografii (max. 3)"}</span><input type="file" disabled={busy} accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} /></label>}

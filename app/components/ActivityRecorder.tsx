@@ -641,7 +641,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       </button>}
     </>}
 
-    <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed}/>
+    <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed} activityType={type}/>
     {(running||canContinue)&&trackRef.current.length>0&&<LiveTrackToggle points={trackRef.current} position={livePosition}/>}
 
     {requestingLocation&&<p className="activity-recorder-help" role="status">Počkej na přesnější GPS. Měření začne automaticky.</p>}

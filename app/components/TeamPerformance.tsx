@@ -6,7 +6,7 @@ import { auth } from "../lib/firebase";
 import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
 import { readCommunity } from "../lib/services/community";
 import { rankResultPeople, type ResultPerson } from "../lib/results";
-import type { ActivityMetric } from "../lib/activityMetrics";
+import { activityRateLabel, type ActivityMetric } from "../lib/activityMetrics";
 import { periodStart, type Period } from "../lib/teams/standings";
 import RecordCard from "./RecordCard";
 import ResultMetrics from "./ResultMetrics";
@@ -65,7 +65,7 @@ export default function TeamPerformance({id,uid,members,managerId}: {
       <h2 className="team-performance-heading">Výsledky členů</h2>
       {!strength && <div className="results-main-tabs results-ranking-tabs" role="group" aria-label="Řazení členů">
         <button type="button" aria-pressed={metric==="km"} onClick={()=>setMetric("km")}>Kilometry</button>
-        <button type="button" aria-pressed={metric==="tempo"} onClick={()=>setMetric("tempo")}>Tempo</button>
+        <button type="button" aria-pressed={metric==="tempo"} onClick={()=>setMetric("tempo")}>{activityRateLabel(type)}</button>
       </div>}
       <div className="unified-results-list results-compact-list">
         {people.map(person=><ResultsPersonRow key={person.uid} person={person} type={type} alpha={false} mine={person.uid===uid} winner={false} manager={person.uid===managerId} onOpen={()=>router.push("/user/"+encodeURIComponent(person.uid))}/>)}

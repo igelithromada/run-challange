@@ -4,7 +4,7 @@ import UserAvatar from "./UserAvatar";
 import type { ReactNode, Ref } from "react";
 
 import { ACTIVITY_TYPES, activityLabel, isStrengthActivity } from "../lib/activity";
-import { formatActivityDuration, formatCompactActivityTime, formatMetricNumber, numberValue, recordDisplayPace } from "../lib/activityMetrics";
+import { formatActivityDuration, activityRateMetric, formatMetricNumber, numberValue, recordDisplayPace } from "../lib/activityMetrics";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { RecordMetrics } from "./RecordCard";
@@ -61,7 +61,7 @@ export function ActivityCardStats({ activityType, run }: {
   run: { description?: string; km: number | string; minuty: number | string; tempo?: number | string; repetitions?: number };
 }) {
   const strength = isStrengthActivity(activityType);
-  const pace = recordDisplayPace(run);
+  const pace = recordDisplayPace(run,activityType);
   return <>
     {run.description?.trim() && <div className="activity-description">{run.description.trim()}</div>}
 
@@ -70,7 +70,7 @@ export function ActivityCardStats({ activityType, run }: {
         ? <Metric icon={<ActivityTypeIcon type={activityType}/>} label="Opakování" tone="repetitions" value={formatMetricNumber(numberValue(run.repetitions), 0)}/>
         : <Metric label="Vzdálenost" tone="distance" value={formatMetricNumber(numberValue(run.km))} unit="km"/>}
       {(!strength || Number(run.minuty) > 0) && <Metric label="Čas" tone="time" value={formatActivityDuration(Number(run.minuty))}/>}
-      {!strength && <Metric label="Tempo" tone="pace" value={pace===null?"—":formatCompactActivityTime(pace)} unit={pace===null?undefined:"/km"}/>}
+      {!strength && <Metric tone="pace" {...activityRateMetric(activityType,pace)}/>}
     </RecordMetrics>
   </>;
 }

@@ -9,7 +9,7 @@ import Metric from "../components/Metric";
 import { RecordMetrics } from "../components/RecordCard";
 import RunningPointsRules from "../components/RunningPointsRules";
 import { useScoringDay } from "../lib/useScoringDay";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { activityRateMetric, recordDisplayPace, formatMetricNumber } from "../lib/activityMetrics";
 import { activityAmount, activityUnit, isStrengthActivity, recordActivityType } from "../lib/activity";
 
 import { useEffect, useMemo, useState } from "react";
@@ -28,10 +28,6 @@ import ActivityTypeSelector, { ActivityType, ActivityTypeIcon } from "../compone
 import type { RunData } from "../types";
 import { personalHistoryQuery } from "../lib/services/runs";
 
-const asNumber = (value: unknown) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-};
 
 export default function ProgressPage() {
   const router = useRouter();
@@ -65,8 +61,10 @@ export default function ProgressPage() {
   const sorted = eligible.sort((a, b) => +a.date - +b.date);
   type Entry = (typeof sorted)[number];
   const longest = sorted.reduce<Entry | null>((best, entry) => !best || entry.amount > best.amount ? entry : best, null);
-  const fastest = sorted.filter(({ run }) => asNumber(run.tempo) > 0)
-    .reduce<Entry | null>((best, entry) => !best || asNumber(entry.run.tempo) < asNumber(best.run.tempo) ? entry : best, null);
+  const fastestPace = sorted.reduce<number | null>((best, {run}) => {
+    const pace = recordDisplayPace(run,goalType);
+    return pace !== null && (best === null || pace < best) ? pace : best;
+  }, null);
   const activeDays = new Set<string>();
   const monthlyTotals = new Map<string, number>();
   for (const { date, amount } of sorted) {
@@ -109,8 +107,7 @@ export default function ProgressPage() {
           <Metric icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
             label={strength ? "Nejvíce v jedné aktivitě" : "Nejdelší aktivita"}
             value={longest ? formatMetricNumber(longest.amount) : "—"} unit={longest ? unit : undefined}/>
-          {!strength && <Metric tone="pace" label="Nejrychlejší tempo"
-            value={fastest ? formatCompactActivityTime(asNumber(fastest.run.tempo)) : "—"} unit={fastest ? "/km" : undefined}/>}
+          {!strength && <Metric tone="pace" {...activityRateMetric(goalType,fastestPace,"best")}/>}
           <Metric icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
           <Metric icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
         </RecordMetrics>

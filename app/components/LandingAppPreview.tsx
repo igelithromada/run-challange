@@ -102,7 +102,7 @@ function GpsPreview({mapReady}:{mapReady:boolean}){
       <div className="run-form-gps-recorder">
         <section className="activity-recorder">
           <ActivityGpsStatus status="Měření probíhá" accuracy={4} tone="ready"/>
-          <ActivityMeasurementMetrics distanceKm={LANDING_ROUTE_DISTANCE_METERS/1000} seconds={LANDING_ROUTE_EXAMPLE_SECONDS}/>
+          <ActivityMeasurementMetrics distanceKm={LANDING_ROUTE_DISTANCE_METERS/1000} seconds={LANDING_ROUTE_EXAMPLE_SECONDS} activityType="běh"/>
           <div className="activity-live-map-toggle">
             <button type="button" className="run-secondary-button gps-action"><MapPinned size={18}/> Skrýt mapu</button>
             <div className="landing-gps-map">
