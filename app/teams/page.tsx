@@ -213,11 +213,11 @@ export default function TeamsPage() {
                 <input type="search" aria-label="Hledat tým podle názvu" placeholder="Najít tým…" maxLength={100} value={search}
                   onChange={event => { setSearch(event.target.value); setLetter(""); setPage(1); }}/>
               </label>
-              {(teams.length > PAGE_SIZE || !!letter) && <nav className="results-alphabet" aria-label="Filtrovat týmy podle abecedy">
+              <nav className="results-alphabet" aria-label="Filtrovat týmy podle abecedy">
                 <button type="button" aria-pressed={!letter} onClick={() => {setLetter("");setPage(1);}}>Vše</button>
                 {RESULT_ALPHABET.map(value => <button key={value} type="button" disabled={!letters.has(value)}
-                  aria-pressed={letter === value} onClick={() => {setLetter(letter === value ? "" : value);setPage(1);}}>{value}</button>)}
-              </nav>}
+                  aria-label={`Filtrovat týmy podle písmene ${value}`} aria-pressed={letter === value} onClick={() => {setLetter(letter === value ? "" : value);setPage(1);}}>{value}</button>)}
+              </nav>
               {filtering && <p className="chart-hint" role="status">Nalezeno: {scopedTeams.length}</p>}
             </div>}
             <section className="teams-grid">

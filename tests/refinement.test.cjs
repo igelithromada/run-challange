@@ -296,7 +296,19 @@ test('teams open on All teams by default, with My team selectable and detail ret
   return{render,tabButtons};
  }
  const mine=await fixture(['mine']);let tree=mine.render();assert.equal(mine.tabButtons(tree)[0].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine','other']);
- mine.tabButtons(tree)[1].props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
+ // The directory has just two teams: the common alphabet must still appear below search.
+ const alphabet=tree=>find(tree,n=>n.props?.className==='results-alphabet');
+ const letterButton=(tree,letter)=>find(alphabet(tree),n=>n.type==='button'&&text(n)===letter);
+ const searchInput=tree=>find(tree,n=>n.type==='input'&&n.props.type==='search');
+ assert.ok(alphabet(tree));assert.ok(searchInput(tree));
+ assert.equal(letterButton(tree,'Vše').props['aria-pressed'],true);
+ assert.equal(letterButton(tree,'Z').props.disabled,true);assert.equal(letterButton(tree,'M').props.disabled,false);
+ letterButton(tree,'R').props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['other']);assert.equal(letterButton(tree,'R').props['aria-pressed'],true);
+ letterButton(tree,'Vše').props.onClick();tree=mine.render();assert.equal(all(tree,n=>n.type===TeamContent).length,2);
+ searchInput(tree).props.onChange({target:{value:'rychlici'}});tree=mine.render();assert.equal(letterButton(tree,'M').props.disabled,true);assert.equal(letterButton(tree,'R').props.disabled,false);
+ letterButton(tree,'R').props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['other']);
+ searchInput(tree).props.onChange({target:{value:''}});tree=mine.render();assert.equal(letterButton(tree,'Vše').props['aria-pressed'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
+ mine.tabButtons(tree)[1].props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);assert.equal(alphabet(tree),undefined);
  const noTeam=await fixture([]);tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[0].props['aria-selected'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
  noTeam.tabButtons(tree)[1].props.onClick();tree=noTeam.render();assert.match(text(tree),/Zatím nejsi členem žádného týmu/);
  find(tree,n=>n.type==='button'&&text(n)==='Prohlédnout všechny týmy').props.onClick();tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[0].props['aria-selected'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
