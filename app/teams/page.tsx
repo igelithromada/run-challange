@@ -28,7 +28,7 @@ export default function TeamsPage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [myTeamIds, setMyTeamIds] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<Tab>("mine");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const cover = useCoverDraft(user?.uid || "");
@@ -64,7 +64,7 @@ export default function TeamsPage() {
       if (loadedFor.current !== uid) {
         loadedFor.current = uid;
         const previous = consumeListReturn("teams", uid);
-        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : joinedIds.length ? "mine" : "all");
+        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : "mine");
         setSearch(typeof previous?.search === "string" ? previous.search.slice(0, 100) : "");
         setLetter(typeof previous?.letter === "string" && RESULT_ALPHABET.includes(previous.letter) ? previous.letter : "");
         setPage(typeof previous?.page === "number" && Number.isSafeInteger(previous.page) && previous.page > 0 ? previous.page : 1);
@@ -193,11 +193,11 @@ export default function TeamsPage() {
         </>)}
 
         <div className="teams-tabs" role="tablist" aria-label="Týmy">
-          <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
-            Můj tým
-          </button>
           <button className={tab === "all" ? "active" : ""} onClick={() => chooseTab("all")} role="tab" disabled={waitingForAccount} aria-selected={tab === "all"}>
             Všechny týmy
+          </button>
+          <button className={tab === "mine" ? "active" : ""} onClick={() => chooseTab("mine")} role="tab" disabled={waitingForAccount} aria-selected={tab === "mine"}>
+            Můj tým
           </button>
         </div>
 
@@ -240,7 +240,7 @@ export default function TeamsPage() {
 
               {!pageTeams.length && (
                 <div className="tile teams-empty">
-                  <Users size={30} />
+                  <Users size={30} aria-hidden="true"/>
                   <strong>{filtering ? "Žádný tým neodpovídá hledání" : tab === "mine" ? "Zatím nejsi členem žádného týmu" : "Zatím nebyl vytvořen žádný tým"}</strong>
                   {filtering ? <button type="button" className="run-secondary-button" onClick={() => {setSearch("");setLetter("");setPage(1);}}>Zrušit filtr</button> : <p>{tab === "mine" ? "Přidej se k existujícímu týmu nebo vytvoř vlastní." : "Vytvoř první tým a začni budovat komunitu."}</p>}
                   {tab === "mine" && <button className="run-primary-button" onClick={() => chooseTab("all")}>Prohlédnout všechny týmy</button>}

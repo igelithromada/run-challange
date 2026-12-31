@@ -816,6 +816,14 @@ html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.r
 html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) p {font-size:.9375rem;line-height:1.5;opacity:1;color:var(--hierarchy-text);margin:.35rem 0 0;}
 html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) strong {font-size:1rem;line-height:1.4;}
 html body .container :is(.activity-empty-state,.teams-empty,.my-gallery-empty,.routes-loading) button {min-height:44px;max-width:100%;white-space:normal;}
+/* Empty team/detail cards stack their actions; a single message pairs its icon
+   and text as two real layout items instead of inline baseline alignment. */
+html body .container .teams-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;text-align:center;min-width:0;}
+html body .container .teams-empty > svg {display:block;flex:0 0 auto;margin:0;}
+html body .container .teams-empty > strong {min-width:0;max-width:100%;margin:0;}
+html body .container .teams-empty > p {margin:0;}
+html body .container .teams-empty.teams-empty--inline {flex-direction:row;gap:.75rem;text-align:left;}
+
 @media(prefers-reduced-motion:reduce){html body :is(.loading-skeleton-avatar,.loading-skeleton-lines span){animation:none!important;}}
 
 

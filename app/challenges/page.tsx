@@ -258,7 +258,7 @@ export default function ChallengesPage() {
         {eventsError&&<div className="tile teams-empty" role="alert"><strong>Akce se nepodařilo načíst.</strong><button type="button" className="run-secondary-button" onClick={()=>setEventAttempt(v=>v+1)}>Zkusit znovu</button></div>}
         {(!list&&failedKey!==listKey||eventsLoading)&&<LoadingSkeleton count={2}/>}
         <div className="teams-grid" onClickCapture={event=>{const target=event.target;if(uid&&target instanceof Element&&target.closest("a.record-detail-link"))rememberListReturn("challenges",uid,{filter,month:key});}}>{entries.map(entry=>entry.kind==="challenge"?<ChallengeSummaryCard key={"challenge-"+entry.id} challenge={entry.challenge} joined={!!list?.joinedIds.includes(entry.id)} personalResult={list?.myResults?.[entry.id]}/>:uid&&<EventCard now={now} key={"event-"+entry.id} e={entry.event} uid={uid} history={filter==="completed"}/>)}</div>
-        {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty"><Target size={30}/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
+        {list&&!eventsLoading&&!eventsError&&!entries.length&&<div className="tile teams-empty teams-empty--inline"><Target size={30} aria-hidden="true"/><strong>{filter==="current"?"Zatím žádné aktuální výzvy ani společné aktivity.":filter==="planned"?"V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.":"V tomto měsíci nejsou žádné dokončené výzvy ani společné aktivity."}</strong></div>}
       </section>
     </main>
   </>;

@@ -1292,3 +1292,31 @@ test('compact activity entry fits ordinary mobile screens and keeps save visible
   }
  }finally{await browser.close();}
 });
+
+test('empty challenges align the icon and multiline message with a real gap on mobile',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const {Target,Users}=require('lucide-react');
+  const icon=render(Target,{size:30,'aria-hidden':true});
+  const teamIcon=render(Users,{size:30,'aria-hidden':true});
+  const challengeSource=fs.readFileSync('app/challenges/page.tsx','utf8');
+  assert.match(challengeSource,/className="tile teams-empty teams-empty--inline"><Target size=\{30\} aria-hidden="true"\/>/);
+  for(const width of [320,360,393,768])for(const theme of ['white','dark','default','custom']){
+   await page.setViewportSize({width,height:800});
+   await page.setContent('<html lang="cs" data-theme="'+theme+'"><main class="container challenges-page"><section><div class="tile teams-empty teams-empty--inline">'+icon+'<strong>V tomto měsíci nejsou žádné plánované výzvy ani společné aktivity.</strong></div><div class="tile teams-empty">'+teamIcon+'<strong>Zatím nejsi členem žádného týmu</strong><p>Přidej se k existujícímu týmu nebo vytvoř vlastní.</p><button class="run-primary-button">Prohlédnout všechny týmy</button></div></section></main></html>');
+   await page.addStyleTag({content:css});
+   const card=page.locator('.teams-empty--inline'),i=await card.locator('svg').boundingBox(),t=await card.locator('strong').boundingBox(),c=await card.boundingBox();
+   assert.ok(t.x-(i.x+i.width)>=11,`${width} ${theme}: gap`);
+   assert.ok(Math.abs((i.y+i.height/2)-(t.y+t.height/2))<1,`${width} ${theme}: vertical centering`);
+   assert.ok(Math.abs(i.width-30)<1,`${width} ${theme}: icon must not shrink`);
+   assert.ok(t.x+t.width<=c.x+c.width,`${width} ${theme}: text fits`);
+   assert.equal(await card.locator('strong').evaluate(el=>getComputedStyle(el).textAlign),'left');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${width} ${theme}: document overflow`);
+   const team=page.locator('.teams-empty:not(.teams-empty--inline)');
+   const teamText=await team.locator('strong').boundingBox(),teamSvg=await team.locator('svg').boundingBox();
+   assert.ok(teamText.y-teamSvg.y-teamSvg.height>=9,`${width} ${theme}: team empty state separates icon and message`);
+   assert.equal(await team.locator('button').evaluate(el=>el.getBoundingClientRect().height>=44),true);
+  }
+ }finally{await browser.close();}
+});

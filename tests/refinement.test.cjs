@@ -274,3 +274,30 @@ test('native GPS stop transfers the summary directly and discards only after dra
   if(!accept){assert.match(text(tree),/Vytvořit záznam/);assert.match(text(tree),/Měření zůstalo zachováno/);}
  }
 });
+
+test('teams open on My team by default, with All teams first and detail return restored',async()=>{
+ const teams=[{id:'mine',name:'Moji přátelé'},{id:'other',name:'Rychlíci'}];
+ const TeamContent=()=>null;
+ async function fixture(joinedIds,previous=null){
+  const h=hooks(),user={uid:'owner'},router={push(){}};
+  const Page=load('app/teams/page.tsx',{
+   react:h.api,'next/navigation':{useRouter:()=>router},'next/link':blank,
+   'firebase/auth':{onAuthStateChanged:(_auth,fn)=>{fn(user);return()=>{};}},'../lib/firebase':{auth:{currentUser:user}},
+   '../lib/services/teams':{fetchTeamDirectory:async()=>({teams,joinedIds})},
+   '../lib/listReturnState':{consumeListReturn:()=>previous,rememberListReturn(){}},
+   '../components/EntryFormPanel':blank,'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,
+   '../components/CoverField':{...blank,useCoverDraft:()=>({})},'../components/TeamCardContent':{__esModule:true,default:TeamContent},
+   '../components/FormField':blank,'../components/AppToast':{showAppToast(){}},
+  }).default;
+  const render=()=>h.render(()=>Page());
+  const tabButtons=tree=>all(tree,n=>n.props?.role==='tab');
+  const first=render();assert.deepEqual(tabButtons(first).map(text),['Všechny týmy','Můj tým']);assert.equal(tabButtons(first)[1].props['aria-selected'],true);
+  render();await new Promise(resolve=>setImmediate(resolve));
+  return{render,tabButtons};
+ }
+ const mine=await fixture(['mine']);let tree=mine.render();assert.equal(mine.tabButtons(tree)[1].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
+ mine.tabButtons(tree)[0].props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine','other']);
+ const noTeam=await fixture([]);tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[1].props['aria-selected'],true);assert.match(text(tree),/Zatím nejsi členem žádného týmu/);
+ find(tree,n=>n.type==='button'&&text(n)==='Prohlédnout všechny týmy').props.onClick();tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[0].props['aria-selected'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
+ const returning=await fixture(['mine'],{tab:'all',search:'Rychlíci'});tree=returning.render();assert.equal(returning.tabButtons(tree)[0].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['other']);
+});
