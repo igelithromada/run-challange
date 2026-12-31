@@ -28,7 +28,7 @@ export default function TeamsPage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [myTeamIds, setMyTeamIds] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>("mine");
+  const [tab, setTab] = useState<Tab>("all");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const cover = useCoverDraft(user?.uid || "");
@@ -64,7 +64,7 @@ export default function TeamsPage() {
       if (loadedFor.current !== uid) {
         loadedFor.current = uid;
         const previous = consumeListReturn("teams", uid);
-        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : "mine");
+        setTab(previous?.tab === "all" || previous?.tab === "mine" ? previous.tab : "all");
         setSearch(typeof previous?.search === "string" ? previous.search.slice(0, 100) : "");
         setLetter(typeof previous?.letter === "string" && RESULT_ALPHABET.includes(previous.letter) ? previous.letter : "");
         setPage(typeof previous?.page === "number" && Number.isSafeInteger(previous.page) && previous.page > 0 ? previous.page : 1);

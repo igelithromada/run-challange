@@ -275,7 +275,7 @@ test('native GPS stop transfers the summary directly and discards only after dra
  }
 });
 
-test('teams open on My team by default, with All teams first and detail return restored',async()=>{
+test('teams open on All teams by default, with My team selectable and detail return restored',async()=>{
  const teams=[{id:'mine',name:'Moji přátelé'},{id:'other',name:'Rychlíci'}];
  const TeamContent=()=>null;
  async function fixture(joinedIds,previous=null){
@@ -291,13 +291,15 @@ test('teams open on My team by default, with All teams first and detail return r
   }).default;
   const render=()=>h.render(()=>Page());
   const tabButtons=tree=>all(tree,n=>n.props?.role==='tab');
-  const first=render();assert.deepEqual(tabButtons(first).map(text),['Všechny týmy','Můj tým']);assert.equal(tabButtons(first)[1].props['aria-selected'],true);
+  const first=render();assert.deepEqual(tabButtons(first).map(text),['Všechny týmy','Můj tým']);assert.equal(tabButtons(first)[0].props['aria-selected'],true);
   render();await new Promise(resolve=>setImmediate(resolve));
   return{render,tabButtons};
  }
- const mine=await fixture(['mine']);let tree=mine.render();assert.equal(mine.tabButtons(tree)[1].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
- mine.tabButtons(tree)[0].props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine','other']);
- const noTeam=await fixture([]);tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[1].props['aria-selected'],true);assert.match(text(tree),/Zatím nejsi členem žádného týmu/);
+ const mine=await fixture(['mine']);let tree=mine.render();assert.equal(mine.tabButtons(tree)[0].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine','other']);
+ mine.tabButtons(tree)[1].props.onClick();tree=mine.render();assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
+ const noTeam=await fixture([]);tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[0].props['aria-selected'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
+ noTeam.tabButtons(tree)[1].props.onClick();tree=noTeam.render();assert.match(text(tree),/Zatím nejsi členem žádného týmu/);
  find(tree,n=>n.type==='button'&&text(n)==='Prohlédnout všechny týmy').props.onClick();tree=noTeam.render();assert.equal(noTeam.tabButtons(tree)[0].props['aria-selected'],true);assert.equal(all(tree,n=>n.type===TeamContent).length,2);
  const returning=await fixture(['mine'],{tab:'all',search:'Rychlíci'});tree=returning.render();assert.equal(returning.tabButtons(tree)[0].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['other']);
+ const returningMine=await fixture(['mine'],{tab:'mine'});tree=returningMine.render();assert.equal(returningMine.tabButtons(tree)[1].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
 });
