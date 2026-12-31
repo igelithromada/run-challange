@@ -8,7 +8,7 @@ import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
 import ProjectAuthor from "./components/ProjectAuthor";
 import ProjectPartner from "./components/ProjectPartner";
-import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE, PROJECT_FUNDING_DESCRIPTION, PROJECT_PARTNER_DESCRIPTION} from "./lib/projectStory";
+import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE, PROJECT_FUNDING_AND_PARTNER} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
 
 const description = "Bezplatný komunitní projekt pro všechny, kteří se chtějí více hýbat. Přidej se k lidem z Dolní Lhoty, ať už chodíš, běháš nebo cvičíš.";
@@ -97,7 +97,7 @@ export default function LandingPage(){
       </section>
     </main>
     <footer className="landing-footer landing-shell">
-      <p className="landing-footer-note">{PROJECT_FUNDING_DESCRIPTION} {PROJECT_PARTNER_DESCRIPTION}</p>
+      <p className="landing-footer-note">{PROJECT_FUNDING_AND_PARTNER}</p>
       <ProjectAuthor/>
       <ProjectPartner/>
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>

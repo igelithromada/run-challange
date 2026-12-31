@@ -8,5 +8,6 @@ export const PROJECT_IDEA_QUOTE = communityThought[0].toUpperCase() + communityT
 export const PROJECT_PURPOSE = `${PROJECT_PURPOSE_INTRO} ${PROJECT_PURPOSE_QUOTE}`;
 export const PROJECT_IDEA = `${PROJECT_IDEA_INTRO} ${PROJECT_IDEA_QUOTE}`;
 
-export const PROJECT_FUNDING_DESCRIPTION = "Aplikace vzniká ve volném čase autora, který ze soukromých prostředků hradí její vývoj, provoz i údržbu.";
+export const PROJECT_FUNDING_DESCRIPTION = "Aplikace vzniká ve volném čase z iniciativy autora. Vývoj, provoz, údržba a další vylepšování jsou hrazeny ze soukromých prostředků autora. Pro uživatele je aplikace zdarma.";
 export const PROJECT_PARTNER_DESCRIPTION = "Partnerem projektu je SKK Lhoťáček, který podporuje jeho rozvoj a šíření mezi obyvateli obce.";
+export const PROJECT_FUNDING_AND_PARTNER = `${PROJECT_FUNDING_DESCRIPTION} ${PROJECT_PARTNER_DESCRIPTION}`;
