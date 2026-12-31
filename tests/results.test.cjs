@@ -218,6 +218,18 @@ test('planned walking speed converts legacy plans without reinterpreting or modi
  assert.equal(e.eventPaceForStorage('chůze','volně',{type:'chůze',pace:'volně'}),'volně');
 });
 
+test('legacy free-form walking plans with explicit pace or speed units show only km/h',()=>{
+ const e=load('app/lib/eventPace.ts');
+ for(const legacy of ['13:20 min/km','13′20″ /km','13,333333 min/km','4,5 km/h','4.5km / h']){
+   assert.equal(e.eventPaceInput('chůze',legacy),'4,5',legacy);
+   assert.equal(e.eventPaceMetric('chůze',legacy).value,'4,5',legacy);
+   assert.equal(e.eventPaceMetric('chůze',legacy).unit,'km/h',legacy);
+   assert.equal(e.eventPaceForStorage('chůze','4,5',{type:'chůze',pace:legacy}),legacy);
+ }
+ assert.equal(e.eventPaceMetric('chůze','volně').value,'volně');
+ assert.equal(e.eventPaceMetric('běh','6:30').value,'6:30');
+});
+
 test('PDF export displays walking speed, walking rank and walking event speed while running keeps pace',()=>{
  const report=load('app/lib/resultsReport.ts');
  const start=Date.parse('2026-11-16T10:00:00Z'),end=start+3600000;
