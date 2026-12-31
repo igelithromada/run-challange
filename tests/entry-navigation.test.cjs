@@ -325,6 +325,7 @@ test('public feature icons follow the member menu and the inert previews show th
  assert.doesNotMatch(landing,/Motivuj se s ostatními|Zaznamenej si svou trasu|Předem zjisti, jaké bude počasí/);
  assert.match(preview,/screen\.id!=="gps"&&<span className="landing-preview-chat" aria-hidden="true"><MessageCircle size=\{23\}\/>/);
  assert.match(css,/\.landing-demo-app \.landing-preview-chat \{position:absolute;[^}]*width:48px;height:48px/);
+ assert.doesNotMatch(css,/\.landing-demo-app:has\([^)]*\.landing-preview-chat[^)]*\)\s*\{[^}]*padding(?:-bottom|-block|-block-end)?\s*:/);
  assert.match(chat,/\.floating-chat,\.landing-preview-chat\{position:fixed/);
  assert.doesNotMatch(preview,/<FloatingChat\b/);
 });

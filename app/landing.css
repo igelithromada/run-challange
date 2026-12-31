@@ -70,9 +70,8 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
 .landing-phone {display:flex;flex-direction:column;width:100%;min-width:0;overflow:hidden;border:5px solid #0c202d;border-radius:27px;box-shadow:0 12px 26px #06141c80;pointer-events:none;}
 .landing-demo-app {flex:1 0 auto;position:relative;min-width:0;width:100%;min-height:665px;overflow:hidden;--main-gradient:linear-gradient(180deg,var(--page-color),var(--page-color-end));--theme-accent:var(--hierarchy-accent);background:var(--main-gradient);color:#fff;font-size:16px;line-height:1.45;text-align:left;}
 @supports (zoom:1) {.landing-demo-app {width:var(--preview-layout-width,100%);zoom:var(--preview-scale,1);}}
-/* Sample chat launchers mirror the actual mobile control without authentication,
-   events, unread requests, or viewport-fixed positioning on the public page. */
-.landing-demo-app:has(>.landing-preview-chat) {padding-bottom:60px;}
+/* Sample chat launchers float over the preview content, like the real mobile
+   control, without reserving vertical space or attaching to the page viewport. */
 .landing-demo-app .landing-preview-chat {position:absolute;inset:auto 10px 10px auto;z-index:2;width:48px;height:48px;cursor:default;pointer-events:none;}
 .landing-demo-app .site-navbar {position:relative;inset:auto;z-index:0;padding:7px 8px;transform:none;}
 .landing-demo-app .site-navbar-inner {background:var(--overlay-surface);border-color:var(--hierarchy-line);min-height:50px;padding:5px 6px;gap:3px;grid-template-columns:34px minmax(0,1fr) 34px 34px!important;}
