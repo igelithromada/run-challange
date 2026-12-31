@@ -11,9 +11,15 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
   --landing-background:linear-gradient(160deg,#111e30 0%,#14283b 48%,#22264f 100%);
 }
 .landing-page {
+  /* One editorial type scale for the public copy; the embedded app previews
+     keep their own application typography. */
+  --landing-body-size:1rem;
+  --landing-small-size:.875rem;
+  --landing-thought-size:clamp(1.3rem,2.1vw,1.5rem);
+  --landing-heading-size:clamp(1.5rem,2.8vw,2rem);
   color:var(--landing-ink);
   background:var(--landing-background);
-  font-size:16px;line-height:1.55;min-height:100dvh;width:100%;overflow:clip;isolation:isolate;text-align:left;color-scheme:dark;
+  font-size:var(--landing-body-size);line-height:1.6;min-height:100dvh;width:100%;overflow:clip;isolation:isolate;text-align:left;color-scheme:dark;
 }
 .landing-page * {box-sizing:border-box}
 .landing-page a {color:inherit;text-decoration:none}
@@ -37,10 +43,10 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
 .landing-hero-copy {display:grid;gap:20px;align-content:center;min-width:0}
 .landing-hero h1 {margin:0;font-size:clamp(3.2rem,5.25vw,4.7rem);font-weight:700;line-height:1.05;letter-spacing:-.05em;color:var(--landing-ink);}
 .landing-hero h1 em {display:block;font-style:normal;color:var(--landing-accent);}
-.landing-hero-copy>p {font-size:clamp(1rem,1.4vw,1.16rem);max-width:490px;color:var(--landing-copy);line-height:1.6;margin:0;}
+.landing-hero-copy>p {font-size:var(--landing-body-size);max-width:550px;color:var(--landing-copy);line-height:1.6;margin:0;}
 .landing-hero-copy>p strong {color:var(--landing-ink);font-weight:650;}
 .landing-hero-actions {display:flex;flex-wrap:wrap;gap:10px;}
-.landing-button {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;border-radius:10px;padding:12px 20px;line-height:1.3;font-size:.95rem;font-weight:700;text-align:center;transition:background .16s ease,transform .16s ease;border:1px solid transparent;white-space:nowrap;}
+.landing-button {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;border-radius:10px;padding:12px 20px;line-height:1.3;font-size:var(--landing-body-size);font-weight:700;text-align:center;transition:background .16s ease,transform .16s ease;border:1px solid transparent;white-space:nowrap;}
 .landing-button:hover {transform:translateY(-1px)}
 .landing-button:active {transform:translateY(0)}
 .landing-button svg {flex:none;}
@@ -48,10 +54,10 @@ html:has(:is(.landing-page,.auth-page,.entry-auth-gate--public)) body {
 .landing-page .landing-button-primary:hover {background:#c2f3f6;}
 .landing-page .landing-button-outline {border-color:#ffffff45;background:transparent;color:var(--landing-ink);}
 .landing-page .landing-button-outline:hover {background:#ffffff18;}
-.landing-hero-note {display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--landing-muted);font-size:.79rem;line-height:1.4;font-weight:500;}
-.landing-hero-note svg {color:var(--landing-accent);flex:none;}
+.landing-hero-note {display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:7px;color:var(--landing-muted);font-size:var(--landing-small-size);line-height:1.5;font-weight:500;}
+.landing-hero-note svg {color:var(--landing-accent);margin-top:2px;flex:none;}
 .landing-entry-info {display:grid;gap:6px;min-width:0;}
-.landing-registration-help {color:var(--landing-muted);font-size:.8rem;line-height:1.55;margin:0;}
+.landing-registration-help {color:var(--landing-muted);font-size:var(--landing-small-size);line-height:1.5;margin:0;padding-inline-start:24px;}
 .landing-page .landing-registration-help a {color:var(--landing-accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
 .landing-showcase {min-width:0;align-self:start;position:relative;padding-block:8px 0;background:none;border:0;border-radius:0;}
 /* Native, swipeable carousel. Never re-enable snap: it would recenter the
@@ -108,7 +114,7 @@ html body .landing-page .landing-preview .landing-demo-app > .site-navbar + .con
 
 /* The introduction reuses the app metric group; the public grid has a desktop-specific third column. */
 .landing-section {padding-block:32px 38px;border-top:1px solid var(--landing-line);scroll-margin-top:16px;}
-.landing-section h2 {margin:0 0 24px;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:700;letter-spacing:-.035em;line-height:1.2;color:var(--landing-ink);}
+.landing-section h2 {margin:0 0 24px;font-size:var(--landing-heading-size);font-weight:700;letter-spacing:-.035em;line-height:1.2;color:var(--landing-ink);}
 html body .landing-page .container.landing-features-scope {width:100%;margin:0!important;padding:0!important;}
 .landing-features {--metric-rule-gap:1.15rem;}
 @media(min-width:901px){
@@ -121,22 +127,22 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
 .landing-features .landing-feature {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;text-align:left;padding:10px 16px!important;}
 .landing-feature>svg {color:var(--landing-accent);flex:none;}
 .landing-feature>.lucide-map {color:var(--icon-distance);}
-.landing-feature h3 {font-size:1.1rem;font-weight:650;line-height:1.25;margin:1px 0 0;color:#fff;}
-.landing-feature p {font-size:.88rem;line-height:1.45;color:var(--landing-copy);margin:0;max-width:260px;}
+.landing-feature h3 {font-size:var(--landing-body-size);font-weight:650;line-height:1.25;margin:1px 0 0;color:#fff;}
+.landing-feature p {font-size:var(--landing-body-size);line-height:1.5;color:var(--landing-copy);margin:0;max-width:260px;}
 /* Keep the mission alongside the hero and ahead of the demo in reading order. */
 .landing-about {display:grid;gap:15px;margin-top:32px;padding-top:24px;border-top:1px solid var(--landing-line);scroll-margin-top:24px;}
-.landing-story {display:grid;gap:20px;}
-.landing-story article {display:grid;gap:6px;min-width:0;}
-.landing-story h2 {font-size:.84rem;font-weight:650;line-height:1.4;margin:0;color:var(--landing-accent);}
-.landing-about p {color:var(--landing-copy);font-size:.94rem;line-height:1.55;max-width:550px;margin:0;}
-.landing-about p.landing-story-thought {color:var(--landing-ink);font-size:clamp(1.25rem,1.8vw,1.66rem);font-weight:650;line-height:1.3;letter-spacing:-.025em;text-wrap:pretty;}
-.landing-about p.landing-independent {font-size:.81rem;max-width:510px;color:var(--landing-muted);}
+.landing-story {display:grid;gap:24px;}
+.landing-story article {display:grid;gap:8px;min-width:0;}
+.landing-story h2 {font-size:var(--landing-small-size);font-weight:650;line-height:1.4;margin:0;color:var(--landing-accent);}
+.landing-about p {color:var(--landing-copy);font-size:var(--landing-body-size);line-height:1.6;max-width:550px;margin:0;}
+.landing-about p.landing-story-thought {color:var(--landing-ink);font-size:var(--landing-thought-size);font-weight:650;line-height:1.3;letter-spacing:-.025em;text-wrap:pretty;}
 .landing-join {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:28px 30px;background:rgba(177,223,236,.08);border:1px solid var(--landing-line);border-radius:18px;}
-.landing-join h2 {margin:0;color:var(--landing-ink);font-size:clamp(1.6rem,2.8vw,2.1rem);font-weight:700;line-height:1.2;letter-spacing:-.035em;text-wrap:balance;}
+.landing-join h2 {margin:0;color:var(--landing-ink);font-size:var(--landing-heading-size);font-weight:700;line-height:1.2;letter-spacing:-.035em;text-wrap:balance;}
 .landing-join-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;}
 .landing-page .landing-download {color:var(--landing-accent);}
 .landing-footer {margin-top:32px;border-top:1px solid var(--landing-line);padding-block:15px 20px;}
-.landing-footer nav {display:flex;justify-content:center;flex-wrap:wrap;gap:0 22px;font-size:.85rem;color:var(--landing-muted);}
+.landing-footer-note {width:min(100%,390px);margin:7px auto 20px;font-size:var(--landing-body-size);line-height:1.6;color:var(--landing-copy);}
+.landing-footer nav {display:flex;justify-content:center;flex-wrap:wrap;gap:0 22px;font-size:var(--landing-small-size);color:var(--landing-muted);}
 .landing-footer nav a {display:inline-flex;align-items:center;min-height:44px;}
 .landing-footer nav a:hover {color:#fff;text-decoration:underline;text-underline-offset:4px;}
 
@@ -171,24 +177,15 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
   .landing-intro{grid-template-columns:1fr;gap:28px;padding-block:30px 32px}
   .landing-hero-copy{gap:15px}
   .landing-hero h1{font-size:clamp(2.6rem,10vw,4rem)}
-  .landing-hero-copy>p{font-size:1rem;line-height:1.55}
   .landing-hero-actions .landing-button{min-height:50px}
-  .landing-hero-note{font-size:.78rem}
   .landing-about{margin-top:26px;padding-top:22px}
-  .landing-story{gap:22px}
-  .landing-story article{gap:7px}
-  .landing-about p.landing-story-thought{font-size:clamp(1.28rem,5vw,1.6rem)}
-  .landing-about p{font-size:.93rem}
-  .landing-about p.landing-independent{font-size:.82rem}
   .landing-showcase{width:calc(100% + 40px);margin-inline:-20px;padding-block:4px 0}
   .landing-preview-track{--slide-width:min(85%,330px);--slide-gap:10px}
   .landing-phone{border-width:3px;border-radius:21px}
   .landing-section{padding-block:26px 30px}
-  .landing-section h2{margin-bottom:16px;font-size:1.65rem}
+  .landing-section h2{margin-bottom:16px}
   .landing-features .landing-feature{padding:10px 8px!important;gap:6px}
   .landing-feature>svg{width:25px;height:25px}
-  .landing-feature h3{font-size:.99rem}
-  .landing-feature p{font-size:.85rem}
   .landing-join{padding:22px 18px;gap:16px}
   .landing-join-actions{width:100%;flex-direction:column;gap:9px}
   .landing-join-actions .landing-button{width:100%;white-space:normal}
@@ -202,7 +199,6 @@ html body .landing-page .container.landing-features-scope {width:100%;margin:0!i
   .landing-brand .app-crest{width:96px;min-width:76px}
   .landing-nav .landing-button{font-size:.79rem;padding-inline:9px}
   .landing-hero h1{font-size:2.4rem}
-  .landing-hero-note{font-size:.72rem}
 }
 @media(prefers-reduced-motion:reduce){.landing-button,.landing-preview-dots button span{transition:none}}
 

@@ -120,7 +120,9 @@ test('public landing separates navigation and introduces both community thoughts
 test('public marketing copy leads with benefits and explains the question and provides a support contact',()=>{
  const landing=read('app/page.tsx'),login=read('app/login/page.tsx'),contact=read('app/lib/registrationContact.ts');
  assert.match(landing,/Společně a zdarma/);
- assert.match(landing,/Stačí prohlížeč, nic nemusíš instalovat/);
+ assert.match(landing,/Funguje přímo v prohlížeči, bez instalace/);
+ assert.match(landing,/nezáleží na věku, zkušenostech ani kondici/);
+ assert.match(landing,/Plánuj tréninky a plň si vlastní cíle/);
  assert.match(read("app/components/LandingSession.tsx"),/Při registraci tě čeká krátká otázka o naší obci/);
  assert.match(login,/Potřebuješ poradit\? Napiš nám na/);
  assert.doesNotMatch(landing+login,/registrační kód/i);
@@ -328,4 +330,24 @@ test('public feature icons follow the member menu and the inert previews show th
  assert.doesNotMatch(css,/\.landing-demo-app:has\([^)]*\.landing-preview-chat[^)]*\)\s*\{[^}]*padding(?:-bottom|-block|-block-end)?\s*:/);
  assert.match(chat,/\.floating-chat,\.landing-preview-chat\{position:fixed/);
  assert.doesNotMatch(preview,/<FloatingChat\b/);
+});
+
+test('public editorial typography uses one body size, one supporting size and clear emphasis',()=>{
+ const css=read('app/landing.css'),landing=read('app/page.tsx');
+ assert.match(css,/--landing-body-size:1rem/);
+ assert.match(css,/--landing-small-size:\.875rem/);
+ for(const selector of ['.landing-hero-copy>p','.landing-about p','.landing-feature p','.landing-footer-note']){
+   const rule=css.split(selector+' {')[1]?.split('}')[0];
+   assert.ok(rule?.includes('font-size:var(--landing-body-size)'),selector);
+ }
+ for(const selector of ['.landing-story h2','.landing-hero-note','.landing-registration-help']){
+   const rule=css.split(selector+' {')[1]?.split('}')[0];
+   assert.ok(rule?.includes('font-size:var(--landing-small-size)'),selector);
+ }
+ assert.match(css,/\.landing-about p\.landing-story-thought \{[^}]*font-size:var\(--landing-thought-size\)/);
+ assert.match(css,/\.landing-section h2 \{[^}]*font-size:var\(--landing-heading-size\)/);
+ assert.match(css,/\.landing-join h2 \{[^}]*font-size:var\(--landing-heading-size\)/);
+ assert.doesNotMatch(landing+css,/landing-independent/);
+ assert.ok(landing.indexOf('className="landing-hero-note"')<landing.indexOf('id="projekt"'));
+ assert.ok(landing.indexOf('className="landing-footer-note"')>landing.indexOf('</main>'));
 });

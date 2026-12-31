@@ -6,7 +6,7 @@ test('the public landing credits the author only in the footer and shares the cr
  const landing=read('app/page.tsx'),about=read('app/about/page.tsx'),component=read('app/components/ProjectAuthor.tsx');
  assert.equal(landing.split('<ProjectAuthor/>').length,2);
  assert.ok(landing.indexOf('</main>')<landing.indexOf('<ProjectAuthor/>'));
- assert.match(landing,/<footer[^>]*>\s*<ProjectAuthor\/>[\s\S]*Podmínky používání/);
+ assert.match(landing,/<footer[^>]*>\s*<p className="landing-footer-note">[^<]*<\/p>\s*<ProjectAuthor\/>[\s\S]*Podmínky používání/);
  assert.doesNotMatch(landing,/©|Vytvořil Radek Pešák/);
  assert.match(about,/<ProjectAuthor operator\/>/);
  assert.match(component,/Radek Pešák/);
@@ -23,7 +23,7 @@ test('the approved signature is a compact vector with transparent background and
 });
 test('the project partner is shown beneath the founder using a genuine monochrome SVG',()=>{
  const landing=read('app/page.tsx'),partner=read('app/components/ProjectPartner.tsx'),css=read('app/project-author.css'),svg=read('public/project-partner-skk.svg');
- assert.match(landing,/<footer[^>]*>\s*<ProjectAuthor\/>\s*<ProjectPartner\/>\s*<nav/);
+ assert.match(landing,/<footer[^>]*>\s*<p className="landing-footer-note">[^<]*<\/p>\s*<ProjectAuthor\/>\s*<ProjectPartner\/>\s*<nav/);
  assert.equal(landing.split('<ProjectPartner/>').length,2);
  assert.match(partner,/<strong>SKK Lhoťáček<\/strong>/);
  assert.match(partner,/<small>Partner projektu<\/small>/);
@@ -51,7 +51,9 @@ test('terms and About describe the same community partner without changing the o
  const story=read('app/lib/projectStory.ts'),terms=read('app/terms/page.tsx'),about=read('app/about/page.tsx'),versions=read('app/lib/legalVersions.ts'),privacy=read('app/privacy/page.tsx');
  assert.match(story,/PROJECT_PARTNER_DESCRIPTION = "Partnerem projektu je SKK Lhoťáček, který podporuje jeho rozvoj a šíření mezi obyvateli obce\."/);
  assert.match(terms,/provozovaný Radkem Pešákem[\s\S]*\{PROJECT_PARTNER_DESCRIPTION\}/);
- assert.match(about,/hrazeny ze soukromých prostředků autora[\s\S]*\$\{PROJECT_PARTNER_DESCRIPTION\}/);
+ assert.match(story,/PROJECT_FUNDING_DESCRIPTION = "Aplikace vzniká ve volném čase autora, který ze soukromých prostředků hradí její vývoj, provoz i údržbu\."/);
+ assert.match(about,/\$\{PROJECT_FUNDING_DESCRIPTION\} Pro uživatele je aplikace zdarma\. \$\{PROJECT_PARTNER_DESCRIPTION\}/);
+ assert.match(read('app/page.tsx'),/<p className="landing-footer-note">\{PROJECT_FUNDING_DESCRIPTION\} \{PROJECT_PARTNER_DESCRIPTION\}<\/p>/);
  assert.doesNotMatch(versions,/TERMS_VERSION="2026-12-30-v3"/);
  assert.match(privacy,/Radek Pešák, provozovatel projektu/);
 });

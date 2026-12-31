@@ -8,7 +8,7 @@ import LandingAppPreview from "./components/LandingAppPreview";
 import RouteLogo from "./components/RouteLogo";
 import ProjectAuthor from "./components/ProjectAuthor";
 import ProjectPartner from "./components/ProjectPartner";
-import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE} from "./lib/projectStory";
+import {PROJECT_PURPOSE_INTRO, PROJECT_PURPOSE_QUOTE, PROJECT_IDEA_INTRO, PROJECT_IDEA_QUOTE, PROJECT_FUNDING_DESCRIPTION, PROJECT_PARTNER_DESCRIPTION} from "./lib/projectStory";
 import {RecordMetrics} from "./components/RecordCard";
 
 const description = "Bezplatný komunitní projekt pro všechny, kteří se chtějí více hýbat. Přidej se k lidem z Dolní Lhoty, ať už chodíš, běháš nebo cvičíš.";
@@ -28,7 +28,7 @@ const menuIcons = Object.fromEntries(NAVIGATION_ITEMS.map(({id,Icon})=>[id,Icon]
 const features = [
   { icon: menuIcons.myrun, title: "Měj přehled o svém pohybu", text: "Zapiš si běh, chůzi i cvičení." },
   { icon: MessageCircle, title: "Buď v kontaktu", text: "Domluv se s ostatními ve společném chatu." },
-  { icon: menuIcons.progress, title: "Sleduj, jak se zlepšuješ", text: "Překonávej vlastní rekordy a plň si cíle." },
+  { icon: menuIcons.progress, title: "Sleduj, jak se zlepšuješ", text: "Plánuj tréninky a plň si vlastní cíle." },
   { icon: menuIcons.teams, title: "Hýbej se s ostatními", text: "Přidej se k týmu nebo společné výzvě." },
   { icon: menuIcons.routes, title: "Objevuj své okolí", text: "Vyzkoušej doporučené trasy kolem obce." },
   { icon: menuIcons.weather, title: "Vyraz ve správný čas", text: "Sleduj aktuální počasí a předpověď." },
@@ -51,12 +51,12 @@ export default function LandingPage(){
           <section className="landing-hero" aria-labelledby="landing-heading">
             <div className="landing-hero-copy">
               <h1 id="landing-heading">Každý pohyb <em>se počítá.</em></h1>
-              <p>Přidej se k lidem z Dolní Lhoty, kteří chtějí žít aktivněji. Ať už chodíš, běháš nebo cvičíš, každý krok má smysl. <strong>Společně a zdarma.</strong></p>
+              <p>Přidej se k lidem z Dolní Lhoty a hýbej se pro radost. Ať už chodíš, běháš nebo cvičíš, nezáleží na věku, zkušenostech ani kondici. <strong>Společně a zdarma.</strong></p>
               <div className="landing-hero-actions">
                 <LandingEntryLink variant="primary"/>
               </div>
               <div className="landing-entry-info">
-                <div className="landing-hero-note"><Check size={17} aria-hidden="true"/> Stačí prohlížeč, nic nemusíš instalovat.</div>
+                <div className="landing-hero-note"><Check size={17} aria-hidden="true"/><span>Funguje přímo v prohlížeči, bez instalace.</span></div>
                 <LandingRegistrationHint/>
               </div>
             </div>
@@ -74,7 +74,6 @@ export default function LandingPage(){
                 <p>{PROJECT_IDEA_INTRO}</p>
               </article>
             </div>
-            <p className="landing-independent">Aplikace vzniká nezávisle ve volném čase autora a je pro všechny zdarma.</p>
           </section>
         </div>
         <section className="landing-showcase" aria-label="Ukázky aplikace">
@@ -98,6 +97,7 @@ export default function LandingPage(){
       </section>
     </main>
     <footer className="landing-footer landing-shell">
+      <p className="landing-footer-note">{PROJECT_FUNDING_DESCRIPTION} {PROJECT_PARTNER_DESCRIPTION}</p>
       <ProjectAuthor/>
       <ProjectPartner/>
       <nav aria-label="Právní informace"><Link href="/terms">Podmínky používání</Link><Link href="/privacy">Ochrana osobních údajů</Link><Link href="/privacy#kontakt">Kontakt</Link></nav>
