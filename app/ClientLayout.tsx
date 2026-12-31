@@ -2,7 +2,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { auth } from "./lib/firebase";
 import { usePathname, useRouter } from "next/navigation";
-import { isPublicPath, loginHref, safeAppDestination } from "./lib/entryNavigation";
+import { isPublicPath, loginHref, pendingManualLogout, safeAppDestination } from "./lib/entryNavigation";
 import {syncNativeGpsOwner} from "./lib/nativeGps";
 import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
 import useThemeLoader from "./lib/useThemeLoader";
@@ -46,7 +46,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!authReady) return;
     if (protectedPage && !chatUid) {
-      router.replace(loginHref(window.location.pathname + window.location.search + window.location.hash));
+      if (!pendingManualLogout()) router.replace(loginHref(window.location.pathname + window.location.search + window.location.hash));
     } else if (authPage && chatUid) {
       router.replace(safeAppDestination(new URLSearchParams(window.location.search).get("next")));
     }
@@ -237,7 +237,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
   if ((protectedPage && (!authReady || !chatUid)) || (authPage && (!authReady || !!chatUid))) {
     return <main className={authPage ? "entry-auth-gate entry-auth-gate--public" : "entry-auth-gate"} role="status" aria-live="polite">
       <RouteLogo/>
-      <p>{authReady && !chatUid ? "Přecházím na přihlášení…" : "Ověřuji přihlášení…"}</p>
+      <p>{authReady && !chatUid ? pendingManualLogout() === "/" ? "Přecházím na úvod…" : "Přecházím na přihlášení…" : "Ověřuji přihlášení…"}</p>
     </main>;
   }
 

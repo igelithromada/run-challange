@@ -16,6 +16,8 @@ import { useRouter } from "next/navigation";
 import { getUserProfile, invalidateUserProfileCache } from "../lib/services/users";
 import { invalidatePublicProfileCache } from "../lib/services/publicProfiles";
 import { showAppToast } from "../components/AppToast";
+import { manualLogoutHref, pendingManualLogout, performManualLogout } from "../lib/entryNavigation";
+import { hasNativeGps } from "../lib/nativeGps";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -49,7 +51,7 @@ export default function ProfilePage() {
       setProfileReady(false);setProfileError(false);
       if (!user) {
         setUserId(null);setNickname("");setSavedNickname("");setEmail("");setAvatarUrl("");
-        router.replace("/login");
+        if (!pendingManualLogout()) router.replace("/login");
         return;
       }
       setUserId(user.uid);
@@ -215,7 +217,15 @@ export default function ProfilePage() {
   const handleLogout = async () => {
     if(loggingOut)return;
     setLoggingOut(true);
-    try {await signOut(auth);router.replace("/login");} catch {flash("Odhlášení se nezdařilo. Zkus to znovu.","error");setLoggingOut(false);}
+    try {
+      const target = manualLogoutHref(hasNativeGps(), window.matchMedia("(display-mode: standalone)").matches, (navigator as Navigator & {standalone?:boolean}).standalone === true);
+      await performManualLogout(target, () => signOut(auth), href => {
+        // If a browser restores this old document from its back-forward cache,
+        // start with a fresh auth gate instead of the completed logout intent.
+        window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); }, { once: true });
+        window.location.replace(href);
+      });
+    } catch {flash("Odhlášení se nezdařilo. Zkus to znovu.","error");setLoggingOut(false);}
   };
 
   return (

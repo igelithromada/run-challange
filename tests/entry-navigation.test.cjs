@@ -6,6 +6,35 @@ const read=name=>fs.readFileSync(name,'utf8');
 const mod={exports:{}};
 new Function('module','exports',ts.transpileModule(read('app/lib/entryNavigation.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod,mod.exports);
 const {isPublicPath,safeAppDestination,loginHref,legacyEntryDestination,landingEntryAction}=mod.exports;
+test('manual logout selects the public home in a browser and login in an installed app',()=>{
+ const {manualLogoutHref}=mod.exports;
+ assert.equal(manualLogoutHref(false,false,false),'/');
+ assert.equal(manualLogoutHref(true,false,false),'/login');
+ assert.equal(manualLogoutHref(false,true,false),'/login');
+ assert.equal(manualLogoutHref(false,false,true),'/login');
+ // The auth gate, password changes and deep links keep their normal login path.
+ assert.equal(loginHref('/profile'),'/login?next=%2Fprofile');
+});
+test('manual logout intent is already visible to both guards before Firebase notifies them, and only redirects after logout succeeds',async()=>{
+ const {pendingManualLogout,performManualLogout}=mod.exports;
+ const redirects=[];
+ assert.equal(pendingManualLogout(),null);
+ for(const source of ['app/ClientLayout.tsx','app/profile/page.tsx'])assert.match(read(source),/if \(!pendingManualLogout\(\)\) router\.replace/);
+ // Rejected sign-out must not navigate or leave an intent in the current document.
+ await assert.rejects(performManualLogout('/',async()=>{assert.equal(pendingManualLogout(),'/');throw Error('offline');},href=>redirects.push(href)),/offline/);
+ assert.equal(pendingManualLogout(),null);
+ assert.deepEqual(redirects,[]);
+ let complete;
+ const result=performManualLogout('/',()=>new Promise(resolve=>{complete=resolve;}),href=>redirects.push(href));
+ assert.equal(pendingManualLogout(),'/');assert.deepEqual(redirects,[]);
+ await performManualLogout('/login',async()=>{throw Error('double click');},href=>redirects.push(href));
+ complete();await result;
+ assert.deepEqual(redirects,['/']);
+ const profile=read('app/profile/page.tsx');
+ assert.match(profile,/performManualLogout\(target, \(\) => signOut\(auth\), href => \{/);
+ assert.match(profile,/window\.location\.replace\(href\)/);
+ assert.match(profile,/if \(event.persisted\) window\.location\.reload\(\)/);
+});
 test('public entry is separate from all private application screens',()=>{
  for(const path of ['/','/login','/android','/privacy','/terms','/delete-account','/obnoveni-hesla'])assert.equal(isPublicPath(path),true,path);
  for(const path of ['/app','/about','/admin','/settings','/profile','/chat','/myruns','/teams/a','/challenges/a','/user/a'])assert.equal(isPublicPath(path),false,path);

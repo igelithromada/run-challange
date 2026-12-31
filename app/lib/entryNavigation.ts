@@ -33,6 +33,34 @@ export function legacyEntryDestination(search: string, hash: string, installed: 
   return installed || hash.startsWith("#run-") ? APP_HOME + search + hash : null;
 }
 
+type ManualLogoutPath = "/" | "/login";
+
+/** An installed app is an application shortcut, not the public marketing site. */
+export function manualLogoutHref(native: boolean, standalone: boolean, iosStandalone: boolean): ManualLogoutPath {
+  return native || standalone || iosStandalone ? "/login" : "/";
+}
+
+// Document-local intent: a different tab, an expired session or a blocked user
+// must still use the ordinary login gate. A successful manual logout replaces
+// the whole document, including all private client state.
+let explicitLogout: ManualLogoutPath | null = null;
+export function pendingManualLogout(): ManualLogoutPath | null { return explicitLogout; }
+export async function performManualLogout(
+  destination: ManualLogoutPath,
+  signOut: () => Promise<void>,
+  replaceDocument: (href: ManualLogoutPath) => void,
+): Promise<void> {
+  if (explicitLogout !== null) return;
+  explicitLogout = destination;
+  try {
+    await signOut();
+    replaceDocument(destination);
+  } catch (error) {
+    explicitLogout = null;
+    throw error;
+  }
+}
+
 export type LandingAuthState = "checking" | "signed-in" | "signed-out";
 
 /** Do not advertise registration or a signed-in session before Auth restores

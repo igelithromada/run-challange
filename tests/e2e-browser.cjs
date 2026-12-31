@@ -217,6 +217,23 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  const updated=admin.locator('.route-card').filter({hasText:'Upravená testovací'});await updated.locator('.route-card-management').evaluate(e=>{e.open=true;});await updated.getByRole('button',{name:'Deaktivovat'}).click();await admin.getByRole('dialog',{name:'Deaktivovat trasu'}).getByRole('button',{name:'Deaktivovat trasu'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===true,'route deactivate failed');await page.reload();await page.locator('.route-card').first().waitFor();assert.equal(await page.locator('.route-card').filter({hasText:'Upravená testovací'}).count(),0);
  await admin.locator('.routes-disabled-panel').evaluate(e=>{e.open=true;});await admin.locator('.routes-disabled-row').filter({hasText:'Upravená testovací'}).getByRole('button',{name:'Aktivovat'}).click();await admin.getByRole('dialog',{name:'Aktivovat trasu'}).getByRole('button',{name:'Aktivovat trasu'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===false,'route activate failed');
  });
+ await stage('manual-logout-navigation',async()=>{
+  // Ordinary browser logout returns to the signed-out public introduction.
+  await page.goto(base+'/profile');
+  await page.getByRole('button',{name:'Odhlásit se',exact:true}).click();
+  await page.waitForURL(base+'/',{timeout:30000});
+  await page.getByRole('link',{name:'Přihlásit se',exact:true}).waitFor();
+  // A protected URL still requires sign-in (logout intent must not leak).
+  await page.goto(base+'/profile');
+  await page.waitForURL(url=>url.pathname==='/login',{timeout:30000});
+  await page.getByRole('heading',{name:'Vítej zpět',exact:true}).waitFor();
+  // Simulate the standalone indicator used by installed iOS web apps.
+  await second.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
+  await second.goto(base+'/profile');
+  await second.getByRole('button',{name:'Odhlásit se',exact:true}).click();
+  await second.waitForURL(base+'/login',{timeout:30000});
+  await second.getByRole('heading',{name:'Vítej zpět',exact:true}).waitFor();
+ });
  assert.deepEqual([...failures,...errors],[],'Failed scenarios or uncaught browser errors');
  }finally{if(browser)await browser.close();server.kill('SIGTERM');}
 });
