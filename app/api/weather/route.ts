@@ -121,7 +121,7 @@ async function openMeteo(fresh = false, coordinates?: { lat: number; lon: number
   };
 }
 
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   const query = request ? new URL(request.url).searchParams : new URLSearchParams();
   const fresh = query.get("refresh") === "1";
   let coordinates: { lat: number; lon: number } | undefined;
@@ -144,3 +144,4 @@ export async function GET(request?: Request) {
     );
   }
 }
+

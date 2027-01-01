@@ -415,13 +415,19 @@ html[data-theme="white"] .profile-danger-zone .profile-delete-account-button {co
   --control-outline:#9dabb8;
   --control-surface:#253541;
   --control-hover:#344653;
-  --social-neutral-border:var(--control-outline);
-  --social-like-ink:#ffb0bf;
-  --social-like-bg:#482b39;
-  --social-like-border:#df839a;
+  --social-neutral-border:#c9d7e3;
+  --social-neutral-bg:#253541;
+  --social-neutral-ink:#f7fbff;
+  --social-like-ink:#ffd2df;
+  --social-like-bg:#642a43;
+  --social-like-border:#ffc4d4;
+  --social-like-idle-bg:#3a2436;
+  --social-comment-idle-ink:#d1ebff;
+  --social-comment-idle-bg:#25415a;
+  --social-comment-idle-border:#b9dcf4;
   --social-comment-ink:#133958;
   --social-comment-bg:#b9dcf4;
-  --social-comment-border:#e1f1ff;
+  --social-comment-border:#2b5b80;
   --social-photo-ink:#e0c6ff;
   --social-photo-bg:#3e3253;
   --social-photo-border:#b99cde;
@@ -441,25 +447,49 @@ html:is([data-theme="auto"],[data-theme="weather"]) {
 }
 html[data-theme="white"] {
   --control-outline:#657684;
-  --social-neutral-border:var(--control-outline);
+  --social-neutral-border:#566a7b;
+  --social-neutral-bg:#eaf1f6;
+  --social-neutral-ink:#172e40;
   --social-like-ink:#a62946;
+  --social-like-idle-bg:#fff3f6;
+  --social-comment-idle-ink:#174c73;
+  --social-comment-idle-bg:#e4f1fb;
+  --social-comment-idle-border:#396690;
   --social-like-bg:#fce8ee;
   --social-like-border:#a04459;
   --social-comment-ink:#fff;
   --social-comment-bg:#225e8a;
-  --social-comment-border:#1e4c70;
+  --social-comment-border:#b5e3ff;
   --social-photo-ink:#63408d;
   --social-photo-bg:#eee7f8;
   --social-photo-border:#735494;
 }
 html body .container .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button) {
-  border:1px solid var(--social-state-border,var(--social-neutral-border))!important;
+  border:1px solid var(--social-state-border,var(--control-outline))!important;
   background:var(--social-state-bg,var(--control-surface))!important;
   color:var(--social-state-ink,var(--hierarchy-text))!important;
 }
 html body .container .activity-card-modern :is(.activity-social-button,.activity-manage-button,.activity-photos-button):hover {
   background:var(--social-state-bg,var(--control-hover))!important;
   border-color:var(--social-state-border,var(--hierarchy-accent))!important;
+}
+/* Keep reaction types visible even with zero reactions, independently of
+   the current time/weather palette. Filled heart is reserved for own reaction. */
+html body .container .activity-card-modern .activity-social-button {
+  --social-state-ink:var(--social-neutral-ink);
+  --social-state-bg:var(--social-neutral-bg);
+  --social-state-border:var(--social-neutral-border);
+  font-weight:650;
+}
+html body .container .activity-card-modern .activity-social-button.activity-social-like {
+  --social-state-ink:var(--social-like-ink);
+  --social-state-bg:var(--social-like-idle-bg);
+  --social-state-border:var(--social-like-border);
+}
+html body .container .activity-card-modern .activity-social-button.activity-social-comment {
+  --social-state-ink:var(--social-comment-idle-ink);
+  --social-state-bg:var(--social-comment-idle-bg);
+  --social-state-border:var(--social-comment-idle-border);
 }
 html body .container .activity-card-modern .activity-social-button:is(.has-likes,.is-liked) {
   --social-state-ink:var(--social-like-ink);
@@ -478,7 +508,7 @@ html body .container .activity-card-modern .activity-social-button.has-photos {
   --social-state-border:var(--social-photo-border);
 }
 html body .container .activity-card-modern .activity-social-button svg {
-  color:var(--social-state-ink,var(--hierarchy-text))!important;stroke:currentColor!important;
+  color:var(--social-state-ink,var(--hierarchy-text))!important;stroke:currentColor!important;stroke-width:2.2;
 }
 html body .container .activity-card-modern .activity-social-button.is-liked svg {fill:var(--social-like-ink)!important;}
 html body .container .activity-card-modern .activity-social-button:focus-visible {

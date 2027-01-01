@@ -486,14 +486,18 @@ test('all appearance modes retain readable social control ink and distinguishabl
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
   try {
     const page=await browser.newPage({viewport:{width:360,height:800}});
-    await page.setContent('<html data-theme="white" data-appearance="light"><body><main class="container"><article class="tile activity-card-modern"><div class="activity-social-actions">'+['','has-likes','is-liked','has-comments','has-photos'].map((state,i)=>'<button class="activity-social-button '+state+'" aria-label="Akce '+i+'"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2L14 14" stroke="currentColor"/></svg><span>3</span></button>').join('')+'</div></article></main></body></html>');
+    await page.setContent('<html data-theme="white" data-appearance="light"><body><main class="container"><article class="tile activity-card-modern"><div class="activity-social-actions">'+['','activity-social-like','activity-social-like has-likes','activity-social-like is-liked','activity-social-comment','activity-social-comment has-comments','has-photos'].map((state,i)=>'<button class="activity-social-button '+state+'" aria-label="Akce '+i+'"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2L14 14" stroke="currentColor"/></svg><span>3</span></button>').join('')+'</div></article></main></body></html>');
     await page.addStyleTag({content:css});
-    for(const appearance of ['light','custom','kids','dark','default','auto','weather','custom-dark']){
-      const results=await page.evaluate(({appearance,variables})=>{
+    for(const [appearance,variant] of [
+      ...['light','custom','kids','dark','default','custom-dark'].map(mode=>[mode,'']),
+      ...['noc','svitani','rano','odpoledne','soumrak'].map(period=>['auto',period]),
+      ...['clear','partly','partly-night','cloudy','cloudy-night','night','fog','rain','rain-night','snow','snow-night','storm'].map(weather=>['weather',weather]),
+    ]){
+      const results=await page.evaluate(({appearance,variant,variables})=>{
         document.documentElement.dataset.appearance=appearance==='custom-dark'?'custom':appearance;
         document.documentElement.dataset.theme=['light','custom','kids'].includes(appearance)?'white':appearance==='custom-dark'?'custom':appearance;
-        if(appearance==='auto')document.documentElement.dataset.autoPeriod='odpoledne';else delete document.documentElement.dataset.autoPeriod;
-        if(appearance==='weather')document.documentElement.dataset.weather='rain';else delete document.documentElement.dataset.weather;
+        if(appearance==='auto')document.documentElement.dataset.autoPeriod=variant;else delete document.documentElement.dataset.autoPeriod;
+        if(appearance==='weather')document.documentElement.dataset.weather=variant;else delete document.documentElement.dataset.weather;
         for(const [key,value] of Object.entries(variables))document.documentElement.style.setProperty(key,value);
         const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         const rgb=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];};
@@ -503,7 +507,7 @@ test('all appearance modes retain readable social control ink and distinguishabl
           const style=getComputedStyle(button),bg=rgb(style.backgroundColor),border=rgb(style.borderTopColor);
           return {state:button.className,ink:ratio(rgb(style.color),bg),icon:ratio(rgb(getComputedStyle(button.querySelector('svg')).color),bg),border:ratio(border,bg),width:parseFloat(style.borderTopWidth)};
         });
-      },{appearance,variables:customPalette(appearance==='custom-dark'?'#251047':'#ffff00').variables});
+      },{appearance,variant,variables:appearance.startsWith('custom')?customPalette(appearance==='custom-dark'?'#251047':'#ffff00').variables:{}});
       for(const row of results){
         assert.ok(row.ink>=4.5,JSON.stringify({appearance,...row}));
         assert.ok(row.icon>=3,JSON.stringify({appearance,...row}));

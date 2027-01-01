@@ -281,7 +281,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
         <footer className="activity-card-actions activity-social-actions">
           <button
             type="button"
-            className={`activity-social-button ${liked ? "is-liked" : ""} ${likeCount > 0 ? "has-likes" : ""}`}
+            className={`activity-social-button activity-social-like ${liked ? "is-liked" : ""} ${likeCount > 0 ? "has-likes" : ""}`}
             onClick={() => { if (!likeLongPressTriggered.current) void toggleLike(); likeLongPressTriggered.current = false; }}
             onPointerDown={startLikeLongPress}
             onPointerUp={cancelLikeLongPress}
@@ -294,7 +294,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
           >
             <Heart size={20} fill={liked ? "currentColor" : "none"} /><span>{likeCount}</span>
           </button>
-          <button type="button" className={`activity-social-button ${commentCount > 0 ? "has-comments" : ""}`} onClick={() => void loadSocial("comments")} aria-label={`Komentáře · ${commentCount}`}>
+          <button type="button" className={`activity-social-button activity-social-comment ${commentCount > 0 ? "has-comments" : ""}`} onClick={() => void loadSocial("comments")} aria-label={`Komentáře · ${commentCount}`}>
             <MessageCircle size={20} /><span>{commentCount}</span>
           </button>
           <span className="activity-actions-spacer" />
@@ -358,5 +358,6 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
     </>
   );
 }
+
 
 

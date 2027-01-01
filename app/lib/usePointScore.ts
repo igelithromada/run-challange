@@ -1,17 +1,47 @@
 "use client";
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { useAuthUid } from "./useAuthUid";
 import { auth } from "./firebase";
 import type { ActivityPoints, RecordPoints } from "./activityPoints";
 import type { RunningPointsConfig } from "./runningPointsConfig";
 
-type Entry = { score?: ActivityPoints; expires: number; pending?: Promise<void>; ids: Set<string>; listeners: Set<() => void>; timer?: ReturnType<typeof setTimeout>; };
+type Entry = { score?: ActivityPoints; retryAfter: number; pending?: Promise<void>; ids: Set<string>; listeners: Set<() => void>; activeIds: Map<string, number>; inFlight: Set<string>; checked: Map<string, number>; timer?: ReturnType<typeof setTimeout>; stopRefresh?: () => void; };
 const entries = new Map<string, Entry>();
 const TTL = 60_000;
+const refreshers = new Set<() => void>();
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+function tick() {
+  if (!document.hidden) for (const refresh of refreshers) refresh();
+}
+function subscribeRefresh(refresh: () => void) {
+  refreshers.add(refresh);
+  if (!refreshTimer) {
+    refreshTimer = setInterval(tick, TTL);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+  }
+  return () => {
+    refreshers.delete(refresh);
+    if (refreshers.size) return;
+    clearInterval(refreshTimer);
+    refreshTimer = undefined;
+    window.removeEventListener("focus", tick);
+    document.removeEventListener("visibilitychange", tick);
+  };
+}
+function queueId(entry: Entry, id: string) {
+  if (!entry.inFlight.has(id)) entry.ids.add(id);
+}
+function refreshEntry(entry: Entry, viewer: string, uid: string) {
+  const now=Date.now();
+  if (entry.retryAfter>now) return;
+  for (const id of entry.activeIds.keys()) if ((entry.checked.get(id)||0)<=now) queueId(entry,id);
+  schedule(entry,viewer,uid);
+}
 function entryFor(key: string) {
   let entry = entries.get(key);
   if (!entry) {
-    entry = { expires: 0, ids: new Set(), listeners: new Set() };
+    entry = { retryAfter: 0, ids: new Set(), listeners: new Set(), activeIds: new Map(), inFlight: new Set(), checked: new Map() };
     entries.set(key, entry);
     for (const [k,v] of entries) if (entries.size > 64 && !v.listeners.size && !v.pending && !v.timer) entries.delete(k);
   }
@@ -19,13 +49,15 @@ function entryFor(key: string) {
 }
 function schedule(entry: Entry, viewer: string, uid: string) {
   if (entry.pending || entry.timer || !entry.listeners.size || document.hidden) return;
-  if (entry.expires > Date.now() && entry.ids.size === 0) return;
+  if (!entry.ids.size || entry.retryAfter>Date.now()) return;
   entry.timer = setTimeout(() => {
     entry.timer = undefined;
     const user = auth.currentUser;
     if (!user || user.uid !== viewer || !entry.listeners.size || document.hidden) return;
-    const ids = [...entry.ids].slice(0,30);
-    ids.forEach(id => entry.ids.delete(id));
+    const ids = [...entry.ids].filter(id => entry.activeIds.has(id)).slice(0,30);
+    for (const id of entry.ids) if (!entry.activeIds.has(id)) entry.ids.delete(id);
+    if (!ids.length) return;
+    ids.forEach(id => {entry.ids.delete(id);entry.inFlight.add(id);});
     entry.pending = (async () => {
       try {
         const query = new URLSearchParams({uid});
@@ -39,47 +71,48 @@ function schedule(entry: Entry, viewer: string, uid: string) {
         if (auth.currentUser?.uid !== viewer) return;
         // A refresh replaces the requested records, including records that now earn zero.
         const records = new Map(entry.score?.records);
-        ids.forEach(id => records.delete(id));
+        ids.forEach(id => {records.delete(id);entry.checked.set(id,Date.now()+TTL);});
         if (score) for (const [id,points] of score.records) records.set(id,points);
         entry.score = score ? {...score,records} : undefined;
-        entry.expires = Date.now()+TTL;
+        entry.retryAfter = 0;
         entry.listeners.forEach(fn=>fn());
       } catch {
-        entry.expires = Date.now()+15_000;
+        entry.retryAfter = Date.now()+15_000;
       } finally {
         entry.pending = undefined;
+        ids.forEach(id => entry.inFlight.delete(id));
         if (entry.ids.size) schedule(entry,viewer,uid);
       }
     })();
   },40);
 }
 export function usePointScore(uid: string, id: string, enabled: boolean, day: number, rules: RunningPointsConfig | null) {
-  const [viewer,setViewer] = useState(auth.currentUser?.uid || "");
-  useEffect(()=>onAuthStateChanged(auth,user=>setViewer(user?.uid||"")),[]);
+  const viewer = useAuthUid();
   const key = JSON.stringify([viewer,uid,day,rules]);
   const [state,setState] = useState<{key:string;score?:ActivityPoints}>({key:""});
   useEffect(()=>{
     if (!viewer || !uid || !id || !rules || !enabled) return;
     const entry = entryFor(key);
     const update = () => setState({key,score:entry.score});
-    const refresh = (force = false) => {
-      if (force || entry.expires <= Date.now() || !entry.score?.records.has(id)) entry.ids.add(id);
-      schedule(entry,viewer,uid);
-    };
     entry.listeners.add(update);
+    entry.activeIds.set(id,(entry.activeIds.get(id) || 0)+1);
     update();
-    refresh();
-    const tick = () => { if (!document.hidden && entry.expires <= Date.now()) refresh(true); };
-    const timer = setInterval(tick,TTL);
-    window.addEventListener("focus",tick);
-    document.addEventListener("visibilitychange",tick);
+    if (!entry.stopRefresh) entry.stopRefresh = subscribeRefresh(() => refreshEntry(entry,viewer,uid));
+    refreshEntry(entry,viewer,uid);
     return ()=>{
-      clearInterval(timer);
-      window.removeEventListener("focus",tick);
-      document.removeEventListener("visibilitychange",tick);
       entry.listeners.delete(update);
-      if (!entry.listeners.size && entry.timer) {clearTimeout(entry.timer);entry.timer=undefined;}
+      const count = (entry.activeIds.get(id) || 1)-1;
+      if (count) entry.activeIds.set(id,count);
+      else {
+        entry.activeIds.delete(id);
+        entry.ids.delete(id);
+      }
+      if (!entry.listeners.size) {
+        entry.stopRefresh?.();entry.stopRefresh=undefined;
+        if(entry.timer){clearTimeout(entry.timer);entry.timer=undefined;}
+      }
     };
   },[viewer,uid,id,enabled,key,rules]);
   return state.key===key ? state.score : undefined;
 }
+

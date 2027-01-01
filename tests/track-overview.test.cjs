@@ -76,7 +76,8 @@ test('share summaries with runs, remove them with track and defer legacy detail 
  assert.match(source('api/runs/track/route.ts'),/routeOverview:FieldValue.delete\(\)/);
  const attachment=source('components/TrackAttachment.tsx');
  assert.match(attachment,/IntersectionObserver/);
- assert.match(attachment,/if\(!near\|\|removed\|\|storedOverview\|\|!runId\|\|legacyTrack\)return/);
+ assert.match(attachment,/open\|\|\(!storedOverview&&near\)/);
+ assert.equal((attachment.match(/loadTrack\(runId,ctrl\.signal\)/g)||[]).length,1);
  assert.match(source('components/ActivityCard.tsx'),/overviewJson=\{run.routeOverview\}/);
  assert.match(source('components/TrackOverviewPreview.tsx'),/tile.openstreetmap.org/);
 });
@@ -101,3 +102,4 @@ test('completed entry keeps both actions outside scrollable details and explains
  assert.match(css,/\.activity-entry-content\s*\{[^}]+overflow-y:auto/);
  assert.match(css,/\.activity-entry-footer\s*\{[^}]+flex:none/);
 });
+
