@@ -1,3 +1,5 @@
+const ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(require('node:fs').readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f);
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {normalizeGpxElevations,routeSamples,profileDisplay,routePointAtDistance}=require('../app/lib/routeProfile.ts');

@@ -307,7 +307,9 @@ export default function RoutesPage() {
         {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nejsou žádné doporučené trasy.</div> : null}
 
         <div className="routes-groups">
-          {visibleRoutes.map(({ route, groupTitle }) => (
+          {visibleRoutes.map(({ route, groupTitle }) => {
+            const managed=adminAccess==="allowed"&&route.id?adminRoutes.find(item=>item.id===route.id):undefined;
+            return (
             <article className="route-card tile" key={route.id ?? `${groupTitle}:${route.gpxUrl ?? route.mapUrl}`}>
               <button
                 type="button"
@@ -329,10 +331,7 @@ export default function RoutesPage() {
                 {route.description&&<p className="route-compact-description">{route.description}</p>}</>
               )}
               <button type="button" className="route-compact-detail" aria-label={`Otevřít detail trasy ${route.name}`} onClick={()=>setSelectedRoute({route,groupTitle})}>Detail trasy <ChevronRight size={18} aria-hidden="true"/></button>
-              {adminAccess === "allowed" && route.id && (() => {
-                const managed = adminRoutes.find(item => item.id === route.id);
-                if (!managed) return null;
-                return (
+              {managed && (
                   <>
                     <details className="route-management-disclosure route-card-management"><summary><Settings2 size={17} aria-hidden="true"/> Správa trasy <ChevronDown size={17} aria-hidden="true"/></summary><div className="route-admin-actions">
                       <button type="button" disabled={routeBusy} onClick={() => startEditRoute(managed)}>Upravit</button>
@@ -340,10 +339,10 @@ export default function RoutesPage() {
                       <button type="button" disabled={routeBusy} className="danger detail-quiet-action is-danger" onClick={() => void changeRouteState(managed.id, managed.name, "delete")}>Smazat</button>
                     </div></details>
                   </>
-                );
-              })()}
+              )}
             </article>
-          ))}
+            );
+          })}
         </div>
 
         {selectedRoute && (
