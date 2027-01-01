@@ -5,7 +5,7 @@ import { lockOverlayScroll } from "../lib/overlayScrollLock";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Flag, Heart, Home, Menu, MessageCircle, Settings, Users } from "lucide-react";
+import { Bell, CheckCheck, Flag, Heart, Home, Menu, MessageCircle, Settings, Users } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { cachedNotificationCount, clearNotificationCount, loadNotificationCount, NOTIFICATION_REFRESH_MS, rememberNotificationCount } from "../lib/notificationCount";
@@ -253,7 +253,7 @@ function NotificationsBell() {
         <div><h2 id="notification-panel-title">Upozornění</h2><small>{unreadCount===1?"1 nepřečtené upozornění":unreadCount>1?`${unreadCount} ${unreadCount<5?"nepřečtená upozornění":"nepřečtených upozornění"}`:"Žádná nepřečtená upozornění"}</small></div>
         <CloseButton onClick={close} label="Zavřít upozornění"/>
       </header>
-      {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}>Označit vše jako přečtené</button>}
+      {unreadCount > 0 && <button type="button" className="notification-mark-all" disabled={busy} onClick={() => void markRead()}><CheckCheck size={18} aria-hidden="true" /><span>Označit vše jako přečtené</span></button>}
       {error && <div className="notification-error" role="alert">{error}<button type="button" disabled={busy || loading} onClick={() => void load()}>Zkusit znovu</button></div>}
       <div className="notification-list" onClick={event => {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-notification-id]");
@@ -264,7 +264,7 @@ function NotificationsBell() {
         {notifications.length ? [false, true].map(read => {
           const items = notifications.filter(notification => notification.read === read);
           if (!items.length) return null;
-          return <section key={String(read)} aria-label={read ? "Přečtené" : "Nepřečtené"}>
+          return <section key={String(read)} className="notification-group" aria-label={read ? "Přečtené" : "Nepřečtené"}>
             <h3 className="notification-group-title">{read ? "Přečtené" : "Nepřečtené"}</h3>
             {items.map(notification => <button type="button" key={notification.id} className={`notification-item${read ? "" : " is-unread"}`} disabled={busy} data-notification-id={notification.id}>
               <span className="notification-avatar" data-notification-type={notification.type}>{notification.actorAvatarUrl ? <img src={cloudinaryImageUrl(notification.actorAvatarUrl, 64)} alt="" loading="lazy" decoding="async" /> : notification.teamId ? <Users size={18} /> : notification.challengeId ? <Flag size={18} /> : notification.type === "social_like" ? <Heart size={18} /> : <MessageCircle size={18} />}</span>
@@ -273,7 +273,7 @@ function NotificationsBell() {
           </section>;
         }) : !error && <p className="notification-empty">{loading ? "Načítám upozornění…" : "Zatím žádná upozornění."}</p>}
       </div>
-      <button type="button" className="notification-settings" onClick={() => { close(); router.push("/settings#notifications"); }}><Settings size={16} /> Nastavení upozornění</button>
+      <button type="button" className="notification-settings" onClick={() => { close(); router.push("/settings#notifications"); }}><Settings size={18} aria-hidden="true" /><span>Nastavení upozornění</span></button>
     </dialog>}
   </div>;
 }

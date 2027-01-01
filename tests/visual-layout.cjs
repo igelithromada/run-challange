@@ -533,12 +533,13 @@ test('notification surfaces fit narrow and short mobile viewports', async () => 
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
   try {
     const page = await browser.newPage();
+    const item = (unread) => `<button class="notification-item${unread?' is-unread':''}"><span class="notification-avatar">!</span><span class="notification-copy"><strong>Výzva je vyhodnocená</strong><span>Delší text upozornění na nový příspěvek a výsledky výzvy.</span><time>1. 1. 01:04</time></span></button>`;
     for (const [width, height] of [[320, 420], [393, 770]]) {
       await page.setViewportSize({ width, height });
-      for (const theme of ['white', 'dark', 'custom']) {
-        await page.setContent(`<html data-theme="${theme}"><body>
+      for (const theme of ['white', 'dark', 'default', 'auto', 'weather', 'custom']) {
+        await page.setContent(`<html data-theme="${theme}" ${theme==='auto'?'data-auto-period="noc"':''} ${theme==='weather'?'data-weather="rain"':''}><body>
           <section class="tile notification-permission-offer"><strong>Upozornění v telefonu</strong><p>Zprávy a připomínky můžeš dostávat i mimo aplikaci.</p><div class="notification-permission-actions"><button>Teď ne</button><button>Povolit upozornění</button></div></section>
-          <dialog class="notification-panel"><header class="notification-panel-header"><h2>Upozornění</h2><button>Zavřít</button></header><div class="notification-list">${'<button class="notification-item">Delší text upozornění na nový příspěvek</button>'.repeat(20)}</div><button class="notification-settings">Nastavení upozornění</button></dialog>
+          <dialog class="notification-panel"><header class="notification-panel-header"><div><h2>Upozornění</h2><small>2 nepřečtená upozornění</small></div><button class="app-close-button">×</button></header><button class="notification-mark-all">Označit vše jako přečtené</button><div class="notification-list"><section class="notification-group"><h3 class="notification-group-title">Nepřečtené</h3>${item(true).repeat(2)}</section><section class="notification-group"><h3 class="notification-group-title">Přečtené</h3>${item(false).repeat(18)}</section></div><button class="notification-settings">Nastavení upozornění</button></dialog>
         </body></html>`);
         await page.addStyleTag({ content: css });
         const inside = async selector => {
@@ -549,8 +550,28 @@ test('notification surfaces fit narrow and short mobile viewports', async () => 
         await inside('.notification-permission-actions button:last-child');
         await page.locator('dialog').evaluate(dialog => dialog.showModal());
         await inside('.notification-panel');
+        await inside('.notification-mark-all');
         await inside('.notification-settings');
-        assert.equal(await page.locator('.notification-list').evaluate(list => list.scrollHeight > list.clientHeight), true);
+        const layout = await page.locator('.notification-panel').evaluate(panel => {
+          const list = panel.querySelector('.notification-list');
+          const [a,b,c] = panel.querySelectorAll('.notification-item');
+          const r = e => e.getBoundingClientRect();
+          const style = e => getComputedStyle(e);
+          return {
+            scrolls: list.scrollHeight > list.clientHeight,
+            horizontalOverflow: list.scrollWidth > list.clientWidth + 1,
+            gap: r(b).top - r(a).bottom,
+            inset: r(a).left - r(panel).left,
+            radius: parseFloat(style(a).borderTopLeftRadius),
+            border: parseFloat(style(a).borderTopWidth),
+            headingTransparent: style(panel.querySelector('.notification-group-title')).backgroundColor === 'rgba(0, 0, 0, 0)',
+            unreadDistinct: style(a).backgroundColor !== style(c).backgroundColor,
+            settingsInset: r(panel.querySelector('.notification-settings')).left - r(panel).left,
+          };
+        });
+        assert.ok(layout.scrolls && !layout.horizontalOverflow, `${width} · ${theme}`);
+        assert.ok(layout.gap >= 6 && layout.inset >= 8 && layout.radius >= 8 && layout.border >= 1 && layout.settingsInset >= 8, `${width} · ${theme} · ${JSON.stringify(layout)}`);
+        assert.ok(layout.headingTransparent && layout.unreadDistinct, `${width} · ${theme}`);
       }
     }
   } finally { await browser.close(); }
