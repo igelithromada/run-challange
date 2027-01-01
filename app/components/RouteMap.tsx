@@ -8,6 +8,7 @@ import RouteElevationProfile from "./RouteElevationProfile";
 import RoutePathOverlay, {paintRoutePath,paintRouteMarker} from "./RoutePathOverlay";
 import {formatRouteDistance} from "../lib/projectedRoute";
 import { routeSamples, type RouteSample } from "../lib/routeProfile";
+import { createRouteProfileFollower, routeOverviewPadding } from "../lib/routeCamera";
 import { LoaderCircle, MapPinned } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -110,7 +111,6 @@ function calculateStats(coordinates: Coordinate[], elevations: (number | null)[]
 
 export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<MapLibreMap | null>(null);
   const routeSvgRef = useRef<SVGSVGElement | null>(null);
   const [nearViewport, setNearViewport] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -148,11 +148,14 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
     let alive = true;
     let map: MapLibreMap | null = null;
     let resizeObserver: ResizeObserver | undefined;
+    let resizeMap: (() => void) | null = null;
+    let follower: ReturnType<typeof createRouteProfileFollower> | null = null;
+    let overlayFrame: number | null = null;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
     const handleResize = () => {
-      if (alive && map) map.resize();
+      if (alive) resizeMap?.();
     };
     window.addEventListener("resize", handleResize);
 
@@ -201,10 +204,9 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
           bearing: 0,
           pitch: 0,
           maxPitch: 0,
+          trackResize: false,
           attributionControl: { compact: true },
         });
-
-        mapRef.current = map;
 
         // Detailní mapa je záměrně vždy „severem nahoru“ a bez naklopení.
         // Uživatel tak nemůže mapu omylem otočit nebo naklopit a ztratit orientaci.
@@ -236,24 +238,72 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
           const instance=map;
           paintRoutePath(routeSvgRef.current,element.clientWidth,element.clientHeight,routeLines,c=>instance.project(c),false,selectedCoordinate.current);
         };
-        updateOverlay.current=updateSelectedMarker;
-        const fit=()=>{
-          if(!alive||!map)return;
-          map.resize();
-          map.fitBounds(bounds,{
-            padding: compact ? {top:22,bottom:22,left:24,right:24} : {top:78,bottom:54,left:34,right:34},
+        const instance = map;
+        let cameraAdjusted = false;
+        let needsOverviewFit = false;
+        let lastWidth = 0, lastHeight = 0;
+        const viewport = () => ({width:element.clientWidth,height:element.clientHeight});
+        const fitOverview = () => {
+          if (!alive || cameraAdjusted) return;
+          const {width,height} = viewport();
+          if (!width || !height) return;
+          instance.fitBounds(bounds,{
+            padding: routeOverviewPadding(width,height,compact),
             duration:0,maxZoom:16,
-          });
+          },{routeOverview:true});
+          needsOverviewFit = false;
           updateRouteOverlay();
         };
-        map.on("move",updateRouteOverlay);
-        map.on("resize",updateRouteOverlay);
-        map.on("load",updateRouteOverlay);
+        resizeMap = () => {
+          const {width,height} = viewport();
+          if (!alive || !width || !height || (width===lastWidth&&height===lastHeight)) return;
+          lastWidth = width; lastHeight = height;
+          instance.resize({routeOverview:true});
+          if (!cameraAdjusted) {
+            if (selectedCoordinate.current) needsOverviewFit = true;
+            else fitOverview();
+          }
+          updateRouteOverlay();
+        };
+        if (interactive) {
+          follower = createRouteProfileFollower({
+            project:coordinate=>instance.project(coordinate),
+            viewport,
+            isMoving:()=>instance.isMoving(),
+            pan:(offset,duration)=>instance.panBy(offset,{duration,easing:t=>t<0.5?2*t*t:1-(-2*t+2)**2/2},{routeProfileFollow:true}),
+            stop:()=>instance.stop(),
+            requestFrame:callback=>requestAnimationFrame(callback),
+            cancelFrame:frame=>cancelAnimationFrame(frame),
+          });
+          const userAdjusted = (event: {originalEvent?:unknown}) => {
+            if (!event.originalEvent) return;
+            cameraAdjusted = true;
+            needsOverviewFit = false;
+            // Keep the map stationary for users who request reduced motion.
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) follower?.userAdjusted();
+          };
+          instance.on("movestart",userAdjusted);
+          instance.on("dragstart",userAdjusted);
+          instance.on("zoomstart",userAdjusted);
+          instance.on("moveend",event=>follower?.moveEnded(!!(event as {routeProfileFollow?:boolean}).routeProfileFollow));
+        }
+        updateOverlay.current = () => {
+          // A single marker paint per display frame, regardless of touch frequency.
+          if (overlayFrame === null) overlayFrame = requestAnimationFrame(() => {
+            overlayFrame = null;
+            if (alive) updateSelectedMarker();
+          });
+          follower?.select(selectedCoordinate.current);
+          if (!selectedCoordinate.current && needsOverviewFit) fitOverview();
+        };
+        instance.on("move",updateRouteOverlay);
+        instance.on("resize",updateRouteOverlay);
+        instance.on("load",()=>{resizeMap?.();updateRouteOverlay();});
         if(typeof ResizeObserver!=="undefined"){
           resizeObserver=new ResizeObserver(handleResize);
           resizeObserver.observe(element);
         }
-        fit();
+        resizeMap();
         setState("ready");
         window.clearTimeout(timeout);
         requestAnimationFrame(()=>{if(alive)updateRouteOverlay();});
@@ -273,8 +323,9 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
       window.clearTimeout(timeout);
       window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
+      if (overlayFrame !== null) cancelAnimationFrame(overlayFrame);
+      follower?.dispose();
       map?.remove();
-      mapRef.current = null;
       updateOverlay.current = null;
     };
   }, [gpxUrl, recordedTrack, laps, interactive, nearViewport, compact]);
@@ -290,8 +341,6 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
         <RouteElevationProfile compact={compact} key={(gpxUrl??"recorded")+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
           setActiveSample(sample);
           selectedCoordinate.current = sample?.coordinate??null;
-          const map = mapRef.current;
-          if (map && sample && interactive) { const point = map.project(sample.coordinate), bounds = map.getContainer().getBoundingClientRect(); if (point.x < 20 || point.x > bounds.width-20 || point.y < 20 || point.y > bounds.height-20) map.panTo(sample.coordinate, { duration: 0 }); }
           updateOverlay.current?.();
         }} />
       )}

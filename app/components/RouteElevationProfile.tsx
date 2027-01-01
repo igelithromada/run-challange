@@ -26,20 +26,29 @@ export default function RouteElevationProfile({
   const reset=()=>{setSelected(null);onSelect(null);};
   const distance = samples.at(-1)?.distanceKm || 0;
   const displaySamples = useMemo(() => profileDisplay(samples), [samples]);
+  // The graph itself is unchanged while the marker follows the finger.
+  // Cache its geometry instead of rebuilding thousands of points at every touch.
+  const paths = useMemo(() => {
+    if (min === null || max === null || distance <= 0) return [];
+    const range = Math.max(1, max - min);
+    const paths: string[][] = [];
+    let segment: number | undefined, gap = true;
+    const graphSamples = samples.some(s => s.segment !== undefined) ? samples : displaySamples;
+    for (const sample of graphSamples) {
+      if (sample.elevation === null) { gap = true; continue; }
+      if (gap || sample.segment !== segment) { paths.push([]); gap = false; }
+      segment = sample.segment;
+      const x = sample.distanceKm / distance * 100;
+      const y = 88 - (sample.elevation - min) / range * 68;
+      paths[paths.length - 1].push(`${x.toFixed(3)},${y.toFixed(2)}`);
+    }
+    return paths;
+  }, [samples, displaySamples, min, max, distance]);
   if (min === null || max === null || distance <= 0) return null;
   const range = Math.max(1, max - min),
     px = (sample: RouteSample) => (sample.distanceKm / distance) * 100,
     py = (sample: RouteSample) =>
       88 - (((sample.elevation ?? min) - min) / range) * 68;
-  const paths:string[][]=[];
-  let segment:number|undefined, gap=true;
-  const graphSamples=samples.some(s=>s.segment!==undefined)?samples:displaySamples;
-  for(const sample of graphSamples){
-    if(sample.elevation===null){gap=true;continue;}
-    if(gap||sample.segment!==segment){paths.push([]);gap=false;}
-    segment=sample.segment;
-    paths[paths.length-1].push(`${px(sample).toFixed(3)},${py(sample).toFixed(2)}`);
-  }
   const select = (index: number) => {
     if (index >= 0 && samples[index]) {
       setSelected(samples[index]);
