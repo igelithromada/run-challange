@@ -3,6 +3,7 @@ import {chatPushReady} from "./chatPush";
 import {isValidPushSubscription} from "./validation";
 import {createHash,randomUUID} from "node:crypto";
 import {PRIVACY_CONTACT_EMAIL} from "./privacyContact";
+import {brandedEmail} from "./passwordResetMail";
 import type {Firestore} from "firebase-admin/firestore";
 import {PHOTO_LIMITS,photoKind} from "./photoLimits";
 import {collectServiceUsage} from "./serviceUsageServer";
@@ -22,20 +23,22 @@ export function usageEmailConfigured(){return usageMailConfig()!==null;}
 export function usageEmailRecipient(){return usageMailConfig()?.to??null;}
 
 const usageAdminUrl="https://dolnilhotavpohybu.cz/admin";
-async function sendUsageEmail(subject:string,body:string,idempotencyKey:string){
+async function sendUsageEmail(subject:string,heading:string,body:string,footer:string,idempotencyKey:string){
  const config=usageMailConfig();
  if(!config)throw new Error("E-mailová upozornění nejsou nastavena.");
+ const content=brandedEmail({heading,body,button:"Otevřít administraci",link:usageAdminUrl,footer});
  const response=await fetch("https://api.resend.com/emails",{
   method:"POST",headers:{Authorization:"Bearer "+config.key,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},
-  body:JSON.stringify({from:config.from,to:[config.to],subject,text:body+"\n\n"+usageAdminUrl}),
+  body:JSON.stringify({from:config.from,to:[config.to],subject,reply_to:PRIVACY_CONTACT_EMAIL,...content}),
   signal:AbortSignal.timeout(8000)
  });
  if(!response.ok)throw new Error("Odeslání upozornění na spotřebu selhalo: "+response.status);
 }
 
 export async function sendUsageTestEmail(){
- await sendUsageEmail("Dolní Lhota v pohybu – test upozornění na limity",
-  "Toto je zkušební e-mail z administrace. Nejde o skutečné překročení limitu.\nAutomatická kontrola Firestore a Cloudinary probíhá jednou denně. Upozornění se odesílá při dosažení 70, 85 nebo 95 % limitu nebo při nedostupnosti metrik.",
+ await sendUsageEmail("Dolní Lhota v pohybu – test upozornění na limity","Zkušební upozornění",
+  "Toto je zkušební e-mail z administrace. Nejde o skutečné překročení limitu.",
+  "Automatická kontrola Firestore a Cloudinary probíhá jednou denně. Upozornění dostaneš při dosažení 70, 85 nebo 95 % limitu nebo při nedostupnosti metrik.",
   "usage-test-"+randomUUID());
 }
 export function usageWarnings(data:ServiceUsage){
@@ -85,7 +88,9 @@ export async function checkUsageAlerts(db:Firestore){
   const lines=warnings.map(w=>w.name+": "+w.percent.toFixed(1)+" %");
   if(missing)lines.push("Některé metriky nejsou dostupné. Zkontroluj administraci; nejde o potvrzení nízké spotřeby.");
   try{
-   await sendUsageEmail("Dolní Lhota v pohybu – upozornění na spotřebu",lines.join("\n"),key);
+   await sendUsageEmail("Dolní Lhota v pohybu – upozornění na spotřebu",
+    warnings.length?"Upozornění na spotřebu":"Nedostupné údaje o spotřebě",
+    lines.join("\n"),"Podrobnosti a aktuální spotřebu najdeš v administraci v sekci Služby.",key);
    sent=true;
   }catch{console.warn("Usage alert: email delivery could not be completed");}
 

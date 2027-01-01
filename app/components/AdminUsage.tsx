@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Gauge, ChevronDown, RefreshCw, Bell, AlertCircle, Database, Cloud, ExternalLink } from "lucide-react";
+import { Gauge, ChevronDown, RefreshCw, Bell, AlertCircle, Database, Cloud, ExternalLink, Smartphone, Mail } from "lucide-react";
 import { auth } from "../lib/firebase";
 import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush,testAdminUsagePush} from "../lib/pushNotifications";
 type UsageView=ServiceUsage & {emailConfigured?:boolean;emailRecipient?:string|null;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
@@ -45,7 +45,7 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
     catch(e){setPushMessage(e instanceof Error?e.message:"Nastavení se nepodařilo změnit.");}
     finally{setPushBusy(false);}
   }
-  async function sendTest(){setPushBusy(true);setPushMessage("");try{await testAdminUsagePush();setPushMessage("Push služba přijala test. Ověř oznámení na svém zařízení.");}catch(e){setPushMessage(e instanceof Error?e.message:"Test se nezdařil.");}finally{setPushBusy(false);}}
+  async function sendTest(){setPushBusy(true);setPushMessage("");try{await testAdminUsagePush();setPushMessage("Test odeslán. Zkontroluj oznámení v telefonu.");}catch(e){setPushMessage(e instanceof Error?e.message:"Test se nezdařil.");}finally{setPushBusy(false);}}
   const [emailBusy,setEmailBusy]=useState(false);
   const [emailMessage,setEmailMessage]=useState("");
   async function sendEmailTest(){
@@ -55,7 +55,12 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
       const response=await fetch("/api/admin/usage",{method:"POST",headers:{Authorization:`Bearer ${await user.getIdToken()}`},cache:"no-store"});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Test se nezdařil.");
-      setEmailMessage("Resend přijal zkušební e-mail. Zkontroluj doručenou poštu.");
+      if(auth.currentUser?.uid!==user.uid)return;
+      // The successful server response confirms the current configuration,
+      // even if the previous status belonged to an older deployment.
+      if(result.emailConfigured===true)setData(previous=>previous?{...previous,emailConfigured:true,emailRecipient:result.emailRecipient??previous.emailRecipient}:previous);
+      setEmailMessage("Test odeslán. Zkontroluj doručenou poštu.");
+      void fetchUsage();
     }catch(error){setEmailMessage(error instanceof Error?error.message:"Test se nezdařil.");}
     finally{setEmailBusy(false);}
   }
@@ -82,7 +87,9 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
     }
   }
 
-  useEffect(()=>{void fetchUsage();void refreshPush();},[]);
+  // This component stays mounted when switching between Overview and Services.
+  // Refresh the server configuration when entering either section.
+  useEffect(()=>{void fetchUsage();void refreshPush();},[showNotifications]);
   const ratios=data?[...(data.firestore?[[data.firestore.reads,FIRESTORE_LIMITS.reads],[data.firestore.writes,FIRESTORE_LIMITS.writes],[data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[[data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
   const valid=ratios.filter(([used,max])=>typeof used==="number"&&typeof max==="number"&&max>0).map(([used,max])=>Number(used)/Number(max));
   const peak=Math.max(0,...valid), incomplete=!!error||!data||!!data.firestoreIssue||valid.length<4;
@@ -111,12 +118,18 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
       </div></details>
     </section>
     {showNotifications&&<section className="tile admin-panel"><div className="admin-section-heading"><Bell size={21}/><div><h2>Automatická upozornění</h2><span>Kontrola jednou denně · 70 / 85 / 95 %</span></div></div>
-      <div className="admin-status-rows"><div><span>Push na tomto zařízení</span><strong>{push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Neověřeno"}</strong></div><div><span>E-mail</span><strong>{data?data.emailConfigured?"Nakonfigurován":"Nenakonfigurován":"Neověřeno"}</strong></div><div><span>Poslední kontrola</span><strong>{timestamp(data?.lastScheduledCheck)}</strong></div></div>
-      <div className="admin-panel-actions"><button type="button" className="run-primary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout push":"Povolit push"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Zkušební upozornění</button>}</div>
-      {pushMessage&&<p role="status">{pushMessage}</p>}
-      {data?.emailConfigured&&<><small style={{overflowWrap:"anywhere"}}>Příjemce: {data.emailRecipient}</small><div className="admin-panel-actions"><button type="button" className="run-secondary-button" disabled={emailBusy} onClick={()=>void sendEmailTest()}>{emailBusy?"Odesílám…":"Zkušební e-mail"}</button></div></>}
-      {emailMessage&&<p role="status">{emailMessage}</p>}
-      <details className="admin-disclosure"><summary>Historie a pravidla <ChevronDown size={16}/></summary><div className="admin-detail-content"><div className="admin-status-rows"><div><span>Poslední push</span><strong>{timestamp(data?.lastPushAt)}</strong></div><div><span>Poslední e-mail</span><strong>{timestamp(data?.lastEmailAt)}</strong></div></div><small>Při zvýšené spotřebě nebo nedostupnosti metrik nejvýše jedno upozornění denně pro stejný stav. Denní kontrola nezachytí každou krátkodobou špičku.</small></div></details>
+      <div className="admin-notification-channel">
+        <div className="admin-notification-channel-heading"><Smartphone size={18} aria-hidden="true"/><h3>Oznámení v telefonu</h3><strong>{push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Neověřeno"}</strong></div>
+        <div className="admin-panel-actions"><button type="button" className="run-primary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Chvíli strpení…":push?.enabled?"Vypnout":"Zapnout"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Otestovat oznámení</button>}</div>
+        {pushMessage&&<p role="status" className="admin-notification-feedback">{pushMessage}</p>}
+      </div>
+      <div className="admin-notification-channel">
+        <div className="admin-notification-channel-heading"><Mail size={18} aria-hidden="true"/><h3>E-mailová upozornění</h3><strong>{busy?"Ověřuji…":error?"Neověřeno":data?.emailConfigured===true?"Zapnuto":data?.emailConfigured===false?"Nenastaveno":"Neověřeno"}</strong></div>
+        {data?.emailConfigured===true&&<><small className="admin-notification-recipient">{data.emailRecipient}</small><div className="admin-panel-actions"><button type="button" className="run-secondary-button" disabled={emailBusy} onClick={()=>void sendEmailTest()}>{emailBusy?"Odesílám…":"Otestovat e-mail"}</button></div></>}
+        {emailMessage&&<p role="status" className="admin-notification-feedback">{emailMessage}</p>}
+      </div>
+      <div className="admin-status-rows"><div><span>Poslední kontrola</span><strong>{timestamp(data?.lastScheduledCheck)}</strong></div></div>
+      <details className="admin-disclosure"><summary>Historie a pravidla <ChevronDown size={16}/></summary><div className="admin-detail-content"><div className="admin-status-rows"><div><span>Poslední oznámení do telefonu</span><strong>{timestamp(data?.lastPushAt)}</strong></div><div><span>Poslední e-mail</span><strong>{timestamp(data?.lastEmailAt)}</strong></div></div><small>Při zvýšené spotřebě nebo nedostupnosti metrik nejvýše jedno upozornění denně pro stejný stav. Denní kontrola nezachytí každou krátkodobou špičku.</small></div></details>
     </section>}
   </>;
 }

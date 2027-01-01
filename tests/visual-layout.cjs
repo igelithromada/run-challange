@@ -1377,13 +1377,13 @@ test('activity entry shows both GPS and manual entry with permanent unit labels 
   const field=(label,content,cls='')=>'<label class="professional-form-field '+cls+'"><span>'+label+'</span>'+content+'</label>';
   const unit=(name,unit,cls='activity-entry-unit-input')=>'<span class="'+cls+'"><input type="number" aria-label="'+name+'"><span class="activity-entry-unit" aria-hidden="true">'+unit+'</span></span>';
   const values='<div class="activity-entry-values">'+field('Vzdálenost',unit('Vzdálenost v kilometrech','km'),'activity-entry-distance')+'<fieldset class="professional-form-field app-form-group activity-entry-duration"><legend class="professional-form-label">Celkový čas</legend><div class="run-form-time-fields">'+unit('Minuty','min','run-form-unit-field activity-entry-unit-input')+unit('Sekundy','s','run-form-unit-field activity-entry-unit-input')+'</div></fieldset></div>';
-  const {MapPin,ChevronRight,Save,Footprints}=require('lucide-react');
+  const {MapPin,Save,Footprints}=require('lucide-react');
   const picker='<div class="activity-entry-type-panel"><div class="activity-picker"><div class="activity-type-selector" role="group">'+['Běh','Chůze','Dřepy','Kliky'].map((name,i)=>'<button aria-pressed="'+(i===0)+'" class="'+(i===0?'active':'')+'">'+render(Footprints,{size:25})+'<span>'+name+'</span></button>').join('')+'</div><div class="activity-scroll-track"><span></span></div></div></div>';
-  const form='<main class="container"><div class="run-form-shell activity-entry-compact"><dialog class="activity-entry-dialog activity-entry-dialog-form"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><h3>Přidat běh</h3><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><div class="activity-entry-content">'+picker+'<button class="activity-entry-method activity-entry-method-gps">'+render(MapPin,{size:23})+'<span><strong>Změřit trasu mobilem</strong><small>Telefon změří trasu pomocí GPS.</small></span>'+render(ChevronRight,{size:18})+'</button><div class="activity-entry-manual-heading"><strong>Aktivitu už mám změřenou</strong><small>Zadej údaje třeba z chytrých hodinek.</small></div>'+values+field('Popis <small>volitelné</small>','<textarea class="run-form-description" rows="1" placeholder="Poznámka k aktivitě"></textarea>')+field('Datum a čas aktivity','<button class="app-date-time-field">1. 1. 2027 · 14:21</button>')+'<label class="run-form-upload">Přidat fotografie (max. 3)<input type="file"></label></div><div class="activity-entry-footer"><button class="run-primary-button">'+render(Save,{size:18})+'Uložit aktivitu</button></div></div></section></dialog></div></main>';
+  const form='<main class="container"><div class="run-form-shell activity-entry-compact"><dialog class="activity-entry-dialog activity-entry-dialog-form"><section class="run-form-panel entry-form-panel"><div class="run-form-heading"><h3>Přidat běh</h3><button class="run-form-close">×</button></div><div class="professional-form entry-form-fields"><div class="activity-entry-content">'+picker+'<button class="activity-entry-method activity-entry-method-gps">'+render(MapPin,{size:23})+'<span><strong>Změřit trasu mobilem</strong><small>Telefon změří trasu pomocí GPS.</small></span></button><div class="activity-entry-manual-heading"><strong>Aktivitu už mám změřenou</strong><small>Zadej údaje třeba z chytrých hodinek.</small></div>'+values+field('Popis <small>volitelné</small>','<textarea class="run-form-description" rows="1" placeholder="Poznámka k aktivitě"></textarea>')+field('Datum a čas aktivity','<button class="app-date-time-field">1. 1. 2027 · 14:21</button>')+'<label class="run-form-upload">Přidat fotografie (max. 3)<input type="file"></label></div><div class="activity-entry-footer"><button class="run-primary-button">'+render(Save,{size:18})+'Uložit aktivitu</button></div></div></section></dialog></div></main>';
   const trackCss=fs.readFileSync('app/activity-track.css','utf8');
-  for(const [width,height] of [[320,640],[360,640],[393,720],[430,800]])for(const theme of ['white','dark','default']){
+  for(const [width,height] of [[320,640],[360,640],[393,720],[430,800]])for(const theme of ['white','dark','default','auto']){
    await page.setViewportSize({width,height});
-   await page.setContent('<html lang="cs" data-theme="'+theme+'"><body>'+form+'</body></html>');
+   await page.setContent('<html lang="cs" data-theme="'+theme+'" '+(theme==='auto'?'data-auto-period="odpoledne"':'')+'><body>'+form+'</body></html>');
    await page.addStyleTag({content:css+trackCss});
    await page.locator('dialog').evaluate(el=>el.showModal());
    for(const selector of ['.activity-entry-method-gps','.activity-entry-manual-heading','.activity-entry-distance input','.activity-entry-footer .run-primary-button']){
@@ -1391,6 +1391,14 @@ test('activity entry shows both GPS and manual entry with permanent unit labels 
     assert.ok(r.y>=0&&r.y+r.height<=height,'first view '+selector+' '+width+' '+theme+' '+JSON.stringify(r));
     assert.equal(await el.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,selector+' appears without scrolling');
    }
+   const gps=await page.locator('.activity-entry-method-gps').evaluate(e=>{
+    const style=getComputedStyle(e),icon=getComputedStyle(e.querySelector('svg'));
+    return {background:style.backgroundColor,justify:style.justifyContent,icon:icon.color,textAlign:getComputedStyle(e.querySelector('span')).textAlign};
+   });
+   assert.equal(gps.background,theme==='white'?'rgb(230, 243, 246)':'rgba(54, 217, 255, 0.15)',theme+' GPS button');
+   assert.equal(gps.icon,theme==='white'?'rgb(6, 119, 115)':'rgb(98, 216, 209)');
+   assert.equal(gps.justify,'center');
+   assert.equal(gps.textAlign,'center');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    for(const [label,value] of [['Vzdálenost v kilometrech','4.52'],['Minuty','32'],['Sekundy','25']])await page.getByLabel(label,{exact:true}).fill(value);
    const units=await page.locator('.activity-entry-unit').evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.querySelector('input').getBoundingClientRect();return {text:e.textContent,inside:r.x>=p.x&&r.right<=p.right&&r.y>=p.y&&r.bottom<=p.bottom,display:getComputedStyle(e).display};}));

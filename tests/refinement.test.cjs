@@ -338,3 +338,45 @@ test('teams open on All teams by default, with My team selectable and detail ret
  const returningMine=await fixture(['mine'],{tab:'mine'});tree=returningMine.render();assert.equal(returningMine.tabButtons(tree)[1].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
 });
 
+
+test('admin notification channels are distinct and email configuration refreshes without guessing a missing status',async()=>{
+ const h=hooks();
+ let response={checkedAt:'2027-01-01T14:00:00Z',firestore:null,firestoreIssue:null,cloudinary:null};
+ let fetches=0,tests=0,pushTests=0;
+ const Usage=load('app/components/AdminUsage.tsx',{
+  react:h.api,
+  '../lib/firebase':{auth:{currentUser:{uid:'admin',getIdToken:async()=>'fixture-token'}}},
+  '../lib/pushNotifications':{getAdminUsagePushStatus:async()=>({enabled:true,ready:true}),registerAdminUsagePush:async()=>{},removeAdminUsagePush:async()=>{},testAdminUsagePush:async()=>{pushTests++;}}
+ },{fetch:async(url,options)=>{
+  assert.equal(url,'/api/admin/usage');
+  assert.equal(options.headers.Authorization,'Bearer fixture-token');
+  if(options.method==='POST'){tests++;return Response.json({ok:true,emailConfigured:true,emailRecipient:'alerts@example.test'});}
+  fetches++;return Response.json(response);
+ }}).default;
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+ const render=(showNotifications=true)=>h.render(()=>Usage({showNotifications}));
+ const channel=(tree,name)=>all(tree,n=>n.props?.className==='admin-notification-channel').find(n=>text(n).includes(name));
+ render();await settle();
+ let tree=render();
+ assert.match(text(channel(tree,'E-mailová upozornění')),/Neověřeno/);
+ assert.doesNotMatch(text(channel(tree,'E-mailová upozornění')),/Nenastaveno/);
+ render(false);await settle();
+ response={...response,emailConfigured:true,emailRecipient:'alerts@example.test'};
+ render();await settle();tree=render();
+ assert.ok(fetches>=3);
+ const phone=channel(tree,'Oznámení v telefonu'),mail=channel(tree,'E-mailová upozornění');
+ assert.match(text(mail),/Zapnuto/);
+ assert.match(text(mail),/alerts@example.test/);
+ assert.doesNotMatch(text(phone),/Otestovat e-mail/);
+ assert.doesNotMatch(text(mail),/Otestovat oznámení/);
+ const phoneButton=all(phone,n=>n.type==='button').find(n=>text(n)==='Otestovat oznámení');
+ const emailButton=all(mail,n=>n.type==='button').find(n=>text(n)==='Otestovat e-mail');
+ assert.ok(phoneButton&&emailButton);
+ await phoneButton.props.onClick();await settle();
+ assert.equal(pushTests,1);
+ await emailButton.props.onClick();await settle();
+ assert.equal(tests,1);
+ tree=render();
+ assert.match(text(channel(tree,'E-mailová upozornění')),/Test odeslán/);
+ assert.match(text(channel(tree,'Oznámení v telefonu')),/Zkontroluj oznámení v telefonu/);
+});

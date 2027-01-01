@@ -30,6 +30,11 @@ function fixture({env={},read=35000,writes=0,deletes=0,credits=4,issue=null,prov
    if(dep==="./validation")return {isValidPushSubscription:()=>false};
    if(dep==="./photoLimits")return {};
    if(dep==="./privacyContact")return {PRIVACY_CONTACT_EMAIL:"info@dolnilhotavpohybu.cz"};
+   if(dep==="./passwordResetMail")return load("app/lib/passwordResetMail.ts",{require(name){
+    if(name==="./privacyContact")return {PRIVACY_CONTACT_EMAIL:"info@dolnilhotavpohybu.cz"};
+    if(name==="./passwordResetLink")return {RESET_ORIGIN:"https://dolnilhotavpohybu.cz",RESET_PATH:"/obnoveni-hesla"};
+    return require(name);
+   }});
    if(dep==="./serviceUsageServer")return {collectServiceUsage:async()=>data};
    if(dep==="./serviceUsage")return {FIRESTORE_LIMITS:{reads:50000,writes:20000,deletes:20000}};
    return require(dep);
@@ -51,6 +56,12 @@ test("usage mail reuses account-mail Resend key and verified sender; test has ex
  assert.equal(payload.from,"Dolní Lhota v pohybu <info@dolnilhotavpohybu.cz>");
  assert.match(payload.text,/Nejde o skutečné překročení limitu/);
  assert.match(payload.text,/https:\/\/dolnilhotavpohybu\.cz\/admin/);
+ assert.equal(payload.reply_to,"info@dolnilhotavpohybu.cz");
+ assert.match(payload.html,/lhota-email-logo-mono\.png/);
+ assert.match(payload.html,/Otevřít administraci/);
+ assert.match(payload.html,/Každý pohyb se počítá/);
+ assert.match(payload.html,/href="https:\/\/dolnilhotavpohybu\.cz\/admin"/);
+ assert.match(payload.html,/Nejde o skutečné překročení limitu/);
 });
 
 test("no alert when below 70%; send at 70, 85 and 95%, deduplicate same threshold per day",async()=>{
@@ -67,6 +78,8 @@ test("no alert when below 70%; send at 70, 85 and 95%, deduplicate same threshol
  assert.equal(calls.length,3);
  assert.equal(state.lastSentAt,data.checkedAt);
  assert.match(calls[2].payload.text,/95\.0 %/);
+ assert.match(calls[2].payload.html,/lhota-email-logo-mono\.png/);
+ assert.match(calls[2].payload.html,/Firestore – čtení: 95\.0 %/);
 });
 
 test("missing metrics send warning; failure does not mark mail as delivered and still records check",async()=>{
@@ -77,6 +90,7 @@ test("missing metrics send warning; failure does not mark mail as delivered and 
  assert.equal(state.checkedAt,data.checkedAt);
  assert.equal(state.lastSentAt,undefined);
  assert.match(calls[0].payload.text,/Některé metriky nejsou dostupné/);
+ assert.match(calls[0].payload.html,/Některé metriky nejsou dostupné/);
  await mod.checkUsageAlerts(db);
  assert.equal(calls[0].headers["Idempotency-Key"],calls[1].headers["Idempotency-Key"]);
 });
@@ -98,7 +112,7 @@ test("admin test endpoint rejects users, restricts recipient and applies a share
   if(dep==="next/server")return {NextResponse:Response};
   if(dep.endsWith("/apiAuth"))return {requireAdmin:async req=>{if(req.headers.get("authorization")!=="Bearer fixture-admin")throw new Error("deny");return {adminDb:{}};},authErrorResponse:e=>e.message==="deny"?{status:403,message:"Nemáš oprávnění správce."}:null};
   if(dep.endsWith("/serviceUsageServer"))return {};
-  if(dep.endsWith("/usageAlerts"))return {usageEmailConfigured:()=>configured,sendUsageTestEmail:async(...args)=>{assert.equal(args.length,0);sent++;}};
+  if(dep.endsWith("/usageAlerts"))return {usageEmailConfigured:()=>configured,usageEmailRecipient:()=>"alerts@example.test",sendUsageTestEmail:async(...args)=>{assert.equal(args.length,0);sent++;}};
   if(dep.endsWith("/rateLimit"))return {consumeRateLimit:async(db,req,scope,limit,options)=>{assert.equal(scope,"usage-email-test");assert.equal(limit,2);assert.equal(options.identity,"all");assert.equal(options.windowMs,86400000);return {allowed:allow};}};
   return require(dep);
  }});
@@ -108,7 +122,9 @@ test("admin test endpoint rejects users, restricts recipient and applies a share
  configured=false;
  assert.equal((await POST(request())).status,503);
  configured=true;
- assert.equal((await POST(request())).status,200);
+ const accepted=await POST(request());
+ assert.equal(accepted.status,200);
+ assert.deepEqual(await accepted.json(),{ok:true,emailConfigured:true,emailRecipient:"alerts@example.test"});
  allow=false;
  assert.equal((await POST(request())).status,429);
  assert.equal(sent,1);

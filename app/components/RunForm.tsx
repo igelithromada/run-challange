@@ -18,7 +18,7 @@ import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
-import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, ChevronRight, Trash2 } from "lucide-react";
+import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
 import {isRetryableActivityError} from "../lib/activityRequestError";
@@ -384,7 +384,6 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
                 <button type="button" className="activity-entry-method activity-entry-method-gps" onClick={()=>void launchGps()} disabled={saving||switching}>
                   <MapPin size={23} aria-hidden="true"/>
                   <span><strong>Změřit trasu mobilem</strong><small>Telefon změří trasu pomocí GPS.</small></span>
-                  <ChevronRight size={18} aria-hidden="true"/>
                 </button>
                 <div className="activity-entry-manual-heading">
                   <strong>Aktivitu už mám změřenou</strong>

@@ -188,6 +188,10 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  await admin.locator('.admin-infrastructure summary').click();
  await admin.setViewportSize({width:360,height:800});
  await admin.getByRole('heading',{name:'Kontrola obrázků'}).waitFor();await admin.getByRole('heading',{name:'Automatická upozornění'}).waitFor();
+ await admin.getByRole('heading',{name:'Oznámení v telefonu'}).waitFor();
+ await admin.getByRole('heading',{name:'E-mailová upozornění'}).waitFor();
+ assert.equal(await admin.locator('.admin-notification-channel').count(),2,'separate phone and email channels');
+
  await admin.locator('.admin-usage .admin-disclosure summary').click();
  assert.equal(await admin.locator('.admin-usage .admin-disclosure').evaluate(el=>el.open),true);
  await admin.screenshot({path:'test-artifacts/admin-services.png',fullPage:true});

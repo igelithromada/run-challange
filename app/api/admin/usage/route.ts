@@ -42,7 +42,7 @@ export async function POST(request:Request){
     const limit=await consumeRateLimit(adminDb,request,"usage-email-test",2,{identity:"all",windowMs:24*60*60*1000});
     if(!limit.allowed)return NextResponse.json({error:"Denní limit zkušebních e-mailů byl dosažen."},{status:429,headers});
     await sendUsageTestEmail();
-    return NextResponse.json({ok:true},{headers});
+    return NextResponse.json({ok:true,emailConfigured:true,emailRecipient:usageEmailRecipient()},{headers});
   }catch(error){
     const authError=authErrorResponse(error);
     return NextResponse.json({error:authError?.message||"Zkušební e-mail se nepodařilo odeslat."},{status:authError?.status??502,headers});
