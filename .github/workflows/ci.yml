@@ -8,9 +8,11 @@ on:
       - challenge-countdown-20261209
       - feature/team-challenges
       - review/privacy-notice
+      - audit/stability-*
   pull_request:
     branches:
       - main
+      - feature/team-challenges
 
 concurrency:
   group: regression-${{ github.ref }}
@@ -42,7 +44,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Kontrola ESLintu
-        run: npm run lint
+        run: npm run lint -- --max-warnings 80
 
       - name: Regresní testy týmů a výzev
         if: ${{ !cancelled() }}
@@ -67,6 +69,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:visual
 
+      - name: Kontrola profesionálního vzhledu a kontrastu
+        if: ${{ !cancelled() }}
+        run: node tests/design-polish-browser.cjs
+
       - name: Produkční sestavení
         if: ${{ !cancelled() }}
         run: npm run build
@@ -85,3 +91,28 @@ jobs:
           name: browser-audit
           path: test-artifacts/
           if-no-files-found: ignore
+
+  restore:
+    name: Zkušební export a obnova (izolovaná data)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Export a obnova syntetického účtu, aktivity a GPS
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          trap 'rm -rf "$fixture"' EXIT
+          npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore --export-on-exit "$fixture/export" "node scripts/stability-restore-fixture.mjs"
+          npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore --import "$fixture/export" "node scripts/stability-restore-fixture.mjs --verify"
+

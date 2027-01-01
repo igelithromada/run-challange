@@ -6,7 +6,7 @@ import {createRun} from "../lib/services/runs";
 import {uploadPhoto} from "../lib/uploadPhoto";
 import {activityLabel,activityAmount,activityUnit,recordActivityType} from "../lib/activity";
 import {isRetryableActivityError,activityRetryDelay} from "../lib/activityRequestError";
-import {listQueuedActivities,putQueuedActivity,removeQueuedActivity,retryQueuedActivity,OUTBOX_CHANGE,OUTBOX_STORAGE_KEY,type QueuedActivity} from "../lib/activityOutbox";
+import {listQueuedActivities,claimQueuedActivity,checkpointQueuedActivity,completeQueuedActivity,retryQueuedActivity,OUTBOX_CHANGE,OUTBOX_STORAGE_KEY,type QueuedActivity} from "../lib/activityOutbox";
 import {showAppToast} from "./AppToast";
 
 const processing=new Set<string>();
@@ -32,34 +32,42 @@ export default function ActivityOutbox(){
    if(!eligible()||processing.has(uid))return;
    processing.add(uid);
    try{
-    for(const job of await listQueuedActivities(uid)){
+    for(const candidate of await listQueuedActivities(uid)){
      if(!eligible())break;
-     if(job.error||(job.retryAt??0)>Date.now())continue;
-     setSendingId(job.id);
+     const token=crypto.randomUUID();
+     const job=await claimQueuedActivity(candidate.id,uid,token);
+     if(!job)continue;
+     let completed=false;
+     if(active)setSendingId(job.id);
      try{
       for(let i=job.uploaded.length;i<job.files.length;i++){
        if(!eligible())break;
+       if(!await checkpointQueuedActivity(job,token))break;
        const photo=await uploadPhoto(job.files[i]);
-       // Even if the tab becomes hidden, retain a confirmed upload so a
-       // subsequent attempt does not upload the same photo again.
-       if(auth.currentUser?.uid!==uid)break;
-       job.uploaded.push(photo);await putQueuedActivity(job);
+       // Even after a tab hides or the account changes, a confirmed upload
+       // belongs to the original queued job; checkpoint it only with our lease.
+       job.uploaded.push(photo);
+       if(!await checkpointQueuedActivity(job,token))break;
       }
       if(!eligible()||job.uploaded.length!==job.files.length)continue;
+      if(!await checkpointQueuedActivity(job,token))continue;
       await createRun({...job.run,imageUrls:job.uploaded.map(p=>p.secureUrl),imagePublicIds:job.uploaded.map(p=>p.publicId).filter(Boolean)},job.id);
-      await removeQueuedActivity(job.id);
-      if(auth.currentUser?.uid===uid)showAppToast("Čekající aktivita byla uložena do komunity.","success");
+      completed=await completeQueuedActivity(job.id,uid,token);
+      if(completed&&auth.currentUser?.uid===uid)showAppToast("Čekající aktivita byla uložena do komunity.","success");
      }catch(error){
       if(auth.currentUser?.uid!==uid)break;
       if(!navigator.onLine||isRetryableActivityError(error)){
-       // Offline waits for the online event. Server errors back off even
-       // when the phone reports that it is connected.
-       const attempts=(job.attempts??0)+1;
-       await putQueuedActivity({...job,attempts,retryAt:navigator.onLine?Date.now()+activityRetryDelay(attempts):undefined,error:undefined});
+       job.attempts=(job.attempts??0)+1;
+       job.retryAt=navigator.onLine?Date.now()+activityRetryDelay(job.attempts):undefined;
+       job.error=undefined;
        break;
       }
-      await putQueuedActivity({...job,error:error instanceof Error?error.message:"Odeslání se nezdařilo.",retryAt:undefined});
-     }finally{if(active)setSendingId(null);}
+      job.error=error instanceof Error?error.message:"Odeslání se nezdařilo.";
+      job.retryAt=undefined;
+     }finally{
+      if(!completed)await checkpointQueuedActivity(job,token,true).catch(()=>{});
+      if(active)setSendingId(null);
+     }
     }
    }catch(error){console.warn("Fronta aktivit:",error);}finally{processing.delete(uid);if(active){setSendingId(null);void refresh();}}
   };
@@ -100,3 +108,4 @@ export default function ActivityOutbox(){
   </>}
  </section>;
 }
+

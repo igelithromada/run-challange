@@ -32,3 +32,31 @@ test('existing offline activities migrate, stay isolated by user, and retry pres
  await removeQueuedActivity('old');await retryQueuedActivity('old','u1');
  assert.deepEqual(await listQueuedActivities('u1'),[]);
 });
+
+
+test('two tabs contend for a single upload, expired lease recovers, and a stale tab cannot overwrite or resurrect work',async()=>{
+ global.indexedDB=new IDBFactory();global.window=new EventTarget();
+ const {claimQueuedActivity,checkpointQueuedActivity,completeQueuedActivity}=require('../app/lib/activityOutbox.ts');
+ const draft={id:'shared',uid:'u',run:{km:5},files:[],uploaded:[],createdAt:1};
+ await putQueuedActivity(draft);
+ const start=1000000;
+ const claims=await Promise.all(['tab-a','tab-b'].map(t=>claimQueuedActivity(draft.id,draft.uid,t,start)));
+ assert.equal(claims.filter(Boolean).length,1);
+ const first=claims.find(Boolean),token=first.lease.token;
+ assert.equal(await claimQueuedActivity(draft.id,'another','wrong',start),null);
+ assert.equal(await checkpointQueuedActivity({...first,uploaded:[{url:'photo-1'}]},token,false,start+1000),true);
+ await putQueuedActivity(draft);
+ assert.deepEqual((await listQueuedActivities('u'))[0].uploaded,[{url:'photo-1'}]);
+ await assert.rejects(putQueuedActivity({...draft,uid:'other'}),/jinému účtu/);
+ assert.equal(await claimQueuedActivity(draft.id,draft.uid,'tab-c',start+120999),null);
+ const recovered=await claimQueuedActivity(draft.id,draft.uid,'tab-c',start+121000);
+ assert.ok(recovered);assert.deepEqual(recovered.uploaded,[{url:'photo-1'}]);
+ assert.equal(await checkpointQueuedActivity({...first,uploaded:[]},token),false);
+ assert.equal(await completeQueuedActivity(draft.id,draft.uid,token),false);
+ assert.equal(await checkpointQueuedActivity({...recovered,uploaded:[{url:'photo-1'},{url:'photo-2'}]},'tab-c',true),true);
+ const last=await claimQueuedActivity(draft.id,draft.uid,'tab-d');
+ assert.equal(last.uploaded.length,2);
+ assert.equal(await completeQueuedActivity(draft.id,draft.uid,'tab-d'),true);
+ assert.equal(await checkpointQueuedActivity(last,'tab-d'),false);
+ assert.deepEqual(await listQueuedActivities('u'),[]);
+});

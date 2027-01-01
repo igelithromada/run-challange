@@ -83,9 +83,11 @@ export function customPalette(seed: string) {
   const ink = light?"#000000":"#ffffff";
   const opposite = light?"#ffffff":"#000000";
   const ensure = (color: string, against: string[], ratio: number, toward: string) => {
+    const backgrounds=against.map(lum);
     for(let i=0;i<=100;i++){
       const candidate=mix(color,toward,i/100);
-      if(against.every(bg=>contrast(candidate,bg)>=ratio))return candidate;
+      const candidateLum=lum(candidate);
+      if(backgrounds.every(bg=>(Math.max(candidateLum,bg)+.05)/(Math.min(candidateLum,bg)+.05)>=ratio))return candidate;
     }
     return toward;
   };

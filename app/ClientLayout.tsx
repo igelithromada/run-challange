@@ -4,7 +4,8 @@ import { auth } from "./lib/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { isPublicPath, loginHref, pendingManualLogout, safeAppDestination } from "./lib/entryNavigation";
 import {syncNativeGpsOwner} from "./lib/nativeGps";
-import { beforeAuthStateChanged, onAuthStateChanged } from "firebase/auth";
+import { beforeAuthStateChanged, onAuthStateChanged, signOut } from "firebase/auth";
+import {createSessionRefresh,SESSION_CHECK_INTERVAL_MS} from "./lib/sessionRefresh";
 import useThemeLoader from "./lib/useThemeLoader";
 import ActivityOutbox from "./components/ActivityOutbox";
 import NetworkStatus from "./components/NetworkStatus";
@@ -51,6 +52,27 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
       router.replace(safeAppDestination(new URLSearchParams(window.location.search).get("next")));
     }
   }, [authReady, chatUid, protectedPage, authPage, pathname, router]);
+  useEffect(()=>{
+    if(!chatUid)return;
+    const guard=createSessionRefresh({
+      current:()=>auth.currentUser?.uid===chatUid?auth.currentUser:null,
+      available:()=>navigator.onLine&&!document.hidden,
+      signOut:()=>signOut(auth)
+    });
+    const check=()=>void guard.check();
+    check();
+    const timer=window.setInterval(check,SESSION_CHECK_INTERVAL_MS);
+    window.addEventListener("focus",check);
+    window.addEventListener("online",check);
+    document.addEventListener("visibilitychange",check);
+    return()=>{
+      guard.stop();window.clearInterval(timer);
+      window.removeEventListener("focus",check);
+      window.removeEventListener("online",check);
+      document.removeEventListener("visibilitychange",check);
+    };
+  },[chatUid]);
+
   const chatEnabled = useChatLive(chatUid);
   useThemeLoader();
   useEffect(subscribeToFreshReactions, []);
@@ -267,3 +289,4 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
     </>
   );
 }
+

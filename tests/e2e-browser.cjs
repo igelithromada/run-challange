@@ -232,6 +232,105 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  const updated=admin.locator('.route-card').filter({hasText:'Upravená testovací'});await updated.locator('.route-card-management').evaluate(e=>{e.open=true;});await updated.getByRole('button',{name:'Deaktivovat'}).click();await admin.getByRole('dialog',{name:'Deaktivovat trasu'}).getByRole('button',{name:'Deaktivovat trasu'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===true,'route deactivate failed');await page.reload();await page.locator('.route-card').first().waitFor();assert.equal(await page.locator('.route-card').filter({hasText:'Upravená testovací'}).count(),0);
  await admin.locator('.routes-disabled-panel').evaluate(e=>{e.open=true;});await admin.locator('.routes-disabled-row').filter({hasText:'Upravená testovací'}).getByRole('button',{name:'Aktivovat'}).click();await admin.getByRole('dialog',{name:'Aktivovat trasu'}).getByRole('button',{name:'Aktivovat trasu'}).click();await until(async()=>(await db.doc('recommendedRoutes/short').get()).data().disabled===false,'route activate failed');
  });
+ await stage('outage-safe-activity-save',async()=>{
+  await page.goto(base+'/app');
+  const records=async()=>(await db.collection('runs').where('uid','==','me').get()).size;
+  const before=await records();
+  const openForm=async(km)=>{
+   await page.getByRole('button',{name:'Přidat záznam',exact:true}).click();
+   const form=page.locator('.activity-entry-compact .run-form-panel');
+   await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).fill(km);
+   await form.getByLabel('Minuty',{exact:true}).fill('30');
+   return form;
+  };
+  let form=await openForm('3.21');
+  await form.getByRole('button',{name:'Uložit aktivitu',exact:true}).evaluate(button=>{button.click();button.click();});
+  await until(async()=>await records()===before+1,'double click must create exactly one record');
+  await form.waitFor({state:'hidden'});
+  // Hold the server unavailable even after reconnect/reload to verify durable
+  // storage, then allow the original submission ID to be retried.
+  const failCreate=route=>route.fulfill({status:503,json:{error:'Simulated temporary outage'}});
+  await page.route('**/api/runs/create',failCreate);
+  form=await openForm('3.22');
+  await page.context().setOffline(true);
+  try{
+   await form.getByRole('button',{name:'Uložit aktivitu',exact:true}).click();
+   await page.locator('.activity-outbox').getByText(/Bez internetu/).waitFor();
+   assert.equal(await records(),before+1);
+  }finally{await page.context().setOffline(false);}
+  await page.reload();await page.locator('.activity-outbox').waitFor();
+  await page.unroute('**/api/runs/create',failCreate);
+  // A 503 may already have scheduled an automatic retry. Allow that retry
+  // (or use the explicit retry button once it is visible).
+  const retry=page.locator('.activity-outbox').getByRole('button',{name:'Zkusit znovu'});
+  if(await retry.isVisible())await retry.click();
+  await page.waitForFunction(()=>!document.querySelector('.activity-outbox'),{},{timeout:90000});
+  assert.equal(await records(),before+2);
+ });
+ await stage('partial-photo-outage',async()=>{
+  await page.goto(base+'/app');
+  const before=(await db.collection('runs').where('uid','==','me').get()).size;
+  const png=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=32;const ctx=c.getContext('2d');ctx.fillStyle='green';ctx.fillRect(0,0,32,32);return c.toDataURL('image/png').split(',')[1];}),'base64');
+  let firstUploads=0,secondUploads=0,down=true;
+  const upload=async route=>{
+   const body=route.request().postData()||'';
+   const first=body.includes('fixture-first.jpg');
+   if(first)firstUploads++;else secondUploads++;
+   if(!first&&down)return route.fulfill({status:503,json:{error:'Simulated media outage'}});
+   const publicId='dolni-lhota/users/me/fixture-'+(first?'first':'second');
+   return route.fulfill({json:{publicId,secureUrl:'https://res.cloudinary.com/dvb4jm8cw/image/upload/v1/'+publicId+'.jpg'}});
+  };
+  await page.route('**/api/media/upload',upload);
+  try{
+   await page.getByRole('button',{name:'Přidat záznam',exact:true}).click();
+   const form=page.locator('.activity-entry-compact .run-form-panel');
+   await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).fill('3.23');
+   await form.getByLabel('Minuty',{exact:true}).fill('30');
+   await form.locator('input[type=file]').setInputFiles([{name:'fixture-first.png',mimeType:'image/png',buffer:png},{name:'fixture-second.png',mimeType:'image/png',buffer:png}]);
+   await form.getByRole('button',{name:'Uložit aktivitu',exact:true}).click();
+   await page.locator('.activity-outbox').waitFor();
+   assert.equal((await db.collection('runs').where('uid','==','me').get()).size,before);
+   assert.equal(firstUploads,1);assert.ok(secondUploads>=1);
+   down=false;
+   const retry=page.locator('.activity-outbox').getByRole('button',{name:'Zkusit znovu'});
+   if(await retry.isVisible())await retry.click();
+   await page.waitForFunction(()=>!document.querySelector('.activity-outbox'),{},{timeout:90000});
+   const records=await db.collection('runs').where('uid','==','me').get();
+   assert.equal(records.size,before+1);
+   const saved=records.docs.find(d=>d.data().km===3.23).data();
+   assert.equal(saved.imageUrls.length,2);
+   assert.equal(firstUploads,1,'confirmed upload must not repeat after a failed second photo');
+  }finally{await page.unroute('**/api/media/upload',upload);}
+ });
+ await stage('community-capacity',async()=>{
+  // Synthetic Firestore data only: 100 additional participants and 3,000
+  // activities. Existing tests have already checked correctness on tiny data.
+  const today=new Date();today.setHours(0,0,0,0);
+  for(let offset=0;offset<100;offset+=10){
+   const batch=db.batch();
+   for(let i=offset;i<offset+10;i++){
+    const uid='capacity-'+i,nickname='Test sportovec '+i;
+    batch.set(db.doc('users/'+uid),{nickname,role:'user',email:uid+'@example.test',blocked:false,defaultActivity:'běh'});
+    batch.set(db.doc('publicProfiles/'+uid),{nickname,avatarUrl:'',activityType:'běh'});
+    for(let j=0;j<30;j++){
+     const date=new Date(today.getTime()-j*3600000);
+     batch.set(db.doc('runs/capacity-'+i+'-'+j),{uid,nickname,type:'běh',activityType:'běh',km:5,minuty:30,tempo:6,timestamp:Timestamp.fromDate(date),createdAt:Timestamp.fromDate(date),description:'Syntetický záznam',likeCount:0,commentCount:0,teamIds:[]});
+    }
+   }
+   await batch.commit();
+  }
+  const metrics=[];
+  for(const [path,selector] of [['/app','.home-activity-feed .activity-card-modern'],['/statistics','.results-person, .results-my-ranking']]){
+   const start=Date.now();await page.goto(base+path,{waitUntil:'domcontentloaded'});await page.locator(selector).first().waitFor({timeout:90000});
+   metrics.push({path,readyMs:Date.now()-start});
+   for(const width of [320,393]){
+    await page.setViewportSize({width,height:720});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,path+' '+width);
+   }
+  }
+  console.log('CAPACITY 100 users / 3000 records',JSON.stringify(metrics));
+  require('node:fs').writeFileSync('test-artifacts/capacity.json',JSON.stringify({syntheticProfiles:100,syntheticActivities:3000,metrics},null,2));
+  await page.setViewportSize({width:393,height:800});
+ });
  await stage('manual-logout-navigation',async()=>{
   // Ordinary browser logout returns to the signed-out public introduction.
   await page.goto(base+'/profile');

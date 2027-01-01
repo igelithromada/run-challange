@@ -40,7 +40,7 @@ test('activities: deduplicated create, timestamp edit, same-type totals, type ch
  await db.doc('teams/t/members/u').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
  await db.doc('teams/t/membershipHistory/h').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
  const run={uid:'u',km:5,minuty:30,type:'běh',timestamp:'2026-11-16T10:00:00Z'};
- const first=await call(create,{run,submissionId:'draft-0000001'});assert.equal(first.status,200,JSON.stringify(first.body));const id=first.body.id;
+ const [first,concurrent]=await Promise.all([call(create,{run,submissionId:'draft-0000001'}),call(create,{run,submissionId:'draft-0000001'})]);assert.equal(first.status,200,JSON.stringify(first.body));const id=first.body.id;assert.equal(concurrent.status,200,JSON.stringify(concurrent.body));assert.equal(concurrent.body.id,id);
  assert.equal((await call(create,{run,submissionId:'draft-0000001'})).body.id,id);
  assert.equal((await db.collection('runs').get()).size,1);
  const stats=async()=>(await db.doc('teams/t').get()).data().stats;
@@ -215,3 +215,4 @@ test('activity edits respect disabled types and remove the GPS attachment on con
   assert.equal((await ref.collection('track').doc('gps').get()).exists,false);
  }finally{await settings.delete();}
 });
+

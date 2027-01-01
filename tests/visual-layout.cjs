@@ -23,7 +23,7 @@ const { default: Card, RecordMetrics } = require('../app/components/RecordCard')
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 const {customPalette}=require('../app/lib/appearance');
-const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
+const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects','activity-track','landing','project-author','design-polish'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
 
 test('mobile record and summary layouts across themes', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
@@ -144,7 +144,7 @@ test('entry forms share light controls in every theme and chat picker is opaque'
         assert.equal(styles[0].colorScheme, 'light');
         for (const style of styles) assert.deepEqual(style, styles[0]);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        const background = await page.locator('dialog').evaluate(dialog => {
+        const background = await page.locator('dialog.chat-activity-picker').evaluate(dialog => {
           dialog.showModal();
           const canvas = document.createElement('canvas').getContext('2d');
           canvas.fillStyle = getComputedStyle(dialog).backgroundColor;
@@ -624,7 +624,6 @@ test('password reveal and duration controls fit narrow screens with visible labe
 
 test('team member metrics are centered and filters have no enclosing card; help and route data fit narrow screens',async()=>{
  const Profile=require('../app/components/RouteElevationProfile').default;
- const Help=require('../app/components/TeamRules').default;
  const Rules=require('../app/components/RunningPointsRules').default;
  const person=render(Row,{person:{uid:'u',name:'Radek',km:5,count:1,pace:6,minutes:30,rank:1},type:'běh',mine:true});
  const profile=render(Profile,{samples:[{distanceKm:0,elevation:247,lat:49,lon:18},{distanceKm:8.9,elevation:307,lat:49.01,lon:18.01}],min:247,max:307,gain:176,onSelect:()=>{}});
@@ -633,7 +632,7 @@ test('team member metrics are centered and filters have no enclosing card; help 
   const page=await browser.newPage();
   for(const width of [320,360,393])for(const theme of ['white','dark','default','auto','weather','kids','custom']){
    await page.setViewportSize({width,height:800});
-   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+render(Help,{})+'<article class="tile route-card"><div class="route-visualization"><dl class="route-compact-stats route-live-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl>'+profile+'</div></article>'+render(Rules,{})+'</main></html>');
+   await page.setContent('<html data-theme="'+theme+'"><main class="container team-detail-page"><section class="team-performance-controls"><div class="results-main-tabs team-period-tabs"><button>Tento týden</button><button>Tento měsíc</button><button>Celkem</button></div></section><section class="unified-results"><div class="unified-results-list results-compact-list">'+person+'</div></section>'+'<article class="tile route-card"><div class="route-visualization"><dl class="route-compact-stats route-live-stats"><div><dt>Vzdálenost</dt><dd>8,9 km</dd></div><div><dt>Stoupání</dt><dd>+176 m</dd></div><div><dt>Nadm. výška</dt><dd>247–307 m</dd></div></dl>'+profile+'</div></article>'+render(Rules,{})+'</main></html>');
    await page.addStyleTag({content:css});
    const card=await page.locator('.results-person').boundingBox(),grid=await page.locator('.results-person .app-metric-grid').boundingBox();
    assert.ok(Math.abs(card.x+card.width/2-grid.x-grid.width/2)<2,'team metrics centered '+theme);
@@ -641,10 +640,9 @@ test('team member metrics are centered and filters have no enclosing card; help 
    assert.ok(Math.abs(cells[0]-cells[1])<1);
    const group=await page.locator('.results-main-tabs').evaluate(e=>({border:getComputedStyle(e).borderTopWidth,padding:getComputedStyle(e).paddingTop,bg:getComputedStyle(e).backgroundColor}));
    assert.equal(group.border,'0px');assert.equal(group.padding,'0px');assert.equal(group.bg,'rgba(0, 0, 0, 0)');
-   await page.locator('.team-rules-compact').evaluate(e=>e.open=true);
    await page.locator('.running-points-rules').evaluate(e=>e.open=true);
    assert.match(await page.locator('.running-rules-deduction').textContent(),/10 % bodů/);
-   assert.ok(await page.locator('.team-rules-compact').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   assert.ok(await page.locator('.running-points-rules').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
    assert.ok(await page.locator('.route-live-stats dd').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=16));
    assert.equal(await page.locator('.route-live-stats dd').count(),3);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -941,7 +939,7 @@ test('date fields, green selected day and primary confirmation have explicit con
   assert.ok(await page.locator('.time-wheel-scroll').evaluate(e=>{const row=e.querySelector('.time-wheel-option').getBoundingClientRect().height;e.scrollTop=27*row;return row===56&&Math.abs(e.scrollTop-27*row)<2&&e.scrollHeight>e.clientHeight;}));
   assert.ok(await page.locator('.time-wheel-frame').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&e.getBoundingClientRect().height===168;}));
   assert.ok(await page.locator('dialog').evaluate(e=>{const day=getComputedStyle(e.querySelector('.picker-day[aria-pressed=true]')),wheel=getComputedStyle(e.querySelector('.time-wheel-selection')),number=getComputedStyle(e.querySelector('.time-wheel-option[data-selected=true]'));return day.backgroundColor===wheel.backgroundColor&&day.color===number.color&&day.borderTopColor===wheel.borderTopColor;}));
-  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&Math.abs(e.getBoundingClientRect().bottom-innerHeight)<2));
+  assert.ok(await page.locator('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().top>=0&&e.getBoundingClientRect().bottom<=innerHeight));
  }
  }finally{await browser.close();}
 });

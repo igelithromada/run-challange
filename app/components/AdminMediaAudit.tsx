@@ -43,7 +43,7 @@ export default function AdminMediaAudit(){
  const label=(a:Asset)=>a.status==="referenced"?"Používaná":a.status==="historical"?"Historický odkaz":"Bez aktivní vazby";
  const scheduled=assets.filter(a=>a.cleanupAfter);
  const cleanupLabel=(a:Asset)=>a.cleanupAfter
-   ? (Date.parse(a.cleanupAfter)<=Date.now()?"Čeká na úklid":"Úklid nejdříve "+new Date(a.cleanupAfter).toLocaleString("cs-CZ"))
+   ? (Date.parse(a.cleanupAfter)<=Date.parse(scanAt)?"Čeká na úklid":"Úklid nejdříve "+new Date(a.cleanupAfter).toLocaleString("cs-CZ"))
    : a.status==="review"&&!a.managed&&!a.legacy?"Starší soubor · ruční kontrola":null;
  async function copyReview(){
   try{

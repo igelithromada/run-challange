@@ -61,3 +61,10 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:909
 - Zapsat aktivitu offline, obnovit připojení, potvrdit právě jeden záznam a správný přepočet.
 - Doručit test upozornění na vlastní zařízení a ověřit skutečný běh plánovače. Push provider nemůže garantovat právě jeden příjem mezi odesláním a uložením potvrzení při havárii.
 - Zaznamenat stav vyzkoušené obnovy, datum a kdo má přístup k zálohám.
+
+
+## 6. Automatické ověření obnovitelnosti
+Workflow GitHub Actions spouští samostatnou zkoušku s **výhradně syntetickými daty**: založení účtu, soukromého a veřejného profilu, aktivity včetně GPS poddokumentu; export obou emulátorů; nová instance emulátorů; import a kontrola počtů, vztahů, hodnot a GPS. Export dočasně existuje pouze na testovacím runneru, po zkoušce se odstraní. Produkční pravidla, účty, Cloudinary ani fakturační nastavení se nemění. Zkouška nezaručuje dostupnost skutečné produkční zálohy: tu je nutné zřídit a ověřit odděleně podle bodů 1–5.
+
+## 7. Kontrola vydání
+Před zveřejněním změny vytvořit testovací větev, nechat proběhnout TypeScript, ESLint (bez chyb, nejvýše dosavadní počet varování), jednotkové a emulátorové testy, vizuální a interaktivní test v Chromium, zkoušku obnovy a produkční build. Do produkce posunout pouze stejný ověřený commit. Automatické blokování přímých pushů a přiřazení produkční domény je samostatné nastavení GitHub/Vercel; samotný workflow je nevynucuje.
