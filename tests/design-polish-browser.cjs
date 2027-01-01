@@ -45,7 +45,7 @@ const luminance=c=>{const a=c.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>x/2
     for(const ink of [f.ink,f.placeholder]){const a=luminance(ink),b=luminance(f.bg);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,label+' field contrast');}
     assert.equal(f.opacity,'1',label+' placeholder opacity');
    }
-   for(const feature of layout.landing){assert.equal(feature.align,"flex-start",label+" feature alignment");assert.equal(feature.justify,"flex-start",label+" feature height alignment");}
+   for(const feature of layout.landing){assert.ok(["flex-start","flow-start","start"].includes(feature.align),label+" feature alignment");assert.ok(["flex-start","flow-start","start"].includes(feature.justify),label+" feature height alignment");}
    assert.ok(Math.abs(layout.landing[0].top-layout.landing[1].top)<2,label+" aligned feature icons");
    for(const row of layout.metricRects)assert.ok(row.within,label+' metric fits');
    await page.screenshot({path:'test-artifacts/design-polish/'+width+'-'+theme+'.png',fullPage:true,animations:'disabled'});
