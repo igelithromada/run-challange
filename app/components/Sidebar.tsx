@@ -155,8 +155,9 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
                         className={`site-sidebar-item${isActive ? " is-active" : ""}`}
                         onClick={() => handleNavigation(id)}
                         aria-current={isActive ? "page" : undefined}
+                        aria-label={label}
                       >
-                        {id === "weather" && isActive ? <WeatherVisual type="PARTLY_CLOUDY" size={22} className="sidebar-weather-symbol"/> : <Icon size={22} strokeWidth={2} aria-hidden="true" />}
+                        {id === "weather" ? <WeatherVisual type="PARTLY_CLOUDY" size={22} className="sidebar-weather-symbol"/> : <Icon size={22} strokeWidth={2} aria-hidden="true" />}
                         <span className="sidebar-item-label">{label}</span>
                       </button>
                     );

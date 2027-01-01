@@ -1341,3 +1341,31 @@ test('empty challenges align the icon and multiline message with a real gap on m
   }
  }finally{await browser.close();}
 });
+
+test('scoring hints, colored menu icons and complete route description stay readable on phones', async () => {
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try {
+  const page=await browser.newPage();
+  const FormField=require('../app/components/FormField').default;
+  const {RUN_POINT_FIELDS,RUN_POINTS}=require('../app/lib/runningPointsConfig');
+  const {NAVIGATION_ITEMS}=require('../app/lib/navigation');
+  const WeatherVisual=require('../app/components/WeatherVisual').default;
+  const fields=RUN_POINT_FIELDS.map(({key,label,hint})=>render(FormField,{label,hint,className:'admin-point-field',children:React.createElement('input',{type:'number',defaultValue:RUN_POINTS[key]})})).join('');
+  const buttons=NAVIGATION_ITEMS.map(({id,Icon,label})=>'<button class="site-sidebar-item" type="button">'+(id==='weather'?render(WeatherVisual,{type:'PARTLY_CLOUDY',size:22,className:'sidebar-weather-symbol'}):render(Icon,{size:22}))+'<span class="sidebar-item-label">'+label+'</span></button>').join('');
+  for(const [width,size] of [[320,16],[393,16],[320,20]])for(const theme of ['white','dark','auto','weather','custom']){
+   await page.setViewportSize({width,height:780});
+   await page.setContent('<html data-theme="'+theme+'" '+(theme==='auto'?'data-auto-period="noc"':'')+' style="font-size:'+size+'px"><body><main class="container admin-page"><section class="tile"><form class="professional-form admin-points-form"><fieldset><legend>Body za vzdálenost</legend><div class="admin-point-fields">'+fields+'</div><div class="admin-points-example"><strong>Příklady bodů za trasu</strong><p>10 km: běh <b>58 bodů</b>, chůze <b>44 bodů</b></p></div></fieldset></form></section><article class="tile route-card"><p class="route-compact-description">'+('Dlouhý popis doporučené trasy vede lesem, mezi domy a pokračuje směrem k další obci. '.repeat(5))+'</p></article></main><nav class="site-sidebar-panel"><section class="site-sidebar-section"><div class="site-sidebar-grid">'+buttons+'</div></section></nav></body></html>');
+   await page.addStyleTag({content:css});
+   assert.ok(await page.locator('.admin-point-field').evaluateAll(nodes=>nodes.every(e=>{const label=e.querySelector('span'),input=e.querySelector('input'),hint=e.querySelector('small');const r=label.getBoundingClientRect(),i=input.getBoundingClientRect();return r.right<=i.left+1&&label.scrollWidth<=label.clientWidth+1&&hint.scrollWidth<=hint.clientWidth+1&&i.width>=48;})),theme+' '+width);
+   assert.ok(await page.locator('.route-compact-description').evaluate(e=>{const s=getComputedStyle(e);return e.scrollHeight<=e.clientHeight+1&&e.clientHeight>parseFloat(s.lineHeight)*3&&e.scrollWidth<=e.clientWidth+1;}),theme+' '+width);
+   assert.ok(await page.locator('.site-sidebar-item > svg').evaluateAll(nodes=>nodes.every(svg=>{
+    const button=svg.parentElement, label=button.querySelector('.sidebar-item-label'), color=getComputedStyle(svg).color;
+    button.classList.add('is-active');button.setAttribute('aria-current','page');
+    const activeColor=getComputedStyle(svg).color;
+    button.classList.remove('is-active');button.removeAttribute('aria-current');
+    return color===activeColor&&color!==getComputedStyle(label).color;
+   })),theme+' '+width);
+   assert.ok(await page.locator('.sidebar-weather-symbol').evaluate(e=>{const r=e.getBoundingClientRect();return Math.abs(r.width-r.height)<1;}),theme+' '+width);
+  }
+ }finally{await browser.close();}
+});
