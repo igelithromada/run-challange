@@ -1,0 +1,35 @@
+name: Isolated design audit
+on:
+  push:
+    branches:
+      - audit/visual-review-20270101
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npx playwright-core install --with-deps chromium
+      - run: npx --yes firebase-tools emulators:exec --project demo-run-challenge --only auth,firestore "node tests/design-audit.cjs"
+        env:
+          NEXT_PUBLIC_FIREBASE_E2E: '1'
+          TZ: Europe/Prague
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-design-audit
+          path: test-artifacts/design-audit/
+          if-no-files-found: warn
