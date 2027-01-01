@@ -47,6 +47,7 @@ html body .container:is(.statistics-page,.team-detail-page) .app-metric strong.a
 html body .container.progress-page:not(.trainer-page) .app-metric strong.app-metric-value .app-metric-unit {
   white-space:nowrap;
 }
+@media(max-width:350px){html body .container:is(.statistics-page,.progress-page:not(.trainer-page),.team-detail-page) [data-metric-layout="summary"] .app-metric strong.app-metric-value {font-size:clamp(1.05rem,4.4vw,1.3rem)!important;}}
 .progress-page:not(.trainer-page) .progress-chart-layout {grid-template-columns:2.55rem minmax(0,1fr);column-gap:.35rem;}
 .progress-page:not(.trainer-page) :is(.progress-chart-y,.progress-chart-x) {font-size:.8rem;line-height:1.25;color:var(--hierarchy-text);}
 .progress-page:not(.trainer-page) .progress-week-readout h3 {font-size:1rem;}
@@ -58,7 +59,8 @@ html body .container.progress-page:not(.trainer-page) .app-metric strong.app-met
 .user-page-modern .user-page-header h1 {line-height:1.23;overflow-wrap:anywhere;}
 .user-page-modern .user-page-header > div:last-child {flex:1;min-width:0;}
 .team-detail-page h1 {overflow-wrap:anywhere;}
-.challenge-results-section .challenge-result-entry:not(.is-mine) {border-color:var(--hierarchy-line);}
+.challenge-detail-page .challenge-result-entry:not(.is-mine),
+.challenge-detail-page .team-member-row {border-color:color-mix(in srgb,var(--hierarchy-line) 65%,transparent);}
 :is(.routes-page .route-card,.recommended-route-detail-map) .route-difficulty {font-size:.85rem;line-height:1.35;}
 :is(.routes-page .route-card,.recommended-route-detail-map) .route-profile-caption {font-size:.9rem;flex-wrap:wrap;}
 :is(.routes-page .route-card,.recommended-route-detail-map) .route-profile-caption small {font-size:.8rem;line-height:1.35;}
@@ -87,7 +89,7 @@ html body .container .appearance-settings .appearance-preset[data-preview="custo
 .about-page .about-project-section h2 {line-height:1.35;margin-bottom:.5rem;}
 .about-page .about-project-section h2 svg {flex-shrink:0;}
 .about-page .about-project-section p {line-height:1.6;}
-.landing-features-scope .landing-features .landing-feature {align-self:stretch;justify-content:flex-start;align-items:flex-start;text-align:start;}
+.landing-features-scope .landing-features .landing-feature {align-self:stretch;justify-content:flex-start!important;align-items:flex-start!important;text-align:start!important;}
 .landing-features-scope .landing-features .landing-feature > svg {flex:none;width:28px;height:28px;}
 .landing-features-scope .landing-features .landing-feature h3 {line-height:1.3;margin-top:0;}
 html body .auth-page .auth-form .auth-quiet-action {border-color:transparent;background:transparent;font-weight:600;text-decoration:underline;text-underline-offset:.2em;}
