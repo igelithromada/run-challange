@@ -1,4 +1,4 @@
-const CACHE_NAME = "lhota-shell-v14";
+const CACHE_NAME = "lhota-shell-v15";
 const SHELL_URLS = ["/offline.html", "/lhota-brand.svg"];
 
 self.addEventListener("install", event => {
@@ -95,3 +95,4 @@ self.addEventListener("notificationclick", event => {
     return clients.openWindow(url);
   }));
 });
+

@@ -18,7 +18,7 @@ import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
-import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, ChevronRight, Trash2 } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
 import {isRetryableActivityError} from "../lib/activityRequestError";
@@ -380,11 +380,17 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
               {!measured&&onTypeChange&&<div className="activity-entry-type-panel">
                 <ActivityTypeSelector value={type} onChange={next=>void switchType(next)} disabled={saving||switching} ariaLabel="Typ aktivity záznamu"/>
               </div>}
-              {!strength && !measured && (
-                <button type="button" className="run-secondary-button gps-form-launch" onClick={()=>void launchGps()} disabled={saving||switching}>
-                  <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
+              {!strength && !measured && <>
+                <button type="button" className="activity-entry-method activity-entry-method-gps" onClick={()=>void launchGps()} disabled={saving||switching}>
+                  <MapPin size={23} aria-hidden="true"/>
+                  <span><strong>Změřit trasu mobilem</strong><small>Telefon změří trasu pomocí GPS.</small></span>
+                  <ChevronRight size={18} aria-hidden="true"/>
                 </button>
-              )}
+                <div className="activity-entry-manual-heading">
+                  <strong>Aktivitu už mám změřenou</strong>
+                  <small>Zadej údaje třeba z chytrých hodinek.</small>
+                </div>
+              </>}
               {measured && <>
                 {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0} activityType={type}/>}
                 {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
@@ -396,15 +402,20 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
               </>}
               {(!measured || showMeasuredValues) && <>
               <div className={`activity-entry-values${strength?" activity-entry-values-strength":""}`}>
-              <FormField label={strength ? "Počet opakování" : "Kilometry"} className="activity-entry-distance">
-                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving||switching} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "30" : "5,2"} value={km} onChange={e => setKm(e.target.value)} />
+              <FormField label={strength ? "Počet opakování" : "Vzdálenost"} className="activity-entry-distance">
+                <span className={strength ? "activity-entry-plain-input" : "activity-entry-unit-input"}>
+                  <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving||switching} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} value={km} onChange={e => setKm(e.target.value)} />
+                  {!strength&&<span className="activity-entry-unit" aria-hidden="true">km</span>}
+                </span>
               </FormField>
 
               <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group className="activity-entry-duration">
                 <div className="run-form-time-fields">
-                  <label className="run-form-unit-field"><span className="duration-unit-label">Minuty</span><input aria-label="Minuty" disabled={saving||switching} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                  <label className="run-form-unit-field activity-entry-unit-input"><input aria-label="Minuty" disabled={saving||switching} type="number" min="0" max="9999" step="1" inputMode="numeric" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                    <span className="activity-entry-unit" aria-hidden="true">min</span>
                   </label>
-                  <label className="run-form-unit-field"><span className="duration-unit-label">Sekundy</span><input aria-label="Sekundy" disabled={saving||switching} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                  <label className="run-form-unit-field activity-entry-unit-input"><input aria-label="Sekundy" disabled={saving||switching} type="number" min="0" max="59" step="1" inputMode="numeric" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                    <span className="activity-entry-unit" aria-hidden="true">s</span>
                   </label>
                 </div>
               </FormField>
@@ -485,5 +496,6 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     </div>
   );
 }
+
 
 

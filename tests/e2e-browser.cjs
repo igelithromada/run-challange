@@ -108,7 +108,18 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
   await page.setViewportSize({width:393,height:720});await page.goto(base+'/app');
   await page.getByRole('button',{name:'Přidat záznam',exact:true}).click();
   const form=page.locator('.activity-entry-compact .run-form-panel'),save=form.getByRole('button',{name:'Uložit aktivitu',exact:true});
-  await save.waitFor();await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-footer .run-primary-button');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+  await save.waitFor();
+  // Both entry methods and the manual fields are immediately available.
+  const gps=form.getByRole('button',{name:/Změřit trasu mobilem/});
+  const manual=form.getByText('Aktivitu už mám změřenou',{exact:true});
+  await gps.waitFor();await manual.waitFor();
+  for(const viewport of [{width:320,height:640},{width:360,height:720},{width:393,height:720}]){
+   await page.setViewportSize(viewport);
+   await page.waitForFunction(()=>{const gps=document.querySelector('.activity-entry-method-gps'),heading=document.querySelector('.activity-entry-manual-heading'),amount=document.querySelector('input[aria-label="Vzdálenost v kilometrech"]'),footer=document.querySelector('.activity-entry-footer');return [gps,heading,amount,footer].every(el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});});
+   assert.equal(await form.locator('.activity-entry-unit').count(),3);
+   assert.equal(await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).inputValue(),'');
+  }
+  await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-footer .run-primary-button');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
   await page.screenshot({path:'test-artifacts/compact-activity-entry.png'});
   await form.getByLabel('Vzdálenost v kilometrech',{exact:true}).fill('4.52');
   await form.getByLabel('Minuty',{exact:true}).fill('32');
@@ -237,3 +248,4 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  assert.deepEqual([...failures,...errors],[],'Failed scenarios or uncaught browser errors');
  }finally{if(browser)await browser.close();server.kill('SIGTERM');}
 });
+

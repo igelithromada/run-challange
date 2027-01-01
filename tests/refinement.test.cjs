@@ -222,6 +222,28 @@ function gpsFormFixture(type){
  const complete=draft=>{let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();button(tree,'Změřit trasu').props.onClick();tree=render();assert.equal(started,1,'user click starts GPS preview');const handoff=find(tree,n=>typeof n.props?.onFinished==='function').props.onFinished;assert.equal(handoff(draft),true);assert.equal(stopped,1,'handoff disposes GPS preview');return render();};
  return {render,button,complete,writes,recovery};
 }
+test('new run and walk show GPS and the full manual form together without a selection step',async()=>{
+ for(const type of ['běh','chůze']){
+  const {render,button,writes}=gpsFormFixture(type);
+  let tree=render();button(tree,'Přidat záznam').props.onClick();tree=render();
+  assert.ok(button(tree,'Změřit trasu mobilem'));
+  assert.match(text(tree),/Aktivitu už mám změřenou/);
+  assert.match(text(tree),/chytrých hodinek/);
+  const field=label=>find(tree,n=>n.type==='input'&&n.props['aria-label']===label);
+  assert.equal(field('Vzdálenost v kilometrech').props.value,'');
+  assert.equal(field('Vzdálenost v kilometrech').props.placeholder,undefined);
+  assert.ok(field('Minuty'));assert.ok(field('Sekundy'));
+  assert.ok(find(tree,n=>n.type==='textarea'));
+  assert.ok(button(tree,'Uložit aktivitu'));
+  field('Vzdálenost v kilometrech').props.onChange({target:{value:'4.52'}});
+  field('Minuty').props.onChange({target:{value:'32'}});
+  field('Sekundy').props.onChange({target:{value:'25'}});
+  tree=render();
+  for(const unit of ['km','min','s'])assert.ok(find(tree,n=>n.props?.className==='activity-entry-unit'&&text(n)===unit),'units remain displayed when filled');
+  await button(tree,'Uložit aktivitu').props.onClick();
+  assert.equal(writes.length,1);assert.equal(writes[0].km,4.52);assert.equal(writes[0].minuty,32+25/60);
+ }
+});
 test('GPS completion opens a short save screen, keeps optional fields and restores a measured draft',async()=>{
  for(const type of ['běh','chůze']){
   const {render,button,complete,writes,recovery}=gpsFormFixture(type);
@@ -315,3 +337,4 @@ test('teams open on All teams by default, with My team selectable and detail ret
  const returning=await fixture(['mine'],{tab:'all',search:'Rychlíci'});tree=returning.render();assert.equal(returning.tabButtons(tree)[0].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['other']);
  const returningMine=await fixture(['mine'],{tab:'mine'});tree=returningMine.render();assert.equal(returningMine.tabButtons(tree)[1].props['aria-selected'],true);assert.deepEqual(all(tree,n=>n.type===TeamContent).map(n=>n.props.team.id),['mine']);
 });
+
