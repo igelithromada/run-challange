@@ -58,16 +58,18 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   const acquirePollRef=useRef<number|null>(null);
   const distanceRef=useRef(0);
   const trackRef=useRef<TrackPoint[]>([]);
-  const [,refreshTrack]=useState(0);
+  const [trackPoints,setTrackPoints]=useState<TrackPoint[]>([]);
+  const updateTrack=(points:TrackPoint[])=>{trackRef.current=points;setTrackPoints(points);};
+  const lastPersisted=useRef<{track:TrackPoint[];seconds:number;distance:number;running:boolean;gap:boolean}|null>(null);
   const recordPoint=(p:GpsFix,newSegment=false,refine=false)=>{
     if(refine&&trackRef.current.length){
       const last=trackRef.current.at(-1)!;
       const corrected=appendTrackPoint([],p.lat,p.lon,p.altitude,distanceRef.current)[0];
-      if(corrected){trackRef.current=[...trackRef.current.slice(0,-1),[corrected[0],corrected[1],corrected[2],last[3],last[4]]];refreshTrack(v=>v+1);}
+      if(corrected)updateTrack([...trackRef.current.slice(0,-1),[corrected[0],corrected[1],corrected[2],last[3],last[4]]]);
       return;
     }
     const next=appendTrackPoint(trackRef.current,p.lat,p.lon,p.altitude,distanceRef.current,newSegment);
-    if(next!==trackRef.current){trackRef.current=next;refreshTrack(v=>v+1);}
+    if(next!==trackRef.current)updateTrack(next);
   };
   const [screenStatus,setScreenStatus]=useState<ScreenStatus>("idle");
   const keepScreenOnRef=useRef(false);
@@ -93,7 +95,11 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   const persist=()=>{
     if(distanceRef.current<=0&&startedAtRef.current===null)return;
     const seconds=runningRef.current?activeSecondsAt(Date.now()):elapsed;
-    const saved=saveRecorderDraft(ownerUid,type,{elapsed:seconds,distance:distanceRef.current,hasGap:gapDetected.current,track:trackRef.current,running:runningRef.current,savedAt:Date.now()});
+    const snapshot={track:trackRef.current,seconds,distance:distanceRef.current,running:runningRef.current,gap:gapDetected.current};
+    const previous=lastPersisted.current;
+    if(previous&&previous.track===snapshot.track&&previous.seconds===snapshot.seconds&&previous.distance===snapshot.distance&&previous.running===snapshot.running&&previous.gap===snapshot.gap)return;
+    const saved=saveRecorderDraft(ownerUid,type,{elapsed:seconds,distance:snapshot.distance,hasGap:snapshot.gap,track:snapshot.track,running:snapshot.running,savedAt:Date.now()});
+    if(saved)lastPersisted.current=snapshot;
     if(ownerUid)setRecoveryWarning(saved?"":"Měření se nepodařilo zálohovat do telefonu. Nezavírej aplikaci.");
   };
 
@@ -121,7 +127,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     pausedTotalRef.current=0;
     filterRef.current.reset();
     distanceRef.current=0;
-    trackRef.current=[];setLivePosition(null);
+    updateTrack([]);lastPersisted.current=null;setLivePosition(null);
   };
 
   const acquireWakeLock=async()=>{
@@ -322,7 +328,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     pausedAtRef.current=null;
     pausedTotalRef.current=0;
     distanceRef.current=0;
-    trackRef.current=[];setLivePosition(null);
+    updateTrack([]);lastPersisted.current=null;setLivePosition(null);
     filterRef.current.reset();
     // At most two fresh pre-start fixes seed the quality gate. The third,
     // from the active watch, sets the start; no pre-start route or time.
@@ -475,21 +481,27 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   useEffect(()=>{
     if(!running) return;
 
+    let pending=false,active=true;
     const watchdog=window.setInterval(()=>{
-      if (!runningRef.current || document.hidden || acquiringFixRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+      if (!active||pending||!runningRef.current || document.hidden || acquiringFixRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
       if (watchIdRef.current !== null && !gpsUnavailableRef.current && lastGpsSuccessAtRef.current !== null && Date.now() - lastGpsSuccessAtRef.current < 8000) return;
       const epoch=readinessEpoch.current;
+      pending=true;
       navigator.geolocation.getCurrentPosition(
         pos=>{
-          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
-          lastGpsSuccessAtRef.current = Date.now();
+          pending=false;
+          if(!active||epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          const fix=toGpsFix(pos),now=Date.now();
+          if(!validGpsFix(fix)||fix.timestamp>now+1000||now-fix.timestamp>10000)return;
+          lastGpsSuccessAtRef.current = now;
           gpsWatchdogFailuresRef.current = 0;
           setAccuracy(Math.round(pos.coords.accuracy));
           if(gpsUnavailableRef.current && pos.coords.accuracy <= GPS_FALLBACK_ACCURACY)retryGps();
           else if(!gpsUnavailableRef.current)fixHandlerRef.current?.(pos);
         },
         err=>{
-          if(epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
+          pending=false;
+          if(!active||epoch!==readinessEpoch.current||!runningRef.current || (pausedRef.current && !gpsUnavailableRef.current)) return;
           gpsWatchdogFailuresRef.current += 1;
           const lastSuccessAge = lastGpsSuccessAtRef.current === null
             ? Infinity
@@ -513,7 +525,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       );
     },2500);
 
-    return()=>window.clearInterval(watchdog);
+    return()=>{active=false;window.clearInterval(watchdog);};
   },[running]);
 
   useEffect(()=>{
@@ -561,7 +573,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     const saved=readRecorderDraft(ownerUid,type);
     if(saved){
       if (saved.hasGap || saved.running) flagGap();
-      trackRef.current=saved.track??[];
+      updateTrack(saved.track??[]);lastPersisted.current=null;
       distanceRef.current=saved.distance;setDistance(saved.distance);setElapsed(saved.elapsed);
       if(saved.running){
         startedAtRef.current=Date.now()-saved.elapsed*1000;pausedAtRef.current=Date.now();
@@ -642,7 +654,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     </>}
 
     <ActivityMeasurementMetrics distanceKm={distanceKm} seconds={elapsed} activityType={type}/>
-    {(running||canContinue)&&trackRef.current.length>0&&<LiveTrackToggle points={trackRef.current} position={livePosition}/>}
+    {(running||canContinue)&&trackPoints.length>0&&<LiveTrackToggle points={trackPoints} position={livePosition}/>}
 
     {requestingLocation&&<p className="activity-recorder-help" role="status">Počkej na přesnější GPS. Měření začne automaticky.</p>}
     {hasGap && <p className="activity-recorder-warning" role="status">Část trasy se kvůli výpadku GPS nezměřila. Před uložením zkontroluj vzdálenost.</p>}

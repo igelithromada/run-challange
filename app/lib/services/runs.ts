@@ -1,3 +1,4 @@
+import { ActivityRequestError } from "../activityRequestError";
 import { pragueMidnight } from "../calendarDates";
 import {showAppToast} from "../../components/AppToast";
 import { auth, db } from "../firebase";
@@ -62,9 +63,11 @@ export async function createRun(data: NewRunData, submissionId?: string): Promis
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ run: data, submissionId }),
+    ...(submissionId?{signal:AbortSignal.timeout(45000)}:{}),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Záznam se nepodařilo uložit.");
+  if (!response.ok) throw new ActivityRequestError(result.error || "Záznam se nepodařilo uložit.",response.status);
+  if(typeof result.id!=="string"||!result.id)throw new ActivityRequestError("Odpověď o uložení aktivity se nepodařilo ověřit.",502);
   if(result.recalculationPending)showAppToast("Aktivita je uložena. Týmové statistiky a výzvy se ještě přepočítávají.","info");
   return String(result.id || "");
 }

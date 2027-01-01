@@ -1,3 +1,4 @@
+import { ActivityRequestError } from "./activityRequestError";
 import { auth } from "./firebase";
 import { preparePhoto } from "./preparePhoto";
 
@@ -13,11 +14,11 @@ export async function uploadPhoto(file: File, kind: "activity" | "cover" | "avat
   const token = await user.getIdToken();
   if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo. Vyber fotografii znovu.");
   const response = await fetch("/api/media/upload", {
-    method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form,
+    method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form, signal:AbortSignal.timeout(45000),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || typeof result.secureUrl !== "string" || typeof result.publicId !== "string") {
-    throw new Error(result.error || "Fotografii se nepodařilo nahrát.");
+    throw new ActivityRequestError(result.error || "Fotografii se nepodařilo nahrát.",response.ok?502:response.status);
   }
   return { secureUrl: result.secureUrl, publicId: result.publicId };
 }

@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {normalizeGpxElevations,routeSamples,profileDisplay,routePointAtDistance}=require('../app/lib/routeProfile.ts');
 const fs=require('node:fs');
+const {analyzeGpx}=require('../app/lib/gpx.ts');
 const coordinates=n=>Array.from({length:n},(_,i)=>[18.09+i*.0001,49.835]);
 
 test('missing zero runs at both ends of a hilly GPX never produce fake ascent or elevation',()=>{
@@ -32,9 +33,10 @@ test('profile downsampling preserves gaps and their neighbours, plus peaks and d
 });
 
 test('shared GPX parser treats blank ele as missing and communicates partial heights',()=>{
- const source=fs.readFileSync('app/components/RouteMap.tsx','utf8');
- assert.match(source,/eleNode\?\.textContent\?\.trim\(\)/);
- assert.match(source,/normalizeGpxElevations\(coordinates, elevations\)/);
- assert.match(source,/calculateStats\(displaySamples\)/);
- assert.match(source,/Část výškových údajů chybí/);
+ const result=analyzeGpx('<gpx><trk><trkseg><trkpt lat="49" lon="18"><ele>300</ele></trkpt><trkpt lat="49" lon="18.001"><ele> </ele></trkpt><trkpt lat="49" lon="18.002"><ele>310</ele></trkpt></trkseg></trk></gpx>');
+ assert.ok(result);
+ assert.deepEqual(result.segments[0].elevations,[300,null,310]);
+ assert.equal(result.summary.partialElevation,true);
+ assert.equal(result.summary.elevationGain,0);
+ assert.match(fs.readFileSync('app/components/RouteMap.tsx','utf8'),/Část výškových údajů chybí/);
 });

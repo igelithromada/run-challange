@@ -108,7 +108,7 @@ test('showcase has five representative screens, two challenges and independent s
  assert.doesNotMatch(preview,/nezamykej displej/);
  assert.equal((preview.match(/<ChallengeSummaryCard /g)||[]).length,2);
  assert.match(preview,/renderWeatherCard\(\{weather:exampleWeather,now:weatherNow,sample:true\}\)/);
- assert.match(liveWeather,/return renderWeatherCard\(/);
+ assert.match(liveWeather,/return <WeatherCardView/);
  assert.doesNotMatch(weather,/firebase|navigator\.geolocation|fetchVillageWeather|fetch\(/);
  assert.doesNotMatch(preview,/navigator\.geolocation|<ActivityRecorder\b/);
  assert.match(preview,/data-preview-weather="rain"/);

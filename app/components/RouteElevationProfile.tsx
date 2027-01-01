@@ -33,7 +33,7 @@ export default function RouteElevationProfile({
     const range = Math.max(1, max - min);
     const paths: string[][] = [];
     let segment: number | undefined, gap = true;
-    const graphSamples = samples.some(s => s.segment !== undefined) ? samples : displaySamples;
+    const graphSamples = displaySamples;
     for (const sample of graphSamples) {
       if (sample.elevation === null) { gap = true; continue; }
       if (gap || sample.segment !== segment) { paths.push([]); gap = false; }

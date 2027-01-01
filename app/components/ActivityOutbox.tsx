@@ -4,50 +4,99 @@ import {auth} from "../lib/firebase";
 import {onAuthStateChanged} from "firebase/auth";
 import {createRun} from "../lib/services/runs";
 import {uploadPhoto} from "../lib/uploadPhoto";
-import {listQueuedActivities,putQueuedActivity,removeQueuedActivity,OUTBOX_CHANGE,type QueuedActivity} from "../lib/activityOutbox";
+import {activityLabel,activityAmount,activityUnit,recordActivityType} from "../lib/activity";
+import {isRetryableActivityError,activityRetryDelay} from "../lib/activityRequestError";
+import {listQueuedActivities,putQueuedActivity,removeQueuedActivity,retryQueuedActivity,OUTBOX_CHANGE,OUTBOX_STORAGE_KEY,type QueuedActivity} from "../lib/activityOutbox";
 import {showAppToast} from "./AppToast";
-let processing=false;
+
+const processing=new Set<string>();
 export default function ActivityOutbox(){
  const [uid,setUid]=useState("");
  const [jobs,setJobs]=useState<QueuedActivity[]>([]);
- const [busy,setBusy]=useState(false);
+ const [sendingId,setSendingId]=useState<string|null>(null);
+ const [online,setOnline]=useState(true);
  const [storageError,setStorageError]=useState("");
  useEffect(()=>onAuthStateChanged(auth,u=>setUid(u?.uid||"")),[]);
  useEffect(()=>{
-  let active=true;
-  const refresh=async()=>{if(!uid){if(active){setJobs([]);setStorageError("");}return;}try{const next=await listQueuedActivities(uid);if(active){setJobs(next);setStorageError("");}}catch{if(active)setStorageError("Uložené aktivity se nepodařilo načíst. Zkus aplikaci znovu otevřít.");}};
+  let active=true,revision=0,knownCount=-1,locking=false;
+  const refresh=async()=>{
+   const generation=++revision;
+   if(!uid){if(active){setJobs([]);setStorageError("");}return;}
+   try{
+    const next=await listQueuedActivities(uid);
+    if(active&&generation===revision){knownCount=next.length;setJobs(next);setStorageError("");}
+   }catch{if(active&&generation===revision)setStorageError("Uložené aktivity se nepodařilo načíst. Zkus aplikaci znovu otevřít.");}
+  };
+  const eligible=()=>active&&uid&&auth.currentUser?.uid===uid&&navigator.onLine&&!document.hidden;
   const flushUnlocked=async()=>{
-   if(!uid||auth.currentUser?.uid!==uid||!navigator.onLine||document.hidden||processing)return;
-   processing=true;setBusy(true);
+   if(!eligible()||processing.has(uid))return;
+   processing.add(uid);
    try{
     for(const job of await listQueuedActivities(uid)){
-     if(!active||auth.currentUser?.uid!==uid||!navigator.onLine||document.hidden)break;
-     if(job.error)continue;
+     if(!eligible())break;
+     if(job.error||(job.retryAt??0)>Date.now())continue;
+     setSendingId(job.id);
      try{
       for(let i=job.uploaded.length;i<job.files.length;i++){
-       if(!active||auth.currentUser?.uid!==uid||!navigator.onLine||document.hidden)break;
+       if(!eligible())break;
        const photo=await uploadPhoto(job.files[i]);
+       // Even if the tab becomes hidden, retain a confirmed upload so a
+       // subsequent attempt does not upload the same photo again.
        if(auth.currentUser?.uid!==uid)break;
        job.uploaded.push(photo);await putQueuedActivity(job);
       }
-      if(!active||auth.currentUser?.uid!==uid||!navigator.onLine||document.hidden||job.uploaded.length!==job.files.length)continue;
+      if(!eligible()||job.uploaded.length!==job.files.length)continue;
       await createRun({...job.run,imageUrls:job.uploaded.map(p=>p.secureUrl),imagePublicIds:job.uploaded.map(p=>p.publicId).filter(Boolean)},job.id);
       await removeQueuedActivity(job.id);
-      if(auth.currentUser?.uid===uid)showAppToast("Čekající aktivita byla uložena.","success");
+      if(auth.currentUser?.uid===uid)showAppToast("Čekající aktivita byla uložena do komunity.","success");
      }catch(error){
-      if(!navigator.onLine||error instanceof TypeError||auth.currentUser?.uid!==uid)break;
-      job.error=error instanceof Error?error.message:"Odeslání se nezdařilo.";await putQueuedActivity(job);
-     }
+      if(auth.currentUser?.uid!==uid)break;
+      if(!navigator.onLine||isRetryableActivityError(error)){
+       // Offline waits for the online event. Server errors back off even
+       // when the phone reports that it is connected.
+       const attempts=(job.attempts??0)+1;
+       await putQueuedActivity({...job,attempts,retryAt:navigator.onLine?Date.now()+activityRetryDelay(attempts):undefined,error:undefined});
+       break;
+      }
+      await putQueuedActivity({...job,error:error instanceof Error?error.message:"Odeslání se nezdařilo.",retryAt:undefined});
+     }finally{if(active)setSendingId(null);}
     }
-   }catch(error){console.warn("Fronta aktivit:",error);}finally{processing=false;if(active){setBusy(false);void refresh();}}
+   }catch(error){console.warn("Fronta aktivit:",error);}finally{processing.delete(uid);if(active){setSendingId(null);void refresh();}}
   };
-  const trigger=()=>{if(!active||document.hidden)return;void refresh();if(!uid||!navigator.onLine||processing)return;if(navigator.locks){void navigator.locks.request("lhota-outbox:"+uid,{ifAvailable:true},async lock=>{if(lock)await flushUnlocked();}).catch(()=>{});}else void flushUnlocked();};
+  const trigger=()=>{
+   if(!active)return;
+   setOnline(navigator.onLine);
+   if(document.hidden)return;
+   void refresh();
+   if(!eligible()||processing.has(uid)||locking)return;
+   if(navigator.locks){locking=true;void navigator.locks.request("lhota-outbox:"+uid,{ifAvailable:true},async lock=>{if(lock)await flushUnlocked();}).catch(()=>{}).finally(()=>{locking=false;});}
+   else void flushUnlocked();
+  };
+  const storageChanged=(event:StorageEvent)=>{if(event.key===OUTBOX_STORAGE_KEY)trigger();};
+  setSendingId(null);
   trigger();
-  window.addEventListener("online",trigger);window.addEventListener(OUTBOX_CHANGE,trigger);document.addEventListener("visibilitychange",trigger);
-  const timer=setInterval(trigger,60000);
-  return()=>{active=false;clearInterval(timer);window.removeEventListener("online",trigger);window.removeEventListener(OUTBOX_CHANGE,trigger);document.removeEventListener("visibilitychange",trigger);};
+  window.addEventListener("online",trigger);window.addEventListener("offline",trigger);
+  window.addEventListener(OUTBOX_CHANGE,trigger);window.addEventListener("storage",storageChanged);
+  window.addEventListener("focus",trigger);document.addEventListener("visibilitychange",trigger);
+  const timer=setInterval(()=>{if(knownCount!==0)trigger();},15000);
+  return()=>{active=false;clearInterval(timer);window.removeEventListener("online",trigger);window.removeEventListener("offline",trigger);window.removeEventListener(OUTBOX_CHANGE,trigger);window.removeEventListener("storage",storageChanged);window.removeEventListener("focus",trigger);document.removeEventListener("visibilitychange",trigger);};
  },[uid]);
  const visible=jobs.filter(j=>j.uid===uid);
  if(!visible.length&&!storageError)return null;
- return <section className="activity-outbox" role="status">{storageError&&<p>{storageError}</p>}<strong>{busy?"Odesílám uložené aktivity…":`Čekající aktivity: ${visible.length}`}</strong><small>Aktivity jsou uložené v tomto zařízení. Odesílají se při připojení a otevřené aplikaci.</small>{visible.filter(j=>j.error).map(job=><div key={job.id} className="activity-outbox-error"><span>{job.error}</span><button type="button" className="run-secondary-button" disabled={busy} onClick={()=>void putQueuedActivity({...job,error:undefined}).catch(()=>showAppToast("Frontu se nepodařilo aktualizovat.","error"))}>Zkusit znovu</button></div>)}</section>;
+ return <section className="activity-outbox" role="status">
+  {storageError&&<p>{storageError}</p>}
+  {visible.length>0&&<>
+   <strong>{sendingId?"Odesílám uložené aktivity…":`Čekající aktivity: ${visible.length}`}</strong>
+   <small>{online?"Aktivity jsou bezpečně uložené v tomto telefonu. Odešlou se při dostupném připojení a otevřené aplikaci.":"Bez internetu. Aktivity zůstávají uložené v tomto telefonu."}</small>
+   {visible.map(job=>{
+     const type=recordActivityType(job.run);
+     const amount=activityAmount(job.run).toLocaleString("cs-CZ",{maximumFractionDigits:2});
+     const status=job.id===sendingId?"Odesílám…":job.error?job.error:!online?"Čeká na internet":job.retryAt?"Dočasný výpadek – další pokus automaticky":"Čeká na odeslání";
+     return <div key={job.id} className="activity-outbox-error">
+      <span><strong>{activityLabel(type)} · {amount} {activityUnit(type)}</strong> · {status}</span>
+      {online&&!sendingId&&(job.error||job.retryAt)&&<button type="button" className="run-secondary-button" onClick={()=>void retryQueuedActivity(job.id,uid).catch(()=>showAppToast("Frontu se nepodařilo aktualizovat.","error"))}>Zkusit znovu</button>}
+     </div>;
+   })}
+  </>}
+ </section>;
 }

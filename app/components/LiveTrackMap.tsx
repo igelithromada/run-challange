@@ -8,13 +8,14 @@ import RoutePathOverlay, {paintRoutePath} from "./RoutePathOverlay";
 
 export default function LiveTrackMap({points,position}:{points:TrackPoint[];position?:[number,number]|null}){
  const element=useRef<HTMLDivElement>(null),svg=useRef<SVGSVGElement>(null),map=useRef<MapLibreMap|null>(null);
- const latest=useRef(points),latestPosition=useRef(position),lines=useRef(trackLines(points));
+ const latest=useRef(points),latestPosition=useRef(position),lines=useRef<ReturnType<typeof trackLines>>([]);
  const follow=useRef(true);
  const [ready,setReady]=useState(false),[error,setError]=useState(false),[following,setFollowing]=useState(true);
  const redraw=useRef<(()=>void)|null>(null);
- latest.current=points;latestPosition.current=position;
+ useEffect(()=>{latest.current=points;lines.current=trackLines(points);},[points]);
+ useEffect(()=>{latestPosition.current=position;},[position]);
  useEffect(()=>{
-   let active=true;let instance:MapLibreMap|undefined;let observer:ResizeObserver|undefined;
+   let active=true;let instance:MapLibreMap|undefined;let observer:ResizeObserver|undefined;let frame:number|null=null;
    void import("maplibre-gl").then(ml=>{
      if(!active||!element.current||!latest.current.length)return;
      const last=latestPosition.current??trackCoordinate(latest.current.at(-1)!);
@@ -29,24 +30,24 @@ export default function LiveTrackMap({points,position}:{points:TrackPoint[];posi
        const m=instance;
        paintRoutePath(svg.current,element.current.clientWidth,element.current.clientHeight,lines.current,c=>m.project(c),true,null,latestPosition.current);
      };
-     redraw.current=paint;
+     const schedulePaint=()=>{if(frame!==null||!active)return;frame=requestAnimationFrame(()=>{frame=null;paint();});};
+     redraw.current=schedulePaint;
      // Draw from coordinates, not from style-dependent GeoJSON layers.
      // A slow or partially loaded raster map must not hide the GPS position.
-     instance.on("move",paint);instance.on("resize",paint);instance.on("load",paint);
+     instance.on("move",schedulePaint);instance.on("resize",schedulePaint);instance.on("load",schedulePaint);
      if(typeof ResizeObserver!=="undefined"){
-       observer=new ResizeObserver(()=>{if(active){instance?.resize();paint();}});
+       observer=new ResizeObserver(()=>{if(active){instance?.resize();schedulePaint();}});
        observer.observe(element.current);
      }
      lines.current=trackLines(latest.current);
      paint();setReady(true);setError(false);
    }).catch(()=>{if(active)setError(true);});
-   return()=>{active=false;observer?.disconnect();instance?.remove();map.current=null;redraw.current=null;};
+   return()=>{active=false;if(frame!==null)cancelAnimationFrame(frame);observer?.disconnect();instance?.remove();map.current=null;redraw.current=null;};
  },[]);
  useEffect(()=>{
-   lines.current=trackLines(points);
    const instance=map.current;
    if(!instance||!points.length)return;
-   if(follow.current)instance.setCenter(position??trackCoordinate(points.at(-1)!));
+   if(follow.current){const next=position??trackCoordinate(points.at(-1)!);const center=instance.getCenter();if(Math.abs(center.lng-next[0])>1e-8||Math.abs(center.lat-next[1])>1e-8)instance.setCenter(next);}
    redraw.current?.();
  },[points,position]);
  return <div className="activity-live-map">

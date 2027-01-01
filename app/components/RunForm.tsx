@@ -21,6 +21,7 @@ import { auth } from "../lib/firebase";
 import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
+import {isRetryableActivityError} from "../lib/activityRequestError";
 import { createRun } from "../lib/services/runs";
 
 import dynamic from "next/dynamic";
@@ -55,7 +56,8 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   const [switching,setSwitching]=useState(false);
   const closing=useRef(false);
   const gpsLaunchPreview=useRef<GpsPreviewSession|undefined>(undefined);
-  const closeGpsPreview=()=>{gpsLaunchPreview.current?.dispose();gpsLaunchPreview.current=undefined;};
+  const [launchPreview,setLaunchPreview]=useState<GpsPreviewSession|undefined>(undefined);
+  const closeGpsPreview=()=>{gpsLaunchPreview.current?.dispose();gpsLaunchPreview.current=undefined;setLaunchPreview(undefined);};
   useEffect(()=>()=>{gpsLaunchPreview.current?.dispose();},[]);
   const [track,setTrack]=useState<TrackPoint[]>([]);
   const [shareTrack,setShareTrack]=useState(true);
@@ -239,7 +241,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
           uploaded.push(photo);
         }
         await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{recordedTrack,uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
-        reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se po připojení.","info");
+        reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se automaticky, jakmile bude připojení dostupné.","info");
       };
       if (!navigator.onLine) { await queueOffline(); return; }
       try {
@@ -281,7 +283,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
       setShowForm(false);
       showAppToast("Aktivita je uložená v komunitě.", "success");
       } catch (error) {
-        if (auth.currentUser?.uid === user.uid && (!navigator.onLine || error instanceof TypeError)) {
+        if (auth.currentUser?.uid === user.uid && (!navigator.onLine || isRetryableActivityError(error))) {
           await queueOffline();
           return;
         }
@@ -348,7 +350,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
     // for location itself; don't promise to turn on Android's location switch.
     if(!hasNativeGps()){
       const preview=createBrowserGpsPreview(GPS_GOOD_ACCURACY);
-      gpsLaunchPreview.current=preview;
+      gpsLaunchPreview.current=preview;setLaunchPreview(preview);
       preview.begin();
     }
     setGpsActive(false);setShowGpsRecorder(true);
@@ -370,7 +372,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">
-              <ActivityRecorder initialGpsPreview={gpsLaunchPreview.current} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
+              <ActivityRecorder initialGpsPreview={launchPreview} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
             </div>
           ) : (
             <>

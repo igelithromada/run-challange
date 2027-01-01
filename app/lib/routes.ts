@@ -1,3 +1,6 @@
+import type { RouteDifficulty } from "./routeDifficulty";
+import type { GpxSummary } from "./gpx";
+
 export type RouteItem = {
   id?: string;
   name: string;
@@ -7,6 +10,8 @@ export type RouteItem = {
   mapUrl: string;
   gpxUrl?: string;
   laps?: number;
+  difficulty?: RouteDifficulty;
+  gpxSummary?: GpxSummary;
 };
 
 export type RouteGroup = {

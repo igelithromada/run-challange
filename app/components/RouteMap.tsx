@@ -7,7 +7,10 @@ import { ROUTE_MAP_STYLE } from "../lib/routeMapStyle";
 import RouteElevationProfile from "./RouteElevationProfile";
 import RoutePathOverlay, {paintRoutePath,paintRouteMarker} from "./RoutePathOverlay";
 import {formatRouteDistance} from "../lib/projectedRoute";
-import { normalizeGpxElevations, routePointAtDistance, routeSamples, type RouteSample } from "../lib/routeProfile";
+import { routePointAtDistance, type RouteSample } from "../lib/routeProfile";
+import { gpxRouteSamples, type GpxSummary } from "../lib/gpx";
+import {loadGpxRoute} from "../lib/gpxRouteCache";
+import {resolveRouteDifficulty,ROUTE_DIFFICULTY_LABELS,type RouteDifficulty} from "../lib/routeDifficulty";
 import { createRouteProfileFollower, routeOverviewPadding } from "../lib/routeCamera";
 import { LoaderCircle, MapPinned } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -24,14 +27,12 @@ type Props = {
   previewDistance?: string;
   previewDescription?: string;
   onOpenPreview?: () => void;
+  showDifficulty?: boolean;
+  difficulty?: RouteDifficulty;
+  gpxSummary?: GpxSummary;
 };
 
 type Coordinate = [number, number];
-
-type ParsedGpx = {
-  coordinates: Coordinate[];
-  elevations: (number | null)[];
-};
 
 type RouteStats = {
   distanceKm: number;
@@ -40,41 +41,6 @@ type RouteStats = {
   maxElevation: number | null;
   partialElevation: boolean;
 };
-
-const CLIENT_TIMEOUT_MS = 12_000;
-
-function parseGpx(text: string): ParsedGpx {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  if (doc.querySelector("parsererror")) throw new Error("Neplatný GPX soubor.");
-
-  const getPoints = (tag: "trkpt" | "rtept") => {
-    const namespaced = Array.from(doc.getElementsByTagNameNS("*", tag));
-    return namespaced.length ? namespaced : Array.from(doc.getElementsByTagName(tag));
-  };
-
-  const trackPoints = getPoints("trkpt");
-  const routePoints = getPoints("rtept");
-  const points = trackPoints.length >= 2 ? trackPoints : routePoints;
-
-  const coordinates: Coordinate[] = [];
-  const elevations: (number | null)[] = [];
-
-  for (const point of points) {
-    if(point.getAttribute("lon")===null || point.getAttribute("lat")===null)continue;
-    const lon = Number(point.getAttribute("lon"));
-    const lat = Number(point.getAttribute("lat"));
-    if (!Number.isFinite(lon) || !Number.isFinite(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) continue;
-
-    coordinates.push([lon, lat]);
-    const eleNode = Array.from(point.children).find(node => node.localName === "ele");
-    const eleText = eleNode?.textContent?.trim();
-    const ele = eleText ? Number(eleText) : NaN;
-    elevations.push(Number.isFinite(ele) ? ele : null);
-  }
-
-  if (coordinates.length < 2) throw new Error("GPX neobsahuje platnou trasu.");
-  return { coordinates, elevations: normalizeGpxElevations(coordinates, elevations) };
-}
 
 function calculateStats(samples: RouteSample[]): RouteStats {
   let min = Infinity, max = -Infinity, measured = 0;
@@ -93,7 +59,7 @@ function calculateStats(samples: RouteSample[]): RouteStats {
   };
 }
 
-export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview }: Props) {
+export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name, laps = 1, interactive = true, mapStyle = "standard", compact = false, previewDistance, previewDescription, onOpenPreview, showDifficulty=false, difficulty, gpxSummary }: Props) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const routeSvgRef = useRef<SVGSVGElement | null>(null);
   const [nearViewport, setNearViewport] = useState(false);
@@ -134,8 +100,6 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
     let resizeObserver: ResizeObserver | undefined;
     let resizeMap: (() => void) | null = null;
     let follower: ReturnType<typeof createRouteProfileFollower> | null = null;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
     const handleResize = () => {
       if (alive) resizeMap?.();
@@ -144,7 +108,7 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
 
     const load = async () => {
       try {
-        const ml = await import("maplibre-gl");
+        const [ml,analysis] = await Promise.all([import("maplibre-gl"),!recordedTrack&&gpxUrl?loadGpxRoute(gpxUrl):Promise.resolve(null)]);
         if (!alive || !element) return;
 
         let routeLines: Coordinate[][];
@@ -153,16 +117,11 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
           routeLines=trackLines(recordedTrack);
           displaySamples=recordedRouteSamples(recordedTrack);
         } else {
-          if(!gpxUrl)throw new Error("Chybí trasa.");
-          const response=await fetch("/api/routes/gpx?url="+encodeURIComponent(gpxUrl),{signal:controller.signal});
-          if(!response.ok)throw new Error("GPX se nepodařilo načíst.");
-          const text=await response.text();
-          if(!alive)return;
-          const parsed=parseGpx(text);
+          if(!analysis)throw new Error("Chybí trasa.");
           const requestedLaps=Number(laps);
           const lapCount=Number.isFinite(requestedLaps)?Math.min(10,Math.max(1,Math.floor(requestedLaps))):1;
-          routeLines=Array.from({length:lapCount},()=>parsed.coordinates);
-          displaySamples=routeSamples(parsed.coordinates,parsed.elevations,lapCount);
+          routeLines=Array.from({length:lapCount},()=>analysis.segments.map(segment=>segment.coordinates)).flat();
+          displaySamples=gpxRouteSamples(analysis.segments,lapCount);
         }
         const routePoints=routeLines.flat();
         if(routePoints.length<2)throw new Error("Trasa je příliš krátká.");
@@ -288,10 +247,9 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
         }
         resizeMap();
         setState("ready");
-        window.clearTimeout(timeout);
         requestAnimationFrame(()=>{if(alive)updateRouteOverlay();});
       } catch (error) {
-        if (alive && (error as Error).name !== "AbortError") {
+        if (alive) {
           console.error("Route map load failed:", error);
           setState("error");
         }
@@ -302,8 +260,6 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
 
     return () => {
       alive = false;
-      controller.abort();
-      window.clearTimeout(timeout);
       window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
       follower?.dispose();
@@ -311,8 +267,10 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
       updateOverlay.current = null;
     };
   }, [gpxUrl, recordedTrack, laps, interactive, nearViewport, compact]);
+  const routeDifficulty=showDifficulty?resolveRouteDifficulty(difficulty,stats?.distanceKm??(gpxSummary?.distanceKm??0)*laps,stats?.elevationGain??(gpxSummary?.elevationGain==null?null:gpxSummary.elevationGain*laps),stats?.partialElevation??gpxSummary?.partialElevation??true):null;
   return (
     <div className={`route-visualization route-visualization-${mapStyle} ${interactive ? "route-visualization-interactive" : "route-visualization-preview"} route-map-loading-${state}${compact?" route-visualization-compact":""}`}>
+      {routeDifficulty&&<div className="route-difficulty-row"><span className={"route-difficulty route-difficulty-"+routeDifficulty.level}>Obtížnost: {ROUTE_DIFFICULTY_LABELS[routeDifficulty.level]}{routeDifficulty.approximate?" (odhad)":""}</span></div>}
       <dl className="route-compact-stats route-live-stats" data-scrubbing={!!activeSample}>
         <div><dt>{activeSample?"Bod na trase":"Vzdálenost"}</dt><dd>{activeSample?formatRouteDistance(activeSample.distanceKm,true):stats?formatRouteDistance(stats.distanceKm):previewDistance||"—"}</dd></div>
         <div><dt>{activeSample?"Stoupání dosud":"Stoupání"}</dt><dd>{stats?.elevationGain!=null?`+${Math.round(activeSample?activeSample.gainMeters??0:stats.elevationGain)} m`:"—"}</dd></div>

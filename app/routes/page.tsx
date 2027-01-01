@@ -3,7 +3,7 @@ import RouteDetailDialog from "../components/RouteDetailDialog";
 
 import { requestConfirmation } from "../components/AppConfirmation";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Map, Download, MapPinned, FileUp, Upload, ChevronDown, Settings2, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
@@ -15,10 +15,14 @@ import {gpxDownloadUrl} from "../lib/gpxSharing";
 import FormField from "../components/FormField";
 import EntryFormPanel from "../components/EntryFormPanel";
 import { parseDistanceKm, type RouteGroup, type RouteItem } from "../lib/routes";
+import { analyzeGpx, formatGpxDistance, gpxWarnings, MAX_GPX_SIZE, type GpxSummary } from "../lib/gpx";
+import {isRouteDifficulty,resolveRouteDifficulty,ROUTE_DIFFICULTY_LABELS,type RouteDifficultyChoice} from "../lib/routeDifficulty";
 import { getRecommendedRouteGroups } from "../lib/recommendedRoutes";
 import { auth } from "../lib/firebase";
 import useAdminGuard from "../lib/useAdminGuard";
 import { showAppToast } from "../components/AppToast";
+
+type AdminRouteItem={id:string;name:string;activity:string;description?:string;gpxUrl?:string;isStatic?:boolean;disabled?:boolean;deleted?:boolean;difficulty?:RouteDifficultyChoice;gpxSummary?:GpxSummary};
 
 export default function RoutesPage() {
   const router = useRouter();
@@ -31,8 +35,13 @@ export default function RoutesPage() {
   const [routeFile, setRouteFile] = useState<File | null>(null);
   const [routeName, setRouteName] = useState("");
   const [routeDescription, setRouteDescription] = useState("");
+  const [routeDifficulty,setRouteDifficulty]=useState<RouteDifficultyChoice>("auto");
+  const [routeGpxSummary,setRouteGpxSummary]=useState<GpxSummary|null>(null);
+  const [fileChecking,setFileChecking]=useState(false);
+  const [fileError,setFileError]=useState("");
+  const fileVersion=useRef(0);
   const [routeBusy, setRouteBusy] = useState(false);
-  const [adminRoutes, setAdminRoutes] = useState<Array<{id:string;name:string;activity:string;description?:string;gpxUrl?:string;isStatic?:boolean;disabled?:boolean;deleted?:boolean}>>([]);
+  const [adminRoutes, setAdminRoutes] = useState<AdminRouteItem[]>([]);
   const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
   const [showRouteForm, setShowRouteForm] = useState(false);
   const [routeSort, setRouteSort] = useState<"shortest" | "longest">("shortest");
@@ -77,22 +86,43 @@ export default function RoutesPage() {
   const resetRouteForm = () => {
     setEditingRouteId(null); setShowRouteForm(false); setRouteFile(null); setRouteName("");
     setRouteDescription("");
+    fileVersion.current++;setFileChecking(false);setFileError("");setRouteGpxSummary(null);setRouteDifficulty("auto");
     const input = document.getElementById("routes-admin-gpx") as HTMLInputElement | null;
     if (input) input.value = "";
   };
 
-  const startEditRoute = (route: {id:string;name:string;activity:string;description?:string}) => {
+  const startEditRoute = (route: AdminRouteItem) => {
     setEditingRouteId(route.id);
     setShowRouteForm(true);
     setRouteName(route.name || "");
     setRouteDescription(route.description || "");
+    fileVersion.current++;setFileChecking(false);setFileError("");setRouteGpxSummary(route.gpxSummary??null);setRouteDifficulty(isRouteDifficulty(route.difficulty)?route.difficulty:"auto");
     setRouteFile(null);
     const input = document.getElementById("routes-admin-gpx") as HTMLInputElement | null;
     if (input) input.value = "";
   };
 
+  const checkRouteFile=async(file:File|null)=>{
+    const version=++fileVersion.current;
+    setRouteFile(file);setFileError("");setFileChecking(false);
+    if(!file){setRouteGpxSummary(adminRoutes.find(r=>r.id===editingRouteId)?.gpxSummary??null);return;}
+    setRouteGpxSummary(null);
+    if(!file.name.toLowerCase().endsWith(".gpx")||file.size<=0||file.size>MAX_GPX_SIZE){setFileError("Vyber platný GPX soubor do 15 MB.");return;}
+    setFileChecking(true);
+    try{
+      const text=await file.text();
+      if(version!==fileVersion.current)return;
+      const analysis=analyzeGpx(text);
+      if(!analysis||new DOMParser().parseFromString(text,"application/xml").querySelector("parsererror"))throw new Error("GPX soubor je neplatný nebo neobsahuje trasu.");
+      setRouteGpxSummary(analysis.summary);
+      if(analysis.summary.invalidCoordinates)setFileError("GPX obsahuje neplatné souřadnice. Oprav soubor a nahraj jej znovu.");
+    }catch(error){if(version===fileVersion.current)setFileError(error instanceof Error?error.message:"Soubor se nepodařilo zkontrolovat.");}
+    finally{if(version===fileVersion.current)setFileChecking(false);}
+  };
+
   const saveRoute = async () => {
-    if(routeBusy)return;
+    if(routeBusy||fileChecking)return;
+    if(fileError||(routeFile&&!routeGpxSummary)){showAppToast(fileError||"GPX se nepodařilo zkontrolovat.","error");return;}
     if (!routeName.trim()) { showAppToast("Zadej název trasy.", "error"); return; }
     if (!editingRouteId && !routeFile) { showAppToast("Vyber GPX soubor.", "error"); return; }
     setRouteBusy(true);
@@ -104,6 +134,7 @@ export default function RoutesPage() {
       const form = new FormData();
       form.append("name", routeName);
       form.append("description", routeDescription);
+      form.append("difficulty",routeDifficulty);
       if (routeFile) form.append("file", routeFile);
       let response: Response;
       if (editingRouteId) {
@@ -164,7 +195,8 @@ export default function RoutesPage() {
     }finally{setRouteBusy(false);}
   };
 
-  const visibleRoutes = allGroups
+  const automaticDifficulty=routeGpxSummary?resolveRouteDifficulty("auto",routeGpxSummary.distanceKm,routeGpxSummary.elevationGain,routeGpxSummary.partialElevation):null;
+  const visibleRoutes = React.useMemo(()=>allGroups
     .flatMap(group => group.routes.map(route => ({ route, groupTitle: group.title })))
     .sort((a, b) => {
       const left = parseDistanceKm(a.route.distance);
@@ -173,7 +205,7 @@ export default function RoutesPage() {
         if (left !== right) return left === null ? 1 : -1;
       } else if (left !== right) return routeSort === "shortest" ? left - right : right - left;
       return a.route.name.localeCompare(b.route.name, "cs");
-    });
+    }),[allGroups,routeSort]);
 
   return (
     <>
@@ -184,11 +216,15 @@ export default function RoutesPage() {
         {adminAccess === "allowed" && showRouteForm && (
           <EntryFormPanel title={editingRouteId ? "Upravit trasu" : "Přidat trasu"} busy={routeBusy} onClose={resetRouteForm}>
             <div className="admin-route-form professional-form">
-              <label className="run-form-upload"><span><FileUp size={19} aria-hidden="true"/> {routeFile?routeFile.name:editingRouteId?"Nahradit GPX soubor (volitelné)":"Vybrat GPX soubor"}</span><input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => setRouteFile(e.target.files?.[0] || null)} /></label>
+              <label className="run-form-upload"><span><FileUp size={19} aria-hidden="true"/> {routeFile?routeFile.name:editingRouteId?"Nahradit GPX soubor (volitelné)":"Vybrat GPX soubor"}</span><input aria-label="GPX soubor" disabled={routeBusy} id="routes-admin-gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onChange={e => void checkRouteFile(e.target.files?.[0] || null)} /></label>
+              {fileChecking&&<p role="status">Kontroluji GPX…</p>}
+              {fileError&&<p role="alert" className="route-gpx-warning">{fileError}</p>}
+              {routeGpxSummary&&<div className="route-gpx-check"><small>{formatGpxDistance(routeGpxSummary.distanceKm)} · {routeGpxSummary.pointCount} bodů · {routeGpxSummary.elevationGain===null?"Výška neznámá":"+"+Math.round(routeGpxSummary.elevationGain)+" m stoupání"}</small>{gpxWarnings(routeGpxSummary).filter(w=>!w.startsWith("Neplatné souřadnice")).map(w=><p className="route-gpx-warning" key={w}>{w}</p>)}</div>}
               <FormField label="Název trasy"><input aria-label="Název trasy" maxLength={120} disabled={routeBusy} type="text" value={routeName} onChange={e => setRouteName(e.target.value)} placeholder="Název trasy" /></FormField>
+              <FormField label="Obtížnost" hint="Automaticky podle délky a stoupání; podle terénu ji můžeš upravit."><select aria-label="Obtížnost trasy" value={routeDifficulty} disabled={routeBusy} onChange={event=>setRouteDifficulty(event.target.value as RouteDifficultyChoice)}><option value="auto">Automaticky{automaticDifficulty?` – ${ROUTE_DIFFICULTY_LABELS[automaticDifficulty.level]}${automaticDifficulty.approximate?" (odhad)":""}`:""}</option><option value="easy">Lehká</option><option value="moderate">Střední</option><option value="hard">Náročná</option></select></FormField>
               <FormField label="Popis trasy"><textarea className="run-form-description" aria-label="Popis trasy" maxLength={500} disabled={routeBusy} value={routeDescription} onChange={e => setRouteDescription(e.target.value)} placeholder="Popis trasy" rows={3} /></FormField>
               <div className="admin-route-form-actions">
-                <button type="button" className="run-primary-button route-save-action" onClick={() => void saveRoute()} disabled={routeBusy}>
+                <button type="button" className="run-primary-button route-save-action" onClick={() => void saveRoute()} disabled={routeBusy||fileChecking||!!fileError}>
                   <Upload size={18}/>{routeBusy ? "Ukládám…" : editingRouteId ? "Uložit změny" : "Přidat trasu"}
                 </button>
                 <button type="button" className="run-secondary-button" onClick={resetRouteForm} disabled={routeBusy}>Zrušit</button>
@@ -219,7 +255,7 @@ export default function RoutesPage() {
           .route-map-preview-button{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;border-radius:16px;overflow:hidden}
           .route-card-main-button{display:flex;width:100%;box-sizing:border-box;cursor:pointer;border:0;background:transparent;color:inherit;padding:0;text-align:left;font:inherit}
           .route-card-main-button:hover{background:rgba(255,255,255,.04)}
-          .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+          .route-difficulty-row{display:flex;align-items:center;margin:.15rem 0 .45rem}.route-difficulty{display:inline-flex;align-items:center;border:1px solid currentColor;border-radius:999px;padding:.2rem .55rem;font-size:.78rem;font-weight:650;line-height:1.3}.route-difficulty-easy{color:#16834f;background:#16834f15}.route-difficulty-moderate{color:#a76b00;background:#a76b0015}.route-difficulty-hard{color:#c63d4d;background:#c63d4d15}html:not([data-theme="white"]):not([data-appearance="light"]) .route-difficulty-easy{color:#80dfaf}html:not([data-theme="white"]):not([data-appearance="light"]) .route-difficulty-moderate{color:#ffcb6b}html:not([data-theme="white"]):not([data-appearance="light"]) .route-difficulty-hard{color:#ff9ca6}.route-gpx-check{display:grid;gap:.25rem;font-size:.85rem}.route-gpx-warning{margin:.1rem 0;color:inherit;font-weight:600;line-height:1.4}\n          .route-map-preview-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
           @media(max-width:620px){.routes-disabled-row{align-items:stretch;flex-direction:column}.routes-disabled-actions{width:100%}.routes-disabled-actions button{flex:1;min-width:0}}
         `}</style>
         {adminAccess === "allowed" && (
@@ -287,7 +323,7 @@ export default function RoutesPage() {
                 </div>
               </button>
               {route.gpxUrl ? (
-                <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} interactive={false} mapStyle="standard" compact previewDistance={route.distance} previewDescription={route.description} onOpenPreview={()=>setSelectedRoute({route,groupTitle})}/>
+                <RouteMap gpxUrl={route.gpxUrl} mapUrl={route.mapUrl} name={route.name} laps={route.laps} showDifficulty difficulty={route.difficulty} gpxSummary={route.gpxSummary} interactive={false} mapStyle="standard" compact previewDistance={route.distance} previewDescription={route.description} onOpenPreview={()=>setSelectedRoute({route,groupTitle})}/>
               ) : (
                 <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl>
                 {route.description&&<p className="route-compact-description">{route.description}</p>}</>
@@ -314,7 +350,7 @@ export default function RoutesPage() {
           <RouteDetailDialog title={selectedRoute.route.name} onDismiss={closeRouteDetail}>
               {selectedRoute.route.gpxUrl ? (
                 <div className="route-detail-map">
-                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
+                  <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} showDifficulty difficulty={selectedRoute.route.difficulty} gpxSummary={selectedRoute.route.gpxSummary} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
                 </div>
               ) : <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{selectedRoute.route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl><p className="route-detail-description">{selectedRoute.route.description}</p></>}
               <div className="route-card-actions route-detail-actions">

@@ -1,6 +1,6 @@
 "use client";
 import { applyVillageWeather } from "../lib/useThemeLoader";
-import { renderWeatherCard, WEATHER_REFRESH_MS as REFRESH_MS } from "./WeatherCardDisplay";
+import { renderWeatherCard as WeatherCardView, WEATHER_REFRESH_MS as REFRESH_MS } from "./WeatherCardDisplay";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WeatherResponse } from "../lib/weather";
@@ -183,6 +183,5 @@ export default function WeatherCard() {
     };
   }, [loadWeather]);
 
-  return renderWeatherCard({weather, now, refreshing, locating, usingGps, followLocation, locationName, locationError, locationStatus,
-    error, refreshStatus, showModelInfo, chooseLocation, loadWeather, setShowModelInfo});
+  return <WeatherCardView weather={weather} now={now} refreshing={refreshing} locating={locating} usingGps={usingGps} followLocation={followLocation} locationName={locationName} locationError={locationError} locationStatus={locationStatus} error={error} refreshStatus={refreshStatus} showModelInfo={showModelInfo} chooseLocation={chooseLocation} loadWeather={loadWeather} setShowModelInfo={setShowModelInfo}/>;
 }

@@ -47,7 +47,7 @@ test('weather reports GPS failure, automatically recovers, names the place, and 
     document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},window:{setTimeout:()=>1,clearTimeout(){},setInterval:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearInterval:id=>timers.delete(id),addEventListener(){},removeEventListener(){}},
     fetch:async url=>{requests.push(url);return Response.json(url.includes('/location?')?{name:'Dolní Lhota'}:weather);},
   }).default;
-  const render=()=>{hook=0;const result=Card();effects.splice(0).forEach(fn=>fn());return result;};
+  const render=()=>{hook=0;const result=Card();effects.splice(0).forEach(fn=>fn());return typeof result.type==="function"?result.type(result.props):result;};
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const tickGps=()=>{clock+=60000;[...timers.values()].find(t=>t.ms===60000).fn();};
   render(); await flush();
