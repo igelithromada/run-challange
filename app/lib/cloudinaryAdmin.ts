@@ -119,8 +119,10 @@ export async function getCloudinaryUsage(date?:string) {
 }
 
 
+export type PhotoInventoryAsset={publicId:string;createdAt:string;bytes:number;url?:string};
+
 /** Read-only inventory, bounded to a single provider page per admin request. */
-export async function listApplicationAssets(cursor?: string) {
+export async function listApplicationAssets(cursor?: string):Promise<{assets:PhotoInventoryAsset[];nextCursor:string|null}> {
   requireCloudinaryCredentials();
   const url = new URL(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/resources/image/upload`);
   url.searchParams.set("prefix","dolni-lhota/users/");
@@ -137,3 +139,23 @@ export async function listApplicationAssets(cursor?: string) {
   };
 }
 
+
+// The first versions of this app uploaded to Cloudinary's dynamic asset
+// folder "runs", while their public IDs were at the root. Search by actual
+// asset folder, not public-ID prefix. Do not include sample or raw assets.
+export async function listLegacyApplicationAssets(cursor?:string):Promise<{assets:(PhotoInventoryAsset&{legacy:true})[];nextCursor:string|null}> {
+  requireCloudinaryCredentials();
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/resources/search`,{
+    method:"POST",
+    headers:{Authorization:`Basic ${Buffer.from(`${API_KEY}:${API_SECRET}`).toString("base64")}`,"Content-Type":"application/json"},
+    body:JSON.stringify({expression:'resource_type:image AND type:upload AND asset_folder="runs"',max_results:100,...(cursor?{next_cursor:cursor}:{})}),
+    cache:"no-store",signal:AbortSignal.timeout(10000)
+  });
+  if(!response.ok)throw new Error("Starší fotografie se nepodařilo načíst.");
+  const data=await response.json();
+  if(!Array.isArray(data.resources))throw new Error("Neplatná odpověď úložiště.");
+  return {
+    assets:data.resources.filter((a:{asset_folder?:unknown;resource_type?:unknown;type?:unknown;public_id?:unknown})=>a.asset_folder==="runs"&&a.resource_type==="image"&&a.type==="upload"&&typeof a.public_id==="string"&&/^[A-Za-z0-9_-]{1,255}$/.test(a.public_id)).map((a:{public_id:string;created_at?:string;bytes?:number;secure_url?:string})=>({publicId:a.public_id as string,createdAt:typeof a.created_at==="string"?a.created_at:"",bytes:Number.isFinite(a.bytes)?a.bytes as number:0,url:cloudinaryPublicIdFromUrl(a.secure_url)===a.public_id?a.secure_url as string:"",legacy:true as const})),
+    nextCursor:typeof data.next_cursor==="string"?data.next_cursor:null
+  };
+}

@@ -20,12 +20,17 @@ const cloudinaryRows:{key:keyof CloudinaryUsageMetrics;title:string;format:(valu
 function CloudinaryBreakdown({usage}:{usage:NonNullable<ServiceUsage["cloudinary"]>}){
  const previous=usage.previous;
  return <>
+  <small>Aktuální souhrn Cloudinary</small>
   <div className="admin-status-rows">{cloudinaryRows.map(row=>{
-   const value=usage[row.key],old=previous?.[row.key];
-   const delta=typeof value==="number"&&typeof old==="number"?value-old:null;
-   return <div key={row.key}><span>{row.title}</span><strong>{typeof value==="number"?row.format(value):"—"}{delta!==null&&Math.abs(delta)>0.000001&&<small style={{display:"block",fontWeight:500,color:"var(--hierarchy-muted)"}}>{delta>0?"+":"−"}{row.format(Math.abs(delta))}</small>}</strong></div>;
+   const value=usage[row.key];
+   return <div key={row.key}><span>{row.title}</span><strong>{typeof value==="number"?row.format(value):"—"}</strong></div>;
   })}</div>
-  {previous&&Object.values(previous).some(value=>typeof value==="number")?<small>Změna oproti reportu z {new Date(previous.date+"T12:00:00Z").toLocaleDateString("cs-CZ")}. Jde o čistou změnu, nikoli počet nových nahrání.</small>:<small>Historické srovnání není dostupné.</small>}
+  {previous&&Object.values(previous).some(value=>typeof value==="number")?<><small>Samostatný denní report · {new Date(previous.date+"T12:00:00Z").toLocaleDateString("cs-CZ")}</small>
+   <div className="admin-status-rows">{cloudinaryRows.filter(row=>row.key!=="credits").map(row=>{
+    const value=previous[row.key];return <div key={row.key}><span>{row.title}</span><strong>{typeof value==="number"?row.format(value):"—"}</strong></div>;
+   })}</div>
+   <small>Denní přenos a transformace nejsou srovnatelné s 30denním souhrnem; úložiště a počty souborů jsou stav z daného dne.</small>
+  </>:<small>Denní report není dostupný.</small>}
   <small>Kredity zahrnují úložiště, přenos a transformace v průběžném 30denním období. Prohlížení fotografií může zvýšit spotřebu i bez nahrávání.</small>
  </>;
 }

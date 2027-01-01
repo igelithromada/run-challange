@@ -1,5 +1,5 @@
 import {requireAdmin,authErrorResponse} from "../../../lib/apiAuth";
-import {listApplicationAssets,deleteCloudinaryImages} from "../../../lib/cloudinaryAdmin";
+import {listApplicationAssets,listLegacyApplicationAssets,deleteCloudinaryImages} from "../../../lib/cloudinaryAdmin";
 import {createHash} from "node:crypto";
 import {FieldValue,Timestamp,type Firestore} from "firebase-admin/firestore";
 import {photoSizeStatus,type PhotoKind} from "../../../lib/photoLimits";
@@ -13,28 +13,33 @@ export async function GET(request:Request){
   const {adminDb}=await requireAdmin(request);
   const cursor=new URL(request.url).searchParams.get("cursor")||"";
   if(cursor.length>2048)return Response.json({error:"Neplatná stránka inventury."},{status:400,headers});
-  const inventory=await listApplicationAssets(cursor||undefined);
-  const references=await findReferences(adminDb);
+  // Current prefix and old dynamic asset folder are distinct scopes.
+  const legacyOnly=cursor.startsWith("legacy:");
+  const current=legacyOnly?null:await listApplicationAssets(cursor||undefined);
+  const legacy=legacyOnly||!current?.nextCursor?await listLegacyApplicationAssets(legacyOnly?cursor.slice(7)||undefined:undefined):null;
+  const inventory={assets:[...(current?.assets||[]).map(asset=>({...asset,legacy:false})),...(legacy?.assets||[])],nextCursor:current?.nextCursor||(legacy?.nextCursor?"legacy:"+legacy.nextCursor:null)};
+  const legacyIds=new Set(inventory.assets.filter(asset=>asset.legacy).map(asset=>asset.publicId));
+  const references=await findReferences(adminDb,legacyIds);
   const registry=await Promise.all(inventory.assets.map((asset:{publicId:string})=>adminDb.collection("mediaUploads").doc(createHash("sha256").update(asset.publicId).digest("hex")).get()));
-  const assets=inventory.assets.map((asset:{publicId:string;createdAt:string;bytes:number},i:number)=>{
+  const assets=inventory.assets.map((asset,i:number)=>{
    const refs=references.get(asset.publicId)||[];
    const data=registry[i].data();
    const kinds:PhotoKind[]=refs.filter(r=>r.active).map(r=>r.kind==="Profilová fotografie"?"avatar":r.kind==="Avatar týmu"||r.kind==="Avatar výzvy"?"cover":"activity");
    if(data?.kind==="avatar"||data?.kind==="cover"||data?.kind==="activity")kinds.push(data.kind);
    const classification=classifyMedia(refs,asset.createdAt,registry[i].exists);
    const blocked=!!data&&(data.state==="deleting"||data.state==="deleted"||(Array.isArray(data.references)&&data.references.length>0));
-   const scheduled=data?.lifecycleVersion===2&&typeof data.cleanupAfter?.toDate==="function"&&Array.isArray(data.references)&&data.references.length===0&&["pending","detached","deleting"].includes(data.state);
+   const scheduled=!asset.legacy&&data?.lifecycleVersion===2&&typeof data.cleanupAfter?.toDate==="function"&&Array.isArray(data.references)&&data.references.length===0&&["pending","detached","deleting"].includes(data.state);
    const cleanupAfter=scheduled?data.cleanupAfter.toDate().toISOString():null;
-   return {...asset,...classification,...photoSizeStatus(asset.bytes,kinds),cleanupAfter,managed:data?.lifecycleVersion===2,canDelete:classification.canDelete&&!blocked,deleteReason:blocked?"Soubor má evidovanou vazbu nebo se maže.":classification.deleteReason,references:refs};
+   return {...asset,...classification,status:asset.legacy&&blocked&&classification.status==="review"?"historical":classification.status,...photoSizeStatus(asset.bytes,kinds),cleanupAfter,managed:data?.lifecycleVersion===2,canDelete:classification.canDelete&&!blocked&&!asset.legacy,deleteReason:blocked?"Soubor má evidovanou vazbu nebo se maže.":asset.legacy&&classification.canDelete?"Stará složka · po ověření lze odstranit přímo v Cloudinary.":classification.deleteReason,references:refs};
   });
-  return Response.json({assets,nextCursor:inventory.nextCursor,readOnly:false,notice:"Inventura zahrnuje pouze obrázky ve složce aplikace. Místní koncepty nejsou zahrnuty."},{headers});
+  return Response.json({assets,nextCursor:inventory.nextCursor,readOnly:false,notice:"Inventura zahrnuje současnou složku aplikace i starou složku runs. Starší soubory jsou pouze k prověření. Místní koncepty nejsou zahrnuty."},{headers});
  }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Inventuru se nepodařilo dokončit."},{status:auth?.status??500,headers});}
 }
 
-async function findReferences(adminDb:Firestore){
- const collections=["users","publicProfiles","runs","teams","challenges","communityChat","photoCleanup","mediaRetirement","communityEvents","notifications"];
+async function findReferences(adminDb:Firestore,legacyIds:ReadonlySet<string>=new Set()){
+ const collections=["users","publicProfiles","runs","teams","challenges","communityChat","photoCleanup","mediaRetirement","communityEvents","notifications","activityJobs","feedback","recommendedRoutes","appSettings","appConfig"];
  const snapshots=await Promise.all([...collections.map(name=>adminDb.collection(name).get()),...["comments","participants","members"].map(name=>adminDb.collectionGroup(name).get())]);
- return buildMediaReferences(snapshots.flatMap(snapshot=>snapshot.docs.map(doc=>({path:doc.ref.path,data:doc.data()}))));
+ return buildMediaReferences(snapshots.flatMap(snapshot=>snapshot.docs.map(doc=>({path:doc.ref.path,data:doc.data()}))),legacyIds);
 }
 
 // Confirmed single-file deletion, independent of automatic grace periods.

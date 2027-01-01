@@ -67,3 +67,57 @@ test("manual queue cleanup requires admin and rate limit; never accepts arbitrar
  assert.deepEqual(await response.json(),{ok:true,deleted:1,pending:0});
  assert.equal(calls,1);
 });
+
+test("legacy root IDs are indexed only from verified runs-folder assets, including historical and transformed references",()=>{
+ const docs=[
+  {path:"users/a",data:{avatarUrl:"https://test/c_fill,w_100/old-avatar"}},
+  {path:"runs/a",data:{imageUrl:"https://test/old-run"}},
+  {path:"runs/b",data:{imagePublicIds:["old-history"],imageUrl:"https://test/foreign"}},
+  {path:"feedback/a",data:{other:"https://test/old-extra"}}
+ ];
+ const refs=buildMediaReferences(docs,new Set(["old-avatar","old-run","old-history","old-extra","unreferenced"]));
+ assert.equal(classifyMedia(refs.get("old-avatar"),"2025-01-01",false).status,"referenced");
+ assert.equal(classifyMedia(refs.get("old-run"),"2025-01-01",false).status,"referenced");
+ assert.equal(classifyMedia(refs.get("old-history"),"2025-01-01",false).status,"historical");
+ assert.equal(classifyMedia(refs.get("old-extra"),"2025-01-01",false).status,"historical");
+ assert.equal(refs.has("foreign"),false);
+ assert.equal(refs.has("unreferenced"),false);
+});
+
+test("legacy inventory uses exact dynamic folder and filters out foreign assets and non-images",async()=>{
+ const local={exports:{}};
+ const base="https://res.cloudinary.com/dvb4jm8cw/image/upload/v123/";
+ const sample={public_id:"old1",asset_folder:"runs",resource_type:"image",type:"upload",secure_url:base+"old1.jpg",created_at:"2025-01-01",bytes:100};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/lib/cloudinaryAdmin.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+  module:local,exports:local.exports,require,process:{env:{CLOUDINARY_API_KEY:"test",CLOUDINARY_API_SECRET:"test"}},URL,Buffer,AbortSignal,
+  fetch:async(url,params)=>{assert.match(url,/\/resources\/search$/);assert.equal(params.method,"POST");assert.equal(JSON.parse(params.body).expression,'resource_type:image AND type:upload AND asset_folder="runs"');assert.equal(JSON.parse(params.body).next_cursor,"next");return Response.json({resources:[sample,{...sample,asset_folder:"other"},{...sample,resource_type:"raw"},{...sample,type:"private"},{...sample,public_id:"nested/old"}],next_cursor:"next2"});}
+ });
+ const result=await local.exports.listLegacyApplicationAssets("next");
+ assert.equal(result.assets.length,1);
+ assert.equal(result.assets[0].legacy,true);
+ assert.equal(result.assets[0].publicId,"old1");
+ assert.equal(result.assets[0].url,base+"old1.jpg");
+ assert.equal(result.nextCursor,"next2");
+});
+
+test("legacy images are visible in admin inventory but never deletable by the media audit endpoint",async()=>{
+ const local={exports:{}};
+ const db={collection:()=>({get:async()=>({docs:[]}),doc:()=>({get:async()=>({exists:false,data:()=>undefined})})}),collectionGroup:()=>({get:async()=>({docs:[]})})};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/api/admin/media-audit/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+  module:local,exports:local.exports,Response,URL,Set,Map,require(dep){
+   if(dep.endsWith("apiAuth"))return {requireAdmin:async()=>({adminDb:db}),authErrorResponse:()=>null};
+   if(dep.endsWith("cloudinaryAdmin"))return {listApplicationAssets:async()=>({assets:[{publicId:id("new"),createdAt:"2026-01-01",bytes:100}],nextCursor:null}),listLegacyApplicationAssets:async()=>({assets:[{publicId:"old",legacy:true,createdAt:"2025-01-01",bytes:100}],nextCursor:null}),deleteCloudinaryImages:async()=>{throw Error("must not delete")}};
+   if(dep.endsWith("mediaAuditReferences"))return {buildMediaReferences:(docs,ids)=>{assert.equal(ids.has("old"),true);return new Map()},classifyMedia:()=>({status:"review",canDelete:true})};
+   if(dep.endsWith("photoLimits"))return {photoSizeStatus:()=>({})};
+   if(dep==="node:crypto")return require(dep);
+   return {};
+  }
+ });
+ const response=await local.exports.GET(new Request("https://example.test/api/admin/media-audit"));
+ assert.equal(response.status,200);
+ const payload=await response.json();
+ assert.equal(payload.assets.length,2);
+ assert.equal(payload.assets.find(a=>a.legacy).canDelete,false);
+ assert.equal(payload.assets.find(a=>!a.legacy).canDelete,true);
+ assert.equal((await local.exports.DELETE(new Request("https://example.test/api/admin/media-audit",{method:"DELETE",body:JSON.stringify({publicId:"old",confirmed:true})}))).status,400);
+});
