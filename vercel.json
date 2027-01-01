@@ -7,5 +7,10 @@
       "timezone": "Europe/Prague",
       "requestMethod": "GET"
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
   }
 }
