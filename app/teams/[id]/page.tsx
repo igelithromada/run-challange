@@ -193,7 +193,7 @@ export default function TeamDetailPage() {
 
   return (
     <>
-      <Navbar title={team.name || "Tým"} onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
+      <Navbar title="Detail týmu" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       <main className="container team-detail-page">
@@ -249,3 +249,4 @@ export default function TeamDetailPage() {
     </>
   );
 }
+

@@ -295,7 +295,7 @@ export default function LoginPage() {
             <label><span>E-mail</span><input name="email" type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
             <div className="auth-password-field"><label htmlFor="auth-password"><span>Heslo</span></label><div className="auth-password-control"><input name="password" id="auth-password" type={showPassword ? "text" : "password"} autoComplete="current-password" value={heslo} onChange={e => setHeslo(e.target.value)} required /><button type="button" aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"} aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)} className="auth-password-toggle">{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></div>
             <button type="submit" className="auth-primary" disabled={busy}><LogIn size={18} /> {busy ? "Přihlašuji…" : "Přihlásit"}</button>
-            <button type="button" className="auth-secondary" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
+            <button type="button" className="auth-secondary auth-quiet-action" onClick={() => switchView("reset")} disabled={busy}>Zapomněl jsem heslo</button>
             <button type="button" className="auth-link-button" disabled={busy} onClick={() => switchView("question")}>Nemáš účet? <strong>Přidat se k nám</strong></button>
           </form>
         )}
@@ -308,7 +308,7 @@ export default function LoginPage() {
               Pokud zpráva nepřijde, zkontroluj složku Spam a správnost e-mailu.
             </div>
             <button type="button" className="auth-primary" onClick={() => switchView("login")}><ArrowLeft size={16} /> Zpět na přihlášení</button>
-            <button type="button" className="auth-secondary" onClick={() => switchView("reset")}>Zkusit znovu nebo změnit e-mail</button>
+            <button type="button" className="auth-secondary auth-quiet-action" onClick={() => switchView("reset")}>Zkusit znovu nebo změnit e-mail</button>
           </div>
         ) : (
           <form className="auth-form" onSubmit={handleForgotPassword}>
@@ -347,4 +347,5 @@ export default function LoginPage() {
     </main>
   );
 }
+
 

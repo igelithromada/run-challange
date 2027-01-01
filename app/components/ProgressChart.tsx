@@ -21,12 +21,12 @@ function ProgressMetrics({ totals, activityType }: { totals: ProgressTotals; act
   const strength = isStrengthActivity(activityType);
   const hasTime = totals.count > 0 && totals.completeTime;
   return <RecordMetrics layout="summary">
-    <Metric tone={strength ? "repetitions" : "distance"} label={strength ? "Opakování" : "Vzdálenost"}
+    <Metric keepUnit tone={strength ? "repetitions" : "distance"} label={strength ? "Opakování" : "Vzdálenost"}
       icon={strength ? <ActivityTypeIcon type={activityType}/> : undefined}
       value={formatMetricNumber(totals.amount)} unit={activityUnit(activityType)}/>
-    <Metric tone="time" label="Čas" value={hasTime ? formatCompactActivityTime(totals.minutes) : "—"}/>
-    <Metric tone="count" icon={<CalendarDays/>} label="Aktivity" value={totals.count}/>
-    {!strength && <Metric tone="pace" {...activityRateMetric(activityType,hasTime?paceFromDistance(totals.amount,totals.minutes):null,"average")}/>}
+    <Metric keepUnit tone="time" label="Čas" value={hasTime ? formatCompactActivityTime(totals.minutes) : "—"}/>
+    <Metric keepUnit tone="count" icon={<CalendarDays/>} label="Aktivity" value={totals.count}/>
+    {!strength && <Metric keepUnit tone="pace" {...activityRateMetric(activityType,hasTime?paceFromDistance(totals.amount,totals.minutes):null,"average")}/>}
   </RecordMetrics>;
 }
 
@@ -130,3 +130,4 @@ export default function ProgressChart({
       </>}
   </section>;
 }
+

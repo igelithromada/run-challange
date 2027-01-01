@@ -100,7 +100,10 @@ export function customPalette(seed: string) {
   const border=ensure(mix(seed,ink,.45),surfaces,3,ink);
   const muted=ensure(mix(seed,ink,.72),surfaces,4.5,ink);
   const buttonInk=contrast(accent,"#ffffff")>=4.5?"#ffffff":"#000000";
+  const iconColors={run:"#ef985c",walk:"#b4cf65",squat:"#db8bb4",pushup:"#b6a0db",award:"#e5bf68",target:"#65bc89",community:"#65b5e5",distance:"#62d8d1",calendar:"#9da9c9",time:"#a5c9ff",pace:"#f4df76",repetitions:"#8889ff",progress:"#a4f0cf",camera:"#ff817a",records:"#c8b49a"};
+  const iconVariables=Object.fromEntries(Object.entries(iconColors).map(([name,color])=>["--custom-icon-"+name,ensure(color,surfaces,3,ink)]));
   return {light,variables:{
+    ...iconVariables,
     "--custom-theme-color":seed,"--custom-end":end,"--custom-card":card,
     "--custom-inner":inner,"--custom-hover":hover,"--custom-selected":selected,
     "--custom-field":field,"--custom-overlay":overlay,"--custom-ink":ink,
@@ -108,3 +111,4 @@ export function customPalette(seed: string) {
     "--custom-button-ink":buttonInk
   }};
 }
+

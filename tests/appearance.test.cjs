@@ -55,3 +55,17 @@ test('custom swatch ink meets WCAG 4.5 contrast on a grid of 5832 colors', () =>
   assert.equal(customPreviewInk('#36d1dc'),'#17212b');
   assert.equal(customPreviewInk('#777777'),'#000000');
 });
+
+
+test('custom theme semantic icon colors maintain contrasting foregrounds even for vivid seeds',()=>{
+ const {customPalette,colorLuminance}=require('../app/lib/appearance');
+ const contrast=(a,b)=>(Math.max(colorLuminance(a),colorLuminance(b))+.05)/(Math.min(colorLuminance(a),colorLuminance(b))+.05);
+ for(const seed of ['#ffff00','#fdca42','#ff00ff','#00ff00','#00ffff','#0000ff','#ff0000','#767676','#143958','#000000','#ffffff']){
+  const {variables:v}=customPalette(seed);
+  const icons=Object.entries(v).filter(([key])=>key.startsWith('--custom-icon-'));
+  assert.equal(icons.length,15);
+  for(const [key,color] of icons)for(const surface of ['--custom-card','--custom-inner','--custom-hover','--custom-selected','--custom-field','--custom-overlay','--custom-theme-color','--custom-end']){
+   assert.ok(contrast(color,v[surface])>=3-1e-8,seed+' '+key+' '+surface);
+  }
+ }
+});

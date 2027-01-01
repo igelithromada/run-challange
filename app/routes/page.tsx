@@ -348,7 +348,7 @@ export default function RoutesPage() {
         {selectedRoute && (
           <RouteDetailDialog title={selectedRoute.route.name} onDismiss={closeRouteDetail}>
               {selectedRoute.route.gpxUrl ? (
-                <div className="route-detail-map">
+                <div className="route-detail-map recommended-route-detail-map">
                   <RouteMap gpxUrl={selectedRoute.route.gpxUrl} mapUrl={selectedRoute.route.mapUrl} name={selectedRoute.route.name} laps={selectedRoute.route.laps} showDifficulty difficulty={selectedRoute.route.difficulty} gpxSummary={selectedRoute.route.gpxSummary} interactive mapStyle="standard" previewDistance={selectedRoute.route.distance} previewDescription={selectedRoute.route.description}/>
                 </div>
               ) : <><dl className="route-compact-stats"><div><dt>Vzdálenost</dt><dd>{selectedRoute.route.distance}</dd></div><div><dt>Stoupání</dt><dd>—</dd></div><div><dt>Nadm. výška</dt><dd>—</dd></div></dl><p className="route-detail-description">{selectedRoute.route.description}</p></>}
@@ -369,4 +369,5 @@ export default function RoutesPage() {
     </>
   );
 }
+
 

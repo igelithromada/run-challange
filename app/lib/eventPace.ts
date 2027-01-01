@@ -36,8 +36,21 @@ export function eventPaceForStorage(type:string,input:string,original?:{type:str
 }
 
 export function eventPaceMetric(type:string,stored:string){
- if(type!=="chůze")return {label:"Tempo",value:stored,unit:"min/km"};
+ if(type!=="chůze"){
+  const value=stored.trim().replace(/\s*(?:min\.?\s*\/\s*km|\/\s*km)$/i,"").trim();
+  return {label:"Tempo",value:parsePlannedPace(stored)===null?stored:value,unit:parsePlannedPace(stored)===null?undefined:"min/km"};
+ }
  const pace=plannedWalkingPace(stored);
  // A historical free-text plan (e.g. "volně") must not be relabelled as a numeric speed.
  return pace===null?{label:"Rychlost",value:stored,unit:undefined}:activityRateMetric(type,pace);
+}
+
+
+/** Render a unit once, preserving historical range/free-text values. */
+export function eventDistanceMetric(stored:string){
+ const text=stored.trim();
+ const value=text.replace(/(?:\s*km)+$/i,"").trim();
+ const hasSuffix=value!==text;
+ const bareDistance=/^\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?$/.test(text);
+ return hasSuffix&&value?{value,unit:"km"}:bareDistance?{value:text,unit:"km"}:{value:stored,unit:undefined};
 }

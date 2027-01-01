@@ -29,8 +29,8 @@ test('pace ranking puts unknown pace last and duration rounding carries into hou
 function renderResults(overrides={},dataset=runs){let i=0;const initial=[false,'a','běh','jednotlivci','km','rank','2026-11-16','2026-11-16','',profiles,'',null,false,true,0,false,false];for(const [key,value]of Object.entries(overrides))initial[Number(key)]=value;const hooks={...React,useState:()=>[initial[i++],()=>{}]};const blank={__esModule:true,default:()=>null};const Page=load('app/statistics/page.tsx',{react:hooks,'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged(){return()=>{};}},'../lib/firebase':{auth:{}},'../lib/useAdminGuard':{__esModule:true,default:()=> 'denied'},'../lib/useCommunityResults':{useCommunityResults:()=>({status:'fallback'})},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:()=>({data:dataset,loading:false,error:null})},'../lib/services/runs':{filteredRunsQuery:()=>({})},'../lib/services/publicProfiles':{getPublicProfiles:async()=>profiles},'../lib/services/community':{readCommunity:async()=>({bySport:{},joinedIds:[]})},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,'../components/DateTimeField':{__esModule:true,default:function DateTimeField(props){return React.createElement('button',{'aria-label':props.label},props.value||'Vybrat datum');}}}).default;return renderToStaticMarkup(React.createElement(Page));}
 test('merged screen retains every existing filter and all five summary values',()=>{
  const html=renderResults();for(const text of ['Já','Jednotlivci','Týmy','Kilometry','Tempo','Od data','Do data','Vzdálenost','Čas','Průměrné tempo','Aktivity','Účastníci','Hledat uživatele podle přezdívky','Abecedně'])assert.ok(html.includes(text),text);
- assert.match(html,/6 <small class="app-metric-unit">km<\/small>/);assert.match(html,/Stupně vítězů/);
- const mine=renderResults({3:'já'});assert.match(mine,/4 <small class="app-metric-unit">km<\/small>/);assert.doesNotMatch(mine,/Stupně vítězů/);
+ assert.match(html,/6\u00a0<small class="app-metric-unit">km<\/small>/);assert.match(html,/Stupně vítězů/);
+ const mine=renderResults({3:'já'});assert.match(mine,/4\u00a0<small class="app-metric-unit">km<\/small>/);assert.doesNotMatch(mine,/Stupně vítězů/);
 });
 test('search and alphabetical mode hide the podium without relabelling a found user as the winner',()=>{
  const searched=renderResults({8:'cenek'});assert.doesNotMatch(searched,/Stupně vítězů/);assert.match(searched,/Čeněk Novák/);assert.doesNotMatch(searched,/Radek Pešák/);
@@ -43,7 +43,7 @@ test('legacy participants slot opens the personal gallery and results remain uni
 
 test('results show distance and pace without the former award tally',()=>{
  const html=renderResults();assert.doesNotMatch(html,/Odznaky|Ranní ptáče|Noční běh/);
- assert.match(html,/6 <small class="app-metric-unit">km<\/small>/);
+ assert.match(html,/6\u00a0<small class="app-metric-unit">km<\/small>/);
 });
 
 test('results keep date filters collapsed and all calculations visible without duplicates',()=>{
@@ -148,7 +148,7 @@ test('server summary renders the same metrics while the full-history listener is
  const blank={__esModule:true,default:()=>null};
  const people=api.resultPeople(api.resultRuns(runs,'běh','2026-11-16','2026-11-16'),profiles,'km');
  const Page=load('app/statistics/page.tsx',{react:hooks,'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged(){return()=>{};}},'../lib/firebase':{auth:{}},'../lib/useAdminGuard':{__esModule:true,default:()=> 'denied'},'../lib/useCommunityResults':{useCommunityResults:()=>({status:'ready',bySport:{'běh':people,'chůze':[],'dřepy':[],'kliky':[]}})},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:(key,query,enabled)=>{assert.equal(enabled,false);return{data:[],loading:true,error:null};}},'../lib/services/runs':{filteredRunsQuery:()=>({})},'../lib/services/publicProfiles':{getPublicProfiles:async()=>profiles},'../lib/services/community':{readCommunity:async()=>({bySport:{},joinedIds:[]})},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,'../components/DateTimeField':{__esModule:true,default:function DateTimeField(props){return React.createElement('button',{'aria-label':props.label},props.value||'Vybrat datum');}}}).default;
- const html=renderToStaticMarkup(React.createElement(Page));assert.match(html,/6 <small class="app-metric-unit">km<\/small>/);assert.match(html,/Stupně vítězů/);assert.match(html,/Obnovit výsledky/);
+ const html=renderToStaticMarkup(React.createElement(Page));assert.match(html,/6\u00a0<small class="app-metric-unit">km<\/small>/);assert.match(html,/Stupně vítězů/);assert.match(html,/Obnovit výsledky/);
 });
 
 test('walking uses speed calculated from original distance and full duration, including historical records',()=>{
@@ -178,7 +178,7 @@ test('walking summary, team and GPS measurement share the correct metrics; runni
  const totals=m.activityMetrics([run('a',2,20,undefined,'chůze'),run('a',8,120,undefined,'chůze')]);
  // 10 km in 140 minutes = 4.2857 km/h, not the arithmetic mean of 6 and 4.
  const summary=renderToStaticMarkup(React.createElement(Summary,{totals,type:'chůze'}));
- assert.match(summary,/Průměrná rychlost/);assert.match(summary,/4,3 <small class="app-metric-unit">km\/h<\/small>/);
+ assert.match(summary,/Průměrná rychlost/);assert.match(summary,/4,3\u00a0<small class="app-metric-unit">km\/h<\/small>/);
  assert.doesNotMatch(summary,/Průměrné tempo|>\/km</);
  const gap=m.activityRateGap('chůze',15,12);
  assert.equal(gap,'1 km/h'); // 5 minus 4, not 60 / (15 - 12)
@@ -190,7 +190,7 @@ test('walking summary, team and GPS measurement share the correct metrics; runni
 test('walking weekly chart shows weighted speed and no running pace',()=>{
  const Chart=load('app/components/ProgressChart.tsx').default;
  const html=renderToStaticMarkup(React.createElement(Chart,{activityType:'chůze',referenceDate:'2026-11-18',runs:[run('a',2,20),run('b',8,120)] .map(r=>({...r,type:'chůze'}))}));
- assert.match(html,/Průměrná rychlost/);assert.match(html,/4,3 <small class="app-metric-unit">km\/h<\/small>/);
+ assert.match(html,/Průměrná rychlost/);assert.match(html,/4,3\u00a0<small class="app-metric-unit">km\/h<\/small>/);
  assert.doesNotMatch(html,/Průměrné tempo|>\/km</);
 });
 
@@ -242,4 +242,16 @@ test('PDF export displays walking speed, walking rank and walking event speed wh
  const running=html.match(/<h2>Běh<\/h2>[\s\S]*?<\/section>/)[0];
  assert.match(running,/Průměrné tempo<\/span><b>6′00″ \/km/);
  assert.match(html,/Průměrná rychlost: 5 km\/h/);
+});
+
+
+test('community event labels do not duplicate km or min/km, and preserve legacy text',()=>{
+ const e=load('app/lib/eventPace.ts');
+ const metric=(actual,expected)=>assert.deepEqual({...actual},expected);
+ for(const distance of ['6','6 km','6km','6 km km'])metric(e.eventDistanceMetric(distance),{value:'6',unit:'km'});
+ metric(e.eventDistanceMetric('6–8 km'),{value:'6–8',unit:'km'});
+ metric(e.eventDistanceMetric('podle nálady'),{value:'podle nálady',unit:undefined});
+ metric(e.eventPaceMetric('běh','6:30 min/km'),{label:'Tempo',value:'6:30',unit:'min/km'});
+ metric(e.eventPaceMetric('běh','volně'),{label:'Tempo',value:'volně',unit:undefined});
+ assert.equal(e.eventPaceMetric('chůze','13:20 min/km').unit,'km/h');
 });

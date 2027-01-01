@@ -17,7 +17,7 @@ test('available activity data remains visible in the chart during a connection e
   let index=0;const hooks={...React,useState:()=>[[0,null,new Date('2026-11-17T12:00:00')][index++],()=>{}]};
   const Chart=load('app/components/ProgressChart.tsx',{react:hooks}).default;
   const html=renderToStaticMarkup(React.createElement(Chart,{runs:[{id:'a',km:6.2,minuty:40,timestamp:{toDate:()=>new Date('2026-11-16T10:00:00')}}],activityType:'běh',error:true,loading:true}));
-  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2 <small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
+  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2\u00a0<small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
 });
 test('progress has weekday labels and no introductory text, goals editor or challenges link',()=>{
   const Page=load('app/progress/page.tsx',{'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged(){return()=>{};}},'../lib/firebase':{auth:{}},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:()=>({data:[],loading:false,error:null})},'../lib/services/runs':{personalHistoryQuery:()=>({})},'../lib/useRunningPointsRules':{useRunningPointsRules:()=>({rules:load('app/lib/runningPointsConfig.ts').RUN_POINTS,error:false})},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,'../components/ActivityTypeSelector':blank,'../components/ProgressChart':blank}).default;
@@ -59,3 +59,4 @@ test('calendar shows day details for every activity on that day and can navigate
   assert.doesNotMatch(text(find(tree,n=>n.type==='output')),/5 km/);
   find(tree,n=>n.props?.['aria-label']==='Další měsíc').props.onClick();tree=render();assert.equal(find(tree,n=>n.props?.['aria-label']==='Další měsíc').props.disabled,true);
 });
+

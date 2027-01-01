@@ -104,12 +104,12 @@ export default function ProgressPage() {
       <section className="tile progress-records">
         <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší vlastní výkony.</p></div></div>
         <RecordMetrics layout="summary">
-          <Metric icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
+          <Metric keepUnit icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
             label={strength ? "Nejvíce v jedné aktivitě" : "Nejdelší aktivita"}
             value={longest ? formatMetricNumber(longest.amount) : "—"} unit={longest ? unit : undefined}/>
-          {!strength && <Metric tone="pace" {...activityRateMetric(goalType,fastestPace,"best")}/>}
-          <Metric icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
-          <Metric icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
+          {!strength && <Metric keepUnit tone="pace" {...activityRateMetric(goalType,fastestPace,"best")}/>}
+          <Metric keepUnit icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
+          <Metric keepUnit icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
         </RecordMetrics>
       </section>
       </>}
@@ -118,3 +118,4 @@ export default function ProgressPage() {
     </main>
   </>;
 }
+

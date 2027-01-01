@@ -12,12 +12,13 @@ export default function ResultMetrics({ totals, type, summary = false, participa
 }) {
   const strength = isStrengthActivity(type);
   return <RecordMetrics layout="summary">
-    <Metric icon={strength ? <ActivityTypeIcon type={type} size={summary ? 25 : 19}/> : <MapPin/>}
+    <Metric keepUnit icon={strength ? <ActivityTypeIcon type={type} size={summary ? 25 : 19}/> : <MapPin/>}
       label={strength ? summary ? "Celkem opakování" : "Opakování" : "Vzdálenost"}
       tone={strength ? "repetitions" : "distance"} value={strength ? formatMetricNumber(totals.repetitions, 0) : formatMetricNumber(totals.km)} unit={strength ? undefined : "km"}/>
-    {!strength && <Metric icon={<Gauge/>} tone="pace" {...activityRateMetric(type,totals.pace,"average")}/>}
-    <Metric label="Čas" tone="time" value={strength && totals.minutes === 0 ? "—" : formatResultDuration(totals.minutes)}/>
-    <Metric icon={<ListChecks/>} label="Aktivity" tone="count" value={totals.count}/>
-    {participants !== undefined && <Metric icon={<Users/>} label="Účastníci" tone="count" value={participants}/>}
+    {!strength && <Metric keepUnit icon={<Gauge/>} tone="pace" {...activityRateMetric(type,totals.pace,"average")}/>}
+    <Metric keepUnit label="Čas" tone="time" value={strength && totals.minutes === 0 ? "—" : formatResultDuration(totals.minutes).replace(/(\d) (h|min|s)(?=\s|$)/g, "$1\u00a0$2")}/>
+    <Metric keepUnit icon={<ListChecks/>} label="Aktivity" tone="count" value={totals.count}/>
+    {participants !== undefined && <Metric keepUnit icon={<Users/>} label="Účastníci" tone="count" value={participants}/>}
   </RecordMetrics>;
 }
+

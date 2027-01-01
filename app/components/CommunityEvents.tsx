@@ -15,7 +15,7 @@ import timingStyles from "./ChallengeCountdown.module.css";
 import ActivityTypeSelector,{ActivityType,ActivityTypeIcon} from "./ActivityTypeSelector";
 import {activityLabel,isStrengthActivity} from "../lib/activity";
 import {localDateKey} from "../lib/calendarDates";
-import {eventPaceForStorage,eventPaceMetric} from "../lib/eventPace";
+import {eventPaceForStorage,eventPaceMetric,eventDistanceMetric} from "../lib/eventPace";
 export type EventItem={id:string;name:string;place:string;description:string;type:ActivityType;startsAt:number;endsAt?:number;repetitions?:string;results?:Record<string,{amount:number;minutes:number;count:number}>;distance:string;pace:string;owner:string;author:string;members:Record<string,string>};
 export const localTime=(n:number)=>{const d=new Date(n);return localDateKey(d)+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
 export const emptyEvent={name:"",place:"",description:"",type:"běh" as ActivityType,when:"",until:"",repetitions:"",distance:"",pace:""};
@@ -52,7 +52,8 @@ export function EventCard({e,uid,history,detail=false,now}:{e:EventItem;uid:stri
  </div>
  {!detail&&<div className="event-meeting-place"><MapPin size={16}/><span>{e.place}</span></div>}
  {detail&&<><RecordMetrics><Metric icon={<MapPin/>} tone="distance" label="Místo srazu" value={e.place}/><Metric icon={<Users/>} tone="count" label="Účastníci" value={Object.keys(e.members).length} href="#ucastnici"/></RecordMetrics>
- {(e.distance||e.pace||e.repetitions)&&<RecordMetrics>{e.repetitions&&<Metric icon={<ActivityTypeIcon type={e.type}/>} tone="repetitions" label="Plán opakování" value={e.repetitions}/>}{e.distance&&<Metric tone="distance" label="Vzdálenost" value={e.distance} unit="km"/>}{e.pace&&<Metric tone="pace" {...eventPaceMetric(e.type,e.pace)}/>}</RecordMetrics>}</>}
+ {(e.distance||e.pace||e.repetitions)&&<RecordMetrics>{e.repetitions&&<Metric icon={<ActivityTypeIcon type={e.type}/>} tone="repetitions" label="Plán opakování" value={e.repetitions}/>}{e.distance&&<Metric tone="distance" label="Vzdálenost" {...eventDistanceMetric(e.distance)}/>}{e.pace&&<Metric tone="pace" {...eventPaceMetric(e.type,e.pace)}/>}</RecordMetrics>}</>}
  <footer className="activity-card-actions record-summary-footer"><span>{e.members[uid]?"Účastníš se":"Společná aktivita"}</span>{detail?<span>Autor: {e.author}</span>:<Link href={"/challenges/events/"+encodeURIComponent(e.id)} className="record-detail-link">Detail aktivity <ChevronRight size={16}/></Link>}</footer>
  </RecordCard>;
 }
+

@@ -45,7 +45,7 @@ const monitoringStatus = {
 } as const;
 
 function Meter({ title, used, limit }: { title: string; used: number | null; limit: number }) {
-  if (used === null || !Number.isFinite(used) || !Number.isFinite(limit) || limit<=0) return <div className="admin-usage-meter"><div><strong>{title}</strong><small>Nedostupné</small></div><div className="admin-meter-track"/></div>;
+  if (used === null || !Number.isFinite(used) || !Number.isFinite(limit) || limit<=0) return <div className="admin-usage-meter admin-usage-unavailable"><div><strong>{title}</strong><small><AlertCircle size={14} aria-hidden="true"/> Údaje nedostupné</small></div></div>;
   const fraction = used / limit;
   const tone = fraction >= .95 ? "#dc4141" : fraction >= .85 ? "#dc9a25" : fraction >= .7 ? "#c2a126" : "#279967";
   return <div className="admin-usage-meter">
