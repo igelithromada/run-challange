@@ -1,0 +1,28 @@
+name: Approved design polish browser checks
+on:
+  push:
+    branches:
+      - audit/approved-polish-20270101
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright-core install --with-deps chromium
+      - run: node tests/design-polish-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-design-polish
+          path: test-artifacts/design-polish/
+          if-no-files-found: warn
