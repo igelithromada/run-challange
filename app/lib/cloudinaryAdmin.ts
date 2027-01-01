@@ -119,7 +119,7 @@ export async function getCloudinaryUsage(date?:string) {
 }
 
 
-export type PhotoInventoryAsset={publicId:string;createdAt:string;bytes:number;url?:string};
+export type PhotoInventoryAsset={publicId:string;createdAt:string;bytes:number;url?:string;assetId?:string;version?:number};
 
 /** Read-only inventory, bounded to a single provider page per admin request. */
 export async function listApplicationAssets(cursor?: string):Promise<{assets:PhotoInventoryAsset[];nextCursor:string|null}> {
@@ -155,7 +155,37 @@ export async function listLegacyApplicationAssets(cursor?:string):Promise<{asset
   const data=await response.json();
   if(!Array.isArray(data.resources))throw new Error("Neplatná odpověď úložiště.");
   return {
-    assets:data.resources.filter((a:{asset_folder?:unknown;resource_type?:unknown;type?:unknown;public_id?:unknown})=>a.asset_folder==="runs"&&a.resource_type==="image"&&a.type==="upload"&&typeof a.public_id==="string"&&/^[A-Za-z0-9_-]{1,255}$/.test(a.public_id)).map((a:{public_id:string;created_at?:string;bytes?:number;secure_url?:string})=>({publicId:a.public_id as string,createdAt:typeof a.created_at==="string"?a.created_at:"",bytes:Number.isFinite(a.bytes)?a.bytes as number:0,url:cloudinaryPublicIdFromUrl(a.secure_url)===a.public_id?a.secure_url as string:"",legacy:true as const})),
+    assets:data.resources.filter((a:{asset_folder?:unknown;resource_type?:unknown;type?:unknown;public_id?:unknown})=>a.asset_folder==="runs"&&a.resource_type==="image"&&a.type==="upload"&&typeof a.public_id==="string"&&/^[A-Za-z0-9_-]{1,255}$/.test(a.public_id)).map((a:{public_id:string;created_at?:string;bytes?:number;secure_url?:string;asset_id?:string;version?:number})=>({publicId:a.public_id,createdAt:typeof a.created_at==="string"?a.created_at:"",bytes:Number.isFinite(a.bytes)?a.bytes as number:0,url:cloudinaryPublicIdFromUrl(a.secure_url)===a.public_id?a.secure_url:"",assetId:typeof a.asset_id==="string"&&/^[a-f0-9]{32}$/i.test(a.asset_id)?a.asset_id:undefined,version:typeof a.version==="number"&&Number.isSafeInteger(a.version)&&a.version>0?a.version:undefined,legacy:true as const})),
     nextCursor:typeof data.next_cursor==="string"?data.next_cursor:null
   };
+}
+
+// Re-read the immutable asset directly, rather than trusting a possibly stale
+// inventory row or a client-supplied public ID. No foreign folder is eligible.
+export async function verifyLegacyApplicationAsset(publicId:string,assetId:string,version:number):Promise<{createdAt:string}|null>{
+  if(!/^[A-Za-z0-9_-]{1,255}$/.test(publicId)||!/^[a-f0-9]{32}$/i.test(assetId)||!Number.isSafeInteger(version)||version<=0)return null;
+  requireCloudinaryCredentials();
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/resources/${encodeURIComponent(assetId)}`,{
+    headers:{Authorization:`Basic ${Buffer.from(`${API_KEY}:${API_SECRET}`).toString("base64")}`},cache:"no-store",signal:AbortSignal.timeout(10000)
+  });
+  if(response.status===404)return null;
+  if(!response.ok)throw new Error("Cloudinary neumožnil ověřit fotografii.");
+  const a=await response.json();
+  if(a.asset_id!==assetId||a.public_id!==publicId||a.asset_folder!=="runs"||a.resource_type!=="image"||a.type!=="upload"||a.version!==version||typeof a.created_at!=="string"||!Number.isFinite(Date.parse(a.created_at)))return null;
+  return {createdAt:a.created_at};
+}
+
+// The verified immutable ID prevents deleting a replacement with the same
+// public ID. Do not send a prefix, a folder or other assets to this endpoint.
+export async function deleteLegacyApplicationAsset(publicId:string,assetId:string):Promise<boolean>{
+  if(!/^[A-Za-z0-9_-]{1,255}$/.test(publicId)||!/^[a-f0-9]{32}$/i.test(assetId))return false;
+  requireCloudinaryCredentials();
+  const body=new URLSearchParams({"asset_ids[]":assetId,invalidate:"true"});
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/resources`,{
+    method:"DELETE",headers:{Authorization:`Basic ${Buffer.from(`${API_KEY}:${API_SECRET}`).toString("base64")}`,"Content-Type":"application/x-www-form-urlencoded"},body,cache:"no-store",signal:AbortSignal.timeout(15000)
+  });
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||result?.partial===true||!result?.deleted)return false;
+  const status=result.deleted[assetId]??result.deleted[publicId];
+  return status==="deleted"||status==="not_found";
 }

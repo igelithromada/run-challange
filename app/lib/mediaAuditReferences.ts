@@ -19,14 +19,14 @@ export function buildMediaReferences(documents:{path:string;data:Data}[],legacyI
   const seen=new Set<string>();
   const add=(value:unknown,field:string,kind:string,label:string,active:boolean,protect:boolean,when?:string)=>{
    if(typeof value!=="string")return;
-   const parsed=cloudinaryPublicIdFromUrl(value);
+   const parsed=cloudinaryPublicIdFromUrl(value)||(/^http:\/\/res\.cloudinary\.com\//i.test(value)?cloudinaryPublicIdFromUrl(value.replace(/^http:/i,"https:")):null);
    let publicId=parsed||(value.startsWith("dolni-lhota/users/")||legacyIds.has(value)?value:null);
-   // Versionless transformed legacy URLs may retain transformation segments.
-   // Protect a matching known root asset rather than overlooking that reference.
+   // Versionless transformed (or other unusual) Cloudinary paths may retain
+   // path segments. Conservatively protect a known legacy root matching the suffix.
    if(parsed&&!parsed.startsWith("dolni-lhota/users/")&&!legacyIds.has(parsed)){
     const parts=parsed.split("/");
     const root=parts.pop()||"";
-    if(legacyIds.has(root)&&parts.length&&parts.every(p=>p.split(",").every(c=>/^[a-z][a-z0-9]*_[^/]+$/i.test(c))))publicId=root;
+    if(legacyIds.has(root)&&parts.length)publicId=root;
    }
    if(!publicId||(!publicId.startsWith("dolni-lhota/users/")&&!legacyIds.has(publicId)))return;
    const key=publicId+"|"+field;
