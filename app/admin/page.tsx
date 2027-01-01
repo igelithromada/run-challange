@@ -3,8 +3,9 @@ import BackButton from "../components/BackButton";
 import { requestConfirmation } from "../components/AppConfirmation";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, LayoutDashboard } from "lucide-react";
+import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, LayoutDashboard, Image as ImageIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
 import { getAllUserProfiles, updateUserProfile } from "../lib/services/users";
@@ -82,6 +83,12 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (adminAccess !== "allowed") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("section") === "settings") {
+      setSection("settings");
+      url.searchParams.delete("section");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
     let active = true;
     void loadUsers(() => active);
     return () => { active = false; };
@@ -297,6 +304,9 @@ export default function AdminPage() {
           </section>
         )}
         {!selectedUser && section==="settings" && <>
+        <Link href="/admin/logo" className="tile admin-logo-link">
+          <ImageIcon size={21} aria-hidden="true"/><strong>Logo</strong><ChevronRight size={20} aria-hidden="true"/>
+        </Link>
         <AdminChatSettings/>
         <AdminRunningPointsSettings/>
 

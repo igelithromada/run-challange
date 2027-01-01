@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
-import { Check, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
+import { Check, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import {readWeatherEffects,saveWeatherEffects,readWeatherLayer,saveWeatherLayer,type WeatherLayer} from "./WeatherEffects";
 import { customPreviewInk, type Appearance, type Theme } from "../lib/appearance";
 
@@ -125,9 +124,6 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
           {([["background","Na pozadí"],["foreground","V popředí"]] as const).map(([value,label])=><button key={value} type="button" aria-pressed={layer===value} disabled={disabled} onClick={()=>{setLayer(value);saveWeatherLayer(value);}}>{label}</button>)}
         </div>
       </div>}
-      <Link href="/settings/logo" className="appearance-logo-link">
-        Návrhy loga <ChevronRight size={18} aria-hidden="true" />
-      </Link>
     </section>
   );
 }

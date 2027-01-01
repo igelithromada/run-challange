@@ -284,15 +284,18 @@ html[data-appearance="kids"] .container :is(.tile, .list-tile) {
   border-radius: inherit;
 }
 
-.appearance-logo-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: .85rem 0 .15rem;
-  min-height: 44px;
-  color: var(--ui-text);
-  font-weight: 650;
+html body .container.admin-page .admin-logo-link {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  min-height:56px;
+  color:var(--hierarchy-text);
+  text-decoration:none;
 }
+.admin-logo-link strong {flex:1;min-width:0;font-size:1.05rem;}
+.admin-logo-link svg {flex:none;}
+.admin-logo-link svg:first-child {color:var(--hierarchy-accent);}
+.admin-logo-link:focus-visible {outline:2px solid var(--hierarchy-accent);outline-offset:2px;}
 
 /* Active navigation uses the same surface as record cards, not the control tint. */
 html body .site-sidebar-panel .site-sidebar-grid > .site-sidebar-item.is-active[aria-current="page"],
