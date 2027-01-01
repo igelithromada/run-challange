@@ -76,6 +76,17 @@ html body .container .appearance-settings .appearance-presets .appearance-preset
   align-items:center;justify-items:start;text-align:start;padding:.45rem 2rem .45rem .7rem;column-gap:.75rem;
 }
 html body .container .appearance-settings .appearance-preset[data-preview="custom"] .appearance-preview {min-height:38px;}
+/* At large system text sizes, reflow labels instead of clipping them
+   between a fixed preview and rem-scaled padding. */
+html body .container .appearance-settings .appearance-preset > span:not(.appearance-preview) {
+  min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;hyphens:auto;
+}
+@container appearance-choices (max-width:12rem) {
+  html body .container .appearance-settings .appearance-presets .appearance-preset[data-preview="custom"] {
+    grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:.5rem;
+  }
+}
+
 .admin-page .admin-users .app-metric .app-metric-heading {flex-direction:column!important;gap:.22rem!important;justify-content:center!important;}
 .admin-page .admin-users .app-metric-heading > span:not(.app-metric-icon) {font-size:clamp(.72rem,3vw,.9rem)!important;overflow-wrap:normal!important;word-break:normal!important;}
 .admin-page .admin-media-item {gap:.4rem;}

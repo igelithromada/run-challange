@@ -297,8 +297,19 @@ test('appearance settings fit every scheme and shared surfaces keep readable con
       }
       assert.equal(colors.size, palettes.length, theme + ' keeps its palettes with a solid background');
       await page.setViewportSize({ width: 940, height: 820 });
-      const rows = await panel.locator('.appearance-preset').evaluateAll(buttons => new Set(buttons.map(button => button.offsetTop)).size);
-      assert.equal(rows, 1);
+      const layout = await panel.locator('.appearance-presets').evaluate(grid => {
+        const ordinary = [...grid.querySelectorAll('.appearance-preset:not([data-preview="custom"])')];
+        const custom = grid.querySelector('.appearance-preset[data-preview="custom"]');
+        const rect = custom.getBoundingClientRect();
+        const gridRect = grid.getBoundingClientRect();
+        return { rows:new Set(ordinary.map(button=>button.offsetTop)).size,
+          fullWidth: Math.abs(rect.width-gridRect.width)<2,
+          separate:rect.top>=Math.max(...ordinary.map(button=>button.getBoundingClientRect().bottom)) };
+      });
+      // Six presets on one desktop row; the approved custom colour option
+      // occupies its own full-width row, not a seventh small tile.
+      assert.equal(layout.rows, 1);
+      assert.ok(layout.fullWidth && layout.separate);
       await page.setViewportSize({ width: 320, height: 720 });
     }
   } finally { await browser.close(); }

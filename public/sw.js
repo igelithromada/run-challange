@@ -4,6 +4,11 @@ const PUBLIC_SHELLS = new Set(["/", "/app"]);
 const SHELL_REFRESH_MS = 5 * 60 * 1000;
 const refreshedAt = new Map();
 const refreshing = new Map();
+const shellFetch = (url, options) => fetch(url, {
+  ...options,
+  ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? { signal: AbortSignal.timeout(15000) } : {})
+});
 
 function refreshShell(path, force = false) {
   if (!PUBLIC_SHELLS.has(path)) return Promise.resolve();
@@ -13,7 +18,7 @@ function refreshShell(path, force = false) {
     refreshedAt.set(path, Date.now());
     // Fetch an anonymous, public shell. Never cache authenticated HTML, API
     // responses, tokens, private data or a redirect to a sign-in screen.
-    const response = await fetch(path, { credentials: "omit", cache: "no-cache" });
+    const response = await shellFetch(path, { credentials: "omit", cache: "no-cache" });
     if (!response.ok || response.redirected || !response.headers.get("content-type")?.includes("text/html")) return;
     const html = await response.clone().text();
     const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/(?:_next\/static|install)\/[^"]+)"/g)].map(match => match[1].replace(/&amp;/g, "&")))];
@@ -24,7 +29,7 @@ function refreshShell(path, force = false) {
       if (await cache.match(asset)) return;
       const previous = await caches.match(asset);
       if (previous) { await cache.put(asset, previous); return; }
-      const result = await fetch(asset, { credentials: "omit" });
+      const result = await shellFetch(asset, { credentials: "omit" });
       if (!result.ok || result.redirected) throw new Error("Shell asset unavailable");
       await cache.put(asset, result);
     }));
@@ -39,7 +44,7 @@ self.addEventListener("install", event => {
     const cache = await caches.open(CACHE_NAME);
     // A temporary missing file must not prevent a new worker from installing.
     await Promise.allSettled(SHELL_URLS.map(async path => {
-      const response = await fetch(path, { credentials: "omit", cache: "reload" });
+      const response = await shellFetch(path, { credentials: "omit", cache: "reload" });
       if (response.ok && !response.redirected) await cache.put(path, response);
     }));
     await Promise.all([...PUBLIC_SHELLS].map(path => refreshShell(path, true)));
@@ -67,6 +72,7 @@ self.addEventListener("activate", event => {
 });
 
 async function cachedNavigation(path) {
+  try {
   if (PUBLIC_SHELLS.has(path)) {
     const current = await (await caches.open(CACHE_NAME)).match(path);
     if (current) return current;
@@ -78,7 +84,10 @@ async function cachedNavigation(path) {
       if (cached) return cached;
     }
   }
-  return await caches.match("/offline.html") || new Response("Bez připojení. Otevři aplikaci znovu po obnovení internetu.", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
+  const offline = await caches.match("/offline.html");
+  if (offline) return offline;
+  } catch { /* Storage can be unavailable or evicted. */ }
+  return new Response("Bez připojení. Otevři aplikaci znovu po obnovení internetu.", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
 }
 
 self.addEventListener("fetch", event => {
