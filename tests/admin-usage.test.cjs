@@ -34,7 +34,8 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
     },
     require(dep) {
       if (dep.endsWith("/apiAuth")) return auth;
-      if (dep.endsWith("/usageAlerts")) return {usageEmailConfigured:()=>false};
+      if (dep.endsWith("/rateLimit")) return {consumeRateLimit:async()=>{throw new Error("Unexpected rate limit call from GET");}};
+      if (dep.endsWith("/usageAlerts")) return {usageEmailConfigured:()=>false,usageEmailRecipient:()=>null};
       if (dep.endsWith("/serviceUsageServer")) {
         const filename=path.resolve("app/lib/serviceUsageServer.ts"), local={exports:{}};
         vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{...context,module:local,exports:local.exports});
@@ -108,3 +109,4 @@ if (process.env.DLH_PROBE_MONITORING === "1") {
     }
   });
 }
+

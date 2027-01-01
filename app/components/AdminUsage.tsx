@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Gauge, ChevronDown, RefreshCw, Bell, AlertCircle, Database, Cloud, ExternalLink } from "lucide-react";
 import { auth } from "../lib/firebase";
 import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush,testAdminUsagePush} from "../lib/pushNotifications";
-type UsageView=ServiceUsage & {emailConfigured?:boolean;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
+type UsageView=ServiceUsage & {emailConfigured?:boolean;emailRecipient?:string|null;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
 import { FIRESTORE_LIMITS, type ServiceUsage } from "../lib/serviceUsage";
 
 const format = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
@@ -46,6 +46,19 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
     finally{setPushBusy(false);}
   }
   async function sendTest(){setPushBusy(true);setPushMessage("");try{await testAdminUsagePush();setPushMessage("Push služba přijala test. Ověř oznámení na svém zařízení.");}catch(e){setPushMessage(e instanceof Error?e.message:"Test se nezdařil.");}finally{setPushBusy(false);}}
+  const [emailBusy,setEmailBusy]=useState(false);
+  const [emailMessage,setEmailMessage]=useState("");
+  async function sendEmailTest(){
+    const user=auth.currentUser;if(!user||emailBusy)return;
+    setEmailBusy(true);setEmailMessage("");
+    try{
+      const response=await fetch("/api/admin/usage",{method:"POST",headers:{Authorization:`Bearer ${await user.getIdToken()}`},cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Test se nezdařil.");
+      setEmailMessage("Resend přijal zkušební e-mail. Zkontroluj doručenou poštu.");
+    }catch(error){setEmailMessage(error instanceof Error?error.message:"Test se nezdařil.");}
+    finally{setEmailBusy(false);}
+  }
   const requestInFlight=useRef(false);
   async function fetchUsage() {
     const user = auth.currentUser;
@@ -101,7 +114,10 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
       <div className="admin-status-rows"><div><span>Push na tomto zařízení</span><strong>{push?.enabled?"Zapnuto":push?.ready?"Vypnuto":push?"Nedostupné":"Neověřeno"}</strong></div><div><span>E-mail</span><strong>{data?data.emailConfigured?"Nakonfigurován":"Nenakonfigurován":"Neověřeno"}</strong></div><div><span>Poslední kontrola</span><strong>{timestamp(data?.lastScheduledCheck)}</strong></div></div>
       <div className="admin-panel-actions"><button type="button" className="run-primary-button" disabled={pushBusy||!push?.ready} onClick={()=>void togglePush()}>{pushBusy?"Ukládám…":push?.enabled?"Vypnout push":"Povolit push"}</button>{push?.enabled&&<button type="button" className="run-secondary-button" disabled={pushBusy} onClick={()=>void sendTest()}>Zkušební upozornění</button>}</div>
       {pushMessage&&<p role="status">{pushMessage}</p>}
+      {data?.emailConfigured&&<><small style={{overflowWrap:"anywhere"}}>Příjemce: {data.emailRecipient}</small><div className="admin-panel-actions"><button type="button" className="run-secondary-button" disabled={emailBusy} onClick={()=>void sendEmailTest()}>{emailBusy?"Odesílám…":"Zkušební e-mail"}</button></div></>}
+      {emailMessage&&<p role="status">{emailMessage}</p>}
       <details className="admin-disclosure"><summary>Historie a pravidla <ChevronDown size={16}/></summary><div className="admin-detail-content"><div className="admin-status-rows"><div><span>Poslední push</span><strong>{timestamp(data?.lastPushAt)}</strong></div><div><span>Poslední e-mail</span><strong>{timestamp(data?.lastEmailAt)}</strong></div></div><small>Při zvýšené spotřebě nebo nedostupnosti metrik nejvýše jedno upozornění denně pro stejný stav. Denní kontrola nezachytí každou krátkodobou špičku.</small></div></details>
     </section>}
   </>;
 }
+
