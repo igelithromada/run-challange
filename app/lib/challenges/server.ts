@@ -114,6 +114,42 @@ export async function reconcileChallengesForUser(adminDb:any, userId:string, act
   }
 }
 
+/** Complete ordinary community challenges atomically, including all source
+ * activity reads. Concurrent finalizers can no longer overwrite a completed
+ * challenge or publish ranks calculated against different activity revisions.
+ * Large legacy events keep the existing paged finalization path. */
+async function finalizeCommunityChallenge(db:Firestore,challengeId:string,today:string) {
+  const ref=db.collection("challenges").doc(challengeId);
+  return db.runTransaction(async tx=>{
+    const current=await tx.get(ref),challenge=current.data();
+    if(!challenge||challenge.deleting||challenge.state==="completed"||challenge.scope==="teams"||challenge.endDate>=today)return "done";
+    if(challenge.state!=="planned"&&challenge.state!=="active")return "done";
+    const participants=await tx.get(ref.collection("participants").where("active","==",true));
+    if(participants.size>450)return "large";
+    const finalized:{doc:QueryDocumentSnapshot;result:number;targetReachedAt:unknown}[]=[];
+    for(let offset=0;offset<participants.docs.length;offset+=12){
+      const group=await Promise.all(participants.docs.slice(offset,offset+12).map(async doc=>{
+        const measured=await calculateParticipantResult(db,challenge,{...doc.data(),userId:doc.id},tx);
+        return {doc,result:measured.result,targetReachedAt:measured.targetReachedAt};
+      }));
+      finalized.push(...group);
+    }
+    const now=Timestamp.now(),goal=Number(challenge.goal||0);
+    if(challenge.kind==="sharedDistance"||challenge.kind==="sharedRepetitions"){
+      const shared=finalized.reduce((sum,p)=>sum+p.result,0);
+      for(const p of finalized)tx.set(p.doc.ref,{result:p.result,targetReachedAt:p.targetReachedAt||null,finalResult:p.result,finalizedAt:now},{merge:true});
+      tx.update(ref,{state:"completed",notificationPending:true,completedAt:now,sharedProgress:shared,goalReached:shared>=goal});
+    }else{
+      finalized.sort((a,b)=>b.result-a.result||
+        (parseActivityDate(a.targetReachedAt)?.getTime()??Number.MAX_SAFE_INTEGER)-(parseActivityDate(b.targetReachedAt)?.getTime()??Number.MAX_SAFE_INTEGER)||
+        a.doc.id.localeCompare(b.doc.id));
+      for(const [index,p] of finalized.entries())tx.set(p.doc.ref,{result:p.result,targetReachedAt:p.targetReachedAt||null,finalResult:p.result,finalRank:index+1,finalizedAt:now},{merge:true});
+      tx.update(ref,{state:"completed",notificationPending:true,completedAt:now,winnerId:finalized[0]?.doc.id??null,goalReached:finalized.some(p=>p.result>=goal)});
+    }
+    return "done";
+  });
+}
+
 export async function reconcileChallengeState(adminDb:any, challengeId:string) {
   const ref=adminDb.collection("challenges").doc(challengeId);
   const snap=await ref.get();
@@ -127,10 +163,17 @@ export async function reconcileChallengeState(adminDb:any, challengeId:string) {
   const today=pragueDate(new Date());
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.startDate<=today && challenge.endDate>=today) {
-    if(challenge.state==="planned") await ref.update({state:"active",notificationPending:true});
+    if(challenge.state==="planned")await adminDb.runTransaction(async (tx:any)=>{
+      const latest=await tx.get(ref),data=latest.data();
+      if(data?.state==="planned"&&!data.deleting&&data.startDate<=today&&data.endDate>=today)tx.update(ref,{state:"active",notificationPending:true});
+    });
   }
 
   if((challenge.state==="planned" || challenge.state==="active") && challenge.endDate<today) {
+    if(await finalizeCommunityChallenge(adminDb,challengeId,today)!=="large"){
+      await notifyChallengeState(adminDb,challengeId);
+      return;
+    }
     const participants=await ref.collection("participants").where("active","==",true).get();
     // Bound concurrent historical queries without truncating participant results.
     const finalized=[];

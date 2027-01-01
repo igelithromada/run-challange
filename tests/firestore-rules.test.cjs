@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const fs = require('node:fs');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where } = require('firebase/firestore');
+const { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, deleteDoc, where } = require('firebase/firestore');
 
 test('Firestore: authenticated team/challenge reads and server-only membership writes', { skip: !process.env.FIRESTORE_EMULATOR_HOST }, async () => {
   const env = await initializeTestEnvironment({ projectId: 'demo-run-challenge', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } });
@@ -9,6 +9,8 @@ test('Firestore: authenticated team/challenge reads and server-only membership w
     await env.withSecurityRulesDisabled(async context => {
       const db = context.firestore();
       await setDoc(doc(db, 'users/u'), { nickname: 'Uživatel' });
+      await setDoc(doc(db, 'users/mod'), { role:'admin' });
+      await setDoc(doc(db, 'runs/protected'), { uid:'u',km:5 });
       await setDoc(doc(db, 'teams/t'), { name: 'Tým', memberIds: ['u'] });
       await setDoc(doc(db, 'challenges/c'), { name: 'Výzva' });
       await setDoc(doc(db, 'challenges/c/participants/u'), { userId: 'u', active: true });
@@ -25,7 +27,23 @@ test('Firestore: authenticated team/challenge reads and server-only membership w
     await assertFails(setDoc(doc(db, 'challenges/new'), { name: 'Forbidden' }));
     await assertFails(updateDoc(doc(db, 'challenges/c/participants/u'), { result: 999 }));
     await assertFails(setDoc(doc(env.authenticatedContext('new').firestore(), 'users/new'), { role: 'admin' }));
-    await assertSucceeds(setDoc(doc(env.authenticatedContext('new').firestore(), 'users/new'), { nickname: 'Nový' }));
+    const outsider=env.authenticatedContext('new').firestore();
+    await assertFails(getDocs(collection(outsider,'runs')));
+    await assertFails(getDocs(collection(outsider,'publicProfiles')));
+    await assertFails(setDoc(doc(outsider,'users/new'),{nickname:'Bez registrace'}));
+    await assertFails(setDoc(doc(outsider,'users/new/legal/registration'),{termsAccepted:true,privacyAcknowledged:true}));
+    await env.withSecurityRulesDisabled(async context=>{
+      await setDoc(doc(context.firestore(),'users/new/legal/registration'),{termsAccepted:true,privacyAcknowledged:true});
+    });
+    await assertSucceeds(setDoc(doc(outsider,'users/new'),{nickname:'Nový'}));
+    await assertSucceeds(getDocs(collection(outsider,'teams')));
+    await assertFails(updateDoc(doc(outsider,'users/new'),{role:'admin'}));
+    const mod=env.authenticatedContext('mod').firestore();
+    await assertSucceeds(getDoc(doc(mod,'runs/protected')));
+    await assertFails(updateDoc(doc(mod,'runs/protected'),{km:999}));
+    await assertFails(deleteDoc(doc(mod,'runs/protected')));
+    await assertFails(deleteDoc(doc(mod,'users/u')));
+    await assertFails(updateDoc(doc(db,'users/u'),{trainerNotifications:{lastSentKey:'fake'}}));
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'teams')));
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'challenges')));
   } finally { await env.cleanup(); }
@@ -77,6 +95,7 @@ test('gallery pagination can detect legacy records without a timestamp', { skip:
   try {
     await env.withSecurityRulesDisabled(async context => {
       const db = context.firestore();
+      await setDoc(doc(db,'users',uid),{nickname:'Galerie'});
       await Promise.all([
         setDoc(doc(db, 'runs', paths[0]), { uid, timestamp: Timestamp.fromMillis(2) }),
         setDoc(doc(db, 'runs', paths[1]), { uid, timestamp: Timestamp.fromMillis(1) }),
@@ -100,7 +119,10 @@ test('fresh reaction revisions are only readable by their recipient and server-w
   const env = await initializeTestEnvironment({ projectId: 'demo-run-challenge', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } });
   try {
     await env.withSecurityRulesDisabled(async context => {
-      await setDoc(doc(context.firestore(), 'notificationSignals/owner'), { revision: 'signal' });
+      const db=context.firestore();
+      await setDoc(doc(db,'users/owner'),{nickname:'Vlastník'});
+      await setDoc(doc(db,'users/other'),{nickname:'Jiný'});
+      await setDoc(doc(db, 'notificationSignals/owner'), { revision: 'signal' });
     });
     const owner = env.authenticatedContext('owner').firestore();
     const other = env.authenticatedContext('other').firestore();

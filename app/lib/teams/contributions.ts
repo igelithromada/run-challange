@@ -12,7 +12,10 @@ export async function syncRunTeamContributions(db: Firestore, runId: string) {
   const data = run.data() || {};
   const ids = new Set<string>(teams.docs.map(team => team.id));
   if (Array.isArray(data.teamIds)) for (const id of data.teamIds) if (typeof id === "string" && id && !id.includes("/")) ids.add(id);
-  for (const teamId of ids) {
+  // Independent teams can reconcile concurrently without serial network round trips.
+  // Limit parallelism to avoid flooding Firestore when the number of teams grows.
+  const teamIds=[...ids];
+  for(let offset=0;offset<teamIds.length;offset+=6)await Promise.all(teamIds.slice(offset,offset+6).map(async teamId=>{
     const teamRef = db.collection("teams").doc(teamId);
     const contributionRef = teamRef.collection("activityContributions").doc(runId);
     await db.runTransaction(async tx => {
@@ -47,5 +50,5 @@ export async function syncRunTeamContributions(db: Firestore, runId: string) {
       if (keep) tx.set(contributionRef, { activityId: runId, userId: current.uid, type: normalizeActivityType(current.type), km: Number(current.km) || 0, repetitions: Number(current.repetitions) || 0, minutes: Number(current.minuty) || 0, timestamp: date, createdAt: previous?.createdAt || current.createdAt || FieldValue.serverTimestamp() });
       else if (contribution.exists) tx.delete(contributionRef);
     });
-  }
+  }));
 }

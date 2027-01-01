@@ -48,6 +48,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     try {
+      if (sessionStorage.getItem("dolni-lhota-registration-required") === "true") {
+        sessionStorage.removeItem("dolni-lhota-registration-required");
+        setError("Účet nemá dokončenou registraci v aplikaci. Obrať se na správce.");
+      }
       if (sessionStorage.getItem("dolni-lhota-blocked") === "true") {
         sessionStorage.removeItem("dolni-lhota-blocked");
         setError("Tento účet je zablokovaný. Obrať se na správce aplikace.");

@@ -162,7 +162,7 @@ test('API authentication checks token revocation and rejects accounts during del
   let profile={},checked=false;
   const services={
     adminAuth:{verifyIdToken:async(token,revoked)=>{assert.equal(token,'fixture-token');checked=revoked;return {uid:'u'};}},
-    adminDb:{collection:()=>({doc:()=>({get:async()=>({data:()=>profile})})})}
+    adminDb:{collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>profile})})})}
   };
   const api=loadIsolated('app/lib/apiAuth.ts',{'./firebaseAdmin':{getAdminServices:()=>services}});
   const request=new Request('https://example.test',{headers:{Authorization:'Bearer fixture-token'}});

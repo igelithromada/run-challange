@@ -115,7 +115,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
   await form.getByLabel('Sekundy',{exact:true}).fill('25');
   await page.waitForFunction(()=>{const e=document.querySelector('.activity-entry-footer .run-primary-button');const r=e?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight;});
   await page.screenshot({path:'test-artifacts/compact-activity-entry-filled.png'});
-  await form.getByRole('button',{name:'Zahodit rozepsaný záznam'}).click();await page.getByRole('dialog',{name:'Zahodit záznam'}).getByRole('button',{name:'Zahodit záznam'}).click();
+  await form.getByRole('button',{name:'Zahodit',exact:true}).click();await page.getByRole('dialog',{name:'Zahodit aktivitu?'}).getByRole('button',{name:'Zahodit záznam'}).click();
   await form.waitFor({state:'hidden'});
   await page.setViewportSize({width:393,height:800});
  });
@@ -147,7 +147,7 @@ test('real app: results, social interactions, chat and navigation',{timeout:7200
  });
  await page.setViewportSize({width:320,height:780});
  for(const path of ['/myruns','/progress','/teams','/challenges','/gallery','/trainer','/routes','/weather','/profile','/settings','/about','/participants']){
-  await stage('page-'+path.slice(1),async()=>{console.log('AUDIT: opening '+path);await page.goto(base+path);await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path==='/participants'?'/gallery':path,'unexpected redirect '+path);
+  await stage('page-'+path.slice(1),async()=>{console.log('AUDIT: opening '+path);await page.goto(base+path);if(path==='/participants')await page.waitForURL('**/gallery');await page.locator('main, .container').first().waitFor();assert.equal(new URL(page.url()).pathname,path==='/participants'?'/gallery':path,'unexpected redirect '+path);
   // Capture the loaded view, not just the first skeleton. Weather can legitimately be unavailable in the emulator.
   if(path!=='/weather')await page.waitForFunction(()=>{const main=document.querySelector('main')||document.querySelector('.container');return main&&!main.querySelector('.loading-skeleton-list')&&!Array.from(main.querySelectorAll('p[role=status],p')).some(p=>/^Načítám (obsah|fotografie|tvoje fotografie|profil|tréninkový plán|doporučené trasy|pravidla bodování|uživatele)/.test(p.textContent.trim())&&p.getClientRects().length);},{},{timeout:20000});
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));

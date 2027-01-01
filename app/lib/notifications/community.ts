@@ -14,7 +14,7 @@ type CommunityEvent = {
 export async function prepareCommunityNotification(db: Firestore, tx: Transaction, event: CommunityEvent) {
   if (!event.recipientUid || event.recipientUid === event.actorUid) return null;
   const recipient = await tx.get(db.collection("users").doc(event.recipientUid));
-  if (!recipient.exists || recipient.data()?.socialNotifications?.[event.category] === false) return null;
+  if (!recipient.exists || recipient.data()?.blocked === true || recipient.data()?.deleting === true || recipient.data()?.socialNotifications?.[event.category] === false) return null;
   const actor = event.actorUid ? await tx.get(db.collection("publicProfiles").doc(event.actorUid)) : null;
   const actorNickname = String(actor?.data()?.nickname || "Uživatel").slice(0, 80);
   return {

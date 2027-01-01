@@ -209,6 +209,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       setPaused(true);
     }
     stopGps();
+    persist();
   };
 
   const startGps=(onFirstFix?:()=>void,notBefore?:number)=>{
@@ -244,7 +245,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
           return;
         }
         // Keep the map's current position independent of the distance filter.
-        if(p.accuracy<=GPS_MAX_ACCURACY)setLivePosition([p.lon,p.lat]);
+        if(p.accuracy<=GPS_MAX_ACCURACY){setLivePosition([p.lon,p.lat]);setGpsError("");}
         if(decision.kind==="anchor"){recordPoint(p,true);persist();}
         else if(decision.kind==="refine"){recordPoint(p,false,true);persist();}
         else if(decision.kind==="move"){
@@ -555,11 +556,14 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       }
       void acquireWakeLock();
     };
+    const onPageHide=()=>{if(runningRef.current)persist();};
     document.addEventListener("visibilitychange",onVisibility);
     window.addEventListener("pageshow",onVisibility);
+    window.addEventListener("pagehide",onPageHide);
     return()=>{
       document.removeEventListener("visibilitychange",onVisibility);
       window.removeEventListener("pageshow",onVisibility);
+      window.removeEventListener("pagehide",onPageHide);
     };
   },[ownerUid,type]);
 
@@ -581,7 +585,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
         setGpsError("Měření bylo obnoveno a je pozastavené. Při pokračování znovu ověříme GPS.");
       }else setGpsError("Dokončené měření bylo obnoveno. Můžeš ho použít pro záznam.");
     }
-    return()=>{startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
+    return()=>{if(runningRef.current)persist();startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
   },[ownerUid,type]);
 
 

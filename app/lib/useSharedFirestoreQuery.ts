@@ -135,7 +135,11 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
           current.listeners.forEach(listener => listener(current.state));
         },
         error => {
-          const next = { ...current.state, loading: false, error };
+          // Permission failures must not keep displaying protected data from a
+          // previous authorized snapshot. Temporary transport failures retain it.
+          const denied=error.code==="permission-denied"||error.code==="unauthenticated";
+          if(denied){current.rows=undefined;current.initialized=false;}
+          const next = { ...(denied?emptyState<unknown>():current.state), loading: false, error };
           current.state = next;
           current.listeners.forEach(listener => listener(next));
         }

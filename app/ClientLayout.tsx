@@ -167,6 +167,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
         const defaultNickname = user.email?.split("@")[0] || "uživatel";
 
         if (!profile) {
+          try {
           await mergeUserProfile(user.uid, {
             email: user.email || "",
             nickname: defaultNickname,
@@ -178,6 +179,14 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
             trainerNotifications: { enabled: true, today: true, tomorrow: true, todayTime: "07:00", tomorrowTime: "18:00" },
             socialNotifications: { likes: true, comments: true, teams: true, challenges: true, chat: true }
           });
+          } catch (error) {
+            if ((error as {code?:string})?.code === "permission-denied" && auth.currentUser?.uid === user.uid) {
+              try { sessionStorage.setItem("dolni-lhota-registration-required", "true"); } catch {}
+              await auth.signOut();
+              return;
+            }
+            throw error;
+          }
           if (auth.currentUser?.uid !== user.uid) return;
           await mergePublicProfile(user.uid, {
             nickname: defaultNickname,
@@ -188,7 +197,7 @@ function ApplicationLayout({ children }: { children: ReactNode }) {
         }
 
         const data = profile;
-        if (data.blocked === true) {
+        if (data.blocked === true || data.deleting === true) {
           try { sessionStorage.setItem("dolni-lhota-blocked", "true"); } catch {}
           await auth.signOut();
           return;
