@@ -92,7 +92,14 @@ export function customPalette(seed: string) {
   // Common layer ratios: darker than the seed, unless black or contrast limits
   // require a small lightening correction.
   const surface = (amount: number) => ensure(mix(seed,"#000000",amount),[ink],4.5,opposite);
-  const card=surface(.18), inner=surface(.29), hover=surface(.34), selected=surface(.38);
+  // Reduce only vivid custom card tints; leave the selected base, page gradient
+  // and form field colors unchanged. Keep light/dark contrast correction.
+  const channels=[1,3,5].map(i=>parseInt(seed.slice(i,i+2),16));
+  const chroma=(Math.max(...channels)-Math.min(...channels))/255;
+  const gray=Math.round(channels[0]*.2126+channels[1]*.7152+channels[2]*.0722).toString(16).padStart(2,"0");
+  const cardSeed=mix(seed,"#"+gray.repeat(3),Math.max(0,(chroma-.55)/.45)*.13);
+  const cardSurface=(amount:number)=>ensure(mix(cardSeed,"#000000",amount),[ink],4.5,opposite);
+  const card=cardSurface(.18), inner=cardSurface(.29), hover=cardSurface(.34), selected=cardSurface(.38);
   const field=surface(.24), overlay=surface(.18);
   const end=surface(.13);
   const surfaces=[seed,end,card,inner,hover,selected,field,overlay];
