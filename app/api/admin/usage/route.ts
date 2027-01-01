@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     if (!cache || cache.expires <= timestamp) {
       cache = {
         expires: nextReset > timestamp ? Math.min(nextReset,timestamp+5*60_000) : timestamp + 5 * 60_000,
-        data: collectServiceUsage(now),
+        data: collectServiceUsage(now,true),
       };
     }
     const [status,devices]=await Promise.all([adminDb.collection("appSettings").doc("usageAlertStatus").get(),adminDb.collection("adminUsagePushDevices").where("uid","==",decoded.uid).limit(1).get()]);

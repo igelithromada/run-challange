@@ -1,6 +1,6 @@
 import { getApps } from "firebase-admin/app";
 import { getCloudinaryUsage } from "./cloudinaryAdmin";
-import { CLOUDINARY_FREE_CREDITS, type MonitoringIssue, type ServiceUsage } from "./serviceUsage";
+import { CLOUDINARY_FREE_CREDITS, type CloudinaryUsageMetrics, type MonitoringIssue, type ServiceUsage } from "./serviceUsage";
 
 export function pacificMidnight(now: Date) {
   const timeZone = "America/Los_Angeles";
@@ -73,18 +73,29 @@ function nonNegative(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-async function cloudinaryUsage(): Promise<ServiceUsage["cloudinary"]> {
-  const report = await getCloudinaryUsage();
+function cloudinaryMetrics(report:{credits?:{usage?:unknown};storage?:{usage?:unknown};bandwidth?:{usage?:unknown};transformations?:{usage?:unknown};resources?:unknown;derived_resources?:unknown}):CloudinaryUsageMetrics {
   return {
-    credits: nonNegative(report.credits?.usage),
-    limit: nonNegative(report.credits?.limit) || CLOUDINARY_FREE_CREDITS,
-    storage: nonNegative(report.storage?.usage),
-    bandwidth: nonNegative(report.bandwidth?.usage),
+    credits:nonNegative(report.credits?.usage),
+    storage:nonNegative(report.storage?.usage),
+    bandwidth:nonNegative(report.bandwidth?.usage),
+    transformations:nonNegative(report.transformations?.usage),
+    resources:nonNegative(report.resources),
+    derivedResources:nonNegative(report.derived_resources),
   };
 }
+async function cloudinaryUsage(now:Date,includePrevious:boolean):Promise<ServiceUsage["cloudinary"]> {
+  const date=new Date(now.getTime()-86400000).toISOString().slice(0,10);
+  // A missing historical report must never hide the current usage. Only the
+  // explicit administration view requests historical data, not the daily cron.
+  const [report,previous]=await Promise.all([
+    getCloudinaryUsage(),
+    includePrevious?getCloudinaryUsage(date).then(value=>({...cloudinaryMetrics(value),date})).catch(()=>null):Promise.resolve(null),
+  ]);
+  return {...cloudinaryMetrics(report),limit:nonNegative(report.credits?.limit)||CLOUDINARY_FREE_CREDITS,previous};
+}
 
-export async function collectServiceUsage(now: Date): Promise<ServiceUsage> {
-  const [firestore, cloudinary] = await Promise.allSettled([firestoreUsage(now), cloudinaryUsage()]);
+export async function collectServiceUsage(now: Date,includePrevious=false): Promise<ServiceUsage> {
+  const [firestore, cloudinary] = await Promise.allSettled([firestoreUsage(now), cloudinaryUsage(now,includePrevious)]);
   return {
     checkedAt: now.toISOString(),
     ...(firestore.status === "fulfilled" ? firestore.value : {
@@ -94,4 +105,5 @@ export async function collectServiceUsage(now: Date): Promise<ServiceUsage> {
     cloudinary: cloudinary.status === "fulfilled" ? cloudinary.value : null,
   };
 }
+
 

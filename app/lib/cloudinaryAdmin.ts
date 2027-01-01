@@ -23,9 +23,12 @@ export function cloudinaryPublicIdFromUrl(url: string | undefined): string | nul
     const parts = value.split("/").filter(Boolean);
     if (!parts.length) return null;
 
-    // Stored application URLs are original upload URLs. If a version segment is
-    // present, it is metadata and not part of the public ID.
-    if (/^v\d+$/.test(parts[0])) parts.shift();
+    // Legacy avatars can contain crop/resize transformations before the version.
+    // Only strip a version preceded by Cloudinary-style transformation segments;
+    // ordinary folders/public IDs must never be treated as transformations.
+    const versionIndex=parts.findIndex(part=>/^v\d+$/.test(part));
+    const transformationSegment=(part:string)=>part.split(",").every(component=>/^[a-z][a-z0-9]*_[^/]+$/i.test(component));
+    if(versionIndex>=0&&parts.slice(0,versionIndex).every(transformationSegment))parts.splice(0,versionIndex+1);
     if (!parts.length) return null;
 
     const last = parts[parts.length - 1];
@@ -101,10 +104,12 @@ export async function deleteCloudinaryImages(publicIds: string[]) {
   return { deleted, failed };
 }
 
-export async function getCloudinaryUsage() {
+export async function getCloudinaryUsage(date?:string) {
   requireCloudinaryCredentials();
   const basic = Buffer.from(`${API_KEY}:${API_SECRET}`).toString("base64");
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/usage`, {
+  const url = new URL(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/usage`);
+  if(date)url.searchParams.set("date",date);
+  const response = await fetch(url.toString(), {
     headers: { Authorization: `Basic ${basic}` },
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
@@ -131,3 +136,4 @@ export async function listApplicationAssets(cursor?: string) {
     nextCursor:typeof data.next_cursor==="string"?data.next_cursor:null
   };
 }
+

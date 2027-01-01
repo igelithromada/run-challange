@@ -16,6 +16,8 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
   let now = "2026-07-15T13:00:00Z";
   let requests = 0;
   let apiDisabled = false;
+  let historyUnavailable = false;
+  const cloudinaryDates = [];
   class Clock extends Date {
     constructor(value = now) { super(value); }
   }
@@ -42,7 +44,11 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
         return local.exports;
       }
       if (dep.endsWith("/cloudinaryAdmin")) return {
-        getCloudinaryUsage: async () => ({ credits: { usage: 6.5, limit: 25 }, storage: { usage: 2000 } }),
+        getCloudinaryUsage: async date => {
+          cloudinaryDates.push(date);
+          if(date && historyUnavailable) throw new Error("Historical report unavailable");
+          return { credits: { usage: date?6.4:6.5, limit: 25 }, storage: { usage: 2000 }, bandwidth:{usage:5000000}, transformations:{usage:110}, resources:37, derived_resources:20 };
+        },
       };
       if (dep === "firebase-admin/app") return {
         getApps: () => [{ options: { projectId: "test", credential: { getAccessToken: async () => ({ access_token: "fake" }) } } }],
@@ -61,7 +67,9 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
   const data = await response.json();
   assert.equal(data.firestoreIssue, "permissions");
   assert.deepEqual(data.firestore, { since: "2026-07-15T07:00:00.000Z", reads: 16, writes: 16, deletes: null });
-  assert.deepEqual(data.cloudinary, { credits: 6.5, limit: 25, storage: 2000, bandwidth: null });
+  assert.deepEqual(data.cloudinary, { credits: 6.5, limit: 25, storage: 2000, bandwidth: 5000000, transformations:110, resources:37, derivedResources:20,
+    previous:{date:"2026-07-14",credits:6.4,storage:2000,bandwidth:5000000,transformations:110,resources:37,derivedResources:20} });
+  assert.deepEqual(cloudinaryDates,[undefined,"2026-07-14"]);
   await mod.exports.GET(authorized());
   assert.equal(requests, 3);
   now = "2026-11-18T07:59:00Z";
@@ -70,11 +78,13 @@ test("service usage is admin-only, starts at Pacific midnight, and keeps partial
   assert.equal((await (await mod.exports.GET(authorized())).json()).firestore.since, "2026-11-18T08:00:00.000Z");
   assert.equal(requests, 9);
   apiDisabled = true;
+  historyUnavailable = true;
   now = "2026-11-18T08:30:00Z";
   const disabled = await (await mod.exports.GET(authorized())).json();
   assert.equal(disabled.firestoreIssue, "api_disabled");
   assert.equal(disabled.firestore, null);
   assert.equal(disabled.cloudinary.credits, 6.5);
+  assert.equal(disabled.cloudinary.previous, null);
   assert.equal((await mod.exports.GET(new Request(url))).status, 403);
 });
 

@@ -5,9 +5,30 @@ import { Gauge, ChevronDown, RefreshCw, Bell, AlertCircle, Database, Cloud, Exte
 import { auth } from "../lib/firebase";
 import {getAdminUsagePushStatus,registerAdminUsagePush,removeAdminUsagePush,testAdminUsagePush} from "../lib/pushNotifications";
 type UsageView=ServiceUsage & {emailConfigured?:boolean;emailRecipient?:string|null;pushRegistered?:boolean;lastScheduledCheck?:string|null;lastPushAt?:string|null;lastEmailAt?:string|null};
-import { FIRESTORE_LIMITS, type ServiceUsage } from "../lib/serviceUsage";
+import { FIRESTORE_LIMITS, type CloudinaryUsageMetrics, type ServiceUsage } from "../lib/serviceUsage";
 
 const format = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
+const formatBytes=(value:number)=>value>=1e9?format.format(value/1e9)+" GB":value>=1e6?format.format(value/1e6)+" MB":value>=1000?format.format(value/1000)+" kB":format.format(value)+" B";
+const cloudinaryRows:{key:keyof CloudinaryUsageMetrics;title:string;format:(value:number)=>string}[]=[
+  {key:"credits",title:"Celkem kreditů",format:value=>format.format(value)},
+  {key:"storage",title:"Úložiště",format:formatBytes},
+  {key:"bandwidth",title:"Přenos dat",format:formatBytes},
+  {key:"transformations",title:"Transformace",format:value=>format.format(value)},
+  {key:"resources",title:"Originální soubory",format:value=>format.format(value)},
+  {key:"derivedResources",title:"Vytvořené varianty",format:value=>format.format(value)},
+];
+function CloudinaryBreakdown({usage}:{usage:NonNullable<ServiceUsage["cloudinary"]>}){
+ const previous=usage.previous;
+ return <>
+  <div className="admin-status-rows">{cloudinaryRows.map(row=>{
+   const value=usage[row.key],old=previous?.[row.key];
+   const delta=typeof value==="number"&&typeof old==="number"?value-old:null;
+   return <div key={row.key}><span>{row.title}</span><strong>{typeof value==="number"?row.format(value):"—"}{delta!==null&&Math.abs(delta)>0.000001&&<small style={{display:"block",fontWeight:500,color:"var(--hierarchy-muted)"}}>{delta>0?"+":"−"}{row.format(Math.abs(delta))}</small>}</strong></div>;
+  })}</div>
+  {previous&&Object.values(previous).some(value=>typeof value==="number")?<small>Změna oproti reportu z {new Date(previous.date+"T12:00:00Z").toLocaleDateString("cs-CZ")}. Jde o čistou změnu, nikoli počet nových nahrání.</small>:<small>Historické srovnání není dostupné.</small>}
+  <small>Kredity zahrnují úložiště, přenos a transformace v průběžném 30denním období. Prohlížení fotografií může zvýšit spotřebu i bez nahrávání.</small>
+ </>;
+}
 const firebase = "https://console.firebase.google.com/project/dolni-lhota-run";
 const monitoringApi = "https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=dolni-lhota-run";
 const monitoringStatus = {
@@ -109,7 +130,7 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
         {data?.firestore&&<small>Firestore od {timestamp(data.firestore.since)}. Metriky mohou mít zpoždění.</small>}
         {data?.firestoreIssue&&<p className="admin-inline-warning"><AlertCircle size={16}/>{monitoringStatus[data.firestoreIssue]}</p>}
         {data?.firestoreIssue==="api_disabled"&&<a href={monitoringApi} target="_blank" rel="noreferrer">Otevřít Cloud Monitoring API</a>}
-        {data?.cloudinary&&<div className="admin-status-rows"><div><span>Úložiště</span><strong>{data.cloudinary.storage===null?"—":format.format(data.cloudinary.storage/1e9)+" GB"}</strong></div><div><span>Přenos</span><strong>{data.cloudinary.bandwidth===null?"—":format.format(data.cloudinary.bandwidth/1e9)+" GB"}</strong></div></div>}
+        {data?.cloudinary&&<CloudinaryBreakdown usage={data.cloudinary}/>}
         <a href={firebase+"/firestore/usage"} target="_blank" rel="noreferrer">Spotřeba Firebase <ExternalLink size={14}/></a>
         <a href="https://console.cloudinary.com/" target="_blank" rel="noreferrer">Spotřeba Cloudinary <ExternalLink size={14}/></a>
         <a href="https://vercel.com/radeks-projects-ddd77e55/~/usage" target="_blank" rel="noreferrer">Spotřeba Vercelu <ExternalLink size={14}/></a>

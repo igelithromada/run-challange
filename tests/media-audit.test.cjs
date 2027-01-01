@@ -28,3 +28,42 @@ test("unreferenced recent image appears in review independently of deletion grac
  assert.equal(classifyMedia([],"2020-01-01",true).canDelete,true);
  assert.equal(classifyMedia([],"2020-01-01",false).canDelete,true);
 });
+
+
+test("versioned Cloudinary transformations resolve to the original public ID",()=>{
+ const local={exports:{}};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/lib/cloudinaryAdmin.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:local,exports:local.exports,require,process:{env:{}},URL});
+ const parse=local.exports.cloudinaryPublicIdFromUrl;
+ const base="https://res.cloudinary.com/dvb4jm8cw/image/upload/";
+ assert.equal(parse(base+"c_fill,w_300/q_auto,f_auto/v123/"+id("avatar")+".jpg"),id("avatar"));
+ assert.equal(parse(base+"v123/"+id("avatar")+".jpg"),id("avatar"));
+ assert.equal(parse(base+id("avatar")+".jpg"),id("avatar"));
+ assert.equal(parse(base+"other-folder/v123/avatar.jpg"),"other-folder/v123/avatar");
+ assert.equal(parse("https://example.test/"+base+id("avatar")+".jpg"),null);
+ assert.equal(parse(base.replace("dvb4jm8cw","foreign")+id("avatar")+".jpg"),null);
+});
+
+test("manual queue cleanup requires admin and rate limit; never accepts arbitrary IDs",async()=>{
+ const local={exports:{}};
+ let allowed=true, calls=0;
+ const db={};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("app/api/admin/media-audit/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+  module:local,exports:local.exports,Response,require(dep){
+   if(dep.endsWith("apiAuth"))return {requireAdmin:async r=>{if(!r.headers.has("x-admin"))throw Error("deny");return {adminDb:db}},authErrorResponse:()=>({status:403,message:"deny"})};
+   if(dep.endsWith("rateLimit"))return {consumeRateLimit:async()=>({allowed})};
+   if(dep.endsWith("mediaRetirement"))return {cleanTrackedMedia:async(...args)=>{assert.deepEqual(args,[db]);calls++;return {deleted:1,pending:0}}};
+   return {};
+  }
+ });
+ const request=admin=>new Request("https://example.test/api/admin/media-audit",{method:"POST",headers:admin?{"x-admin":"1"}:{},body:JSON.stringify({publicId:"foreign",confirmed:true})});
+ assert.equal((await local.exports.POST(request(false))).status,403);
+ assert.equal(calls,0);
+ allowed=false;
+ assert.equal((await local.exports.POST(request(true))).status,429);
+ assert.equal(calls,0);
+ allowed=true;
+ const response=await local.exports.POST(request(true));
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{ok:true,deleted:1,pending:0});
+ assert.equal(calls,1);
+});

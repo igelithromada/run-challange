@@ -4,6 +4,8 @@ import {createHash} from "node:crypto";
 import {FieldValue,Timestamp,type Firestore} from "firebase-admin/firestore";
 import {photoSizeStatus,type PhotoKind} from "../../../lib/photoLimits";
 import {buildMediaReferences,classifyMedia} from "../../../lib/mediaAuditReferences";
+import {cleanTrackedMedia} from "../../../lib/mediaRetirement";
+import {consumeRateLimit} from "../../../../lib/rateLimit";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
 export async function GET(request:Request){
@@ -21,9 +23,11 @@ export async function GET(request:Request){
    if(data?.kind==="avatar"||data?.kind==="cover"||data?.kind==="activity")kinds.push(data.kind);
    const classification=classifyMedia(refs,asset.createdAt,registry[i].exists);
    const blocked=!!data&&(data.state==="deleting"||data.state==="deleted"||(Array.isArray(data.references)&&data.references.length>0));
-   return {...asset,...classification,...photoSizeStatus(asset.bytes,kinds),canDelete:classification.canDelete&&!blocked,deleteReason:blocked?"Soubor má evidovanou vazbu nebo se maže.":classification.deleteReason,references:refs};
+   const scheduled=data?.lifecycleVersion===2&&typeof data.cleanupAfter?.toDate==="function"&&Array.isArray(data.references)&&data.references.length===0&&["pending","detached","deleting"].includes(data.state);
+   const cleanupAfter=scheduled?data.cleanupAfter.toDate().toISOString():null;
+   return {...asset,...classification,...photoSizeStatus(asset.bytes,kinds),cleanupAfter,managed:data?.lifecycleVersion===2,canDelete:classification.canDelete&&!blocked,deleteReason:blocked?"Soubor má evidovanou vazbu nebo se maže.":classification.deleteReason,references:refs};
   });
-  return Response.json({assets,nextCursor:inventory.nextCursor,readOnly:false,notice:"Využití a ochranná lhůta jsou oddělené. Místní koncepty nejsou zahrnuty."},{headers});
+  return Response.json({assets,nextCursor:inventory.nextCursor,readOnly:false,notice:"Inventura zahrnuje pouze obrázky ve složce aplikace. Místní koncepty nejsou zahrnuty."},{headers});
  }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Inventuru se nepodařilo dokončit."},{status:auth?.status??500,headers});}
 }
 
@@ -65,4 +69,18 @@ export async function DELETE(request:Request){
   await registry.ref.update({state:"deleted",deletedAt:Timestamp.now(),cleanupAfter:FieldValue.delete(),reviewAfter:FieldValue.delete()});
   return Response.json({ok:true},{headers});
  }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Fotografii se nepodařilo odstranit."},{status:auth?.status??500,headers});}
+}
+
+
+
+// Only process already-due files in the server-managed lifecycle. No request
+// can specify an ID, bypass a grace period or delete a legacy asset.
+export async function POST(request:Request){
+ try{
+  const {adminDb}=await requireAdmin(request);
+  const limit=await consumeRateLimit(adminDb,request,"admin-media-cleanup",3,{identity:"all",windowMs:3600000});
+  if(!limit.allowed)return Response.json({error:"Úklid byl spuštěný příliš často. Zkus to později."},{status:429,headers});
+  const result=await cleanTrackedMedia(adminDb);
+  return Response.json({ok:true,...result},{headers});
+ }catch(error){const auth=authErrorResponse(error);return Response.json({error:auth?.message||"Bezpečný úklid se nepodařilo dokončit."},{status:auth?.status??500,headers});}
 }
