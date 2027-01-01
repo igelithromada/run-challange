@@ -7,7 +7,7 @@ import { ROUTE_MAP_STYLE } from "../lib/routeMapStyle";
 import RouteElevationProfile from "./RouteElevationProfile";
 import RoutePathOverlay, {paintRoutePath,paintRouteMarker} from "./RoutePathOverlay";
 import {formatRouteDistance} from "../lib/projectedRoute";
-import { routeSamples, type RouteSample } from "../lib/routeProfile";
+import { normalizeGpxElevations, routePointAtDistance, routeSamples, type RouteSample } from "../lib/routeProfile";
 import { createRouteProfileFollower, routeOverviewPadding } from "../lib/routeCamera";
 import { LoaderCircle, MapPinned } from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -38,6 +38,7 @@ type RouteStats = {
   elevationGain: number | null;
   minElevation: number | null;
   maxElevation: number | null;
+  partialElevation: boolean;
 };
 
 const CLIENT_TIMEOUT_MS = 12_000;
@@ -66,46 +67,29 @@ function parseGpx(text: string): ParsedGpx {
 
     coordinates.push([lon, lat]);
     const eleNode = Array.from(point.children).find(node => node.localName === "ele");
-    const ele = eleNode ? Number(eleNode.textContent) : NaN;
+    const eleText = eleNode?.textContent?.trim();
+    const ele = eleText ? Number(eleText) : NaN;
     elevations.push(Number.isFinite(ele) ? ele : null);
   }
 
   if (coordinates.length < 2) throw new Error("GPX neobsahuje platnou trasu.");
-  return { coordinates, elevations };
+  return { coordinates, elevations: normalizeGpxElevations(coordinates, elevations) };
 }
 
-function distanceMeters(a: Coordinate, b: Coordinate) {
-  const earthRadius = 6_371_000;
-  const toRad = (value: number) => value * Math.PI / 180;
-  const dLat = toRad(b[1] - a[1]);
-  const dLon = toRad(b[0] - a[0]);
-  const lat1 = toRad(a[1]);
-  const lat2 = toRad(b[1]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return 2 * earthRadius * Math.asin(Math.sqrt(h));
-}
-
-function calculateStats(coordinates: Coordinate[], elevations: (number | null)[]): RouteStats {
-  let distance = 0;
-  for (let i = 1; i < coordinates.length; i += 1) distance += distanceMeters(coordinates[i - 1], coordinates[i]);
-
-  const validElevations = elevations.filter((value): value is number => typeof value === "number");
-  if (!validElevations.length) {
-    return { distanceKm: distance / 1000, elevationGain: null, minElevation: null, maxElevation: null };
+function calculateStats(samples: RouteSample[]): RouteStats {
+  let min = Infinity, max = -Infinity, measured = 0;
+  for (const sample of samples) {
+    if (sample.elevation === null) continue;
+    measured++;
+    min = Math.min(min, sample.elevation);
+    max = Math.max(max, sample.elevation);
   }
-
-  let gain = 0;
-  for (let i = 1; i < elevations.length; i += 1) {
-    const previous = elevations[i - 1];
-    const current = elevations[i];
-    if (previous !== null && current !== null && current > previous) gain += current - previous;
-  }
-
   return {
-    distanceKm: distance / 1000,
-    elevationGain: gain,
-    minElevation: validElevations.reduce((min,value)=>Math.min(min,value),Infinity),
-    maxElevation: validElevations.reduce((max,value)=>Math.max(max,value),-Infinity),
+    distanceKm: samples.at(-1)?.distanceKm ?? 0,
+    elevationGain: measured >= 2 ? samples.at(-1)?.gainMeters ?? 0 : null,
+    minElevation: measured >= 2 ? min : null,
+    maxElevation: measured >= 2 ? max : null,
+    partialElevation: measured >= 2 && measured < samples.length,
   };
 }
 
@@ -118,7 +102,7 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
   const [samples, setSamples] = useState<RouteSample[]>([]);
   const [activeSample,setActiveSample]=useState<RouteSample|null>(null);
   const selectedCoordinate = useRef<Coordinate | null>(null);
-  const updateOverlay = useRef<(() => void) | null>(null);
+  const updateOverlay = useRef<((sample: RouteSample | null) => void) | null>(null);
 
 
   useEffect(() => {
@@ -150,7 +134,6 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
     let resizeObserver: ResizeObserver | undefined;
     let resizeMap: (() => void) | null = null;
     let follower: ReturnType<typeof createRouteProfileFollower> | null = null;
-    let overlayFrame: number | null = null;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
@@ -164,34 +147,27 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
         const ml = await import("maplibre-gl");
         if (!alive || !element) return;
 
-        let parsed: ParsedGpx;
         let routeLines: Coordinate[][];
-        let routeStats: RouteStats;
         let displaySamples: RouteSample[];
         if (recordedTrack) {
           routeLines=trackLines(recordedTrack);
           displaySamples=recordedRouteSamples(recordedTrack);
-          parsed={coordinates:routeLines.flat(),elevations:displaySamples.map(p=>p.elevation)};
-          const elevations=displaySamples.map(p=>p.elevation).filter((v):v is number=>v!==null);
-          routeStats={distanceKm:displaySamples.at(-1)?.distanceKm??0,elevationGain:elevations.length>=2?displaySamples.at(-1)?.gainMeters??0:null,minElevation:elevations.length>=2?Math.min(...elevations):null,maxElevation:elevations.length>=2?Math.max(...elevations):null};
         } else {
           if(!gpxUrl)throw new Error("Chybí trasa.");
           const response=await fetch("/api/routes/gpx?url="+encodeURIComponent(gpxUrl),{signal:controller.signal});
           if(!response.ok)throw new Error("GPX se nepodařilo načíst.");
           const text=await response.text();
           if(!alive)return;
-          parsed=parseGpx(text);
+          const parsed=parseGpx(text);
           const requestedLaps=Number(laps);
           const lapCount=Number.isFinite(requestedLaps)?Math.min(10,Math.max(1,Math.floor(requestedLaps))):1;
           routeLines=Array.from({length:lapCount},()=>parsed.coordinates);
           displaySamples=routeSamples(parsed.coordinates,parsed.elevations,lapCount);
-          routeStats=calculateStats(parsed.coordinates,parsed.elevations);
-          routeStats={...routeStats,distanceKm:routeStats.distanceKm*lapCount,elevationGain:routeStats.elevationGain===null?null:routeStats.elevationGain*lapCount};
         }
         const routePoints=routeLines.flat();
         if(routePoints.length<2)throw new Error("Trasa je příliš krátká.");
         setSamples(displaySamples);
-        setStats(routeStats);
+        setStats(calculateStats(displaySamples));
 
         const bounds = new ml.LngLatBounds(routePoints[0], routePoints[0]);
         routePoints.forEach(point => bounds.extend(point));
@@ -265,37 +241,44 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
           }
           updateRouteOverlay();
         };
+        const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        follower = createRouteProfileFollower({
+          center:()=>instance.getCenter().toArray(),
+          setCenter:center=>{
+            const current=instance.getCenter();
+            if(Math.abs(current.lng-center[0])>1e-10||Math.abs(current.lat-center[1])>1e-10)
+              instance.jumpTo({center},{routeProfileFollow:true});
+          },
+          setMarker:coordinate=>{
+            selectedCoordinate.current=coordinate;
+            updateSelectedMarker();
+          },
+          sampleAtDistance:distance=>routePointAtDistance(displaySamples,distance),
+          stop:()=>instance.stop(),
+          restore:center=>{
+            if(!alive)return;
+            if(needsOverviewFit&&!cameraAdjusted){fitOverview();return;}
+            // The compact card returns to the complete route. In the detail,
+            // retain the selected place if the user has manually zoomed/panned.
+            if(!cameraAdjusted||compact)
+              instance.easeTo({center,duration:reducedMotion()?0:180},{routeProfileFollow:true});
+          },
+          reducedMotion,
+          requestFrame:callback=>requestAnimationFrame(callback),
+          cancelFrame:frame=>cancelAnimationFrame(frame),
+        });
         if (interactive) {
-          follower = createRouteProfileFollower({
-            project:coordinate=>instance.project(coordinate),
-            viewport,
-            isMoving:()=>instance.isMoving(),
-            pan:(offset,duration)=>instance.panBy(offset,{duration,easing:t=>t<0.5?2*t*t:1-(-2*t+2)**2/2},{routeProfileFollow:true}),
-            stop:()=>instance.stop(),
-            requestFrame:callback=>requestAnimationFrame(callback),
-            cancelFrame:frame=>cancelAnimationFrame(frame),
-          });
           const userAdjusted = (event: {originalEvent?:unknown}) => {
             if (!event.originalEvent) return;
             cameraAdjusted = true;
             needsOverviewFit = false;
-            // Keep the map stationary for users who request reduced motion.
-            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) follower?.userAdjusted();
+            follower?.userAdjusted();
           };
           instance.on("movestart",userAdjusted);
           instance.on("dragstart",userAdjusted);
           instance.on("zoomstart",userAdjusted);
-          instance.on("moveend",event=>follower?.moveEnded(!!(event as {routeProfileFollow?:boolean}).routeProfileFollow));
         }
-        updateOverlay.current = () => {
-          // A single marker paint per display frame, regardless of touch frequency.
-          if (overlayFrame === null) overlayFrame = requestAnimationFrame(() => {
-            overlayFrame = null;
-            if (alive) updateSelectedMarker();
-          });
-          follower?.select(selectedCoordinate.current);
-          if (!selectedCoordinate.current && needsOverviewFit) fitOverview();
-        };
+        updateOverlay.current = sample => follower?.select(sample);
         instance.on("move",updateRouteOverlay);
         instance.on("resize",updateRouteOverlay);
         instance.on("load",()=>{resizeMap?.();updateRouteOverlay();});
@@ -323,7 +306,6 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
       window.clearTimeout(timeout);
       window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
-      if (overlayFrame !== null) cancelAnimationFrame(overlayFrame);
       follower?.dispose();
       map?.remove();
       updateOverlay.current = null;
@@ -340,11 +322,11 @@ export default function RouteMap({ gpxUrl, recordedTrack, mapUrl: _mapUrl, name,
       {stats && (
         <RouteElevationProfile compact={compact} key={(gpxUrl??"recorded")+laps} samples={samples} gain={stats.elevationGain} min={stats.minElevation} max={stats.maxElevation} onSelect={sample => {
           setActiveSample(sample);
-          selectedCoordinate.current = sample?.coordinate??null;
-          updateOverlay.current?.();
+          updateOverlay.current?.(sample);
         }} />
       )}
 
+      {stats?.partialElevation&&<p className="route-compact-unavailable">Část výškových údajů chybí. Stoupání a výškový rozsah vycházejí jen z dostupných hodnot.</p>}
       {stats&&stats.minElevation===null&&<p className="route-compact-unavailable">{recordedTrack?"GPS neposkytla dostatek výškových údajů.":"Výškový profil není v GPX uveden."}</p>}
       <div className={`route-map-shell route-map-${mapStyle} ${interactive ? "route-map-interactive" : "route-map-preview"}`}>
         <div ref={elementRef} className="route-map" aria-label={"Mapa trasy " + name}/>

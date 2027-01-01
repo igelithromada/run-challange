@@ -1,88 +1,100 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {routeFollowOffset,routeOverviewPadding,createRouteProfileFollower}=require('../app/lib/routeCamera.ts');
+const {routeOverviewPadding,createRouteProfileFollower}=require('../app/lib/routeCamera.ts');
+const {routePointAtDistance}=require('../app/lib/routeProfile.ts');
 const fs=require('node:fs');
 
 test('overview fits a whole route with symmetric proportional padding',()=>{
  assert.equal(routeOverviewPadding(360,270,false),34);
  assert.equal(routeOverviewPadding(320,130,true),22);
  assert.equal(routeOverviewPadding(0,0,false),0);
- assert.equal(routeFollowOffset({x:180,y:135},{width:360,height:270}),null);
- assert.deepEqual(routeFollowOffset({x:352,y:135},{width:360,height:270}),[48,0]);
- assert.deepEqual(routeFollowOffset({x:180,y:12},{width:360,height:270}),[0,-44]);
- assert.equal(routeFollowOffset({x:180,y:12},{width:0,height:270}),null);
 });
 
-function cameraHarness() {
- let id=0,moving=false,position=[0,0],active=null,stops=0;
- const frames=new Map(),pans=[];
+function cameraHarness(reduced=false) {
+ let id=0,time=0,center=[18,49],marker=null,stops=0;
+ const frames=new Map(),centers=[],restores=[];
+ const samples=[{coordinate:[18,49],distanceKm:0,elevation:270},
+  {coordinate:[18.01,49],distanceKm:1,elevation:280},
+  {coordinate:[18.01,49.01],distanceKm:2,elevation:290},
+  {coordinate:[18.02,49.01],distanceKm:3,elevation:300}];
+ const sampleAtDistance=d=>routePointAtDistance(samples,d);
  const follower=createRouteProfileFollower({
-  project:([x,y])=>({x:x-position[0],y:y-position[1]}),
-  viewport:()=>({width:360,height:270}),
-  isMoving:()=>moving,
-  pan:(offset,duration)=>{moving=true;active=offset;pans.push({offset,duration});},
-  stop:()=>{moving=false;active=null;stops++;follower.moveEnded(true);},
+  center:()=>center,
+  setCenter:coordinate=>{center=coordinate;centers.push(coordinate);},
+  setMarker:coordinate=>{marker=coordinate;},
+  sampleAtDistance,
   requestFrame:callback=>{frames.set(++id,callback);return id;},
   cancelFrame:id=>frames.delete(id),
+  stop:()=>{stops++;},
+  restore:coordinate=>{restores.push(coordinate);center=coordinate;},
+  reducedMotion:()=>reduced,
  });
+ function tick(){time+=16;const callbacks=[...frames.values()];frames.clear();callbacks.forEach(callback=>callback(time));}
  return {
-  follower,pans,frames,get stops(){return stops;},
-  tick(){const callbacks=[...frames.values()];frames.clear();callbacks.forEach(callback=>callback());},
-  finish(){if(active){position=position.map((v,i)=>v+active[i]);active=null;}moving=false;follower.moveEnded(true);},
-  userStart(){moving=true;follower.userAdjusted();},
-  userEnd(){moving=false;follower.moveEnded(false);},
+  follower,centers,restores,frames,sampleAtDistance,get stops(){return stops;},
+  get center(){return center;},get marker(){return marker;},
+  tick,settle(){for(let i=0;i<100&&frames.size;i++)tick();assert.equal(frames.size,0);}
  };
 }
 
-test('scrubbing an untouched overview never moves the map, even at the edge',()=>{
+test('the first graph gesture smoothly centers the selected point without a manual zoom',()=>{
  const h=cameraHarness();
- for(const x of [0,20,180,359,500,130]){h.follower.select([x,100]);h.tick();}
- assert.equal(h.pans.length,0);
- assert.equal(h.frames.size,0);
- h.follower.select(null);
-});
-
-test('manual zoom or panning enables only smooth minimal follow, coalescing rapid scrubs',()=>{
- const h=cameraHarness();
- h.userStart();
- h.follower.select([350,100]);h.tick();
- assert.equal(h.pans.length,0,'do not interrupt a manual map gesture');
- h.userEnd();h.tick();
- assert.equal(h.pans.length,1);
- assert.ok(h.pans[0].duration>=220);
- assert.deepEqual(h.pans[0].offset,[46,0]);
- for(const x of [365,410,450,500]){h.follower.select([x,100]);h.tick();}
- assert.equal(h.pans.length,1,'never restart a pan on each pointer event');
- h.finish();h.tick();
- assert.equal(h.pans.length,2);
- assert.ok(h.pans[1].duration>=220);
- assert.deepEqual(h.pans[1].offset,[150,0]);
- h.finish();h.tick();
- assert.equal(h.pans.length,2,'no repeated animation for the same point');
- h.follower.select([360,100]);h.tick();
- assert.equal(h.pans.length,2,'already visible point leaves camera alone');
-});
-
-test('releasing the graph or closing the map cancels queued/ongoing follow',()=>{
- const h=cameraHarness();
- h.follower.userAdjusted();h.follower.select([500,100]);h.follower.select(null);h.tick();
- assert.equal(h.pans.length,0);
- h.follower.select([500,100]);h.tick();
- assert.equal(h.pans.length,1);
- h.follower.select([700,100]);h.follower.select(null);h.tick();
+ const target=h.sampleAtDistance(2);
+ h.follower.select(target);h.tick();
+ assert.deepEqual(h.center,[18,49],'do not jump the initial camera');
+ h.tick();
+ assert.ok(h.center[0]>18&&h.center[0]<target.coordinate[0]);
+ h.settle();
+ assert.deepEqual(h.center,target.coordinate);
+ assert.deepEqual(h.marker,target.coordinate);
  assert.equal(h.stops,1);
- assert.equal(h.pans.length,1);
- h.follower.select([500,100]);h.tick();
- h.follower.dispose();h.tick();
- assert.equal(h.stops,2);
+});
+
+test('rapid pointer updates share one animation and keep marker exactly at the map center',()=>{
+ const h=cameraHarness();
+ h.follower.select(h.sampleAtDistance(0));h.settle();
+ for(const d of [0.2,0.4,1,1.3,1.6]) h.follower.select(h.sampleAtDistance(d));
+ assert.equal(h.frames.size,1);
+ h.tick();assert.deepEqual(h.center,h.marker);
+ assert.ok(h.center[0]>18&&h.center[0]<18.011);
+ for(let i=0;i<10;i++){h.tick();assert.deepEqual(h.center,h.marker);}
+ h.follower.select(h.sampleAtDistance(3));h.settle();
+ assert.deepEqual(h.center,[18.02,49.01]);
+ assert.deepEqual(h.marker,h.center);
+ h.follower.select(h.sampleAtDistance(0));h.settle();
+ assert.deepEqual(h.center,[18,49]);
+ assert.deepEqual(h.marker,h.center);
+ assert.equal(h.stops,1,'no competing pans');
+});
+
+test('release returns an untouched overview, manual interaction and disposal cancel animation',()=>{
+ const h=cameraHarness();
+ h.follower.select(h.sampleAtDistance(2));h.tick();
+ h.follower.select(null);assert.equal(h.frames.size,0);
+ assert.equal(h.marker,null);assert.deepEqual(h.restores,[[18,49]]);
+ h.follower.select(h.sampleAtDistance(1));h.tick();
+ h.follower.userAdjusted();assert.equal(h.frames.size,0);
+ assert.equal(h.marker,null);assert.equal(h.restores.length,1);
+ h.follower.select(h.sampleAtDistance(3));h.tick();
+ h.follower.dispose();assert.equal(h.frames.size,0);assert.equal(h.marker,null);
+ h.follower.select(h.sampleAtDistance(1));assert.equal(h.frames.size,0);
+});
+
+test('respect reduced motion without losing centered marker',()=>{
+ const h=cameraHarness(true);
+ const target=h.sampleAtDistance(3);
+ h.follower.select(target);h.tick();
+ assert.deepEqual(h.center,target.coordinate);
+ assert.deepEqual(h.marker,target.coordinate);
  assert.equal(h.frames.size,0);
 });
 
-test('shared route map no longer snaps the camera to graph samples',()=>{
+test('shared map uses the same frame-follow controller in preview and detail without animated pan restarts',()=>{
  const source=fs.readFileSync('app/components/RouteMap.tsx','utf8');
- assert.doesNotMatch(source,/panTo\(sample\.coordinate/);
+ assert.doesNotMatch(source,/panBy\(|panTo\(/);
  assert.match(source,/createRouteProfileFollower\(/);
  assert.match(source,/routeOverviewPadding\(width,height,compact\)/);
- assert.match(source,/instance\.panBy\(offset,\{duration,easing:/);
+ assert.match(source,/instance\.jumpTo\(\{center\}/);
+ assert.match(source,/sampleAtDistance:distance=>routePointAtDistance\(displaySamples,distance\)/);
  assert.match(source,/follower\?\.dispose\(\)/);
 });
