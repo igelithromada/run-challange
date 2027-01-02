@@ -1,0 +1,157 @@
+/* Pinch zoom shrinks and moves the visual viewport, not the layout viewport.
+   Keep the zoomed text at its real size; fit overlays into the visible area.
+   Normal (1x) geometry is intentionally unchanged. */
+html body dialog[data-viewport-zoomed] {
+  --zoom-gap: clamp(4px, calc(var(--overlay-width) * .035), 12px);
+  --zoom-space: max(0px, calc(var(--overlay-height) - 2 * var(--zoom-gap)));
+  position: fixed !important;
+  inset: auto !important;
+  left: calc(var(--overlay-left) + var(--overlay-width) / 2) !important;
+  top: calc(var(--overlay-top) + var(--overlay-height) / 2) !important;
+  transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: calc(var(--overlay-width) - 2 * var(--zoom-gap)) !important;
+  max-height: var(--zoom-space) !important;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+html body dialog[data-viewport-zoomed]:is(.social-modal-backdrop,.trainer-day-modal-overlay,.route-detail-modal,.shared-photo-viewer) {
+  inset: auto !important;
+  left: var(--overlay-left) !important;
+  top: var(--overlay-top) !important;
+  width: var(--overlay-width) !important;
+  height: var(--overlay-height) !important;
+  max-width: var(--overlay-width) !important;
+  max-height: var(--overlay-height) !important;
+  transform: none !important;
+}
+html body dialog[data-viewport-zoomed]:is(.social-modal-backdrop,.trainer-day-modal-overlay) {
+  padding: var(--zoom-gap) !important;
+}
+dialog[data-viewport-zoomed] :is(.social-modal,.trainer-day-modal) {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  max-height: var(--zoom-space) !important;
+  overflow: auto !important;
+}
+html body dialog[data-viewport-zoomed].route-detail-modal .route-detail-map .route-map-shell {
+  min-height: min(240px,calc(var(--overlay-height) * .6));
+  height: min(440px,calc(var(--overlay-height) * .6));
+}
+html body dialog[data-viewport-zoomed].shared-photo-viewer .shared-photo-toolbar {
+  flex-wrap: wrap;
+  gap: .3rem;
+  padding: .35rem;
+}
+html body dialog[data-viewport-zoomed].shared-photo-viewer .shared-photo-toolbar button {
+  min-width: 36px;
+  min-height: 36px;
+}
+/* At high zoom a fixed heading/footer can consume the whole card. Let the
+   entire dialog scroll instead of clipping the form body or its actions. */
+html body dialog[data-viewport-zoomed][data-viewport-short]:is(.app-date-time-dialog,.entry-form-dialog,.activity-entry-dialog,.notification-panel,.chat-activity-picker) {
+  display: block;
+  overflow: auto !important;
+}
+html body .container dialog[data-viewport-zoomed][data-viewport-short] :is(.entry-form-panel,.run-form-panel,.entry-form-fields,.activity-entry-content) {
+  max-height: none !important;
+  min-height: 0;
+  overflow: visible !important;
+  flex: none;
+}
+html body dialog[data-viewport-zoomed][data-viewport-short] :is(.picker-body,.notification-list,.chat-record-picker-list) {
+  max-height: none;
+  overflow: visible;
+}
+html body dialog[data-viewport-zoomed][data-viewport-short] :is(.run-form-heading,.route-detail-header) {
+  position: static !important;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow]:not(.shared-photo-viewer) {
+  padding: .45rem;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow].app-date-time-dialog .picker-heading h2 {
+  flex-wrap: wrap;
+  gap: .2rem;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow] :is(.picker-actions,.app-confirm-actions,.avatar-crop-actions,.activity-entry-footer) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow] :is(.picker-actions,.app-confirm-actions,.avatar-crop-actions,.activity-entry-footer) > button {
+  flex: 1 1 100% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-month-nav {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  justify-items: stretch;
+  gap: 2px;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-month-nav > .calendar-month-trigger {
+  grid-column: 1/-1;
+  grid-row: 1;
+  justify-content: center;
+}
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-days { gap: 2px; min-width: 148px; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-day { padding: 0; min-height: 32px; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-day svg { display: none; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-calendar { overflow-x: auto; padding: 1px; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .calendar-chooser-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+html body dialog[data-viewport-zoomed][data-viewport-tiny] .calendar-chooser-grid { grid-template-columns: 1fr; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-month-nav .picker-icon { min-width: 0; width: 100%; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .calendar-chooser-nav { grid-template-columns: minmax(0,1fr) minmax(0,2fr) minmax(0,1fr); gap: 2px; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-wheel-time { gap: .2rem; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .picker-time .time-wheel { flex: 1; min-width: 0; }
+html body .container dialog[data-viewport-zoomed][data-viewport-narrow] .activity-entry-values { grid-template-columns: minmax(0,1fr); }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .route-detail-actions { grid-template-columns: minmax(0,1fr); }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .activity-track-open { grid-template-columns: minmax(0,1fr); }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .social-modal-header { padding: .5rem; gap: .3rem; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .social-comment-form { flex-wrap: wrap; }
+html body dialog[data-viewport-zoomed][data-viewport-narrow] .social-comment-form input { flex: 1 1 100%; min-width: 0; }
+
+/* The desktop/mobile media queries see the layout viewport even while pinching.
+   Reflow menu tiles according to visible width instead, keeping their labels. */
+.site-sidebar-overlay[data-viewport-zoomed] { padding: 6px !important; }
+.site-sidebar-overlay[data-viewport-zoomed] .site-sidebar-panel {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: .45rem !important;
+}
+.site-sidebar-overlay[data-viewport-narrow] .site-sidebar-section .site-sidebar-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+}
+.site-sidebar-overlay[data-viewport-tiny] .site-sidebar-section .site-sidebar-grid {
+  grid-template-columns: minmax(0,1fr) !important;
+}
+.site-sidebar-overlay[data-viewport-narrow] .site-sidebar-identity .app-crest { display: none; }
+.site-sidebar-overlay[data-viewport-narrow] .site-sidebar-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.site-sidebar-overlay[data-viewport-narrow] .site-sidebar-profile {
+  min-width: 0;
+  gap: .3rem;
+}
+.site-sidebar-overlay[data-viewport-short] .site-sidebar-panel > .site-sidebar-header { position: static; }
+.notification-permission-offer[data-viewport-zoomed] {
+  --zoom-gap: clamp(4px, calc(var(--overlay-width) * .035), 12px);
+  inset: auto !important;
+  left: calc(var(--overlay-left) + var(--zoom-gap)) !important;
+  top: calc(var(--overlay-top) + var(--overlay-height) - var(--zoom-gap)) !important;
+  width: calc(var(--overlay-width) - 2 * var(--zoom-gap)) !important;
+  max-width: 430px !important;
+  max-height: calc(var(--overlay-height) - 2 * var(--zoom-gap)) !important;
+  transform: translateY(-100%);
+  box-sizing: border-box;
+  margin: 0 !important;
+}
+.notification-permission-offer[data-viewport-narrow] { padding: .5rem; }
+.notification-permission-offer[data-viewport-narrow] .notification-permission-actions > button { flex-basis: 100%; }

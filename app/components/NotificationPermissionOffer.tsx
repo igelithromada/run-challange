@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useState} from "react";
+import {bindVisibleViewport} from "../lib/visibleViewport";
+import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {auth} from "../lib/firebase";
 import {getUserProfile} from "../lib/services/users";
@@ -11,6 +12,8 @@ const OFFER_DELAY_MS=5*60_000;
 export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:string;chatEnabled:boolean}){
  const [offer,setOffer]=useState(false),[busy,setBusy]=useState(false);
  const [channels,setChannels]=useState({chat:false,trainer:false});
+ const popup=useRef<HTMLElement>(null);
+ useEffect(()=>{if(offer&&popup.current)return bindVisibleViewport(popup.current);},[offer]);
  const offerScopeKey=JSON.stringify([uid,chatEnabled]);
  const [offerScope,setOfferScope]=useState(offerScopeKey);
  if(offerScope!==offerScopeKey){setOfferScope(offerScopeKey);setOffer(false);}
@@ -66,7 +69,7 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
  }
  if(!offer)return null;
  return createPortal(
-  <section className="tile notification-permission-offer" aria-labelledby="notification-offer-title">
+  <section ref={popup} className="tile notification-permission-offer" aria-labelledby="notification-offer-title">
     <strong id="notification-offer-title">Upozornění v telefonu</strong>
     <p>{channels.chat && channels.trainer ? "Zprávy z chatu a připomínky tréninků" : channels.chat ? "Zprávy z chatu" : "Připomínky tréninků"} můžeš dostávat i mimo aplikaci. Volbu kdykoli změníš v nastavení.</p>
     <div className="notification-permission-actions">

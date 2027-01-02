@@ -1,4 +1,5 @@
 "use client";
+import { bindVisibleViewport } from "../lib/visibleViewport";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, useState } from "react";
 import { avatarCrop } from "../lib/avatarCrop";
@@ -55,12 +56,14 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Object URLs must be allocated and revoked in an effect, never during render.
     setUrl(objectUrl);
     const element = dialog.current;
+    const unbindViewport=element?bindVisibleViewport(element):()=>{};
     element?.showModal();
     const unlock = lockOverlayScroll();
     return () => {
       URL.revokeObjectURL(objectUrl);
       element?.close();
       unlock();
+      unbindViewport();
     };
   }, [file]);
   const crop = dimensions

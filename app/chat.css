@@ -116,11 +116,11 @@ html body .container .chat-record > .activity-metrics:last-child::after { conten
 
 dialog.chat-activity-picker {
   position: fixed;
-  inset: calc(var(--picker-top, 0px) + var(--picker-height, 100dvh) / 2) 0 auto;
+  inset: calc(var(--overlay-top, 0px) + var(--overlay-height, 100dvh) / 2) 0 auto;
   transform: translateY(-50%);
   margin: 0 auto;
   width: min(94vw, 620px);
-  max-height: min(720px, calc(var(--picker-height, 100dvh) - 2rem - env(safe-area-inset-bottom)));
+  max-height: min(720px, calc(var(--overlay-height, 100dvh) - 2rem - env(safe-area-inset-bottom)));
   box-sizing: border-box;
   padding: .85rem;
   overflow: hidden;
@@ -152,3 +152,4 @@ html body .container.chat-page .chat-compose .chat-attach-record {min-width:44px
 html body .container.chat-page .chat-message.is-mine {border-color:var(--hierarchy-accent);}
 html body .container.chat-page .chat-hint {display:flex;justify-content:space-between;gap:.5rem;font-size:.72rem;color:var(--hierarchy-muted);}
 html body .container.chat-page .chat-reply-button {min-height:44px;}
+

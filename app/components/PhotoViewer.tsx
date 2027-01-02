@@ -1,4 +1,5 @@
 "use client";
+import { bindVisibleViewport } from "../lib/visibleViewport";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X, ZoomIn, ZoomOut, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,7 +13,7 @@ export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMov
   const pointers=useRef(new Map<number,PhotoPoint>()), swipe=useRef<PhotoPoint|null>(null), pinched=useRef(false);
   const [transform,setTransform]=useState<PhotoTransform>({zoom:1,x:0,y:0}), current=useRef(transform);
   const update=(next:PhotoTransform)=>{current.current=next;setTransform(next);};
-  useEffect(()=>{const element=dialog.current;if(!element)return;element.showModal();const unlock=lockOverlayScroll();return()=>{element.close();unlock();};},[]);
+  useEffect(()=>{const element=dialog.current;if(!element)return;const unbindViewport=bindVisibleViewport(element);element.showModal();const unlock=lockOverlayScroll();return()=>{element.close();unlock();unbindViewport();};},[]);
   const [previousUrl,setPreviousUrl]=useState(url);
   if(previousUrl!==url){setPreviousUrl(url);setTransform({zoom:1,x:0,y:0});}
   useEffect(()=>{current.current={zoom:1,x:0,y:0};pointers.current.clear();swipe.current=null;pinched.current=false;},[url]);

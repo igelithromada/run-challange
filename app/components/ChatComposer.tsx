@@ -1,4 +1,5 @@
 "use client";
+import { bindVisibleViewport } from "../lib/visibleViewport";
 
 import { useEffect, useRef, useState } from 'react';
 import { ListPlus, Send, X } from 'lucide-react';
@@ -35,22 +36,13 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
   useEffect(() => {
     if (!picker) return;
     const panel = pickerPanel.current;
-    const viewport = window.visualViewport;
-    function fitPicker() {
-      panel?.style.setProperty('--picker-height', (viewport?.height ?? window.innerHeight) + 'px');
-      panel?.style.setProperty('--picker-top', (viewport?.offsetTop ?? 0) + 'px');
-    }
     input.current?.blur();
-    fitPicker();
-    if(panel&&!panel.open)panel.showModal();
+    if (!panel) return;
+    const unbindViewport=bindVisibleViewport(panel);
+    if(!panel.open)panel.showModal();
     const unlock=lockOverlayScroll();
-    viewport?.addEventListener('resize', fitPicker);
-    viewport?.addEventListener('scroll', fitPicker);
-    return () => {
-      panel?.close();unlock();
-      viewport?.removeEventListener('resize', fitPicker);
-      viewport?.removeEventListener('scroll', fitPicker);
-    };
+    return () => { panel.close(); unlock(); unbindViewport(); };
+
   }, [picker]);
 
   const requestScopeKey = JSON.stringify([picker,uid]);

@@ -23,7 +23,7 @@ const { default: Card, RecordMetrics } = require('../app/components/RecordCard')
 const Metric = require('../app/components/Metric').default;
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 const {customPalette}=require('../app/lib/appearance');
-const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects','activity-track','landing','project-author','design-polish'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
+const css = ['styles','professional-ui','visual-hierarchy','chat','appearance','icon-palette','weather-effects','activity-track','landing','project-author','design-polish','overlay-viewport'].map(name => fs.readFileSync('app/'+name+'.css','utf8')).join('\n') + '\n*, *::before, *::after { transition: none !important; animation: none !important; }';
 
 test('mobile record and summary layouts across themes', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox','--disable-dev-shm-usage'] });
@@ -1420,4 +1420,76 @@ test('activity entry shows both GPS and manual entry with permanent unit labels 
    if(process.env.ENTRY_SCREENSHOT&&width===393&&theme==='default')await page.screenshot({path:process.env.ENTRY_SCREENSHOT});
   }
  }finally{await browser.close();}
+});
+
+test('pinch zoom keeps menus, date pickers and foreground dialogs within the visual viewport', async () => {
+  const {bindVisibleViewport}=require('../app/lib/visibleViewport');
+  const {measureSidebarTiles}=require('../app/lib/sidebarGeometry');
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try {
+    const context=await browser.newContext({viewport:{width:393,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    const page=await context.newPage();
+    const cdp=await context.newCDPSession(page);
+    const button=(text,cls='run-secondary-button')=>'<button type="button" class="'+cls+'">'+text+'</button>';
+    const calendar='<div class="picker-heading"><h2>Datum a čas aktivity</h2>'+button('×','picker-icon')+'</div><div class="picker-body"><div class="picker-calendar"><div class="picker-month-nav">'+button('«','picker-icon')+button('‹','picker-icon')+button('Leden 2027','calendar-month-trigger')+button('›','picker-icon')+button('»','picker-icon')+'</div><div class="picker-days">'+['Po','Út','St','Čt','Pá','So','Ne'].map(x=>'<span class="picker-weekday">'+x+'</span>').join('')+Array.from({length:35},(_,i)=>'<button class="picker-day" type="button" aria-pressed="'+(i===23)+'">'+(i%31+1)+'</button>').join('')+'</div></div><p class="picker-summary">24. 1. 2027 · 12:00</p></div><div class="picker-actions">'+button('Zrušit')+button('Potvrdit','run-primary-button')+'</div>';
+    const form='<div class="entry-form-panel"><div class="run-form-heading"><h3>Upravit aktivitu</h3>'+button('×')+'</div><div class="entry-form-fields">'+Array.from({length:8},(_,i)=>'<label>Údaj '+i+'<input value="123"></label>').join('')+button('Uložit aktivitu','run-primary-button')+'</div></div>';
+    const navigation='<div class="site-sidebar-header"><div class="site-sidebar-identity"><span class="site-sidebar-name">Dolní Lhota v pohybu</span></div>'+button('×','site-sidebar-icon-button')+'</div><div class="site-sidebar-groups"><section class="site-sidebar-section"><div class="site-sidebar-grid">'+['Domovská stránka','Moje záznamy','Tréninkový plán','Společné aktivity','Doporučené trasy','Administrace'].map(x=>'<button class="site-sidebar-item"><span class="sidebar-item-label">'+x+'</span></button>').join('')+'</div></section></div>';
+    await page.setContent('<html data-theme="white"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body><main class="container" style="min-height:1800px"><div style="height:600px"></div><dialog class="app-date-time-dialog" id="date">'+calendar+'</dialog><dialog class="entry-form-dialog" id="form">'+form+'</dialog><dialog class="app-confirm-dialog" id="confirm"><h2>Uložit změny?</h2><p>Potvrď uložení změn.</p><div class="app-confirm-actions">'+button('Zrušit')+button('Potvrdit','run-primary-button')+'</div></dialog><dialog class="route-detail-modal" id="route"><header class="route-detail-header"><h2>Doporučená trasa</h2>'+button('×')+'</header><p>Popis trasy</p>'+button('Stáhnout GPX')+'</dialog></main><div class="site-sidebar-overlay" id="sidebar" style="display:none!important"><nav class="site-sidebar-panel">'+navigation+'</nav></div></body></html>');
+    await page.addStyleTag({content:css});
+    await page.addScriptTag({content:'window.bindVisibleViewport='+bindVisibleViewport.toString()+'; window.measureSidebarTiles='+measureSidebarTiles.toString()+';'});
+    const open=async id=>page.evaluate(id=>{
+      const element=document.getElementById(id);
+      if(id==='sidebar'){
+        element.style.removeProperty('display');
+        window.disposeViewport=window.bindVisibleViewport(element,'sidebar-viewport');
+        window.measureSidebarTiles(element.querySelector('nav'));
+      }else{
+        window.disposeViewport=window.bindVisibleViewport(element);
+        element.showModal();
+      }
+    },id);
+    const close=async id=>page.evaluate(id=>{
+      window.disposeViewport();const element=document.getElementById(id);
+      if(id==='sidebar')element.style.setProperty('display','none','important');else element.close();
+    },id);
+    const scale=async value=>{
+      await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:value});
+      await page.waitForFunction(value=>Math.abs(window.visualViewport.scale-value)<.03,value);
+      await page.waitForTimeout(70);
+    };
+    const fits=async (id,childSelector)=>page.evaluate(({id,childSelector})=>{
+      const element=document.getElementById(id),child=childSelector?element.querySelector(childSelector):element;
+      const r=child.getBoundingClientRect(),v=window.visualViewport;
+      return {ok:r.left>=v.offsetLeft-2&&r.right<=v.offsetLeft+v.width+2&&r.top>=v.offsetTop-2&&r.bottom<=v.offsetTop+v.height+2,
+        rect:{left:r.left,right:r.right,top:r.top,bottom:r.bottom},visual:{left:v.offsetLeft,top:v.offsetTop,width:v.width,height:v.height,scale:v.scale}};
+    },{id,childSelector});
+    const assertFits=async(id,child)=>{const bounds=await fits(id,child);assert.ok(bounds.ok,id+' '+JSON.stringify(bounds));};
+    await open('sidebar');
+    await scale(1.5);await assertFits('sidebar','nav');
+    await scale(2);await assertFits('sidebar','nav');
+    await page.locator('#sidebar .site-sidebar-panel').evaluate(element=>{element.scrollTop=element.scrollHeight;});
+    assert.ok(await page.locator('#sidebar .site-sidebar-item').last().evaluate(node=>{const r=node.getBoundingClientRect(),p=node.closest('nav').getBoundingClientRect();return r.top>=p.top-2&&r.bottom<=p.bottom+2;}));
+    await scale(3);await assertFits('sidebar','nav');
+    await close('sidebar');
+    for(const id of ['date','form','confirm','route']){
+      await scale(1);await open(id);
+      await scale(2);await assertFits(id);
+      if(id==='date'){
+        assert.equal(await page.locator('#date .picker-month-nav').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),4);
+        const selected=page.locator('#date .picker-day[aria-pressed=true]');
+        assert.ok(await selected.evaluate(e=>e.scrollWidth<=e.clientWidth+2),'selected date remains readable');
+      }
+      if(id==='date'||id==='form'){
+        const last=page.locator('#'+id+' button').last();
+        await last.evaluate(e=>e.scrollIntoView({block:'nearest'}));
+        assert.ok(await last.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.bottom<=d.bottom+2&&r.top>=d.top-2&&r.left>=d.left-2&&r.right<=d.right+2;}),id+' final action accessible');
+      }
+      await scale(3);await assertFits(id);
+      await scale(1);assert.equal(await page.locator('#'+id).getAttribute('data-viewport-zoomed'),null);
+      await close(id);
+    }
+    await scale(2.5);
+    await open('date');await assertFits('date');await close('date');
+    await context.close();
+  } finally {await browser.close();}
 });

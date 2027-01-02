@@ -1,4 +1,5 @@
 "use client";
+import { bindVisibleViewport } from "../lib/visibleViewport";
 import Image from "next/image";
 import CloseButton from "./CloseButton";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
@@ -193,10 +194,8 @@ function NotificationsBell() {
     if (!open || !dialog) return;
     if (!dialog.open) dialog.showModal();
     const unlock = lockOverlayScroll();
-    const viewport=window.visualViewport;
-    const fit=()=>dialog.style.setProperty('--overlay-height',`${viewport?.height??window.innerHeight}px`);
-    fit();window.addEventListener('resize',fit);viewport?.addEventListener('resize',fit);
-    return () => { if (dialog.open) dialog.close(); unlock();window.removeEventListener('resize',fit);viewport?.removeEventListener('resize',fit); };
+    const unbindViewport=bindVisibleViewport(dialog);
+    return () => { if (dialog.open) dialog.close(); unlock(); unbindViewport(); };
   }, [open]);
 
   const markRead = async (notification?: AppNotification) => {

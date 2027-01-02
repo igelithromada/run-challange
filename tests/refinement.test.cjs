@@ -76,7 +76,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
    '../lib/firebase': { auth: { currentUser: { uid: 'owner', getIdToken: async () => 'test-token' } } },
    './ChatActivityPreview': blank,
  }, {
-   document, window: { innerHeight: 768 },
+   document, window: Object.assign(new EventTarget(),{innerHeight:768,innerWidth:393}),
    requestAnimationFrame: callback => callback(),
    crypto: { randomUUID: () => 'request-id' },
    fetch: async url => {
@@ -84,10 +84,11 @@ test('chat keeps a draft and sends its text with the selected record', async () 
      return { ok: true, json: async () => ({ records: [record] }) };
    },
  }).default;
- const render = () => h.render(() => Composer({
+ const panel={open:false,style:{setProperty(){}},toggleAttribute(){},showModal(){this.open=true;},close(){this.open=false;}};
+ const render = () => h.render(() => {const tree=Composer({
    uid: 'owner', reply: null, onCancelReply() {},
    onSend: async (...args) => { sent.push(args); return true; },
- }));
+ });const dialog=find(tree,node=>node.type==='dialog');if(dialog)dialog.props.ref.current=panel;return tree;});
  const textarea = tree => find(tree, node => node.type === 'textarea');
  let tree = render();
  textarea(tree).props.ref.current = field;

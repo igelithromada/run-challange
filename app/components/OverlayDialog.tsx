@@ -1,4 +1,5 @@
 "use client";
+import { bindVisibleViewport } from "../lib/visibleViewport";
 import { lockOverlayScroll } from "../lib/overlayScrollLock";
 import { useEffect, useRef, type ReactNode } from "react";
 
@@ -16,24 +17,14 @@ export default function OverlayDialog({ label, className, children, onDismiss, d
   useEffect(() => {
     const dialog = ref.current!;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const viewport = window.visualViewport;
-    const resize = () => {
-      dialog.style.setProperty("--overlay-height", `${viewport?.height ?? window.innerHeight}px`);
-      dialog.style.setProperty("--overlay-top", `${viewport?.offsetTop ?? 0}px`);
-    };
-    resize();
-    window.addEventListener("resize", resize);
-    viewport?.addEventListener("resize", resize);
-    viewport?.addEventListener("scroll", resize);
+    const unbindViewport = bindVisibleViewport(dialog);
     dialog.showModal();
     const unlock = lockOverlayScroll();
     return () => {
       dialog.close();
       unlock();
-      window.removeEventListener("resize", resize);
+      unbindViewport();
       if (opener?.isConnected && document.activeElement === document.body && (!document.querySelector("dialog[open]") || opener.closest("dialog[open]"))) opener.focus({preventScroll:true});
-      viewport?.removeEventListener("resize", resize);
-      viewport?.removeEventListener("scroll", resize);
     };
   }, []);
   return <dialog ref={ref} className={className} aria-label={label}
@@ -44,3 +35,4 @@ export default function OverlayDialog({ label, className, children, onDismiss, d
     {children}
   </dialog>;
 }
+

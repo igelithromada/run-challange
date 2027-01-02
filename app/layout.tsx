@@ -10,6 +10,7 @@ import "./activity-track.css";
 import "./landing.css";
 import "./project-author.css";
 import "./design-polish.css";
+import "./overlay-viewport.css";
 import { APPEARANCE_TIME_ZONE, DEFAULT_COLOR, customPalette, THEME_CACHE_KEY, THEMES, TIME_PERIODS } from "./lib/appearance";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
