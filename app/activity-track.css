@@ -131,11 +131,15 @@ html body .container .run-form-shell dialog.activity-entry-dialog-form .entry-fo
   padding:3px;scroll-padding:4px;
 }
 .activity-entry-dialog-form .activity-entry-content > * {flex-shrink:0;min-width:0}
+/* Separate the optional upload from the date control and fixed save actions. */
+.activity-entry-dialog-form .activity-entry-content > .run-form-upload {
+  margin-block:.45rem .4rem;
+}
 .activity-entry-dialog-form .activity-entry-content :is(input,textarea,button,.run-form-upload) {scroll-margin-block:4px}
 .activity-entry-dialog-form .activity-entry-footer {
   display:flex;align-items:stretch;gap:.5rem;flex:none;
-  padding: .5rem 3px 1px;border-top:1px solid var(--hierarchy-line,var(--ui-border));
-  background:var(--overlay-surface);margin-top:.25rem;
+  padding: .75rem 3px 1px;border-top:1px solid var(--hierarchy-line,var(--ui-border));
+  background:var(--overlay-surface);margin-top:.4rem;
 }
 html body .container .activity-entry-dialog-form .activity-entry-footer > button {
   display:flex;align-items:center;justify-content:center;gap:.3rem;

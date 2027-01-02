@@ -140,28 +140,30 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
       <ChatActivityPreview record={record}/>
       <button type="button" aria-label="Odebrat připojený záznam" onClick={() => setRecord(null)}><X size={18}/></button>
     </div>}
-    <form className="chat-compose" onSubmit={e => { e.preventDefault(); void submit(); }}>
-      <button type="button" className="ui-icon-button chat-attach-record" disabled={!uid || busy}
-        aria-haspopup="dialog" aria-label="Připojit záznam" title="Připojit záznam" onClick={() => setPicker(true)}>
-        <ListPlus size={20}/>
-      </button>
-      <label htmlFor="chat-text" className="sr-only">Zpráva do společného chatu</label>
-      <textarea ref={input} id="chat-text" value={text} maxLength={1000} rows={2} disabled={!uid}
-        placeholder={record ? 'Napiš něco k záznamu…' : 'Napiš zprávu…'}
-        onChange={e => setText(e.target.value)}
-        onKeyDown={e => {
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            if (!picker) void submit();
-          }
-        }} />
-      <button type="submit" className="run-primary-button"
-        disabled={!uid || picker || busy || (!text.trim() && !record)} aria-label="Odeslat zprávu">
-        <Send size={20}/><span>{busy ? 'Odesílám…' : 'Odeslat'}</span>
-      </button>
-    </form>
-    <small className="chat-hint"><span className="chat-keyboard-hint">Enter odešle</span><span>{text.length}/1000</span></small>
+    <div className="chat-composer-dock">
+      <small className="chat-hint"><span className="chat-keyboard-hint">Enter odešle</span><span>{text.length}/1000</span></small>
+      <form className="chat-compose" onSubmit={e => { e.preventDefault(); void submit(); }}>
+        <button type="button" className="ui-icon-button chat-attach-record" disabled={!uid || busy}
+          aria-haspopup="dialog" aria-label="Připojit záznam" title="Připojit záznam" onClick={() => setPicker(true)}>
+          <ListPlus size={20}/>
+        </button>
+        <label htmlFor="chat-text" className="sr-only">Zpráva do společného chatu</label>
+        <textarea ref={input} id="chat-text" value={text} maxLength={1000} rows={2} disabled={!uid}
+          placeholder={record ? 'Napiš něco k záznamu…' : 'Napiš zprávu…'}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              if (!picker) void submit();
+            }
+          }} />
+        <button type="submit" className="run-primary-button"
+          disabled={!uid || picker || busy || (!text.trim() && !record)} aria-label="Odeslat zprávu">
+          <Send size={20}/><span>{busy ? 'Odesílám…' : 'Odeslat'}</span>
+        </button>
+      </form>
+    </div>
   </>;
 }
 
