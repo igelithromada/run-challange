@@ -7,7 +7,7 @@ android {
   minSdk 29
   targetSdk 36
   versionCode = (System.getenv('ANDROID_TEST_VERSION_CODE') ?: '4').toInteger()
-  versionName '1.0.3'
+  versionName '1.0.4'
  }
  signingConfigs {
   if (System.getenv('ANDROID_TEST_KEYSTORE')) {
@@ -24,7 +24,7 @@ android {
   debug {
    if (System.getenv('ANDROID_TEST_KEYSTORE')) signingConfig signingConfigs.stableTest
    applicationIdSuffix '.test'
-   versionNameSuffix '-rc9'
+   versionNameSuffix '-rc1'
    resValue 'string', 'app_name', 'Dolní Lhota v pohybu – test'
   }
   release {
