@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { isStrengthActivity } from "../lib/activity";
 import type { ActivityType } from "./ActivityTypeSelector";
 import { weatherIsNight, type WeatherResponse } from "../lib/weather";
+import {fetchVillageWeather} from "../lib/villageWeatherClient";
 import { auth } from "../lib/firebase";
 import { getUserProfile } from "../lib/services/users";
 import { getActivityWeatherAdvice } from "../lib/weatherRecommendation";
@@ -47,9 +48,7 @@ export default function RunWeatherRecommendation({ linkToWeather = true, type, o
       controller = requestController;
       const timeout = window.setTimeout(() => requestController.abort(), 10000);
       try {
-        const response = await fetch("/api/weather", { signal: requestController.signal });
-        if (!response.ok) throw new Error("Weather unavailable");
-        const data: WeatherResponse = await response.json();
+        const data = await fetchVillageWeather(requestController.signal);
         if (active) { setWeather(data); setWeatherInstant(Date.now()); }
       } catch {
         if (active) setWeather(previous => previous?.current ? previous : { configured: false, error: "Počasí se nepodařilo načíst." });

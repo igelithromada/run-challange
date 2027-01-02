@@ -83,16 +83,25 @@ export function customPalette(seed: string) {
   const ink = light?"#000000":"#ffffff";
   const opposite = light?"#ffffff":"#000000";
   const ensure = (color: string, against: string[], ratio: number, toward: string) => {
+    const backgrounds=against.map(lum);
     for(let i=0;i<=100;i++){
       const candidate=mix(color,toward,i/100);
-      if(against.every(bg=>contrast(candidate,bg)>=ratio))return candidate;
+      const candidateLum=lum(candidate);
+      if(backgrounds.every(bg=>(Math.max(candidateLum,bg)+.05)/(Math.min(candidateLum,bg)+.05)>=ratio))return candidate;
     }
     return toward;
   };
   // Common layer ratios: darker than the seed, unless black or contrast limits
   // require a small lightening correction.
   const surface = (amount: number) => ensure(mix(seed,"#000000",amount),[ink],4.5,opposite);
-  const card=surface(.18), inner=surface(.29), hover=surface(.34), selected=surface(.38);
+  // Reduce only vivid custom card tints; leave the selected base, page gradient
+  // and form field colors unchanged. Keep light/dark contrast correction.
+  const channels=[1,3,5].map(i=>parseInt(seed.slice(i,i+2),16));
+  const chroma=(Math.max(...channels)-Math.min(...channels))/255;
+  const gray=Math.round(channels[0]*.2126+channels[1]*.7152+channels[2]*.0722).toString(16).padStart(2,"0");
+  const cardSeed=mix(seed,"#"+gray.repeat(3),Math.max(0,(chroma-.55)/.45)*.13);
+  const cardSurface=(amount:number)=>ensure(mix(cardSeed,"#000000",amount),[ink],4.5,opposite);
+  const card=cardSurface(.18), inner=cardSurface(.29), hover=cardSurface(.34), selected=cardSurface(.38);
   const field=surface(.24), overlay=surface(.18);
   const end=surface(.13);
   const surfaces=[seed,end,card,inner,hover,selected,field,overlay];
@@ -100,7 +109,10 @@ export function customPalette(seed: string) {
   const border=ensure(mix(seed,ink,.45),surfaces,3,ink);
   const muted=ensure(mix(seed,ink,.72),surfaces,4.5,ink);
   const buttonInk=contrast(accent,"#ffffff")>=4.5?"#ffffff":"#000000";
+  const iconColors={run:"#ef985c",walk:"#b4cf65",squat:"#db8bb4",pushup:"#b6a0db",award:"#e5bf68",target:"#65bc89",community:"#65b5e5",distance:"#62d8d1",calendar:"#9da9c9",time:"#a5c9ff",pace:"#f4df76",repetitions:"#8889ff",progress:"#a4f0cf",camera:"#ff817a",records:"#c8b49a"};
+  const iconVariables=Object.fromEntries(Object.entries(iconColors).map(([name,color])=>["--custom-icon-"+name,ensure(color,surfaces,3,ink)]));
   return {light,variables:{
+    ...iconVariables,
     "--custom-theme-color":seed,"--custom-end":end,"--custom-card":card,
     "--custom-inner":inner,"--custom-hover":hover,"--custom-selected":selected,
     "--custom-field":field,"--custom-overlay":overlay,"--custom-ink":ink,
@@ -108,3 +120,4 @@ export function customPalette(seed: string) {
     "--custom-button-ink":buttonInk
   }};
 }
+

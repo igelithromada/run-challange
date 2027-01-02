@@ -290,7 +290,7 @@ export async function deleteUserData(adminDb: Firestore, uid: string) {
     const urls=[user.data()?.avatarUrl,profile.data()?.avatarUrl];
     const detach=await attachTrackedMedia(adminDb,tx,uid,[],userRef.path,urls);
     detach();retireMedia(adminDb,tx,uid,urls,[]);
-    tx.delete(userRef);tx.delete(publicRef);
+    tx.delete(userRef);tx.delete(publicRef);tx.delete(adminDb.collection("resultLedgers").doc(uid));
   });
 
   return { deletedRuns: runRefs.length, deletedImages: 0, cleanupPending:true, deletedComments, removedLikes, removedNotifications, cleanedTeams, cleanedChallenges };

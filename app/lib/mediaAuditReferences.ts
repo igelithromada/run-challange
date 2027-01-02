@@ -5,7 +5,7 @@ const string=(v:unknown)=>typeof v==="string"?v:"";
 const date=(v:unknown):string|undefined=>{
  try{const value=typeof v==="object"&&v!==null&&"toDate" in v? (v as {toDate:()=>Date}).toDate():new Date(typeof v==="string"||typeof v==="number"?v:NaN);return Number.isFinite(value.getTime())?value.toISOString():undefined;}catch{return undefined;}
 };
-export function buildMediaReferences(documents:{path:string;data:Data}[]){
+export function buildMediaReferences(documents:{path:string;data:Data}[],legacyIds:ReadonlySet<string>=new Set()){
  const index=new Map<string,MediaReference[]>();
  const profiles=new Map<string,Data>();
  for(const doc of documents)if(/^publicProfiles\/[^/]+$/.test(doc.path))profiles.set(doc.path.split("/")[1],doc.data);
@@ -19,8 +19,16 @@ export function buildMediaReferences(documents:{path:string;data:Data}[]){
   const seen=new Set<string>();
   const add=(value:unknown,field:string,kind:string,label:string,active:boolean,protect:boolean,when?:string)=>{
    if(typeof value!=="string")return;
-   const publicId=cloudinaryPublicIdFromUrl(value)||(value.startsWith("dolni-lhota/users/")?value:null);
-   if(!publicId||!publicId.startsWith("dolni-lhota/users/"))return;
+   const parsed=cloudinaryPublicIdFromUrl(value)||(/^http:\/\/res\.cloudinary\.com\//i.test(value)?cloudinaryPublicIdFromUrl(value.replace(/^http:/i,"https:")):null);
+   let publicId=parsed||(value.startsWith("dolni-lhota/users/")||legacyIds.has(value)?value:null);
+   // Versionless transformed (or other unusual) Cloudinary paths may retain
+   // path segments. Conservatively protect a known legacy root matching the suffix.
+   if(parsed&&!parsed.startsWith("dolni-lhota/users/")&&!legacyIds.has(parsed)){
+    const parts=parsed.split("/");
+    const root=parts.pop()||"";
+    if(legacyIds.has(root)&&parts.length)publicId=root;
+   }
+   if(!publicId||(!publicId.startsWith("dolni-lhota/users/")&&!legacyIds.has(publicId)))return;
    const key=publicId+"|"+field;
    if(seen.has(key))return;seen.add(key);
    const item:MediaReference={kind,label,path,field,active,protect,...(when?{date:when}:{})};
@@ -62,3 +70,4 @@ export function classifyMedia(references:MediaReference[],createdAt:string,regis
  const eligible=Number.isFinite(Date.parse(createdAt));
  return {status:active?"referenced":protectedReference?"historical":"review",canDelete:!active&&!protectedReference&&eligible,deleteReason:active?"Fotografie se používá.":protectedReference?"Zůstává historický nebo neověřený odkaz.":!eligible?"Datum nahrání nebylo ověřeno.":registered?"Evidovaný soubor · lze odstranit ručně.":null};
 }
+

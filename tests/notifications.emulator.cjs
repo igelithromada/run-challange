@@ -82,3 +82,30 @@ test('inbox prioritises unseen messages and only marks the caller’s messages',
  const got=await call(inbox,{},'owner','GET');assert.equal(got.body.notifications[0].id,'old-unread');assert.equal(got.body.notifications[0].teamId,'team');assert.equal(got.body.unreadCount,1);
  await call(inbox,{markAll:true});assert.equal((await messages('member')).length,1);
 });
+
+test('blocked or deleting members receive no community notifications', {skip},async()=>{
+ await clean();
+ const {prepareCommunityNotification}=require('../app/lib/notifications/community.ts');
+ for(const [uid,data] of [['blocked',{blocked:true}],['deleting',{deleting:true}],['active',{}]])await db.doc('users/'+uid).set(data);
+ for(const uid of ['blocked','deleting','missing','active']){
+  const event={recipientUid:uid,actorUid:'sender',category:'teams',title:'Test',body:'Test'};
+  const result=await db.runTransaction(tx=>prepareCommunityNotification(db,tx,event));
+  assert.equal(!!result,uid==='active');
+ }
+});
+
+test('concurrent finalizers publish one consistent result and notification',{skip},async()=>{
+ await clean();
+ for(const uid of ['owner','member'])await db.doc('users/'+uid).set({});
+ const ref=db.doc('challenges/final-race');
+ await ref.set({name:'Konec',kind:'distance',activityType:'běh',goal:5,state:'active',startDate:'2020-01-01',endDate:'2020-01-31'});
+ for(const [uid,km] of [['owner',5],['member',7]]){
+  await ref.collection('participants').doc(uid).set({active:true,userId:uid,joinedAt:Timestamp.fromDate(new Date('2020-01-01'))});
+  await db.doc('runs/'+uid).set({uid,type:'běh',km,timestamp:Timestamp.fromDate(new Date('2020-01-02'))});
+ }
+ await Promise.all([reconcileChallengeState(db,ref.id),reconcileChallengeState(db,ref.id),reconcileChallengeState(db,ref.id)]);
+ const data=(await ref.get()).data();
+ assert.equal(data.winnerId,'member');assert.equal(data.state,'completed');assert.equal(data.notificationPending,false);
+ assert.equal((await ref.collection('participants').doc('member').get()).data().finalRank,1);
+ assert.equal((await messages('owner')).length,1);assert.equal((await messages('member')).length,1);
+});

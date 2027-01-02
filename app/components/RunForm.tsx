@@ -1,16 +1,27 @@
 "use client";
+import { hasTrack, trackPreview, type TrackPoint } from "../lib/activityTrack";
+import TrackAttachment from "./TrackAttachment";
+import DateTimeField from "./DateTimeField";
+import { requestConfirmation } from "./AppConfirmation";
 import EntryFormPanel from "./EntryFormPanel";
-import { activityPaceLabel } from "../lib/activity";
+import OverlayDialog from "./OverlayDialog";
+import ActivityTypeSelector from "./ActivityTypeSelector";
+import {hasNativeGps} from "../lib/nativeGps";
+import {createBrowserGpsPreview,type GpsPreviewSession} from "../lib/gpsPreview";
+import {GPS_GOOD_ACCURACY} from "../lib/gpsTrackFilter";
 import { parseActivityDuration, isStrengthActivity, activityLabel as labelFor } from "../lib/activity";
-import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos } from "../lib/activityRecovery";
+import { readFormDraft, saveFormDraft, readRecorderDraft, clearRecovery, draftPhotos, type Measurement } from "../lib/activityRecovery";
+import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
+import { activityRateMetric, paceFromDistance } from "../lib/activityMetrics";
 import FormField from "./FormField";
 import { uploadPhoto, type UploadedPhoto } from "../lib/uploadPhoto";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "../lib/firebase";
-import { ImagePlus, MapPin, Play, Plus, Save } from "lucide-react";
+import { ImagePlus, MapPin, Play, Plus, Save, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { showAppToast } from "./AppToast";
 import { putQueuedActivity } from "../lib/activityOutbox";
+import {isRetryableActivityError} from "../lib/activityRequestError";
 import { createRun } from "../lib/services/runs";
 
 import dynamic from "next/dynamic";
@@ -32,14 +43,27 @@ const translateSaveError = (error: unknown) => {
   return error instanceof Error ? error.message : "Aktivitu se nepodařilo uložit. Zkus to prosím znovu.";
 };
 
-export default function RunForm({ type, openRequest = 0, onOpened }: {
+export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }: {
   type: import("../types").ActivityType;
   openRequest?: number;
   onOpened?: () => void;
+  onTypeChange?: (type:import("../types").ActivityType)=>void;
 }) {
   const strength = isStrengthActivity(type);
   const [showForm, setShowForm] = useState(false);
   const [showGpsRecorder, setShowGpsRecorder] = useState(false);
+  const [gpsActive,setGpsActive]=useState(false);
+  const [switching,setSwitching]=useState(false);
+  const closing=useRef(false);
+  const gpsLaunchPreview=useRef<GpsPreviewSession|undefined>(undefined);
+  const [launchPreview,setLaunchPreview]=useState<GpsPreviewSession|undefined>(undefined);
+  const closeGpsPreview=()=>{gpsLaunchPreview.current?.dispose();gpsLaunchPreview.current=undefined;setLaunchPreview(undefined);};
+  useEffect(()=>()=>{gpsLaunchPreview.current?.dispose();},[]);
+  const [track,setTrack]=useState<TrackPoint[]>([]);
+  const [shareTrack,setShareTrack]=useState(true);
+  const [measured,setMeasured]=useState(false);
+  const [gpsGap,setGpsGap]=useState(false);
+  const [showMeasuredValues,setShowMeasuredValues]=useState(false);
   const [km, setKm] = useState("");
   const [durationMinutes, setDurationMinutes] = useState("");
   const [durationSeconds, setDurationSeconds] = useState("");
@@ -63,6 +87,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       draftOwner.current = ownerUid;
       uploadedFiles.current = new WeakMap();
       persistEnabled.current = false;
+      setTrack([]);setShareTrack(true);setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);closeGpsPreview();
     }
   }, [ownerUid]);
   const activityLabel = strength ? labelFor(type).toLowerCase() : type === "chůze" ? "chůzi" : "běh";
@@ -72,18 +97,25 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews]);
 
   const parsedDuration = parseActivityDuration(durationMinutes, durationSeconds);
-  const pace = activityPaceLabel(km, parsedDuration);
+  const pace = paceFromDistance(Number(km.replace(",", ".")), (parsedDuration ?? 0) / 60);
+  const rate = activityRateMetric(type,pace,"calculated");
 
-  const handleGpsFinished = (draft: { type: import("../types").ActivityType; km: number; seconds: number }) => {
-    setKm(draft.km.toFixed(2));
-    setDurationMinutes(String(Math.floor(draft.seconds / 60)));
-    setDurationSeconds(String(draft.seconds % 60).padStart(2, "0"));
-    setFiles([]);
-    setDescription("");
-    const date=localDateTime();setActivityDate(date);
+  const handleGpsFinished = (draft: Measurement) => {
+    const distance=draft.km.toFixed(2);
+    const minutes=String(Math.floor(draft.seconds / 60));
+    const seconds=String(draft.seconds % 60).padStart(2, "0");
+    const date=localDateTime();
+    // The recorder keeps its own recovery until this handoff is persisted.
+    if(!saveFormDraft(ownerUid,type,{km:distance,minutes,seconds,date,description:"",measured:true,gpsGap:!!draft.hasGap,track:draft.track,shareTrack:true,savedAt:Date.now()}))return false;
+    setKm(distance);setDurationMinutes(minutes);setDurationSeconds(seconds);
+    setFiles([]);setDescription("");setActivityDate(date);
+    submissionIdRef.current=null;
+    setTrack(draft.track??[]);setShareTrack(true);
+    setMeasured(true);setGpsGap(!!draft.hasGap);
+    setShowMeasuredValues(Number(distance)<=0||draft.seconds<=0||!!draft.hasGap);
     persistEnabled.current=true;
-    saveFormDraft(ownerUid,type,{km:draft.km.toFixed(2),minutes:String(Math.floor(draft.seconds/60)),seconds:String(draft.seconds%60).padStart(2,"0"),date,description:"",savedAt:Date.now()});
-    setError("");setUploadStatus("");setShowGpsRecorder(false);setShowForm(true);
+    setError("");setUploadStatus("");setGpsActive(false);setShowGpsRecorder(false);closeGpsPreview();setShowForm(true);
+    return true;
   };
 
   const reset = () => {
@@ -92,6 +124,8 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     setRecoverable(null);setDraftMessage("");setPhotoDraftError("");
     submissionIdRef.current = null;
     uploadedFiles.current = new WeakMap();
+    setTrack([]);setShareTrack(true);
+    setMeasured(false);setGpsGap(false);setShowMeasuredValues(false);
     setKm("");
     setDurationMinutes("");
     setDurationSeconds("");
@@ -100,28 +134,29 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     setActivityDate(localDateTime());
     setError("");
     setUploadStatus("");
-    setShowGpsRecorder(false);
+    setGpsActive(false);setShowGpsRecorder(false);closeGpsPreview();
   };
 
   useEffect(() => {
     if (!showForm) return;
     const frame = window.requestAnimationFrame(() => {
-      formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+      const panel=formPanelRef.current;
+      (panel?.querySelector(".activity-entry-content") ?? panel?.closest("dialog"))?.scrollTo({top:0,behavior:"instant"});
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [showForm]);
+  }, [showForm, showGpsRecorder, measured]);
 
   useEffect(()=>{
-    setRecoverable(null);
     const form=readFormDraft(ownerUid,type),gps=readRecorderDraft(ownerUid,type);
-    if(gps&&(!form||gps.savedAt>form.savedAt))setRecoverable("gps");else if(form)setRecoverable("form");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the actual device recovery data after hydration.
+    setRecoverable(gps&&(!form||gps.savedAt>form.savedAt)?"gps":form?"form":null);
   },[ownerUid,type]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder)return;
     if(!km&&!durationMinutes&&!durationSeconds&&!description&&!files.length)return;
-    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
-    setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
-  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files]);
+    const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
+    if(ok)setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
+  },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files,measured,gpsGap,track,shareTrack]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder||!ownerUid)return;
     let active=true;
@@ -137,6 +172,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     const stored=readFormDraft(ownerUid,type);
     if(stored){
       setKm(stored.km);setDurationMinutes(stored.minutes);setDurationSeconds(stored.seconds);setActivityDate(stored.date);setDescription(stored.description);
+      setTrack(stored.track??[]);setShareTrack(stored.shareTrack!==false);
+      setMeasured(!!stored.measured);setGpsGap(!!stored.gpsGap);
+      setShowMeasuredValues(!!stored.measured && (!!stored.gpsGap || Number(stored.km.replace(",","."))<=0 || !parseActivityDuration(stored.minutes,stored.seconds)));
       submissionIdRef.current=stored.submissionId||null;
       if(ownerUid)try{const restoredFiles=await draftPhotos(ownerUid,type);if(auth.currentUser?.uid!==ownerUid)return;setFiles(restoredFiles);}catch{setPhotoDraftError("Fotografie případně vyber znovu.");}
     }else reset();
@@ -152,13 +190,14 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
   },[openRequest]);
 
   const handleSubmit = async () => {
-    if (saving || submitting.current) return;
+    if (saving || switching || submitting.current) return;
 
     const kmVal = Number(km.replace(",", "."));
     if (!km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || parsedDuration === null || (!strength && (parsedDuration <= 0 || kmVal > 1000)) || (strength && (!Number.isInteger(kmVal) || kmVal > 100000))) {
       const invalidAmount = !km.trim() || !Number.isFinite(kmVal) || kmVal <= 0 || (strength ? !Number.isInteger(kmVal) || kmVal > 100000 : kmVal > 1000);
       const target = invalidAmount ? 'input[type="number"]' : parsedDuration === null && Number(durationSeconds) > 59 ? 'input[aria-label="Sekundy"]' : 'input[aria-label="Minuty"]';
-      formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
+      if(measured && !showMeasuredValues){setShowMeasuredValues(true);window.requestAnimationFrame(()=>formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus());}
+      else formPanelRef.current?.querySelector<HTMLInputElement>(target)?.focus();
       setError(strength ? "Zadej celý počet opakování od 1 do 100 000. Čas je volitelný." : "Zadej platnou vzdálenost a celkový čas. Sekundy musí být v rozsahu 0–59.");
       return;
     }
@@ -168,7 +207,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     }
     if (new Date(activityDate).getTime() > Date.now()) {
       setError("Vyber datum a čas, kdy už aktivita proběhla.");
-      formPanelRef.current?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.focus();
+      formPanelRef.current?.querySelector<HTMLButtonElement>('[data-date-time-field="activity-date"]')?.focus();
       return;
     }
     if (files.length > 3 || files.some(file => !file.type.startsWith("image/"))) {
@@ -189,8 +228,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
 
     try {
       submissionIdRef.current ||= crypto.randomUUID();
-      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,submissionId:submissionIdRef.current,savedAt:Date.now()});
+      saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current,savedAt:Date.now()});
       const duration = parsedDuration;
+      const recordedTrack = !strength && shareTrack && hasTrack(track) ? track : undefined;
       const submissionId = submissionIdRef.current;
       const queueOffline = async () => {
         if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
@@ -200,8 +240,8 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
           if (!photo) break;
           uploaded.push(photo);
         }
-        await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
-        reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se po připojení.","info");
+        await putQueuedActivity({id:submissionId,uid:user.uid,files:[...files],uploaded,createdAt:Date.now(),run:{recordedTrack,uid:user.uid,km:strength?0:kmVal,repetitions:strength?kmVal:0,minuty:duration/60,tempo:strength?"0":(duration/60/kmVal).toFixed(2),type,activityType:type,description:description.trim().slice(0,500),timestamp:new Date(activityDate),imageUrls:[],imagePublicIds:[],likedBy:[],likeCount:0,commentCount:0}});
+        reset();setShowForm(false);showAppToast("Aktivita je uložená v telefonu. Odešle se automaticky, jakmile bude připojení dostupné.","info");
       };
       if (!navigator.onLine) { await queueOffline(); return; }
       try {
@@ -220,6 +260,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       setUploadStatus("Ukládám aktivitu…");
 
       const runData = {
+        recordedTrack,
         uid: user.uid,
         km: strength ? 0 : kmVal,
         repetitions: strength ? kmVal : 0,
@@ -242,7 +283,7 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
       setShowForm(false);
       showAppToast("Aktivita je uložená v komunitě.", "success");
       } catch (error) {
-        if (auth.currentUser?.uid === user.uid && (!navigator.onLine || error instanceof TypeError)) {
+        if (auth.currentUser?.uid === user.uid && (!navigator.onLine || isRetryableActivityError(error))) {
           await queueOffline();
           return;
         }
@@ -259,69 +300,154 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
     }
   };
 
+  const closeForm=async()=>{
+    if(saving||switching||closing.current)return;
+    closing.current=true;
+    try{
+      if(showGpsRecorder){
+        if(!gpsActive&&!readRecorderDraft(ownerUid,type)){
+          // Before recording anything, back returns to the manual entry.
+          setShowGpsRecorder(false);closeGpsPreview();setGpsActive(false);return;
+        }
+        const text=hasNativeGps()
+          ?"Rozpracované měření zůstane uložené v telefonu. Pokud stále běží, můžeš se k němu vrátit nebo ho ukončit v oznámení."
+          :"Naměřené údaje zůstanou v telefonu. Po zavření okna se měření v prohlížeči přeruší.";
+        if(!await requestConfirmation(text,"Odejít z měření",false,{title:"Opustit měření trasy?",cancelLabel:"Zůstat v měření"}))return;
+      }
+      setGpsActive(false);setShowForm(false);setShowGpsRecorder(false);closeGpsPreview();
+      setRecoverable(readRecorderDraft(ownerUid,type)?"gps":readFormDraft(ownerUid,type)?"form":null);
+    }finally{closing.current=false;}
+  };
+  const discardForm=async()=>{
+    if(saving||switching||closing.current)return;
+    closing.current=true;
+    try{
+      const message=measured?"Naměřená trasa, údaje a vybrané fotografie budou odstraněny.":"Rozepsaný záznam a vybrané fotografie budou odstraněny.";
+      if(await requestConfirmation(message,"Zahodit záznam",true,{title:"Zahodit aktivitu?",cancelLabel:"Pokračovat"})){
+        reset();setShowForm(false);
+      }
+    }finally{closing.current=false;}
+  };
+  const switchType=async(next:import("../types").ActivityType)=>{
+    if(next===type||!onTypeChange||saving||switching||showGpsRecorder||closing.current)return;
+    setSwitching(true);
+    try{
+      if(km||durationMinutes||durationSeconds||description||files.length||measured){
+        if(!saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()})){
+          setError("Rozepsaný záznam se nepodařilo uložit. Nejdřív ho dokonči.");return;
+        }
+        if(ownerUid)try{await draftPhotos(ownerUid,type,files);}catch{
+          if(files.length){setError("Fotografie se nepodařilo zálohovat. Nejdřív dokonči záznam.");return;}
+        }
+      }
+      if(auth.currentUser?.uid===ownerUid)onTypeChange(next);
+    }finally{setSwitching(false);}
+  };
+  const launchGps=()=>{
+    if(saving||switching||closing.current||showGpsRecorder||auth.currentUser?.uid!==ownerUid)return;
+    closeGpsPreview();
+    // Measuring GPS is already an explicit user action. The browser may ask
+    // for location itself; don't promise to turn on Android's location switch.
+    if(!hasNativeGps()){
+      const preview=createBrowserGpsPreview(GPS_GOOD_ACCURACY);
+      gpsLaunchPreview.current=preview;setLaunchPreview(preview);
+      preview.begin();
+    }
+    setGpsActive(false);setShowGpsRecorder(true);
+  };
+  const dialogTitle=showGpsRecorder?(type==="chůze"?"Měření chůze":"Měření běhu"):`${measured?"Dokončit":"Přidat"} ${activityLabel}`;
+
   return (
-    <div className="run-form-shell">
-      {!showForm && <div className="run-form-start">
-        <button type="button" className="run-primary-button" onClick={() => void openForm()}>
+    <div className={`run-form-shell${showForm&&!showGpsRecorder?" activity-entry-compact":""}`}>
+      <div className="run-form-start">
+        <button type="button" className="run-primary-button" aria-haspopup="dialog" aria-expanded={showForm} onClick={() => void openForm()}>
           {recoverable ? <Play size={19} aria-hidden="true"/> : <Plus size={19} aria-hidden="true"/>}
           {recoverable ? "Pokračovat v aktivitě" : "Přidat záznam"}
         </button>
-        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v tomto telefonu.</p>}
-      </div>}
+        {recoverable && <p className="draft-recovery-note">Rozpracovaná aktivita je uložená v telefonu.</p>}
+      </div>
       {showForm && (
-        <EntryFormPanel panelRef={formPanelRef} title={`Přidat ${activityLabel}`} eyebrow="NOVÁ AKTIVITA"
-          busy={saving} onClose={() => {
-            setShowForm(false);
-            setShowGpsRecorder(false);
-            setRecoverable(readRecorderDraft(ownerUid, type) ? "gps" : readFormDraft(ownerUid, type) ? "form" : null);
-          }}>
-
-          {!strength && !showGpsRecorder && (
-            <button type="button" className="run-secondary-button gps-form-launch" onClick={() => setShowGpsRecorder(true)} disabled={saving}>
-              <MapPin size={18} aria-hidden="true" /> Změřit trasu pomocí GPS
-            </button>
-          )}
+        <OverlayDialog className={`activity-entry-dialog${!showGpsRecorder?" activity-entry-dialog-form":""}${measured&&!showGpsRecorder?" activity-entry-dialog-measured":""}`} label={dialogTitle} onDismiss={()=>void closeForm()}>
+        <EntryFormPanel inline panelRef={formPanelRef} title={dialogTitle} busy={saving||switching} onClose={()=>void closeForm()}>
 
           {showGpsRecorder && !strength && (type === "běh" || type === "chůze") ? (
             <div className="run-form-gps-recorder">
-              <ActivityRecorder ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} />
+              <ActivityRecorder initialGpsPreview={launchPreview} ownerUid={ownerUid} type={type} onFinished={handleGpsFinished} onActiveChange={setGpsActive} />
             </div>
           ) : (
             <>
-              <FormField label={strength ? "Počet opakování" : "Vzdálenost"} hint={strength ? undefined : "km"}>
-                <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving} type="number" min={strength ? "1" : "0.1"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} placeholder={strength ? "Např. 30" : "Např. 5,2"} value={km} onChange={e => setKm(e.target.value)} />
+              <div className="activity-entry-content">
+              {!measured&&onTypeChange&&<div className="activity-entry-type-panel">
+                <ActivityTypeSelector value={type} onChange={next=>void switchType(next)} disabled={saving||switching} ariaLabel="Typ aktivity záznamu"/>
+              </div>}
+              {!strength && !measured && <>
+                <button type="button" className="activity-entry-method activity-entry-method-gps" onClick={()=>void launchGps()} disabled={saving||switching}>
+                  <MapPin size={23} aria-hidden="true"/>
+                  <span><strong>Změřit trasu mobilem</strong><small>Telefon změří trasu pomocí GPS.</small></span>
+                </button>
+                <div className="activity-entry-manual-heading">
+                  <strong>Aktivitu už mám změřenou</strong>
+                  <small>Zadej údaje třeba z chytrých hodinek.</small>
+                </div>
+              </>}
+              {measured && <>
+                {!showMeasuredValues&&<ActivityMeasurementMetrics distanceKm={Number(km.replace(",", "."))} seconds={parsedDuration ?? 0} activityType={type}/>}
+                {gpsGap && <p className="activity-recorder-warning" role="status">GPS zaznamenala výpadek. Zkontroluj naměřenou vzdálenost.</p>}
+                {Number(km.replace(",","."))<=0 && <p className="activity-recorder-warning" role="status">GPS nenaměřila vzdálenost. Doplň ji před uložením.</p>}
+                <button type="button" className="detail-quiet-action measured-values-toggle" aria-expanded={showMeasuredValues} disabled={saving||switching} onClick={()=>setShowMeasuredValues(value=>!value)}>
+                  {showMeasuredValues ? <ChevronUp size={17} aria-hidden="true"/> : <ChevronDown size={17} aria-hidden="true"/>}
+                  {showMeasuredValues ? "Hotovo" : "Upravit vzdálenost a čas"}
+                </button>
+              </>}
+              {(!measured || showMeasuredValues) && <>
+              <div className={`activity-entry-values${strength?" activity-entry-values-strength":""}`}>
+              <FormField label={strength ? "Počet opakování" : "Vzdálenost"} className="activity-entry-distance">
+                <span className={strength ? "activity-entry-plain-input" : "activity-entry-unit-input"}>
+                  <input aria-label={strength ? "Počet opakování" : "Vzdálenost v kilometrech"} disabled={saving||switching} type="number" min={strength ? "1" : "0.01"} step={strength ? "1" : "0.01"} inputMode={strength ? "numeric" : "decimal"} value={km} onChange={e => setKm(e.target.value)} />
+                  {!strength&&<span className="activity-entry-unit" aria-hidden="true">km</span>}
+                </span>
               </FormField>
 
-              <FormField label="Celkový čas" hint={strength ? "volitelné" : "minuty a sekundy"} group>
+              <FormField label="Celkový čas" hint={strength ? "volitelné" : undefined} group className="activity-entry-duration">
                 <div className="run-form-time-fields">
-                  <label className="run-form-unit-field">
-                    <input aria-label="Minuty" disabled={saving} type="number" min="0" max="9999" step="1" inputMode="numeric" placeholder="min" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                  <label className="run-form-unit-field activity-entry-unit-input"><input aria-label="Minuty" disabled={saving||switching} type="number" min="0" max="9999" step="1" inputMode="numeric" value={durationMinutes} onChange={e => setDurationMinutes(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} />
+                    <span className="activity-entry-unit" aria-hidden="true">min</span>
                   </label>
-                  <label className="run-form-unit-field">
-                    <input aria-label="Sekundy" disabled={saving} type="number" min="0" max="59" step="1" inputMode="numeric" placeholder="s" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                  <label className="run-form-unit-field activity-entry-unit-input"><input aria-label="Sekundy" disabled={saving||switching} type="number" min="0" max="59" step="1" inputMode="numeric" value={durationSeconds} onChange={e => setDurationSeconds(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))} />
+                    <span className="activity-entry-unit" aria-hidden="true">s</span>
                   </label>
                 </div>
               </FormField>
+              </div>
 
               {!strength && pace !== null && (
                 <div className="run-form-pace" role="status">
-                  <span>Vypočítané tempo</span>
-                  <strong>{pace}</strong>
+                  <span>{rate.label}</span>
+                  <strong>{rate.value} {rate.unit}</strong>
                 </div>
               )}
 
+              </>}
+              {measured&&hasTrack(track)&&<div className="activity-track-draft">
+                <TrackAttachment preview={trackPreview(track)} points={track} compact/>
+                <label className="activity-track-share">
+                  <span><strong>Sdílet trasu</strong><small id="activity-track-share-note">{shareTrack?"Ostatní členové uvidí i start a cíl.":"Trasa se k záznamu neuloží."}</small></span>
+                  <input type="checkbox" role="switch" aria-label="Sdílet trasu" aria-describedby="activity-track-share-note" checked={shareTrack} onChange={event=>setShareTrack(event.target.checked)} disabled={saving||switching}/>
+                </label>
+              </div>}
+
               <FormField label="Popis" hint="volitelné">
-                <textarea className="run-form-description" disabled={saving} maxLength={500} placeholder="Jaká byla dnešní aktivita?" value={description} onChange={e => setDescription(e.target.value)} />
+                <textarea className="run-form-description" rows={1} disabled={saving||switching} maxLength={500} placeholder="Poznámka k aktivitě" value={description} onChange={e => setDescription(e.target.value)} />
               </FormField>
 
               <FormField label="Datum a čas aktivity">
-                <input type="datetime-local" disabled={saving} max={localDateTime()} value={activityDate} onChange={e => setActivityDate(e.target.value)} />
+                <DateTimeField type="datetime-local" fieldKey="activity-date" label="Datum a čas aktivity" disabled={saving||switching} max={localDateTime()} maxMessage="Datum a čas nesmí být v budoucnosti." value={activityDate} onChange={setActivityDate}/>
               </FormField>
 
               <label className="run-form-upload">
                 <ImagePlus size={19} aria-hidden="true" />
                 <span>{files.length ? `Vybráno fotografií: ${files.length}` : "Přidat fotografie (max. 3)"}</span>
-                <input type="file" accept="image/*" multiple disabled={saving} onChange={event => {
+                <input type="file" accept="image/*" multiple disabled={saving||switching} onChange={event => {
                   const next = [...files];
                   for (const file of Array.from(event.target.files || [])) {
                     if (!next.some(photo => photo.name === file.name && photo.size === file.size && photo.lastModified === file.lastModified)) next.push(file);
@@ -336,8 +462,9 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
                 <div className="run-form-previews">
                   {previews.map((item, index) => (
                     <div key={item.url}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Local object URL; CSS covers the preview without a network request. */}
                       <img src={item.url} alt={`Náhled fotografie ${index + 1}`} />
-                      <button type="button" disabled={saving} onClick={() => setFiles(current => current.filter(file => file !== item.file))} aria-label={`Odebrat fotografii ${index + 1}`}>
+                      <button type="button" disabled={saving||switching} onClick={() => setFiles(current => current.filter(file => file !== item.file))} aria-label={`Odebrat fotografii ${index + 1}`}>
                         ×
                       </button>
                     </div>
@@ -346,22 +473,29 @@ export default function RunForm({ type, openRequest = 0, onOpened }: {
               )}
 
               {error && <p className="run-form-status" role="alert">{error}</p>}
-              {draftMessage&&<p className="run-form-status" role="status">{draftMessage}</p>}
+              {draftMessage&&draftMessage.includes("nepodařilo")&&<p className="run-form-status" role="status">{draftMessage}</p>}
               {photoDraftError&&<p className="run-form-status" role="status">{photoDraftError}</p>}
-              {(km||description||durationMinutes)&&<button type="button" className="run-secondary-button" disabled={saving} onClick={()=>{if(window.confirm("Zahodit rozepsaný záznam?")){reset();setShowForm(false);}}}>Zahodit rozepsaný záznam</button>}
               {uploadStatus && <p className="run-form-status" role="status">{uploadStatus}</p>}
 
-              <div className="run-form-actions run-form-actions-single">
-                <button type="button" className="run-primary-button" onClick={handleSubmit} disabled={saving}>
-                  <Save size={18} aria-hidden="true" /> {saving ? "Ukládám…" : "Uložit aktivitu"}
+              </div>
+              <div className="activity-entry-footer">
+                {(measured || km || description || durationMinutes || durationSeconds || files.length > 0) && <button type="button" className="run-danger-button activity-entry-discard" disabled={saving||switching} onClick={()=>void discardForm()}>
+                  <Trash2 size={17} aria-hidden="true"/> Zahodit
+                </button>}
+                <button type="button" className="run-primary-button" onClick={handleSubmit} disabled={saving||switching}>
+                  <Save size={18} aria-hidden="true"/> {saving ? "Ukládám…" : "Uložit aktivitu"}
                 </button>
               </div>
             </>
           )}
         </EntryFormPanel>
+        </OverlayDialog>
       )}
 
       
     </div>
   );
 }
+
+
+

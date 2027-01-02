@@ -4,8 +4,12 @@ export default function RecordCard({ className = "", ...props }: ComponentPropsW
   return <article {...props} className={`tile list-tile activity-card activity-card-modern ${className}`.trim()}/>;
 }
 
-export function RecordMetrics({ children, layout = "row" }: {
-  children: ReactNode; layout?: "row" | "summary";
+export function RecordMetrics({ children, layout = "row", className, ruled = false }: {
+  children: ReactNode;
+  layout?: "row" | "summary";
+  className?: string;
+  ruled?: boolean;
 }) {
-  return <div data-metric-layout={layout} className={layout === "row" ? "activity-metrics" : "app-metric-grid"}>{children}</div>;
+  const baseClass = className ?? (layout === "row" ? "activity-metrics" : "app-metric-grid");
+  return <div data-metric-layout={layout} className={`${baseClass}${ruled ? " metric-group-ruled" : ""}`}>{children}</div>;
 }

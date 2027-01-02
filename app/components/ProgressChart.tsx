@@ -3,7 +3,7 @@
 import { useMemo, useState, type PointerEvent } from "react";
 import { CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight } from "lucide-react";
 import { activityUnit, isStrengthActivity } from "../lib/activity";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { formatCompactActivityTime, formatMetricNumber, activityRateMetric, paceFromDistance } from "../lib/activityMetrics";
 import { addDays, localDateKey, weekStart, WEEKDAYS } from "../lib/calendarDates";
 import { weeklyProgress, type ChartRun, type ProgressTotals } from "../lib/progressChart";
 import { ActivityTypeIcon, type ActivityType } from "./ActivityTypeSelector";
@@ -21,27 +21,28 @@ function ProgressMetrics({ totals, activityType }: { totals: ProgressTotals; act
   const strength = isStrengthActivity(activityType);
   const hasTime = totals.count > 0 && totals.completeTime;
   return <RecordMetrics layout="summary">
-    <Metric tone={strength ? "repetitions" : "distance"} label={strength ? "Opakování" : "Vzdálenost"}
+    <Metric keepUnit tone={strength ? "repetitions" : "distance"} label={strength ? "Opakování" : "Vzdálenost"}
       icon={strength ? <ActivityTypeIcon type={activityType}/> : undefined}
       value={formatMetricNumber(totals.amount)} unit={activityUnit(activityType)}/>
-    <Metric tone="time" label="Čas" value={hasTime ? formatCompactActivityTime(totals.minutes) : "—"}/>
-    <Metric tone="count" icon={<CalendarDays/>} label="Aktivity" value={totals.count}/>
-    {!strength && <Metric tone="pace" label="Průměrné tempo" value={hasTime ? formatCompactActivityTime(totals.minutes / totals.amount) : "—"} unit={hasTime ? "/km" : undefined}/>}
+    <Metric keepUnit tone="time" label="Čas" value={hasTime ? formatCompactActivityTime(totals.minutes) : "—"}/>
+    <Metric keepUnit tone="count" icon={<CalendarDays/>} label="Aktivity" value={totals.count}/>
+    {!strength && <Metric keepUnit tone="pace" {...activityRateMetric(activityType,hasTime?paceFromDistance(totals.amount,totals.minutes):null,"average")}/>}
   </RecordMetrics>;
 }
 
 export default function ProgressChart({
-  runs, activityType, loading = false, error = false,
+  runs, activityType, loading = false, error = false, referenceDate,
 }: {
   runs: ChartRun[];
   activityType: ActivityType;
   loading?: boolean;
   error?: boolean;
+  referenceDate?: string;
 }) {
   const strength = isStrengthActivity(activityType);
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [today] = useState(() => new Date());
+  const [today] = useState(() => referenceDate ? new Date(referenceDate + "T12:00:00") : new Date());
   const monday = weekStart(today);
   const week = localDateKey(addDays(monday, weekOffset * 7));
   const { days, totals } = useMemo(() => weeklyProgress(runs, new Date(week + "T00:00:00")), [runs, week]);
@@ -129,3 +130,4 @@ export default function ProgressChart({
       </>}
   </section>;
 }
+

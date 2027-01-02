@@ -1,9 +1,9 @@
 "use client";
+import {useBrowserPreference} from "../lib/useBrowserPreference";
 
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { HexColorPicker } from "react-colorful";
-import { Check, ChevronRight, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
+import { Check, Clock3, CloudSun, Moon, Palette, Rabbit, Sparkles, Sun } from "lucide-react";
 import {readWeatherEffects,saveWeatherEffects,readWeatherLayer,saveWeatherLayer,type WeatherLayer} from "./WeatherEffects";
 import { customPreviewInk, type Appearance, type Theme } from "../lib/appearance";
 
@@ -26,9 +26,8 @@ const schemes = [
 ] as const;
 
 export default function AppearanceSettings({ appearance, disabled, onSave, onPreview, onPreviewEnd }: Props) {
-  const [effects,setEffects]=useState(true);
-  const [layer,setLayer]=useState<WeatherLayer>("background");
-  useEffect(()=>{setEffects(readWeatherEffects());setLayer(readWeatherLayer());},[]);
+  const [effects,setEffects]=useBrowserPreference(readWeatherEffects,true);
+  const [layer,setLayer]=useBrowserPreference<WeatherLayer>(readWeatherLayer,"background");
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
   const [automaticStatus, setAutomaticStatus] = useState("");
@@ -91,7 +90,7 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
         <div id={id + "-color"} hidden={draft === null} className="appearance-editor">
           {draft !== null && (
             <>
-              <p className="appearance-automatic-status">Živý náhled · barva se uloží až po potvrzení.</p>
+              <p className="appearance-automatic-status">Náhled. Barva se uloží po potvrzení.</p>
               <div className="appearance-editor-controls" inert={disabled}>
                 <HexColorPicker color={previewColor} onChange={setDraft} aria-label="Výběr vlastní barvy" />
                 <label>
@@ -110,25 +109,22 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
           )}
         </div>
 
-      <label className="appearance-background">
+      {canBlend&&<label className="appearance-background">
         <span>
           <strong>Barevný přechod</strong>
-          <small>{canBlend ? "Zapnuto: pozadí postupně mění odstín shora dolů. Vypnuto: pozadí má všude stejnou barvu." : "Tento režim má jednobarevné pozadí."}</small>
+          <small>Plynulý přechod barev místo jednobarevného pozadí.</small>
         </span>
-        <input type="checkbox" role="switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
+        <input type="checkbox" role="switch" className="app-setting-switch" aria-label="Barevný přechod" checked={canBlend && appearance.gradientEnabled}
           disabled={disabled || !canBlend || editing} onChange={event => void onSave({ ...appearance, gradientEnabled: event.target.checked })} />
-      </label>
-      {<label className="appearance-background"><span><strong>Animace počasí</strong><small>Jemné animace podle počasí v Dolní Lhotě, nezávisle na zvolených barvách.</small></span><input type="checkbox" role="switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
+      </label>}
+      {<label className="appearance-background"><span><strong>Animace počasí</strong><small>Pohybové efekty podle počasí.</small></span><input type="checkbox" role="switch" className="app-setting-switch" aria-label="Animace počasí" checked={effects} disabled={disabled} onChange={event=>{setEffects(event.target.checked);saveWeatherEffects(event.target.checked);}}/></label>}
       {effects&&<div className="appearance-weather-layer">
         <strong>Umístění animace</strong>
         <div className="settings-segmented" role="group" aria-label="Umístění animace">
           {([["background","Na pozadí"],["foreground","V popředí"]] as const).map(([value,label])=><button key={value} type="button" aria-pressed={layer===value} disabled={disabled} onClick={()=>{setLayer(value);saveWeatherLayer(value);}}>{label}</button>)}
         </div>
-        <small>{layer==="foreground"?"Efekty se zobrazují i přes karty a text.":"Efekty se zobrazují za kartami a textem."}</small>
       </div>}
-      <Link href="/settings/logo" className="appearance-logo-link">
-        Návrhy loga <ChevronRight size={18} aria-hidden="true" />
-      </Link>
     </section>
   );
 }
+

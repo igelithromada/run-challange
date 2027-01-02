@@ -8,6 +8,8 @@ export interface OrganizationData { id:string; name:string; slug:string; logoUrl
 
 export interface RunData {
   deleting?:boolean;
+  routePreview?:string;
+  routeOverview?:string;
   id:string; uid:string; organizationId?:string; email?:string; nickname?:string; avatarUrl?:string; teamId?:string;
   repetitions?:number; activityType?:ActivityType; type?:string; km:number|string; minuty:number|string; tempo:number|string; description?:string;
   timestamp?:FirestoreTimestamp; imageUrl?:string; imageUrls?:string[]; imagePublicIds?:string[]; likedBy?:string[];
@@ -18,7 +20,7 @@ export interface PublicProfileData { id:string; nickname?:string; avatarUrl?:str
 
 export interface UserData {
   id:string; organizationId?:string; nickname?:string; email?:string; avatarUrl?:string; theme?:string; customColor?:string;
-  gradientEnabled?:boolean; themeUpdatedAt?:FirestoreTimestamp; role?:string; blocked?:boolean; activityType?:ActivityType;
+  gradientEnabled?:boolean; themeUpdatedAt?:FirestoreTimestamp; role?:string; blocked?:boolean; deleting?:boolean; activityType?:ActivityType;
   defaultActivity?:ActivityType; teamId?:string; teamIdsByType?:Partial<Record<ActivityType,string|null>>; challengeGoalKm?:number;
   hapticsEnabled?:boolean; socialNotifications?:{likes?:boolean;comments?:boolean;teams?:boolean;challenges?:boolean;chat?:boolean}; confirmDelete?:boolean;
   trainerNotifications?:{enabled?:boolean;today?:boolean;tomorrow?:boolean;todayTime?:string;tomorrowTime?:string;lastSentKey?:string;lastSentKeys?:Partial<Record<"today"|"tomorrow",string>>};
@@ -44,9 +46,17 @@ export type ChallengeList = { items: ChallengeData[]; joinedIds: string[]; myRes
 export interface ChallengeData {
   deleting?: boolean;
   id:string; organizationId?:string; name:string; description?:string; createdBy?:string; avatarUrl?:string;
-  avatarPublicId?:string; kind:ChallengeKind; activityType:ActivityType; goal:number;
+  avatarPublicId?:string; scope?:"teams"; teamIds?:string[]; teamStandings?:TeamChallengeEntry[]; kind:ChallengeKind; activityType:ActivityType; goal:number;
   startDate:string; endDate:string; state:ChallengeState; participantCount?:number;
   sharedProgress?:number; winnerId?:string; goalReached?:boolean; goalReachedAt?:FirestoreTimestamp;
+}
+
+export interface TeamChallengeEntry {
+  id: string;
+  name: string;
+  joinedAt: FirestoreTimestamp;
+  result: number;
+  rank: number;
 }
 
 export interface ChallengeParticipant {
@@ -60,3 +70,4 @@ export interface AdminUser extends UserData { id:string; }
 /** dayKm/monthlyKm are legacy storage names: values use the selected type’s unit. */
 export interface TrainerPlan { monthKey:string; type:ActivityType; dates:string[]; dayKm:Record<string,number>; monthlyKm:number; createdAt?:FirestoreTimestamp; }
 export interface LegacyTrainerPlan { weekKey?:string; type?:ActivityType; days?:number[]; dayKm?:Record<string,number>; weeklyKm?:number; }
+

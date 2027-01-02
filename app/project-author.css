@@ -1,0 +1,34 @@
+/* A restrained, shared editorial signature, not another app card. */
+.project-author,.project-partner{
+  --project-credit-ink:#d9dde0;
+  display:grid;grid-template-columns:clamp(112px,39%,172px) minmax(0,1fr);
+  align-items:center;gap:14px;min-width:0;padding-top:15px;
+  border-top:1px solid var(--hierarchy-line);color:var(--hierarchy-text);
+}
+.project-author-signature{
+  display:block;width:100%;aspect-ratio:1211 / 455;max-width:172px;
+  background-color:var(--project-credit-ink);
+  -webkit-mask:url("/project-author-signature.svg") center / contain no-repeat;
+  mask:url("/project-author-signature.svg") center / contain no-repeat;
+}
+.project-author-info{display:grid;min-width:0;gap:2px;line-height:1.35;}
+.project-author-info strong{font-size:1rem;font-weight:700;overflow-wrap:anywhere;}
+.project-author-info small{font-size:.82rem;line-height:1.4;color:var(--hierarchy-accent);overflow-wrap:anywhere;}
+.landing-footer :is(.project-author,.project-partner){width:min(100%,390px);margin:0 auto 10px;padding:7px 0 11px;border:0;color:var(--landing-ink);text-align:left;}
+/* The partner uses the same credit grid and a true monochrome vector. */
+.project-partner-logo{
+  /* Match the signature height: 455 / 1211 of the shared grid column. */
+  display:block;width:37.5723%;aspect-ratio:1;justify-self:center;border-radius:50%;
+  background-color:var(--project-credit-ink);
+  -webkit-mask:url("/project-partner-skk.svg") center / contain no-repeat;
+  mask:url("/project-partner-skk.svg") center / contain no-repeat;
+}
+.landing-footer .project-partner{border-top:1px solid var(--landing-line);padding-block:7px 11px;}
+.landing-footer .project-author-info small{color:var(--landing-accent);}
+.about-project .project-author{margin-top:16px;}
+html[data-theme="white"] .about-project .project-author-signature{background-color:#3e4145;}
+@media(max-width:350px){
+  .project-author,.project-partner{grid-template-columns:minmax(90px,36%) minmax(0,1fr);gap:10px;}
+  .project-author-info strong{font-size:.95rem;}
+  .project-author-info small{font-size:.77rem;}
+}

@@ -17,7 +17,7 @@ test('available activity data remains visible in the chart during a connection e
   let index=0;const hooks={...React,useState:()=>[[0,null,new Date('2026-11-17T12:00:00')][index++],()=>{}]};
   const Chart=load('app/components/ProgressChart.tsx',{react:hooks}).default;
   const html=renderToStaticMarkup(React.createElement(Chart,{runs:[{id:'a',km:6.2,minuty:40,timestamp:{toDate:()=>new Date('2026-11-16T10:00:00')}}],activityType:'běh',error:true,loading:true}));
-  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2 <small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
+  assert.match(html,/class="progress-distance-chart"/);assert.match(html,/6,2\u00a0<small class="app-metric-unit">km/);assert.doesNotMatch(html,/Načítám aktivity/);assert.match(html,/poslední načtené aktivity/);
 });
 test('progress has weekday labels and no introductory text, goals editor or challenges link',()=>{
   const Page=load('app/progress/page.tsx',{'next/navigation':{useRouter:()=>({push(){}})},'firebase/auth':{onAuthStateChanged(){return()=>{};}},'../lib/firebase':{auth:{}},'../lib/useSharedFirestoreQuery':{useSharedFirestoreQuery:()=>({data:[],loading:false,error:null})},'../lib/services/runs':{personalHistoryQuery:()=>({})},'../lib/useRunningPointsRules':{useRunningPointsRules:()=>({rules:load('app/lib/runningPointsConfig.ts').RUN_POINTS,error:false})},'../components/Navbar':blank,'../components/Sidebar':blank,'../components/LoadingSkeleton':blank,'../components/ActivityTypeSelector':blank,'../components/ProgressChart':blank}).default;
@@ -36,7 +36,7 @@ test('trainer goals load existing walking targets and save only that activity ca
   const Goals=load('app/components/TrainingGoals.tsx',{react:hooks,'../lib/services/users':{getUserProfile:async()=>({progressGoalsByType:{běh:{weekly:25,monthly:100},chůze:{weekly:50,monthly:200}}}),mergeUserProfile:async(uid,patch)=>writes.push({uid,patch})}}).default;
   const render=()=>{hook=0;const tree=Goals({uid:'owner',type:'chůze',runs:[],onSaved:value=>savedMonthly=value});effects.splice(0).forEach(fn=>fn());return tree;};
   render();await new Promise(r=>setImmediate(r));
-  let tree=render();const weekly=find(tree,n=>n.type==='label'&&text(n).includes('Týdenní')),monthly=find(tree,n=>n.type==='label'&&text(n).includes('Měsíční'));
+  let tree=render();const weekly=find(tree,n=>n.props?.label==='Týdenní cíl'),monthly=find(tree,n=>n.props?.label==='Měsíční cíl');
   assert.equal(find(weekly,n=>n.type==='input').props.value,'50');assert.equal(find(monthly,n=>n.type==='input').props.value,'200');
   find(weekly,n=>n.type==='input').props.onChange({target:{value:'60'}});find(monthly,n=>n.type==='input').props.onChange({target:{value:'240'}});
   tree=render();find(tree,n=>n.type==='button'&&text(n).includes('Uložit cíle')).props.onClick();await new Promise(r=>setImmediate(r));
@@ -59,3 +59,4 @@ test('calendar shows day details for every activity on that day and can navigate
   assert.doesNotMatch(text(find(tree,n=>n.type==='output')),/5 km/);
   find(tree,n=>n.props?.['aria-label']==='Další měsíc').props.onClick();tree=render();assert.equal(find(tree,n=>n.props?.['aria-label']==='Další měsíc').props.disabled,true);
 });
+

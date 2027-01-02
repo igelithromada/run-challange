@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../lib/useBrowserPreference";
 import ActivityPointSummary from "../components/ActivityPointSummary";
 import { returnMotivation } from "../lib/returnMotivation";
 import PersonalComparison from "../components/PersonalComparison";
@@ -9,14 +10,14 @@ import Metric from "../components/Metric";
 import { RecordMetrics } from "../components/RecordCard";
 import RunningPointsRules from "../components/RunningPointsRules";
 import { useScoringDay } from "../lib/useScoringDay";
-import { formatCompactActivityTime, formatMetricNumber } from "../lib/activityMetrics";
+import { activityRateMetric, recordDisplayPace, formatMetricNumber } from "../lib/activityMetrics";
 import { activityAmount, activityUnit, isStrengthActivity, recordActivityType } from "../lib/activity";
 
 import { useEffect, useMemo, useState } from "react";
 import { useSharedFirestoreQuery } from "../lib/useSharedFirestoreQuery";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { CalendarDays, MapPin, Trophy, Flame } from "lucide-react";
+import { CalendarDays, MapPin, Trophy, Flame, Shield } from "lucide-react";
 import { auth } from "../lib/firebase";
 import { parseActivityDate } from "../lib/runData";
 import ActivityCalendar from "../components/ActivityCalendar";
@@ -24,27 +25,17 @@ import ProgressChart from "../components/ProgressChart";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
-import ActivityTypeSelector, { ActivityType, ActivityTypeIcon } from "../components/ActivityTypeSelector";
+import ActivityTypeSelector, { ActivityTypeIcon } from "../components/ActivityTypeSelector";
 import type { RunData } from "../types";
 import { personalHistoryQuery } from "../lib/services/runs";
 
-const asNumber = (value: unknown) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-};
 
 export default function ProgressPage() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
   const [registeredAt,setRegisteredAt]=useState<string|undefined>();
   const [uid, setUid] = useState("");
-  const [goalType, setGoalType] = useState<ActivityType>("běh");
- useEffect(() => {
-   try {
-     const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-     if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setGoalType(cached);
-   } catch {}
- }, []);
+  const [goalType, setGoalType] = useDefaultActivity();
   useEffect(() => onAuthStateChanged(auth, user => {
     if (!user) { router.push("/login"); return; }
     setUid(user.uid);
@@ -65,8 +56,10 @@ export default function ProgressPage() {
   const sorted = eligible.sort((a, b) => +a.date - +b.date);
   type Entry = (typeof sorted)[number];
   const longest = sorted.reduce<Entry | null>((best, entry) => !best || entry.amount > best.amount ? entry : best, null);
-  const fastest = sorted.filter(({ run }) => asNumber(run.tempo) > 0)
-    .reduce<Entry | null>((best, entry) => !best || asNumber(entry.run.tempo) < asNumber(best.run.tempo) ? entry : best, null);
+  const fastestPace = sorted.reduce<number | null>((best, {run}) => {
+    const pace = recordDisplayPace(run,goalType);
+    return pace !== null && (best === null || pace < best) ? pace : best;
+  }, null);
   const activeDays = new Set<string>();
   const monthlyTotals = new Map<string, number>();
   for (const { date, amount } of sorted) {
@@ -87,40 +80,37 @@ export default function ProgressPage() {
   const score = useMemo(() => rules ? activityPoints(personalState.data, scoringDay ? undefined : 0, rules) : undefined, [personalState.data, scoringDay, rules]);
 
   return <>
-    <Navbar title="Můj pokrok" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")}/>
+    <Navbar title="Můj pokrok" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")}/>
     <Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)}/>
     <main className="container progress-page">
+      <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) &&
         <section className="tile progress-point-summary" aria-labelledby="progress-points-title">
-          <h2 id="progress-points-title">Body a úroveň</h2>
+          <div className="progress-section-title"><Shield aria-hidden="true"/><div><h2 id="progress-points-title">Body a úroveň</h2></div></div>
           {score ? <>
             <ActivityPointSummary score={score} collapsible details={<RunningPointsRules rules={score.rules}/>}/>
           </> : <p role="status">{rulesError ? "Pravidla bodování se nepodařilo načíst." : "Načítám pravidla bodování…"}</p>}
         </section>}
-      <ActivityTypeSelector value={goalType} onChange={setGoalType} ariaLabel="Typ aktivity pro pokrok" />
-
-      
-
       {(!personalState.loading || personalState.data.length > 0) && (!personalState.error || personalState.data.length > 0) && <>
       <PersonalComparison runs={selected} type={goalType} now={now} motivation={rules&&!personalState.loading&&!personalState.error&&!personalState.fromCache?returnMotivation(personalState.data,registeredAt,now,rules.activeTypes):null}/>
-      <ActivityCalendar key={goalType} runs={selected} activityType={goalType} />
+      <ActivityCalendar key={`calendar-${goalType}`} runs={selected} activityType={goalType} />
 
-      <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
+      <ProgressChart key={`chart-${goalType}`} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />
       <section className="tile progress-records">
-        <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší výkony v kategorii {goalType}.</p></div></div>
+        <div className="progress-section-title"><Trophy/><div><h2>Osobní rekordy</h2><p>Nejlepší vlastní výkony.</p></div></div>
         <RecordMetrics layout="summary">
-          <Metric icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
+          <Metric keepUnit icon={strength ? <ActivityTypeIcon type={goalType}/> : <MapPin/>} tone={strength ? "repetitions" : "distance"}
             label={strength ? "Nejvíce v jedné aktivitě" : "Nejdelší aktivita"}
             value={longest ? formatMetricNumber(longest.amount) : "—"} unit={longest ? unit : undefined}/>
-          {!strength && <Metric tone="pace" label="Nejrychlejší tempo"
-            value={fastest ? formatCompactActivityTime(asNumber(fastest.run.tempo)) : "—"} unit={fastest ? "/km" : undefined}/>}
-          <Metric icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
-          <Metric icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
+          {!strength && <Metric keepUnit tone="pace" {...activityRateMetric(goalType,fastestPace,"best")}/>}
+          <Metric keepUnit icon={<CalendarDays/>} tone="count" label="Nejvíce za měsíc" value={formatMetricNumber(bestMonth)} unit={unit}/>
+          <Metric keepUnit icon={<Flame/>} tone="award" label="Aktuální série" value={streak} unit={streak === 1 ? "den" : streak >= 2 && streak <= 4 ? "dny" : "dní"}/>
         </RecordMetrics>
       </section>
       </>}
       {personalState.loading && <LoadingSkeleton count={2} />}
-      {personalState.error && !personalState.data.length && <ProgressChart key={goalType} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />}
+      {personalState.error && !personalState.data.length && <ProgressChart key={`chart-${goalType}`} runs={selected} activityType={goalType} loading={personalState.loading} error={!!personalState.error} />}
     </main>
   </>;
 }
+

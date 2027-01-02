@@ -1,5 +1,7 @@
 "use client";
-import {useEffect,useState} from "react";
+import {bindVisibleViewport} from "../lib/visibleViewport";
+import {useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import {auth} from "../lib/firebase";
 import {getUserProfile} from "../lib/services/users";
 import {getChatPushStatus,registerChatPush,registerTrainerPush} from "../lib/pushNotifications";
@@ -10,8 +12,13 @@ const OFFER_DELAY_MS=5*60_000;
 export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:string;chatEnabled:boolean}){
  const [offer,setOffer]=useState(false),[busy,setBusy]=useState(false);
  const [channels,setChannels]=useState({chat:false,trainer:false});
+ const popup=useRef<HTMLElement>(null);
+ useEffect(()=>{if(offer&&popup.current)return bindVisibleViewport(popup.current);},[offer]);
+ const offerScopeKey=JSON.stringify([uid,chatEnabled]);
+ const [offerScope,setOfferScope]=useState(offerScopeKey);
+ if(offerScope!==offerScopeKey){setOfferScope(offerScopeKey);setOffer(false);}
  useEffect(()=>{
-  let active=true;setOffer(false);
+  let active=true;
   if(!uid||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="default")return;
   try{if(localStorage.getItem(key(uid)))return;}catch{}
   let elapsed=0;
@@ -61,5 +68,16 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
   finally{dismiss();setBusy(false);}
  }
  if(!offer)return null;
- return <section className="tile notification-permission-offer" aria-label="Upozornění v telefonu"><strong>Chceš dostávat upozornění i mimo aplikaci?</strong><small>Nové zprávy a dostupné připomínky tréninků můžeš dostávat do lišty telefonu. Volbu kdykoliv změníš v nastavení.</small><div className="appearance-editor-actions"><button type="button" className="run-secondary-button" disabled={busy} onClick={dismiss}>Teď ne</button><button type="button" className="run-primary-button" disabled={busy} onClick={()=>void allow()}>Povolit upozornění</button></div></section>;
+ return createPortal(
+  <section ref={popup} className="tile notification-permission-offer" aria-labelledby="notification-offer-title">
+    <strong id="notification-offer-title">Upozornění v telefonu</strong>
+    <p>{channels.chat && channels.trainer ? "Zprávy z chatu a připomínky tréninků" : channels.chat ? "Zprávy z chatu" : "Připomínky tréninků"} můžeš dostávat i mimo aplikaci. Volbu kdykoli změníš v nastavení.</p>
+    <div className="notification-permission-actions">
+      <button type="button" className="run-secondary-button" disabled={busy} onClick={dismiss}>Teď ne</button>
+      <button type="button" className="run-primary-button" disabled={busy} onClick={()=>void allow()}>Povolit upozornění</button>
+    </div>
+  </section>,
+  document.body,
+ );
 }
+

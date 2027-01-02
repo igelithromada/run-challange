@@ -3,6 +3,8 @@ import { requireUser, authErrorResponse } from "../../../lib/apiAuth";
 import { getAdminServices } from "../../../lib/firebaseAdmin";
 import { deleteUserData } from "../../../lib/deleteUserData";
 
+import {scheduleAccountEmail} from "../../../lib/accountMail";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,7 @@ export async function POST(request: Request) {
     const target = await adminAuth.getUser(decoded.uid);
     const deleted = await deleteUserData(adminDb, decoded.uid);
     await adminAuth.deleteUser(decoded.uid);
+    scheduleAccountEmail(adminDb,request,"account-deleted",target.email,decoded.uid);
     return NextResponse.json({ ok: true, email: target.email || "", ...deleted });
   } catch (error) {
     const authError = authErrorResponse(error);

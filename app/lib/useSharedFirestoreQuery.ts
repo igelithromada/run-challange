@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import { onSnapshot, Query, QueryDocumentSnapshot } from "firebase/firestore";
@@ -34,6 +34,31 @@ const emptyState = <T,>(): SharedQueryState<T> => ({
   lastDocument: null,
 });
 
+/**
+ * Decode only new/modified documents, including a cached null marker for
+ * documents hidden during deletion. Keep Firestore ordering and row identity.
+ */
+export function mergeSnapshotRows<T>(
+  docs: readonly {id: string; data: () => Record<string, unknown>}[],
+  changedIds: ReadonlySet<string>,
+  previous?: ReadonlyMap<string, unknown>,
+) {
+  const rows = new Map<string, unknown>();
+  const data: T[] = [];
+  for (const item of docs) {
+    let row: unknown;
+    if (previous?.has(item.id) && !changedIds.has(item.id)) {
+      row = previous.get(item.id);
+    } else {
+      const value = item.data();
+      row = value.deleting === true ? null : {...value, id: item.id};
+    }
+    rows.set(item.id, row);
+    if (row !== null) data.push(row as T);
+  }
+  return {rows, data};
+}
+
 function trimCache() {
   if (cache.size <= 24) return;
 
@@ -57,18 +82,11 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
   const [authUid, setAuthUid] = useState<string | null>(auth.currentUser?.uid || null);
   useEffect(() => onAuthStateChanged(auth, user => setAuthUid(user?.uid || null)), []);
   const cacheKey = `${authUid || "signed-out"}:${queryKey}`;
-  const [local, setLocal] = useState<{ key: string; state: SharedQueryState<T> }>(() => ({
-    key: cacheKey,
-    state: (cache.get(cacheKey)?.state as SharedQueryState<T>) || emptyState<T>(),
-  }));
-
-  const state =
-    local.key === cacheKey
-      ? local.state
-      : (cache.get(cacheKey)?.state as SharedQueryState<T>) || emptyState<T>();
-
-  useEffect(() => {
-    if (!authUid || !enabled) return;
+  const getSnapshot = useCallback(() => authUid && enabled
+    ? (cache.get(cacheKey)?.state as SharedQueryState<T> | undefined) ?? signedOutState
+    : signedOutState, [authUid, enabled, cacheKey, signedOutState]);
+  const subscribe = useCallback((onStoreChange: () => void) => {
+    if (!authUid || !enabled) return () => {};
     let entry = cache.get(cacheKey);
 
     if (!entry) {
@@ -86,13 +104,8 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     current.touched = Date.now();
 
     let active = true;
-    const notify = (next: SharedQueryState<unknown>) => {
-      if (!active) return;
-      setLocal({ key: cacheKey, state: next as SharedQueryState<T> });
-    };
-
+    const notify = () => { if (active) onStoreChange(); };
     current.listeners.add(notify);
-    setLocal({ key: cacheKey, state: current.state as SharedQueryState<T> });
 
     if (!current.unsubscribe) {
       current.unsubscribe = onSnapshot(
@@ -101,21 +114,18 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
         snapshot => {
           // Preserve row identities on metadata-only snapshots. On reconnect the
           // first snapshot must still replace the cached data.
-          const changed = !current.initialized || snapshot.docChanges().length > 0;
+          const changes = snapshot.docChanges();
+          const changed = !current.initialized || changes.length > 0;
           let data = current.state.data as T[];
-          if (changed) {
-            const changedIds = new Set(snapshot.docChanges().map(change => change.doc.id));
-            const previous = current.initialized ? current.rows : undefined;
-            const rows = new Map<string, unknown>();
-            data = snapshot.docs.flatMap(item => {
-              const value = item.data();
-              if (value.deleting === true) return [];
-              const row = previous?.has(item.id) && !changedIds.has(item.id)
-                ? previous.get(item.id) as T : { ...value, id: item.id } as T;
-              rows.set(item.id, row);
-              return [row];
-            });
-            current.rows = rows;
+          const docs = changed ? snapshot.docs : undefined;
+          if (docs) {
+            const merged = mergeSnapshotRows<T>(
+              docs,
+              new Set(changes.map(change => change.doc.id)),
+              current.initialized ? current.rows : undefined,
+            );
+            data = merged.data;
+            current.rows = merged.rows;
           }
           current.initialized = true;
           const next: SharedQueryState<T> = {
@@ -124,9 +134,7 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
             error: null,
             fromCache: snapshot.metadata.fromCache,
             hasPendingWrites: snapshot.metadata.hasPendingWrites,
-            lastDocument: snapshot.docs.length
-              ? snapshot.docs[snapshot.docs.length - 1]
-              : null,
+            lastDocument: docs ? docs[docs.length - 1] ?? null : current.state.lastDocument,
           };
 
           if (!changed && !current.state.loading && !current.state.error && current.state.fromCache === next.fromCache && current.state.hasPendingWrites === next.hasPendingWrites) return;
@@ -135,7 +143,11 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
           current.listeners.forEach(listener => listener(current.state));
         },
         error => {
-          const next = { ...current.state, loading: false, error };
+          // Permission failures must not keep displaying protected data from a
+          // previous authorized snapshot. Temporary transport failures retain it.
+          const denied=error.code==="permission-denied"||error.code==="unauthenticated";
+          if(denied){current.rows=undefined;current.initialized=false;}
+          const next = { ...(denied?emptyState<unknown>():current.state), loading: false, error };
           current.state = next;
           current.listeners.forEach(listener => listener(next));
         }
@@ -157,5 +169,6 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     };
   }, [cacheKey, source, authUid, enabled]);
 
-  return authUid && enabled ? state : signedOutState;
+  return useSyncExternalStore(subscribe, getSnapshot, () => signedOutState);
 }
+

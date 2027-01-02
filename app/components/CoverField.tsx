@@ -48,8 +48,10 @@ export default function CoverField({ draft, existing, busy }: {
         }}/>
     </label>
     {(preview || file) && <div className="challenge-image-preview">
+      {/* eslint-disable-next-line @next/next/no-img-element -- Local blob preview; no network or optimization request. */}
       {(preview || file) && <img key={file ? "local" : "saved"} ref={image} src={preview} width={64} height={64} alt="Náhled obrázku"/>}
       <button type="button" className="run-secondary-button" disabled={busy} onClick={() => draft.select(null)}>Odebrat obrázek</button>
     </div>}
   </>;
 }
+

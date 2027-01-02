@@ -37,15 +37,16 @@ export default function RunningPointsRules({ detailed = false, rules = RUN_POINT
       </section>
       {rules.inactivityPercent > 0 && <section>
         <h4 data-point-tone="inactivity"><Clock size={18} aria-hidden="true"/> Neaktivita</h4>
-        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodované aktivity</th><td className="running-rules-deduction">−{rules.inactivityPercent} %</td></tr></tbody></table>
+        <table aria-label="Odečet za neaktivitu"><tbody><tr><th scope="row">Každých {rules.inactivityDays} dní bez bodované aktivity</th><td className="running-rules-deduction">−{rules.inactivityPercent} % bodů</td></tr></tbody></table>
+        <small>Odečet se počítá z aktuálního zůstatku bodů. Další bodovaná aktivita obnoví odpočet dní.</small>
       </section>}
     </div>
     {detailed && <>
       <dl>
         <dt>Body za jeden běh</dt>
-        <dd>Zaokrouhli({rules.perKm} × km × (1 + min(km, {rules.distanceBonusCapKm}) / {rules.distanceDivisor})).</dd>
+        <dd>Zaokrouhli({rules.perKm} × km × (1 + min(km, {rules.distanceBonusCapKm}) / {rules.distanceDivisor})). U chůze se takto získané body násobí 0,75 a znovu zaokrouhlí.</dd>
         <dt>Odečet a čas</dt>
-        <dd>Za každé ukončené období bez bodované aktivity se stav násobí {((100 - rules.inactivityPercent) / 100).toLocaleString("cs-CZ")}. Běhy a odečty se počítají časově od nejstaršího záznamu. Zůstatek se zaokrouhlí až pro zobrazení a úroveň. Dny i týdny se počítají v pásmu Europe/Prague.</dd>
+        <dd>Za každé ukončené období bez bodované aktivity se stav násobí {((100 - rules.inactivityPercent) / 100).toLocaleString("cs-CZ")}. Aktivity a odečty se počítají časově od nejstaršího záznamu. Zůstatek se zaokrouhlí až pro zobrazení a úroveň. Dny i týdny se počítají v pásmu Europe/Prague.</dd>
         <dt>Úrovně</dt>
         <dd>Úroveň n začíná na {rules.levelFactor} × n × (n − 1) bodech. Úroveň 2 je od {levelThreshold(2, rules)} bodů, úroveň 3 od {levelThreshold(3, rules)} a úroveň 5 od {levelThreshold(5, rules)}.</dd>
       </dl>

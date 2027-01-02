@@ -35,7 +35,8 @@ async function prepareSocialNotification(
 ) {
   if (!recipientUid || recipientUid === actorUid) return null;
   const recipientProfile = await transaction.get(adminDb.collection("users").doc(recipientUid));
-  const recipientData = recipientProfile.exists ? recipientProfile.data() || {} : {};
+  if (!recipientProfile.exists || recipientProfile.data()?.blocked === true || recipientProfile.data()?.deleting === true) return null;
+  const recipientData = recipientProfile.data() || {};
   const preferences = recipientData.socialNotifications || {};
   if (type === "like" && preferences.likes === false) return null;
   if (type === "comment" && preferences.comments === false) return null;

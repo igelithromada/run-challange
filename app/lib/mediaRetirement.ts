@@ -68,6 +68,8 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
   if(adding&&(data.uid!==uid||data.state==="deleting"||data.state==="deleted"))throw new Error("MEDIA_UNAVAILABLE");
   if(!adding&&(data.state==="deleting"||data.state==="deleted"))return [];
   const owners=new Set<string>(Array.isArray(data.references)?data.references.filter((v:unknown)=>typeof v==="string"):[]);
+  if(adding&&owners.has(reference)&&data.state==="attached")return [];
+  if(!adding&&!owners.has(reference))return [];
   if(adding)owners.add(reference);else owners.delete(reference);
   const references=[...owners];
   return [{ref:snap.ref,references,state:references.length?"attached":"detached",managed:data.lifecycleVersion===2}];
@@ -81,7 +83,7 @@ export async function attachTrackedMedia(db:Firestore,tx:Transaction,uid:string,
 
 
 /** Only assets uploaded under the enforced lifecycle may be deleted automatically.
- * Legacy and unverified uploads remain in the read-only inventory. A tombstone
+ * Legacy and unverified uploads are excluded from automatic cleanup. A tombstone
  * prevents delayed clients from reattaching a destroyed asset. */
 export async function cleanTrackedMedia(db:Firestore, destroy=deleteCloudinaryImages){
  const due=await db.collection("mediaUploads").where("cleanupAfter","<=",Timestamp.now()).orderBy("cleanupAfter").limit(20).get();
@@ -108,3 +110,4 @@ export async function cleanTrackedMedia(db:Firestore, destroy=deleteCloudinaryIm
  }
  return {deleted:result.deleted,pending:result.failed.length};
 }
+

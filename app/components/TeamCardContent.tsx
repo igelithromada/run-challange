@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Users } from "lucide-react";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import type { TeamData } from "../types";
@@ -14,7 +15,7 @@ export default function TeamCardContent({ team, joined, detail = false }: {
   return <>
     <RecordCardHeading title={<Heading>{team.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
-        {team.avatarUrl ? <img src={cloudinaryImageUrl(team.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : <Users size={22}/>}
+        {team.avatarUrl ? <Image unoptimized width={96} height={96} src={cloudinaryImageUrl(team.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : <Users size={22}/>}
       </span>}
       meta={joined && <span className="team-member-label">Jsi členem</span>}
     >
@@ -23,3 +24,4 @@ export default function TeamCardContent({ team, joined, detail = false }: {
     {team.description?.trim() && <div className="activity-description">{team.description.trim()}</div>}
   </>;
 }
+

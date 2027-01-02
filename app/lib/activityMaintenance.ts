@@ -15,7 +15,7 @@ export async function finishActivityJob(db: Firestore, id: string) {
   if (!job) return true;
   try {
     await syncRunTeamContributions(db, id);
-    await reconcileChallengesForUser(db, job.uid);
+    await reconcileChallengesForUser(db, job.uid, true);
     await ref.delete({ lastUpdateTime: snapshot.updateTime! });
     return true;
   } catch (error) {

@@ -1,4 +1,7 @@
 "use client";
+import CloseButton from "./CloseButton";
+
+import { requestConfirmation } from "./AppConfirmation";
 import UserAvatar from "./UserAvatar";
 import { parseActivityDate } from "../lib/runData";
 import { useRouter } from "next/navigation";
@@ -7,17 +10,20 @@ import RecordCard from "./RecordCard";
 import OverlayDialog from "./OverlayDialog";
 import { useEffect, useRef, useState } from "react";
 import { ActivityCardHeading, ActivityCardStats } from "./ActivityCardContent";
+import TrackAttachment from "./TrackAttachment";
 import ActivityGallery from "./ActivityGallery";
 import type { ActivityPoints } from "../lib/activityPoints";
 import ActivityRunHeading from "./ActivityRunHeading";
 import { auth } from "../lib/firebase";
-import { Heart, MessageCircle, Pencil, Trash2, X, Send } from "lucide-react";
+import { Heart, MessageCircle, Pencil, Trash2, Send } from "lucide-react";
 import { getPublicProfiles } from "../lib/services/publicProfiles";
 import { showAppToast } from "./AppToast";
 
 export type ActivityCardRun = {
   id: string; uid?: string; nickname?: string; email?: string; avatarUrl?: string;
   repetitions?:number; km: number | string; minuty: number | string; tempo: number | string;
+  routePreview?: string;
+  routeOverview?: string;
   timestamp?: { seconds: number } | Date; imageUrl?: string; imageUrls?: string[]; teamId?: string;
   likedBy?: string[]; likeCount?: number; commentCount?: number; description?: string;
 };
@@ -75,10 +81,9 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
 
-  useEffect(() => {
-    setResolvedNickname(nickname || run.nickname || "Uživatel");
-    setResolvedAvatarUrl(avatarUrl || run.avatarUrl || "");
-  }, [nickname, avatarUrl, run.nickname, run.avatarUrl]);
+  const headingKey=JSON.stringify([run.uid,nickname,avatarUrl,run.nickname,run.avatarUrl]);
+  const [headingScope,setHeadingScope]=useState(headingKey);
+  if(headingScope!==headingKey){setHeadingScope(headingKey);setResolvedNickname(nickname||run.nickname||"Uživatel");setResolvedAvatarUrl(avatarUrl||run.avatarUrl||"");}
 
   useEffect(() => {
     const uid = run.uid;
@@ -109,12 +114,15 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
     return () => { cancelled = true; observer.disconnect(); };
   }, [run.uid]);
 
-  useEffect(() => {
-    const user = auth.currentUser;
-    setLiked(!!user?.uid && (run.likedBy || []).includes(user.uid));
-    setLikeCount(Number(run.likeCount) || run.likedBy?.length || 0);
-    setCommentCount(Number(run.commentCount) || 0);
-  }, [run.id, run.likeCount, run.commentCount, run.likedBy]);
+  const socialKey=JSON.stringify([run.id,run.likeCount,run.commentCount,run.likedBy,auth.currentUser?.uid]);
+  const [socialScope,setSocialScope]=useState(socialKey);
+  if(socialScope!==socialKey){
+    setSocialScope(socialKey);
+    const user=auth.currentUser;
+    setLiked(!!user?.uid && (run.likedBy||[]).includes(user.uid));
+    setLikeCount(Number(run.likeCount)||run.likedBy?.length||0);
+    setCommentCount(Number(run.commentCount)||0);
+  }
 
   useEffect(() => {
     return () => {
@@ -233,7 +241,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   };
 
   const deleteComment = async (commentId: string) => {
-    if (socialBusy || !window.confirm("Opravdu chceš tento komentář smazat?")) return;
+    if (socialBusy || !(await requestConfirmation("Opravdu chceš tento komentář smazat?", "Smazat komentář", true))) return;
     setSocialBusy(true);
     setSocialError("");
     try {
@@ -270,10 +278,12 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
 
         {images.length > 0 && <ActivityGallery key={run.id} images={images} onOpen={index => onPhotosClick(images, run.imageUrl || "", index)} />}
 
+        {run.routePreview&&<TrackAttachment key={run.id} preview={run.routePreview} overviewJson={run.routeOverview} runId={run.id} allowRemove={auth.currentUser?.uid===run.uid||isAdmin}/>}
+
         <footer className="activity-card-actions activity-social-actions">
           <button
             type="button"
-            className={`activity-social-button ${liked ? "is-liked" : ""} ${likeCount > 0 ? "has-likes" : ""}`}
+            className={`activity-social-button activity-social-like ${liked ? "is-liked" : ""} ${likeCount > 0 ? "has-likes" : ""}`}
             onClick={() => { if (!likeLongPressTriggered.current) void toggleLike(); likeLongPressTriggered.current = false; }}
             onPointerDown={startLikeLongPress}
             onPointerUp={cancelLikeLongPress}
@@ -282,15 +292,15 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
             disabled={socialBusy}
             aria-pressed={liked}
             aria-label={liked ? `Zrušit To se mi líbí · ${likeCount}` : `To se mi líbí · ${likeCount}`}
-            title="Dlouze podrž pro zobrazení, kdo lajknul"
+            title="Podrž pro zobrazení reakcí"
           >
             <Heart size={20} fill={liked ? "currentColor" : "none"} /><span>{likeCount}</span>
           </button>
-          <button type="button" className={`activity-social-button ${commentCount > 0 ? "has-comments" : ""}`} onClick={() => void loadSocial("comments")} aria-label={`Komentáře · ${commentCount}`}>
+          <button type="button" className={`activity-social-button activity-social-comment ${commentCount > 0 ? "has-comments" : ""}`} onClick={() => void loadSocial("comments")} aria-label={`Komentáře · ${commentCount}`}>
             <MessageCircle size={20} /><span>{commentCount}</span>
           </button>
           <span className="activity-actions-spacer" />
-          {onEdit && <button type="button" className="activity-manage-button" onClick={onEdit} aria-label="Upravit záznam" title="Upravit záznam"><Pencil size={18} aria-hidden="true" /></button>}
+          {onEdit && <button type="button" className="activity-manage-button" onClick={onEdit} aria-haspopup="dialog" aria-label="Upravit záznam" title="Upravit záznam"><Pencil size={18} aria-hidden="true" /></button>}
           {onDelete && <button type="button" className="activity-manage-button activity-delete-button" onClick={onDelete} aria-label="Smazat záznam" title="Smazat záznam"><Trash2 size={18} aria-hidden="true" /></button>}
         </footer>
       </RecordCard>
@@ -300,11 +310,11 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
           <section className="social-modal" onClick={event => event.stopPropagation()}>
             <header className="social-modal-header">
               <div><h2>{socialOpen === "likes" ? `To se mi líbí · ${likeCount}` : `Komentáře · ${commentCount}`}</h2></div>
-              <button type="button" className="social-modal-close" onClick={() => setSocialOpen(null)} aria-label="Zavřít"><X size={20}/></button>
+              <CloseButton className="social-modal-close" onClick={() => setSocialOpen(null)} label="Zavřít"/>
             </header>
 
             {socialError && <p className="social-modal-note" role="alert">{socialError}</p>}
-            {socialLoading ? <p className="social-modal-empty">Načítám…</p> : socialOpen === "likes" ? (
+            {socialLoading ? <p className="social-modal-empty" role="status">Načítám…</p> : socialOpen === "likes" ? (
               likeUsers.length ? (
                 <>
                   <div className="social-user-list">
@@ -312,7 +322,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
                   </div>
                   {likesTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 reakcí.</p>}
                 </>
-              ) : <p className="social-modal-empty">Zatím nikdo nelajknul tento záznam.</p>
+              ) : !socialError && <p className="social-modal-empty">Zatím žádné reakce.</p>
             ) : (
               <>
                 <div className="social-comment-list">
@@ -335,7 +345,7 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
 
                       </div>
                     </article>
-                  )) : <p className="social-modal-empty">Zatím tu není žádný komentář.</p>}
+                  )) : !socialError && <p className="social-modal-empty">Zatím žádné komentáře.</p>}
                 </div>
                 {commentsTruncated && <p className="social-modal-note">Zobrazeno je prvních 100 komentářů.</p>}
                 <div className="social-comment-form">
@@ -350,4 +360,6 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
     </>
   );
 }
+
+
 

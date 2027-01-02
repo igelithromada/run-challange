@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
+import {formatRouteDistance,routeAxisLabels} from "../lib/projectedRoute";
 import {
   nearestDistance,
   routePointAtDistance,
@@ -8,29 +9,46 @@ import {
 } from "../lib/routeProfile";
 export default function RouteElevationProfile({
   samples,
-  gain,
   min,
   max,
   onSelect,
+  compact=false,
 }: {
   samples: RouteSample[];
   gain: number | null;
   min: number | null;
   max: number | null;
-  onSelect: (sample: RouteSample) => void;
+  onSelect: (sample: RouteSample | null) => void;
+  compact?: boolean;
 }) {
   const [selected, setSelected] = useState<RouteSample | null>(null);
+  const pointer=useRef<number|null>(null);
+  const reset=()=>{setSelected(null);onSelect(null);};
   const distance = samples.at(-1)?.distanceKm || 0;
   const displaySamples = useMemo(() => profileDisplay(samples), [samples]);
+  // The graph itself is unchanged while the marker follows the finger.
+  // Cache its geometry instead of rebuilding thousands of points at every touch.
+  const paths = useMemo(() => {
+    if (min === null || max === null || distance <= 0) return [];
+    const range = Math.max(1, max - min);
+    const paths: string[][] = [];
+    let segment: number | undefined, gap = true;
+    const graphSamples = displaySamples;
+    for (const sample of graphSamples) {
+      if (sample.elevation === null) { gap = true; continue; }
+      if (gap || sample.segment !== segment) { paths.push([]); gap = false; }
+      segment = sample.segment;
+      const x = sample.distanceKm / distance * 100;
+      const y = 88 - (sample.elevation - min) / range * 68;
+      paths[paths.length - 1].push(`${x.toFixed(3)},${y.toFixed(2)}`);
+    }
+    return paths;
+  }, [displaySamples, min, max, distance]);
   if (min === null || max === null || distance <= 0) return null;
   const range = Math.max(1, max - min),
     px = (sample: RouteSample) => (sample.distanceKm / distance) * 100,
     py = (sample: RouteSample) =>
       88 - (((sample.elevation ?? min) - min) / range) * 68;
-  const points = displaySamples
-    .filter((s) => s.elevation !== null)
-    .map((s) => `${px(s).toFixed(3)},${py(s).toFixed(2)}`)
-    .join(" ");
   const select = (index: number) => {
     if (index >= 0 && samples[index]) {
       setSelected(samples[index]);
@@ -46,17 +64,8 @@ export default function RouteElevationProfile({
     }
   };
   return (
-    <div className="route-elevation-profile">
-      <div className="route-elevation-header">
-        <strong>Výškový profil</strong>
-        <span>
-          {distance.toFixed(1)} km · {Math.round(min)}–{Math.round(max)} m n. m.
-          {gain !== null ? ` · ↑ ${Math.round(gain)} m` : ""}
-        </span>
-      </div>
-      <p className="chart-hint">
-        Posouvej prst po profilu a sleduj bod na mapě.
-      </p>
+    <div className={`route-elevation-profile${compact?" route-elevation-compact":""}`}>
+      <div className="route-profile-caption"><strong>Výškový profil</strong><small>Přejeď po grafu</small></div>
       <svg
         className="interactive-route-profile"
         viewBox="0 0 100 100"
@@ -69,10 +78,11 @@ export default function RouteElevationProfile({
         aria-valuenow={active?.distanceKm || 0}
         aria-valuetext={
           active
-            ? `${active.distanceKm.toFixed(2)} km, ${active.elevation === null ? "výška neznámá" : `${Math.round(active.elevation)} metrů`}`
+            ? `${formatRouteDistance(active.distanceKm,true)}, ${active.elevation === null ? "výška neznámá" : `${Math.round(active.elevation)} metrů`}`
             : "Posouvej prst po profilu"
         }
         onKeyDown={(event) => {
+          if(event.key==="Escape"){event.preventDefault();event.stopPropagation();reset();return;}
           let i = selected ? nearestDistance(samples, selected.distanceKm) : 0;
           if (event.key === "ArrowRight") i++;
           else if (event.key === "ArrowLeft") i--;
@@ -83,6 +93,8 @@ export default function RouteElevationProfile({
           select(Math.max(0, Math.min(samples.length - 1, i)));
         }}
         onPointerDown={(event) => {
+          if(pointer.current!==null)return;
+          pointer.current=event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
           const rect = event.currentTarget.getBoundingClientRect();
           selectDistance(
@@ -92,8 +104,7 @@ export default function RouteElevationProfile({
         }}
         onPointerMove={(event) => {
           if (
-            event.pointerType === "mouse" ||
-            event.currentTarget.hasPointerCapture(event.pointerId)
+            pointer.current===event.pointerId || (pointer.current===null && event.pointerType==="mouse")
           ) {
             const rect = event.currentTarget.getBoundingClientRect();
             selectDistance(
@@ -104,19 +115,16 @@ export default function RouteElevationProfile({
             );
           }
         }}
+        onPointerUp={event=>{if(pointer.current===event.pointerId){pointer.current=null;reset();}}}
+        onPointerCancel={event=>{if(pointer.current===event.pointerId){pointer.current=null;reset();}}}
+        onLostPointerCapture={event=>{if(pointer.current===event.pointerId){pointer.current=null;reset();}}}
+        onPointerLeave={()=>{if(pointer.current===null)reset();}}
+        onBlur={()=>{if(pointer.current===null)reset();}}
       >
-        <polygon
-          points={`0,88 ${points} 100,88`}
-          fill="currentColor"
-          fillOpacity=".1"
-        />
-        <polyline
-          points={points}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          vectorEffect="non-scaling-stroke"
-        />
+        {paths.map((points,i)=><g key={i}>
+          <polygon points={`${points[0].split(",")[0]},88 ${points.join(" ")} ${points.at(-1)!.split(",")[0]},88`} fill="currentColor" fillOpacity=".1"/>
+          <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+        </g>)}
         {active && (
           <>
             <line
@@ -142,13 +150,13 @@ export default function RouteElevationProfile({
         )}
       </svg>
       <div className="route-elevation-axis" aria-hidden="true">
-        {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-          <span key={r}>{(distance * r).toFixed(1)} km</span>
+        {routeAxisLabels(distance,compact).map((label,i) => (
+          <span key={i}>{label}</span>
         ))}
       </div>
-      {active && <output className="chart-readout route-profile-readout">
-        {`${active.distanceKm.toFixed(2)} km · ${active.elevation === null ? "Výška není v GPX uvedena" : `${Math.round(active.elevation)} m n. m.`}`}
-      </output>}
     </div>
   );
 }
+
+
+

@@ -1,4 +1,6 @@
 import type { RouteGroup, RouteItem } from "./routes";
+import {isRouteDifficulty} from "./routeDifficulty";
+import type { GpxSummary } from "./gpx";
 
 export async function getRecommendedRouteGroups(signal?: AbortSignal): Promise<RouteGroup[]> {
   try {
@@ -26,6 +28,8 @@ export async function getRecommendedRouteGroups(signal?: AbortSignal): Promise<R
         description: typeof item.description === "string" ? item.description : "",
         mapUrl: typeof item.mapUrl === "string" ? item.mapUrl : `https://mapy.com/fnc/v1/gpx?url=${encodeURIComponent(item.gpxUrl)}`,
         gpxUrl: item.gpxUrl,
+        difficulty:isRouteDifficulty(item.difficulty)?item.difficulty:undefined,
+        gpxSummary:item.gpxSummary&&typeof item.gpxSummary.distanceKm==="number"&&Number.isFinite(item.gpxSummary.distanceKm)?item.gpxSummary as GpxSummary:undefined,
         laps: typeof item.laps==="number"&&Number.isInteger(item.laps)&&item.laps>0?item.laps:undefined,
       };
       group.routes.push(route);

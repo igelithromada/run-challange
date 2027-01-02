@@ -1,0 +1,15 @@
+/* Pinch zoom is native magnification, not a responsive breakpoint. Keep every
+   card, grid, button and label in the normal layout. Allow scrolling to chain
+   to the visual viewport at the edges of an overlay's internal scroll area.
+   The underlying document remains scroll-locked while a modal is open. */
+html:has(dialog[open][data-viewport-zoomed], .site-sidebar-overlay[data-viewport-zoomed]) {
+  overscroll-behavior: auto !important;
+}
+html body :is(dialog[data-viewport-zoomed], .site-sidebar-overlay[data-viewport-zoomed]),
+html body dialog[data-viewport-zoomed] :is(.picker-body,.entry-form-fields,.activity-entry-content,.notification-list,.chat-record-picker-list,.social-user-list,.social-comment-list,.trainer-day-modal,.social-modal,.time-wheel-scroll),
+html body .site-sidebar-overlay[data-viewport-zoomed] .site-sidebar-panel {
+  overscroll-behavior: auto !important;
+}
+html body dialog[data-viewport-zoomed] .time-wheel-scroll {
+  touch-action: pan-x pan-y pinch-zoom;
+}

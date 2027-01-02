@@ -15,6 +15,7 @@ test('the amount opens the existing breakdown for that run and the profile keeps
   const dependencies = {
     react: { useState: () => [open, value => { open = value; }], useRef: () => ({ current: { focus: () => { restoredFocus = true; } } }) },
     './ActivityPointSummary': { ...jsxModule, formatPoints: value => value + ' bodů', LevelShield: () => null },
+    './CloseButton': jsxModule,
     './OverlayDialog': jsxModule,
     './RunningPointsRules': jsxModule,
   };

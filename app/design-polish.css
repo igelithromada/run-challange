@@ -1,0 +1,117 @@
+/* Approved visual audit refinements. Scope to the affected surfaces; leave the
+   sport selection, GPS/entry views, records page, training and weather intact. */
+html body .social-modal .social-comment-form textarea,
+html body .container.profile-page .profile-card .settings-field-label input {
+  background:var(--picker-field-bg)!important;
+  color:var(--picker-field-ink)!important;
+  border:1px solid var(--hierarchy-line)!important;
+  border-radius:14px;
+}
+html body .social-modal .social-comment-form textarea::placeholder,
+html body .container.profile-page .profile-card .settings-field-label input::placeholder {
+  color:var(--picker-field-muted)!important;opacity:1;
+}
+html body .social-modal .social-comment-form textarea:focus-visible,
+html body .container.profile-page .profile-card .settings-field-label input:focus-visible {
+  outline:2px solid var(--hierarchy-accent);outline-offset:2px;
+}
+:is(.home-activity-feed,.user-page-modern,.admin-records-page) .record-card-title-row {
+  flex-wrap:wrap;column-gap:.55rem;row-gap:.2rem;
+}
+:is(.home-activity-feed,.user-page-modern,.admin-records-page) .record-card-title-row .activity-person-name {
+  flex:1 1 8rem;min-width:0;overflow-wrap:anywhere;
+}
+html body :is(.home-activity-feed,.user-page-modern,.admin-records-page) .record-card-heading .activity-record-byline .activity-date {
+  font-size:.78rem;line-height:1.35;white-space:nowrap;
+}
+@media(max-width:380px) {
+  :is(.home-activity-feed,.user-page-modern,.admin-records-page) .record-card-title-row {
+    flex-direction:column;align-items:flex-start;
+  }
+  :is(.home-activity-feed,.user-page-modern,.admin-records-page) .record-card-title-row .activity-person-name {flex:0 1 auto;}
+}
+html body .app-toast {top:auto;bottom:calc(12px + env(safe-area-inset-bottom));}
+@media(max-width:700px){
+  html body:has(>.floating-chat) .app-toast {left:12px;width:min(calc(100vw - 86px),520px);transform:none;animation:design-toast-in .2s ease-out;}
+}
+@keyframes design-toast-in {from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@media(prefers-reduced-motion:reduce){html body .app-toast{animation:none!important;}}
+/* Keep transient notices clear of the main page heading and of the chat button. */
+html body .container > .home-quick-add[aria-labelledby="home-add-heading"] .run-form-wrap {margin-block:.65rem 1rem;}
+html body .container > .home-activity-feed[aria-labelledby="home-feed-heading"] {margin-top:.85rem;}
+html body .container:is(.statistics-page,.team-detail-page) .app-metric strong.app-metric-value,
+html body .container.progress-page:not(.trainer-page) .app-metric strong.app-metric-value {
+  overflow-wrap:normal;word-break:normal;text-wrap:balance;
+}
+html body .container:is(.statistics-page,.team-detail-page) .app-metric strong.app-metric-value .app-metric-unit,
+html body .container.progress-page:not(.trainer-page) .app-metric strong.app-metric-value .app-metric-unit {
+  white-space:nowrap;
+}
+@media(max-width:350px){html body .container:is(.statistics-page,.progress-page:not(.trainer-page),.team-detail-page) [data-metric-layout="summary"] .app-metric strong.app-metric-value {font-size:clamp(1.05rem,4.4vw,1.3rem)!important;}}
+.progress-page:not(.trainer-page) .progress-chart-layout {grid-template-columns:2.55rem minmax(0,1fr);column-gap:.35rem;}
+.progress-page:not(.trainer-page) :is(.progress-chart-y,.progress-chart-x) {font-size:.8rem;line-height:1.25;color:var(--hierarchy-text);}
+.progress-page:not(.trainer-page) .progress-week-readout h3 {font-size:1rem;}
+@media(min-width:1000px){
+  html body .container.progress-page:not(.trainer-page) {max-width:1040px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start;}
+  html body .container.progress-page:not(.trainer-page) > * {grid-column:1/-1;min-width:0;}
+  html body .container.progress-page:not(.trainer-page) > :is(.progress-chart-section,.activity-calendar-card) {grid-column:auto;margin-block:0;}
+}
+.user-page-modern .user-page-header h1 {line-height:1.23;overflow-wrap:anywhere;}
+.user-page-modern .user-page-header > div:last-child {flex:1;min-width:0;}
+.team-detail-page h1 {overflow-wrap:anywhere;}
+.challenge-detail-page .challenge-result-entry:not(.is-mine),
+.challenge-detail-page .team-member-row {border-color:color-mix(in srgb,var(--hierarchy-line) 65%,transparent);}
+:is(.routes-page .route-card,.recommended-route-detail-map) .route-difficulty {font-size:.85rem;line-height:1.35;}
+:is(.routes-page .route-card,.recommended-route-detail-map) .route-profile-caption {font-size:.9rem;flex-wrap:wrap;}
+:is(.routes-page .route-card,.recommended-route-detail-map) .route-profile-caption small {font-size:.8rem;line-height:1.35;}
+:is(.routes-page .route-card,.recommended-route-detail-map) .route-profile-readout {font-size:.85rem;}
+.chat-page .chat-reply-preview,.chat-page .chat-selected-reply {border-inline-start-width:2px;background:var(--ui-bg-soft);padding:.38rem .55rem;line-height:1.4;}
+.chat-page .chat-reply-preview strong {font-size:.83rem;color:var(--hierarchy-text);}
+.chat-page .chat-reply-preview span,.chat-page .chat-selected-reply p {overflow-wrap:anywhere;}
+.chat-page .chat-record-link {font-size:.83rem;min-height:40px;}
+html body .container .appearance-settings .appearance-presets {grid-auto-rows:auto;}
+@media(min-width:600px){.appearance-settings .appearance-presets{grid-template-columns:repeat(6,minmax(0,1fr));}}
+html body .container .appearance-settings .appearance-presets .appearance-preset[data-preview="custom"] {
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(55px,90px) minmax(0,1fr);
+  align-items:center;justify-items:start;text-align:start;padding:.45rem 2rem .45rem .7rem;column-gap:.75rem;
+}
+html body .container .appearance-settings .appearance-preset[data-preview="custom"] .appearance-preview {min-height:38px;}
+/* At large system text sizes, reflow labels instead of clipping them
+   between a fixed preview and rem-scaled padding. */
+html body .container .appearance-settings .appearance-preset > span:not(.appearance-preview) {
+  min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;hyphens:auto;
+}
+@container appearance-choices (max-width:12rem) {
+  html body .container .appearance-settings .appearance-presets .appearance-preset[data-preview="custom"] {
+    grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:.5rem;
+  }
+}
+
+.admin-page .admin-users .app-metric .app-metric-heading {flex-direction:column!important;gap:.22rem!important;justify-content:center!important;}
+.admin-page .admin-users .app-metric-heading > span:not(.app-metric-icon) {font-size:clamp(.72rem,3vw,.9rem)!important;overflow-wrap:normal!important;word-break:normal!important;}
+.admin-page .admin-media-item {gap:.4rem;}
+.admin-page .admin-media-item .admin-media-meta {align-items:baseline;line-height:1.3;}
+.admin-page .admin-media-meta strong {white-space:nowrap;}
+.admin-page .admin-media-item :is(.admin-media-legacy,.admin-media-reason,.admin-muted) {font-size:.76rem;line-height:1.4;overflow-wrap:anywhere;}
+.admin-page .admin-media-legacy {font-weight:650;}
+.admin-page .admin-media-reason {padding-top:.3rem;border-top:1px solid var(--hierarchy-line);color:var(--hierarchy-muted);}
+.admin-page .admin-usage-unavailable > div {align-items:center;flex-wrap:wrap;gap:.35rem;}
+.admin-page .admin-usage-unavailable small {display:inline-flex;align-items:center;gap:.3rem;color:var(--hierarchy-muted);}
+.about-page .about-project-section h2 {line-height:1.35;margin-bottom:.5rem;}
+.about-page .about-project-section h2 svg {flex-shrink:0;}
+.about-page .about-project-section p {line-height:1.6;}
+.landing-features-scope .landing-features .landing-feature {align-self:stretch;justify-content:flex-start!important;align-items:flex-start!important;text-align:start!important;}
+.landing-features-scope .landing-features .landing-feature > svg {flex:none;width:28px;height:28px;}
+.landing-features-scope .landing-features .landing-feature h3 {line-height:1.3;margin-top:0;}
+html body .auth-page .auth-form .auth-quiet-action {border-color:transparent;background:transparent;font-weight:600;text-decoration:underline;text-underline-offset:.2em;}
+html body .auth-page .auth-form .auth-quiet-action:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+html[data-appearance="custom"] {
+  --icon-run:var(--custom-icon-run,#ef985c);--icon-walk:var(--custom-icon-walk,#b4cf65);
+  --icon-squat:var(--custom-icon-squat,#db8bb4);--icon-pushup:var(--custom-icon-pushup,#b6a0db);
+  --icon-award:var(--custom-icon-award,#e5bf68);--icon-target:var(--custom-icon-target,#65bc89);
+  --icon-community:var(--custom-icon-community,#65b5e5);--icon-distance:var(--custom-icon-distance,#62d8d1);
+  --icon-calendar:var(--custom-icon-calendar,#9da9c9);--icon-time:var(--custom-icon-time,#a5c9ff);
+  --icon-pace:var(--custom-icon-pace,#f4df76);--icon-repetitions:var(--custom-icon-repetitions,#8889ff);
+  --icon-progress:var(--custom-icon-progress,#a4f0cf);--icon-camera:var(--custom-icon-camera,#ff817a);
+  --icon-records:var(--custom-icon-records,#c8b49a);
+}

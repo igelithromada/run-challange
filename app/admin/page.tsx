@@ -1,8 +1,11 @@
 "use client";
+import BackButton from "../components/BackButton";
+import { requestConfirmation } from "../components/AppConfirmation";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, MessageSquare } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, LayoutDashboard, Image as ImageIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import UserAvatar from "../components/UserAvatar";
 import { auth } from "../lib/firebase";
 import { getAllUserProfiles, updateUserProfile } from "../lib/services/users";
@@ -13,8 +16,10 @@ import AdminRunningPointsSettings from "../components/AdminRunningPointsSettings
 import AdminFeedback from "../components/AdminFeedback";
 import AdminUsage from "../components/AdminUsage";
 import AdminMediaAudit from "../components/AdminMediaAudit";
+import AdminInfrastructure from "../components/AdminInfrastructure";
 import Sidebar from "../components/Sidebar";
 import FormField from "../components/FormField";
+import ChoiceField from "../components/ChoiceField";
 import { RecordMetrics } from "../components/RecordCard";
 import Metric from "../components/Metric";
 import { showAppToast } from "../components/AppToast";
@@ -28,12 +33,14 @@ export default function AdminPage() {
   const [search,setSearch] = useState("");
   const [userFilter,setUserFilter] = useState("all");
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const restoreUser=useRef(true);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [registrationCode, setRegistrationCode] = useState("");
-  const [registrationCodeBusy, setRegistrationCodeBusy] = useState(false);
-  const [registrationCodeMessage, setRegistrationCodeMessage] = useState("");
+  const [registrationQuestion, setRegistrationQuestion] = useState("");
+  const [registrationAnswer, setRegistrationAnswer] = useState("");
+  const [registrationBusy, setRegistrationBusy] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState("");
   const router = useRouter();
   const filteredUsers = useMemo(() => { const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("cs"); const q = normalize(search.trim()); return users.filter(u => (userFilter === "all" || (userFilter === "blocked" ? u.blocked : userFilter === "admin" ? u.role === "admin" : !u.blocked)) && (!q || normalize(`${u.nickname} ${u.email}`).includes(q))); }, [users, search, userFilter]);
 
@@ -42,8 +49,8 @@ export default function AdminPage() {
   }, [error]);
   const adminAccess = useAdminGuard();
 
-  const loadUsers = async (isActive: () => boolean = () => true) => {
-    setLoading(true); setError("");
+  const loadUsers = useCallback(async (isActive: () => boolean = () => true) => {
+    if (!isActive()) return;
     try {
       const profiles = await getAllUserProfiles();
       if (!isActive()) return;
@@ -58,47 +65,80 @@ export default function AdminPage() {
       list.sort((a,b) => (a.nickname || a.email).localeCompare(b.nickname || b.email, "cs"));
       if (!isActive()) return;
       setUsers(list);
-      if (selectedUser) setSelectedUser(list.find(u => u.id === selectedUser.id) || null);
+      if(restoreUser.current){
+        restoreUser.current=false;
+        const requested=new URLSearchParams(window.location.search).get("user");
+        if(requested){
+          setSection("users");
+          setSelectedUser(list.find(u=>u.id===requested)||null);
+          window.history.replaceState(window.history.state,"",window.location.pathname);
+        }
+      } else setSelectedUser(previous => previous ? list.find(u => u.id === previous.id) || null : null);
     } catch {
       if (isActive()) setError("Seznam uživatelů se nepodařilo načíst.");
     } finally {
       if (isActive()) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (adminAccess !== "allowed") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("section") === "settings") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Consume a one-time browser URL instruction after hydration.
+      setSection("settings");
+      url.searchParams.delete("section");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
     let active = true;
     void loadUsers(() => active);
     return () => { active = false; };
-  }, [adminAccess]);
+  }, [adminAccess, loadUsers]);
 
+  const registrationScopeKey = adminAccess + ":" + section;
+  const [registrationScope, setRegistrationScope] = useState(registrationScopeKey);
+  if (registrationScope !== registrationScopeKey) {
+    setRegistrationScope(registrationScopeKey);
+    setRegistrationQuestion("");
+    setRegistrationAnswer("");
+    setRegistrationBusy(true);
+    setRegistrationMessage("");
+  }
   useEffect(() => {
-    if (adminAccess !== "allowed") return;
-    const loadRegistrationCode = async () => {
+    if (adminAccess !== "allowed" || section !== "settings") return;
+    let active = true;
+    const loadRegistrationQuestion = async () => {
       try {
         const currentUser = auth.currentUser;
-        if (!currentUser) return;
+        if (!currentUser) throw new Error("Nejsi přihlášen.");
         const token = await currentUser.getIdToken();
-        const response = await fetch("/api/admin/registration-code", { headers: { Authorization: `Bearer ${token}` } });
+        const response = await fetch("/api/admin/registration-code", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "Kód se nepodařilo načíst.");
-        setRegistrationCode(result.code || "");
+        if (!response.ok) throw new Error(result.error || "Otázku se nepodařilo načíst.");
+        if (active) {
+          setRegistrationQuestion(result.question || "");
+          setRegistrationAnswer(result.answer || "");
+        }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Registrační kód se nepodařilo načíst.");
+        if (active) setRegistrationMessage(e instanceof Error ? e.message : "Registrační otázku se nepodařilo načíst.");
+      } finally {
+        if (active) setRegistrationBusy(false);
       }
     };
-    void loadRegistrationCode();
-  }, [adminAccess]);
+    void loadRegistrationQuestion();
+    return () => { active = false; };
+  }, [adminAccess, section]);
 
-  const saveRegistrationCode = async () => {
-    const code = registrationCode.trim();
-    if (code.length < 4 || code.length > 128) {
-      setRegistrationCodeMessage("Kód musí mít 4 až 128 znaků.");
+  const saveRegistrationQuestion = async () => {
+    const question = registrationQuestion.trim();
+    const answer = registrationAnswer.trim();
+    if (registrationBusy) return;
+    if (question.length < 8 || question.length > 240 || !answer || answer.length > 128) {
+      setRegistrationMessage("Vyplň otázku a správnou odpověď.");
       return;
     }
-    setRegistrationCodeBusy(true);
-    setRegistrationCodeMessage("");
+    setRegistrationBusy(true);
+    setRegistrationMessage("");
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Nejsi přihlášen.");
@@ -106,15 +146,16 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/registration-code", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ question, answer }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Kód se nepodařilo uložit.");
-      setRegistrationCode(code);
-      setRegistrationCodeMessage("Registrační kód byl uložen.");
+      if (!response.ok) throw new Error(result.error || "Otázku se nepodařilo uložit.");
+      setRegistrationQuestion(question);
+      setRegistrationAnswer(answer);
+      setRegistrationMessage("Registrační otázka byla uložena.");
     } catch (e) {
-      setRegistrationCodeMessage(e instanceof Error ? e.message : "Kód se nepodařilo uložit.");
-    } finally { setRegistrationCodeBusy(false); }
+      setRegistrationMessage(e instanceof Error ? e.message : "Otázku se nepodařilo uložit.");
+    } finally { setRegistrationBusy(false); }
   };
 
   const updateUser = async (id: string, patch: Partial<AdminUser>) => {
@@ -130,21 +171,21 @@ export default function AdminPage() {
 
   const handleToggleAdmin = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorskou roli zde neměň."); return; }
-    if (!window.confirm(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(`${u.role === "admin" ? "Odebrat" : "Přidělit"} administrátorskou roli uživateli ${u.nickname || u.email}?`,u.role === "admin" ? "Odebrat roli" : "Přidělit roli"))) return;
     await updateUser(u.id, { role: u.role === "admin" ? "" : "admin" });
   };
 
   const handleBlock = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet nemůžeš zablokovat."); return; }
     const next = !u.blocked;
-    if (!window.confirm(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`)) return;
+    if (!(await requestConfirmation(next ? `Zablokovat uživatele ${u.nickname || u.email}?` : `Odblokovat uživatele ${u.nickname || u.email}?`,next?"Zablokovat":"Odblokovat",next))) return;
     await updateUser(u.id, { blocked: next });
   };
 
   const handleDeleteAccount = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní administrátorský účet zde nemaž."); return; }
     const label = u.nickname || u.email || "uživatele";
-    if (!window.confirm(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`)) return;
+    if (!(await requestConfirmation(`Opravdu trvale smazat účet ${label}? Smaže se přihlášení, profil, všechny aktivity a fotografie. Tuto akci nelze vrátit.`, "Smazat účet",true))) return;
 
     setBusy(true); setError("");
     try {
@@ -174,7 +215,7 @@ export default function AdminPage() {
 
   const handleDeleteData = async (u: AdminUser) => {
     if (u.id === auth.currentUser?.uid) { setError("Vlastní účet zde nemaž."); return; }
-    if (!window.confirm(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`)) return;
+    if (!(await requestConfirmation(`Smazat všechny aktivity a jejich fotografie uživatele ${u.nickname || u.email}? Účet bude současně zablokován. Tato akce je nevratná.`, "Smazat data aktivit",true))) return;
 
     setBusy(true); setError("");
     try {
@@ -203,11 +244,11 @@ export default function AdminPage() {
     }
   };
 
-  if (adminAccess !== "allowed") return <><Navbar title="Administrace" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile admin-loading">Ověřuji administrátorská oprávnění…</div></main></>;
+  if (adminAccess !== "allowed") return <><Navbar title="Administrace" onMenuClick={()=>setMenuVisible(true)} onHomeClick={()=>router.push("/app")} /><Sidebar visible={menuVisible} onClose={()=>setMenuVisible(false)} /><main className="container"><div className="tile admin-loading">Ověřuji administrátorská oprávnění…</div></main></>;
 
   return (
     <>
-      <Navbar title="Administrace" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/")} />
+      <Navbar title="Administrace" onMenuClick={() => setMenuVisible(true)} onHomeClick={() => router.push("/app")} />
       <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
       <main className="container admin-page">
         <header className="admin-header">
@@ -217,21 +258,21 @@ export default function AdminPage() {
 
 
         {!selectedUser && <nav className="admin-section-nav" aria-label="Sekce administrace">
-          {([{id:"overview",label:"Přehled",Icon:MessageSquare},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
+          {([{id:"overview",label:"Přehled",Icon:LayoutDashboard},{id:"services",label:"Služby",Icon:Gauge},{id:"users",label:"Uživatelé",Icon:Users},{id:"settings",label:"Nastavení",Icon:Settings2}] as const).map(({id,label,Icon})=><button type="button" key={id} className={`tile-button ${section===id?"active":""}`} aria-pressed={section===id} onClick={()=>setSection(id)}><Icon size={20}/><span>{label}</span></button>)}
         </nav>}
+        {!selectedUser && section==="services" && <AdminInfrastructure/>}
         {!selectedUser && <div hidden={section!=="overview"} className="admin-section-stack">
           <section className="tile admin-overview"><div className="admin-section-heading"><Users size={20}/><div><h2>Uživatelé</h2><span>Stav účtů</span></div></div><RecordMetrics><Metric label="Celkem" value={loading?"—":users.length}/><Metric label="Aktivní" value={loading?"—":users.filter(u=>!u.blocked).length}/><Metric label="Blokovaní" value={loading?"—":users.filter(u=>u.blocked).length}/></RecordMetrics><button type="button" className="run-secondary-button" onClick={()=>setSection("users")}>Spravovat uživatele</button></section>
           <AdminFeedback/>
-          <AdminChatSettings/>
         </div>}
-        {!selectedUser && <div hidden={section!=="overview"&&section!=="services"} className="admin-section-stack"><AdminUsage/></div>}
+        {!selectedUser && <div hidden={section!=="overview"&&section!=="services"} className="admin-section-stack"><AdminUsage showNotifications={section==="services"}/></div>}
         {!selectedUser && section==="services" && <AdminMediaAudit/>}
         {!selectedUser ? (section==="users" ? (
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
             <RecordMetrics><Metric icon={<Users/>} tone="count" label="Celkem" value={loading&&!users.length?"—":users.length}/><Metric icon={<UserCheck/>} tone="count" label="Aktivní" value={loading&&!users.length?"—":users.filter(u=>!u.blocked).length}/><Metric icon={<Ban/>} tone="count" label="Blokovaní" value={loading&&!users.length?"—":users.filter(u=>u.blocked).length}/></RecordMetrics>
-            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu"><select value={userFilter} onChange={e=>setUserFilter(e.target.value)}><option value="all">Všechny</option><option value="active">Aktivní</option><option value="blocked">Blokované</option><option value="admin">Administrátoři</option></select></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>void loadUsers()}><RefreshCw size={16}/> Obnovit</button></div>
-            {loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
+            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu" group><ChoiceField label="Typ účtu" value={userFilter} onChange={setUserFilter} options={[{value:"all",label:"Všechny"},{value:"active",label:"Aktivní"},{value:"blocked",label:"Blokované"},{value:"admin",label:"Administrátoři"}]}/></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>{setLoading(true);setError("");void loadUsers();}}><RefreshCw size={16}/> Obnovit</button></div>
+            {error && !users.length ? <p role="alert" className="admin-inline-warning">{error}</p> : loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
               <div className="admin-user-list">
                 {!filteredUsers.length && <p className="admin-muted">Žádný odpovídající účet.</p>}
                 {filteredUsers.map(u => (
@@ -247,37 +288,43 @@ export default function AdminPage() {
           </section>
         ) : null) : (
           <section className="tile admin-detail">
-            <button type="button" className="ui-icon-button admin-back-button" disabled={busy} onClick={() => setSelectedUser(null)} aria-label="Zpět na seznam" title="Zpět na seznam"><ArrowLeft size={17}/></button>
+            <BackButton disabled={busy} onClick={() => setSelectedUser(null)}>Zpět na seznam</BackButton>
             <div className="admin-detail-heading">
               <UserAvatar name={selectedUser.nickname || selectedUser.email} url={selectedUser.avatarUrl} className="admin-user-avatar large" expandable/>
               <div><h2>{selectedUser.nickname || "Beze jména"}</h2><p>{selectedUser.email}</p><div className="admin-detail-status">{selectedUser.blocked ? <span className="admin-status-badge blocked">BLOKOVÁN</span> : <span className="admin-status-badge">AKTIVNÍ</span>}</div></div>
             </div>
 
-            <div className="admin-actions">
-              <button type="button" className="admin-action-button" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
-              <button type="button" className={`admin-action-button ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
-              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><ListChecks size={18}/> Zobrazit záznamy</button>
-              <button type="button" className="admin-action-button" onClick={() => router.push(`/admin/${selectedUser.id}/gallery`)}><Camera size={18}/> Zobrazit galerii</button>
+            <div className="admin-user-actions-group"><h3>Obsah uživatele</h3>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => router.push(`/admin/${selectedUser.id}/records`)}><ListChecks size={18}/> Zobrazit záznamy</button>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => router.push(`/admin/${selectedUser.id}/gallery`)}><Camera size={18}/> Zobrazit galerii</button>
             </div>
-            <div className="admin-danger-zone"><h3>Nevratné akce</h3>
+            <div className="admin-user-actions-group"><h3>Účet a oprávnění</h3>
+              <button type="button" className="admin-action-button admin-list-action" onClick={() => void handleToggleAdmin(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><ShieldCheck size={18}/> {selectedUser.role === "admin" ? "Odebrat roli admin" : "Přidat jako admin"}</button>
+              <button type="button" className={`admin-action-button admin-list-action ${selectedUser.blocked ? "" : "admin-action-warning"}`} onClick={() => void handleBlock(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}>{selectedUser.blocked ? <UserCheck size={18}/> : <Ban size={18}/>} {selectedUser.blocked ? "Odblokovat uživatele" : "Zablokovat uživatele"}</button>
+            </div>
+            <details key={selectedUser.id} className="admin-danger-zone admin-disclosure"><summary>Nevratné akce <ChevronRight size={17}/></summary>
               <button type="button" className="admin-action-button danger" onClick={() => void handleDeleteData(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat data aktivit</button>
               <button type="button" className="admin-action-button danger admin-delete-account-button" onClick={() => void handleDeleteAccount(selectedUser)} disabled={busy||selectedUser.id===auth.currentUser?.uid}><Trash2 size={18}/> Smazat účet a všechna data</button>
-            </div>
-
-            <p className="admin-muted admin-note">Smazání účtu odstraní přihlášení, profil a aktivity. Fotografie jsou zařazeny k bezpečnému úklidu úložiště.</p>
+              <p className="admin-muted admin-note">Smazání aktivit současně zablokuje účet. Smazání účtu odstraní přihlášení, profil a aktivity. Fotografie jsou zařazeny k bezpečnému úklidu úložiště.</p>
+            </details>
           </section>
         )}
         {!selectedUser && section==="settings" && <>
+        <Link href="/admin/logo" className="tile admin-logo-link">
+          <ImageIcon size={21} aria-hidden="true"/><strong>Logo</strong><ChevronRight size={20} aria-hidden="true"/>
+        </Link>
+        <AdminChatSettings/>
         <AdminRunningPointsSettings/>
 
 
-        <section className="tile admin-registration-code">
-          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační kód</h2><span>Spravuješ kód, který je potřeba pro vytvoření nového účtu.</span></div></div>
-          <div className="professional-form admin-registration-form">
-            <FormField label="Registrační kód"><input type="text" value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} maxLength={128} autoComplete="off" aria-label="Registrační kód" /></FormField>
-            <button type="button" className="run-primary-button" onClick={() => void saveRegistrationCode()} disabled={registrationCodeBusy||registrationCode.trim().length<4}>{registrationCodeBusy ? "Ukládám…" : "Uložit kód"}</button>
+        <section className="tile admin-registration-question">
+          <div className="admin-section-heading"><KeyRound size={21}/><div><h2>Registrační otázka</h2><span>Noví členové musí správně odpovědět na otázku o obci. Stávajících účtů se změna netýká.</span></div></div>
+          <div className="professional-form">
+            <FormField label="Otázka o obci"><textarea rows={2} value={registrationQuestion} onChange={e => setRegistrationQuestion(e.target.value)} maxLength={240} disabled={registrationBusy} aria-label="Otázka o obci" /></FormField>
+            <FormField label="Správná odpověď"><input type="text" value={registrationAnswer} onChange={e => setRegistrationAnswer(e.target.value)} maxLength={128} autoComplete="off" disabled={registrationBusy} aria-label="Správná odpověď" /></FormField>
+            <button type="button" className="run-primary-button" onClick={() => void saveRegistrationQuestion()} disabled={registrationBusy||registrationQuestion.trim().length<8||!registrationAnswer.trim()}>{registrationBusy ? "Pracuji…" : "Uložit otázku"}</button>
           </div>
-          {registrationCodeMessage && <p className="admin-muted" role="status">{registrationCodeMessage}</p>}
+          {registrationMessage && <p className="admin-muted" role="status">{registrationMessage}</p>}
         </section>
 
         </>}
@@ -285,3 +332,4 @@ export default function AdminPage() {
     </>
   );
 }
+

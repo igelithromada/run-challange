@@ -12,13 +12,14 @@ test('the gallery renders lazy reduced previews and never loads someone else’s
  const html=renderToStaticMarkup(React.createElement(Page));assert.match(html,/w_640,h_720/);assert.match(html,/loading="lazy"/);assert.doesNotMatch(html,/secret\.jpg|deleted\.jpg|my-gallery-viewer/);assert.match(html,/Fotografie mých záznamů/);assert.doesNotMatch(html,/Typ aktivit v galerii|Od data|Do data|Zrušit filtr/);
 });
 const find=(n,p)=>{if(!n)return;if(Array.isArray(n)){for(const c of n){const r=find(c,p);if(r)return r;}return;}if(p(n))return n;return find(n.props?.children,p);};
-test('full-size shared viewer supports swiping and keyboard navigation without visible arrows or index controls',()=>{
+test('full-size shared viewer supports swiping and keyboard navigation with visible arrow controls and no index requirement',()=>{
  const moves=[];const hooks={useRef:value=>({current:value}),useEffect(){},useState:value=>[value,()=>{}]};const Viewer=load('app/components/PhotoViewer.tsx',{react:hooks}).default;
  const tree=Viewer({url:'https://example.com/photo.jpg',onClose(){},onMove:d=>moves.push(d)}),frame=find(tree,n=>n.props?.className==='shared-photo-pane'),target={setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:300,height:200})};
  frame.props.onPointerDown({pointerId:1,clientX:200,clientY:100,currentTarget:target});frame.props.onPointerUp({pointerId:1,clientX:70,clientY:105,currentTarget:target});assert.equal(moves[0],1);
  tree.props.onKeyDown({key:'ArrowLeft',preventDefault(){}});assert.equal(moves[1],-1);
- assert.equal(find(tree,n=>n.type==='button'&&n.props['aria-label']==='Další fotografie'),undefined);
- frame.props.onPointerDown({pointerId:1,clientX:200,clientY:100,currentTarget:target});frame.props.onPointerDown({pointerId:2,clientX:150,clientY:100,currentTarget:target});frame.props.onPointerUp({pointerId:1,clientX:50,clientY:100,currentTarget:target});assert.equal(moves.length,2,'pinching must not trigger a swipe');
+ const next=find(tree,n=>n.type==='button'&&n.props['aria-label']==='Další fotografie');assert.ok(next);next.props.onClick();assert.equal(moves[2],1);
+ const previous=find(tree,n=>n.type==='button'&&n.props['aria-label']==='Předchozí fotografie');assert.ok(previous);previous.props.onClick();assert.equal(moves[3],-1);
+ frame.props.onPointerDown({pointerId:1,clientX:200,clientY:100,currentTarget:target});frame.props.onPointerDown({pointerId:2,clientX:150,clientY:100,currentTarget:target});frame.props.onPointerUp({pointerId:1,clientX:50,clientY:100,currentTarget:target});assert.equal(moves.length,4,'pinching must not trigger a swipe');
 });
 
 test('gallery metadata is limited, uses a cursor and visits undated history only when needed', async () => {

@@ -14,21 +14,25 @@ async function registerPush(channel: 'trainer' | 'chat' | 'admin-usage') {
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
     throw new Error("Tento prohlížeč nepodporuje systémové push notifikace.");
   }
+  const user = auth.currentUser;
+  if (!user) throw new Error("Nejsi přihlášen.");
   if (!VAPID_PUBLIC_KEY) throw new Error("Push notifikace nejsou ještě nakonfigurované.");
   const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Povolení k notifikacím nebylo uděleno.");
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
   const registration = await navigator.serviceWorker.register("/sw.js");
   const existing = await registration.pushManager.getSubscription();
   const subscription = existing || await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: base64UrlToUint8Array(VAPID_PUBLIC_KEY)
   });
-  const user = auth.currentUser;
-  if (!user) throw new Error("Nejsi přihlášen.");
-  const token = await user.getIdToken(true);
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
+  const token = await user.getIdToken();
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
   const response = await fetch("/api/notifications/subscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ channel, subscription: subscription.toJSON() })
   });
   const result = await response.json().catch(() => ({}));
@@ -74,10 +78,12 @@ async function getPushStatus(channel: "chat" | "admin-usage") {
     method: "POST",
     cache: "no-store",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+    signal: AbortSignal.timeout(8000),
     body: JSON.stringify({ channel, action: 'status', endpoint: subscription?.endpoint }),
   });
   if (!response.ok) throw new Error("Stav upozornění se nepodařilo načíst.");
   const status = await response.json();
+  if (auth.currentUser?.uid !== user.uid) throw new Error("Přihlášení se změnilo.");
   return { enabled: status.enabled === true && Notification.permission === 'granted', ready: status.ready === true && Boolean(VAPID_PUBLIC_KEY) };
 }
 

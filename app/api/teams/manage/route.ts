@@ -43,6 +43,7 @@ export async function POST(request: Request) {
         // Read the creator document before updating the per-user creation counter.
         const [,nameSnap] = await Promise.all([tx.get(userRef),tx.get(nameRef)]);
         if (nameSnap.exists) throw new Error("TEAM_NAME_TAKEN");
+        if ((await getActiveTeamMemberships(adminDb, uid, undefined, tx)).length) throw new Error("TEAM_MEMBERSHIP_LIMIT");
         const createdTeams = await tx.get(adminDb.collection("teams").where("createdBy", "==", uid));
         const createdCount = createdTeams.docs.filter(team => !team.data().deleting).length;
         if (createdCount >= 5) throw new Error("TEAM_CREATE_LIMIT");
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
         const joinedAt=Timestamp.now();
         tx.create(memberRef(adminDb,team.id,uid),{userId:uid,joinedAt,active:true});
         tx.create(team.collection("membershipHistory").doc(),{userId:uid,joinedAt,active:true});
-        tx.set(userRef,{createdTeamCount:createdCount+1},{merge:true});
+        tx.set(userRef,{createdTeamCount:createdCount+1,teamMembershipChangedAt:joinedAt},{merge:true});
       });
       return NextResponse.json({ok:true,team:{id:team.id,name,description}});
     }
@@ -83,12 +84,16 @@ export async function POST(request: Request) {
     if(team.deleting && action!=="delete")throw new Error("TEAM_NOT_FOUND");
 
     if (action === "join") {
+      const userRef = adminDb.collection("users").doc(uid);
       await adminDb.runTransaction(async tx => {
+        // Both admission paths write this same per-user document inside the transaction.
+        await tx.get(userRef);
         const teamSnap = await tx.get(ref);
         if (!teamSnap.exists || teamSnap.data()?.deleting) throw new Error("TEAM_NOT_FOUND");
         const currentTeam = teamSnap.data() || {};
         const m = await tx.get(memberRef(adminDb,teamId,uid));
-        if (m.exists && m.data()?.active !== false) return;
+        if (m.exists && m.data()?.active === true) return;
+        if ((await getActiveTeamMemberships(adminDb, uid, undefined, tx)).length) throw new Error("TEAM_MEMBERSHIP_LIMIT");
         const notification = await prepareCommunityNotification(adminDb, tx, {
           recipientUid: String(currentTeam.managerId || ""), actorUid: uid, category: "teams", teamId,
           title: "Nový člen týmu", body: `{actor} se přidal do týmu „${currentTeam.name}“.`,
@@ -96,6 +101,7 @@ export async function POST(request: Request) {
         const now = Timestamp.now();
         if (notification) tx.create(adminDb.collection("notifications").doc(), notification);
         tx.set(memberRef(adminDb,teamId,uid),{userId:uid,joinedAt:now,active:true,leaveAt:null},{merge:true});
+        tx.set(userRef,{teamMembershipChangedAt:now},{merge:true});
         const historyRef=ref.collection("membershipHistory").doc();
         tx.create(historyRef,{userId:uid,joinedAt:now,active:true});
         tx.update(ref,{
@@ -230,6 +236,7 @@ export async function POST(request: Request) {
     const message=error instanceof Error?error.message:"";
     const map:any={
       UNAUTHORIZED:["Nejsi přihlášen.",401],TEAM_NAME_TAKEN:["Tým s tímto názvem už existuje.",409],INVALID_TEAM_IMAGE:["Obrázek týmu není platný.",400],
+      TEAM_MEMBERSHIP_LIMIT:["Můžeš být členem jen jednoho týmu. Nejdřív opusť současný tým.",409],
       TEAM_CREATE_LIMIT:["Můžeš vytvořit nejvýše 5 týmů.",409],TEAM_NOT_FOUND:["Tým nebyl nalezen.",404],
       NOT_MANAGER:["Správu může převést jen současný správce.",403],
       MANAGER_MUST_TRANSFER:["Nejdřív předej správu týmu jinému členovi.",409],

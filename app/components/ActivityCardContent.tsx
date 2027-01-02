@@ -1,10 +1,11 @@
+import Image from "next/image";
 import typeStyles from "./EventType.module.css";
 import type { ActivityType } from "../types";
 import UserAvatar from "./UserAvatar";
 import type { ReactNode, Ref } from "react";
 
 import { ACTIVITY_TYPES, activityLabel, isStrengthActivity } from "../lib/activity";
-import { formatCompactActivityTime, formatMetricNumber, numberValue } from "../lib/activityMetrics";
+import { formatActivityDuration, activityRateMetric, formatMetricNumber, numberValue, recordDisplayPace } from "../lib/activityMetrics";
 import { cloudinaryImageUrl } from "../lib/imageUrl";
 import { ActivityTypeIcon } from "./ActivityTypeSelector";
 import { RecordMetrics } from "./RecordCard";
@@ -32,7 +33,7 @@ export function ActivityCardHeading({ nickname, avatarUrl, activityType, date, b
     </time>}
   >
     <div className="activity-kind-row"><small className={`activity-kind-label ${typeStyles.sportLabel}`} data-sport={sport}><ActivityTypeIcon type={sport} size={16}/>{activityLabel(sport)}</small>{points}</div>
-    {teamName && <small className="activity-team-line"><span className="activity-team-avatar">{teamAvatarUrl ? <img src={cloudinaryImageUrl(teamAvatarUrl, 48)} alt="" loading="lazy" decoding="async" /> : "T"}</span><b>Tým</b> · {teamName}</small>}
+    {teamName && <small className="activity-team-line"><span className="activity-team-avatar">{teamAvatarUrl ? <Image unoptimized width={48} height={48} src={cloudinaryImageUrl(teamAvatarUrl, 48)} alt="" loading="lazy" decoding="async" /> : "T"}</span><b>Tým</b> · {teamName}</small>}
   </RecordCardHeading>;
 }
 
@@ -58,9 +59,10 @@ export function RecordCardHeading({ avatar, title, badge, meta, children, headin
 
 export function ActivityCardStats({ activityType, run }: {
   activityType: string;
-  run: { description?: string; km: number | string; minuty: number | string; tempo: number | string; repetitions?: number };
+  run: { description?: string; km: number | string; minuty: number | string; tempo?: number | string; repetitions?: number };
 }) {
   const strength = isStrengthActivity(activityType);
+  const pace = recordDisplayPace(run,activityType);
   return <>
     {run.description?.trim() && <div className="activity-description">{run.description.trim()}</div>}
 
@@ -68,8 +70,9 @@ export function ActivityCardStats({ activityType, run }: {
       {strength
         ? <Metric icon={<ActivityTypeIcon type={activityType}/>} label="Opakování" tone="repetitions" value={formatMetricNumber(numberValue(run.repetitions), 0)}/>
         : <Metric label="Vzdálenost" tone="distance" value={formatMetricNumber(numberValue(run.km))} unit="km"/>}
-      {(!strength || Number(run.minuty) > 0) && <Metric label="Čas" tone="time" value={formatCompactActivityTime(Number(run.minuty))}/>}
-      {!strength && <Metric label="Tempo" tone="pace" value={formatCompactActivityTime(Number(run.tempo))} unit="/km"/>}
+      {(!strength || Number(run.minuty) > 0) && <Metric label="Čas" tone="time" value={formatActivityDuration(Number(run.minuty))}/>}
+      {!strength && <Metric tone="pace" {...activityRateMetric(activityType,pace)}/>}
     </RecordMetrics>
   </>;
 }
+

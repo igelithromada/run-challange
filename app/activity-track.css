@@ -1,0 +1,230 @@
+/* Direct, lightweight previews in the activity feed (no map engine per card). */
+.activity-track-attachment{position:relative;width:100%;margin:8px 0;min-width:0}
+.activity-track-open{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.activity-track-attachment-heading{width:100%;display:flex;align-items:center;gap:7px;min-width:0}
+.activity-track-attachment-heading strong{display:flex;align-items:center;gap:6px;min-width:0;font-size:.95rem;flex:1}
+.activity-track-attachment-heading strong svg{flex:none;color:var(--activity-gps-accent,#61d0d5)}
+.activity-track-gain{display:flex;align-items:baseline;gap:4px;white-space:nowrap;font-weight:700;font-size:.8rem}
+.activity-track-gain small{font-weight:500;opacity:.76}
+.activity-track-chevron{flex:none;opacity:.8}
+.activity-track-map-preview{display:block;position:relative;width:100%;overflow:hidden;isolation:isolate;border-radius:12px;background:color-mix(in srgb,var(--ui-bg-strong,#263a4d) 88%,#7ba3af);min-width:0}
+.activity-track-map-line{display:block;width:100%;height:auto;pointer-events:none}
+.activity-track-fallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.activity-track-mini-profile{width:100%;display:grid;gap:2px;color:#6bdfac}
+.activity-track-mini-profile-caption{display:flex;justify-content:space-between;font-size:.73rem;color:var(--ui-text)}
+.activity-track-mini-profile>svg{width:100%;height:40px;display:block}
+.activity-track-hit{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;background:transparent;padding:0;border-radius:12px;cursor:pointer}
+.activity-track-hit:focus-visible{outline:2px solid var(--hierarchy-accent,#61d0d5);outline-offset:3px}
+.activity-track-open .activity-track-map-preview{z-index:2;pointer-events:none}
+.activity-track-map-credit{position:absolute;right:0;bottom:0;z-index:1;pointer-events:auto;background:rgba(255,255,255,.92);color:#16303a!important;padding:2px 4px;max-width:100%;font-size:10px;font-weight:500;line-height:1.15;text-decoration:underline;text-align:right;border-radius:4px 0 0 0}
+.activity-track-map-credit:focus-visible{outline:2px solid #16303a;outline-offset:-2px}
+.activity-track-attachment-compact .activity-track-open{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:10px;padding:7px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:11px}
+.activity-track-attachment-compact .activity-track-map-preview{grid-column:1;grid-row:1;border-radius:7px}
+.activity-track-attachment-compact .activity-track-attachment-heading{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px}
+.activity-track-attachment-compact .activity-track-attachment-heading strong{grid-column:1;font-size:.88rem}
+.activity-track-attachment-compact .activity-track-gain{grid-column:1;grid-row:2}
+.activity-track-attachment-compact .activity-track-chevron{grid-column:2;grid-row:1/span 2}
+.activity-track-attachment-compact .activity-track-map-credit{font-size:9px}
+.activity-track-share small,.activity-track-note{font-size:.8rem;opacity:.76;line-height:1.4}
+.measured-values-toggle{display:flex!important;align-items:center;justify-content:flex-end;align-self:flex-end;gap:5px;width:auto!important;min-height:32px!important;margin:0!important;padding:3px 0!important;font-size:.8rem!important}
+html[data-theme="white"] .activity-track-mini-profile{color:#168f62}
+@media(max-width:350px){.activity-track-gain small{display:none}.activity-track-attachment-compact .activity-track-open{grid-template-columns:88px minmax(0,1fr)}}
+.activity-track-share{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:2px 0 0;padding:2px 0;cursor:pointer}
+.activity-track-share span{min-width:0;font-size:.93rem;line-height:1.3}
+.activity-track-share small{display:block;margin-top:2px}
+html body .container .activity-track-share input[role="switch"]{appearance:none;-webkit-appearance:none;display:block;position:relative;flex:0 0 44px;width:44px;height:26px;margin:0;padding:0;min-height:0;border:1px solid var(--control-outline,var(--ui-border));border-radius:999px;background:var(--control-surface,var(--ui-bg-soft));cursor:pointer}
+.activity-track-share input[role="switch"]::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ui-text);opacity:.8}
+html body .container .activity-track-share input[role="switch"]:checked{background:var(--hierarchy-accent,#61d0d5);border-color:var(--hierarchy-accent,#61d0d5)}
+.activity-track-share input[role="switch"]:checked::before{left:21px;background:var(--overlay-surface,#263a4d);opacity:1}
+.activity-track-share input[role="switch"]:focus-visible{outline:2px solid var(--hierarchy-accent);outline-offset:3px}
+.activity-track-share input[role="switch"]:disabled{opacity:.55;cursor:default}
+.activity-live-map-toggle{display:grid;gap:8px;margin:8px 0}
+.activity-live-map{display:grid;gap:6px;min-width:0}
+.activity-live-map .activity-live-map-shell{height:clamp(220px,38dvh,330px);min-height:220px;margin:0;border-radius:12px}
+.activity-live-map .activity-live-map-content{height:100%;min-height:0;position:relative}
+.activity-live-recenter{position:absolute;top:10px;left:10px;z-index:7;display:grid;place-items:center;width:42px;height:42px;border:1px solid #c6d0dc;border-radius:8px;background:#fff;color:#236ac8;box-shadow:0 1px 5px #0003;cursor:pointer}
+.activity-live-recenter[aria-pressed=false]{color:#475569}
+.route-map-loading-loading .route-map-route-overlay,.route-map-loading-error .route-map-route-overlay{visibility:hidden!important}
+.activity-live-map>p{font-size:.8rem;margin:0}
+
+
+
+/* Route detail layout is global, not scoped to the recommended-routes page. */
+dialog.route-detail-modal::backdrop{background:rgba(8,16,22,.72);backdrop-filter:blur(10px)}
+dialog.route-detail-modal{width:min(900px,100%);height:100dvh;max-width:100%;max-height:100dvh;margin:auto;border:0;overflow:auto;box-sizing:border-box;padding:1rem;background:var(--overlay-surface);color:var(--ui-text)}
+.route-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.35rem}
+.route-detail-header h2{flex:1;min-width:0;margin:.15rem 0;font-size:1.45rem}
+.route-detail-header>button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0}
+.route-detail-description{margin:.35rem 0 .55rem;line-height:1.4;opacity:.86;overflow-wrap:anywhere}
+.route-detail-map{min-height:0;display:flex}
+.route-detail-map .route-map-shell{height:100%;min-height:0;flex:1;margin-top:.25rem;border-radius:18px}
+.route-detail-actions{margin-top:.55rem;padding:0 0 .15rem}
+.route-detail-actions a{min-height:48px}
+.activity-track-note{margin:.6rem 0 0}
+@media(max-width:520px){dialog.route-detail-modal{padding:.75rem}.route-detail-header h2{font-size:1.25rem}.route-detail-actions{margin-top:.4rem}.route-detail-actions a{min-height:44px}}
+
+
+/* A floating activity card. The main page remains visible, but inert. */
+html:has(dialog:is(.activity-entry-dialog,.entry-form-dialog)[open]){overflow:hidden!important;overscroll-behavior:none}
+dialog:is(.activity-entry-dialog,.entry-form-dialog)::backdrop{background:rgba(8,16,22,.56);backdrop-filter:blur(2px)}
+html body dialog:is(.activity-entry-dialog,.entry-form-dialog){
+  --activity-card-viewport:min(100dvh,var(--overlay-height,100dvh));
+  position:fixed;inset:auto;left:50%;
+  top:calc(var(--overlay-top,0px) + var(--activity-card-viewport) / 2);
+  transform:translate(-50%,-50%);
+  width:min(calc(100% - 24px),560px);max-width:calc(100% - 24px);
+  height:auto;max-height:calc(var(--activity-card-viewport) - 24px);
+  margin:0;border:1px solid var(--hierarchy-line,var(--ui-border));
+  border-radius:var(--card-radius,18px);box-shadow:0 20px 60px rgba(0,0,0,.32);
+  box-sizing:border-box;padding:.85rem;overflow:auto;overscroll-behavior:contain;
+  background:var(--overlay-surface,var(--ui-bg-strong));color:var(--ui-text);
+}
+html body .container .run-form-shell dialog.activity-entry-dialog .run-form-panel{
+  width:100%;max-width:none;min-width:0;margin:0;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  scroll-margin:0;
+}
+html body .container .run-form-shell dialog.activity-entry-dialog .run-form-heading{
+  position:sticky;top:0;z-index:8;background:var(--overlay-surface);
+  margin:0;padding:.2rem 0 .45rem;
+}
+.activity-entry-type-panel{min-width:0;padding-bottom:.25rem}
+.activity-entry-type-panel .activity-picker{margin:0}
+.activity-entry-dialog .activity-entry-save{background:var(--overlay-surface);padding-bottom:.15rem}
+@media(min-width:721px){html body dialog.activity-entry-dialog{padding:1rem}}
+
+
+/* Shared GPS status and accuracy, directly under the one measurement heading. */
+.activity-gps-status{min-width:0;margin:.15rem 0 .45rem}
+.activity-gps-status-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem .65rem}
+.activity-gps-status-row .activity-recorder-status{font-size:.8rem;white-space:normal;line-height:1.35}
+.activity-gps-accuracy{color:var(--ui-text);font-size:.8rem;font-weight:650;white-space:nowrap;line-height:1.4}
+.activity-gps-status-hint{margin:.45rem 0 0}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status{background:#dcefe4;color:#21633b}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-paused{background:#fff0cb;color:#755014}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-error{background:#fde8e8;color:#9d2c2c}
+html[data-theme="white"] .activity-gps-status-row .activity-recorder-status.is-background{background:#e2edfa;color:#245a94}
+
+/* The activity footer is outside the scrolling content, so both actions stay
+   visible when the keyboard opens, the display is short or photos are added. */
+html body dialog.activity-entry-dialog.activity-entry-dialog-form {
+  --activity-card-padding:.75rem;
+  padding:var(--activity-card-padding);
+  overflow:hidden;
+}
+html body .container .run-form-shell dialog.activity-entry-dialog-form .run-form-panel {
+  display:flex;
+  flex-direction:column;
+  gap:.35rem!important;
+  min-height:0;
+  max-height:calc(var(--activity-card-viewport) - 24px - var(--activity-card-padding) * 2 - 2px);
+}
+html body .container .run-form-shell dialog.activity-entry-dialog-form .run-form-heading {
+  position:static;flex:none;padding:0;margin:0;
+}
+html body .container .run-form-shell dialog.activity-entry-dialog-form .entry-form-fields {
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:0;overflow:hidden;
+}
+.activity-entry-dialog-form .activity-entry-content {
+  display:flex;flex-direction:column;gap:.45rem;min-height:0;
+  flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  padding:3px;scroll-padding:4px;
+}
+.activity-entry-dialog-form .activity-entry-content > * {flex-shrink:0;min-width:0}
+/* Separate the optional upload from the date control and fixed save actions. */
+.activity-entry-dialog-form .activity-entry-content > .run-form-upload {
+  margin-block:.45rem .4rem;
+}
+.activity-entry-dialog-form .activity-entry-content :is(input,textarea,button,.run-form-upload) {scroll-margin-block:4px}
+.activity-entry-dialog-form .activity-entry-footer {
+  display:flex;align-items:stretch;gap:.5rem;flex:none;
+  padding: .75rem 3px 1px;border-top:1px solid var(--hierarchy-line,var(--ui-border));
+  background:var(--overlay-surface);margin-top:.4rem;
+}
+html body .container .activity-entry-dialog-form .activity-entry-footer > button {
+  display:flex;align-items:center;justify-content:center;gap:.3rem;
+  min-width:0;min-height:46px!important;width:auto;box-sizing:border-box;padding:.45rem .55rem;
+}
+.activity-entry-dialog-form .activity-entry-footer > button svg{flex:none}
+.activity-entry-dialog-form .activity-entry-footer > .run-primary-button{flex:1 1 auto}
+html body .container .activity-entry-dialog-form .activity-entry-footer > .activity-entry-discard {
+  flex:0 1 auto;color:var(--hierarchy-danger,#e96b76);background:transparent;
+  border:1px solid color-mix(in srgb,var(--hierarchy-danger,#e96b76) 50%,transparent);
+}
+.activity-entry-dialog-measured .activity-track-attachment{margin:0}
+.activity-entry-dialog-measured .activity-track-attachment-compact .activity-track-open{padding:5px;gap:8px;grid-template-columns:94px minmax(0,1fr)}
+.activity-entry-dialog-measured .activity-track-share{border-bottom:1px solid var(--hierarchy-line,var(--ui-border));padding-bottom:5px}
+.activity-entry-dialog-measured .measured-values-toggle{min-height:30px!important}
+html body .container .activity-entry-dialog-measured .activity-measurement-metrics > .app-metric{padding-block:.3rem!important}
+html body .container .activity-entry-dialog-measured :is(.run-form-description,.run-form-upload,button.app-date-time-field){min-height:44px}
+@media(min-width:721px){html body dialog.activity-entry-dialog.activity-entry-dialog-form{--activity-card-padding:1rem}}
+@media(max-width:350px){.activity-entry-dialog-measured .activity-track-attachment-compact .activity-track-open{grid-template-columns:82px minmax(0,1fr)}}
+
+/* Generic create/edit forms share the floating activity-card geometry. Keep
+   the original card/list mounted, with a scrollable form above it. */
+html body dialog.entry-form-dialog {--entry-padding:.85rem;--entry-viewport:min(100dvh,var(--overlay-height,100dvh));--entry-gap-top:max(12px,env(safe-area-inset-top));--entry-gap-bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));top:calc(var(--overlay-top,0px) + (var(--entry-viewport) + var(--entry-gap-top) - var(--entry-gap-bottom)) / 2);max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom));padding:var(--entry-padding);overflow:hidden;}
+html body .container dialog.entry-form-dialog .entry-form-panel {width:100%;max-width:none;min-width:0;margin:0;padding:0!important;box-sizing:border-box;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;display:flex;flex-direction:column;gap:.5rem;min-height:0;max-height:calc(var(--entry-viewport) - var(--entry-gap-top) - var(--entry-gap-bottom) - var(--entry-padding) * 2 - 2px);overflow:visible!important;}
+html body .container dialog.entry-form-dialog .run-form-heading {flex:none;margin:0;padding:4px 4px .45rem;border-bottom:1px solid var(--hierarchy-line);}
+html body .container dialog.entry-form-dialog .run-form-heading h3 {overflow-wrap:anywhere;}
+html body .container dialog.entry-form-dialog .entry-form-fields {display:flex;flex-direction:column;min-height:0;min-width:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;gap:.75rem;padding:3px;scroll-padding:5px;}
+html body .container dialog.entry-form-dialog .entry-form-fields > * {flex-shrink:0;min-width:0;}
+html body .container dialog.entry-form-dialog .entry-form-fields :is(input,textarea,button,.run-form-upload) {scroll-margin-block:4px;}
+.entry-form-notice {display:flex;align-items:center;gap:.5rem;flex:none;color:var(--hierarchy-danger);max-height:120px;overflow:auto;border-bottom:1px solid var(--hierarchy-line);padding:.25rem 0;font-size:.85rem;overflow-wrap:anywhere;}
+.entry-form-notice span {flex:1;min-width:0;}
+.entry-form-management {border-top:1px solid var(--hierarchy-line);padding-top:.6rem;}
+
+/* Two entry methods remain visible together, without an extra step. */
+html body .container .activity-entry-dialog button.activity-entry-method {
+  display:flex;justify-content:center;align-items:center;
+  gap:.55rem;min-height:58px;width:100%;margin:0;padding:.5rem .65rem;
+  color:var(--hierarchy-text,var(--ui-text));
+  background:rgba(54,217,255,.15);
+  border:1px solid rgba(100,217,255,.48);
+  border-radius:14px;font:inherit;text-align:center;cursor:pointer;box-sizing:border-box;
+  box-shadow:0 7px 20px rgba(0,0,0,.14);
+}
+html body .container .activity-entry-dialog button.activity-entry-method:hover:not(:disabled) {
+  background:rgba(54,217,255,.23);border-color:rgba(100,217,255,.7);
+}
+.activity-entry-method > svg:first-child {color:var(--icon-distance,#62d8d1);flex:none;}
+.activity-entry-method > span {display:grid;gap:.12rem;min-width:0;}
+.activity-entry-method strong,.activity-entry-manual-heading strong {font-size:var(--readable-control,1rem);line-height:1.3;font-weight:750;}
+.activity-entry-method small,.activity-entry-manual-heading small {font-size:.875rem;line-height:1.35;font-weight:500;color:var(--hierarchy-muted,var(--ui-muted));}
+html[data-theme="white"] body .container .activity-entry-dialog button.activity-entry-method {
+  background:#e6f3f6;border-color:#76b9c5;box-shadow:none;
+}
+html[data-theme="white"] body .container .activity-entry-dialog button.activity-entry-method:hover:not(:disabled) {
+  background:#d6ecf1;border-color:#4897a6;
+}
+.activity-entry-method:focus-visible {outline:2px solid #8be2ed;outline-offset:2px;}
+html[data-theme="white"] .activity-entry-method:focus-visible {outline-color:#086b7b;}
+.activity-entry-method:disabled {opacity:.55;cursor:not-allowed;}
+.activity-entry-manual-heading {display:grid;gap:.1rem;padding:.45rem 0 0;margin-top:.1rem;border-top:1px solid var(--hierarchy-line,var(--ui-border));}
+/* Numeric units remain visible when values are entered. Retain accessible labels. */
+html body .container .activity-entry-dialog .activity-entry-values:not(.activity-entry-values-strength) :is(.activity-entry-distance > span:first-child,.activity-entry-duration > legend) {
+  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+html body .container .activity-entry-dialog :is(.activity-entry-unit-input,.activity-entry-plain-input) {
+  display:block;position:relative;width:100%;min-width:0;
+}
+html body .container .activity-entry-dialog .activity-entry-unit-input > input[type=number] {
+  width:100%;padding-inline:.5rem 2.2rem!important;appearance:textfield;-moz-appearance:textfield;
+  background:var(--picker-field-bg,#f5f7f9)!important;color:var(--picker-field-ink,#26333d)!important;
+}
+html body .container .activity-entry-dialog .activity-entry-distance .activity-entry-unit-input > input {padding-inline-end:1.9rem!important;}
+html body .container .activity-entry-dialog .activity-entry-duration .activity-entry-unit-input:last-child > input {padding-inline-end:1.3rem!important;}
+.activity-entry-unit-input > input::-webkit-inner-spin-button,
+.activity-entry-unit-input > input::-webkit-outer-spin-button {appearance:none;margin:0;}
+html body .container .activity-entry-dialog .activity-entry-unit-input > .activity-entry-unit {
+  position:absolute;right:.45rem;top:50%;transform:translateY(-50%);
+  color:var(--picker-field-muted,#52616e);font-weight:600;font-size:.81rem;
+  line-height:1;pointer-events:none;
+}
+html body .container .activity-entry-dialog .activity-entry-values {grid-template-columns:minmax(0,1.05fr) minmax(0,2fr);}
+html body .container .activity-entry-dialog .activity-entry-values-strength {grid-template-columns:minmax(0,1fr);}
+html body .container .activity-entry-dialog .activity-entry-duration .run-form-time-fields {grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);}
+@container activity-entry (max-width:15.5rem) {
+  html body .container .activity-entry-dialog .activity-entry-values {grid-template-columns:minmax(0,1fr);}
+  html body .container .activity-entry-dialog button.activity-entry-method {gap:.45rem;padding:.45rem .5rem;}
+}

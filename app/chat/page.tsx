@@ -4,6 +4,7 @@ import {onAuthStateChanged} from 'firebase/auth';
 import {Reply,Trash2} from 'lucide-react';
 import {useRouter} from 'next/navigation';
 import {auth} from '../lib/firebase';
+import {bindVisibleViewport} from '../lib/visibleViewport';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 
@@ -23,7 +24,7 @@ export default function ChatPage() {
  const enabled = useChatAvailability();
  const router = useRouter();
  useEffect(() => {
-  if (enabled === false) router.replace('/');
+  if (enabled === false) router.replace('/app');
   return onAuthStateChanged(auth, user => { if (!user) router.replace('/login'); });
  }, [enabled, router]);
 
@@ -40,10 +41,30 @@ function ChatContent(){
  const olderLock = useRef(false);
  const previousScroll = useRef(0);
  const list = useRef<HTMLDivElement>(null);
+ const chatPage = useRef<HTMLElement>(null);
  const generation = useRef(0);
  const initial = useRef(true);
  const revision = useRef<string | undefined>(undefined);
  const refreshTask = useRef<{ generation: number; promise: Promise<void>; again: boolean } | null>(null);
+
+ useEffect(() => {
+  const page = chatPage.current, messages = list.current;
+  if (!page || !messages) return;
+  const unbind = bindVisibleViewport(page, 'chat-viewport');
+  // If the keyboard shrinks the list, keep an already-visible conversation
+  // end in view without jumping a reader who has scrolled to older messages.
+  let previousHeight = messages.clientHeight;
+  const observer = new ResizeObserver(() => {
+   const height = messages.clientHeight;
+   if (height === previousHeight) return;
+   const nearEnd = messages.scrollHeight - messages.scrollTop - previousHeight < 100;
+   previousHeight = height;
+   if (nearEnd) messages.scrollTop = messages.scrollHeight;
+  });
+  observer.observe(messages);
+  return () => { observer.disconnect(); unbind(); };
+ }, []);
+
 
  useEffect(() => onAuthStateChanged(auth, user => {
   generation.current++;
@@ -206,8 +227,8 @@ function ChatContent(){
   if (movingUp && el.scrollTop < 80 && more) void older();
  }
  const remove=async(id:string)=>{const version=generation.current;try{await request({method:'DELETE',body:JSON.stringify({id})});if(version!==generation.current)return;setMessages(old=>old.map(m=>m.id===id?{...m,deleted:true,text:''}:m));}catch(e){setError(e instanceof Error?e.message:'Zprávu nelze odstranit.');}};
- return <><Navbar title="Společný chat" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push('/')}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
- <main className="container chat-page" aria-label="Společný chat">
+ return <><Navbar title="Společný chat" onMenuClick={()=>setMenu(true)} onHomeClick={()=>router.push('/app')}/><Sidebar visible={menu} onClose={()=>setMenu(false)}/>
+ <main ref={chatPage} className="container chat-page" aria-label="Společný chat">
   <h1 className="sr-only">Společný chat</h1>
   <div ref={list} className="chat-messages" role="log" aria-label="Zprávy ve společném chatu" aria-live="polite" aria-relevant="additions text" tabIndex={0} onScroll={handleScroll}>
    {more&&<button className="tile-button chat-older" disabled={olderBusy} onClick={()=>void older()}>{olderBusy?'Načítám…':'Starší zprávy'}</button>}
@@ -244,3 +265,4 @@ function ChatContent(){
   <ChatComposer key={uid} uid={uid} reply={reply} onCancelReply={()=>setReply(null)} onSend={send}/>
  </main></>;
 }
+

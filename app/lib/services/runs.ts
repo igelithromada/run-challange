@@ -1,3 +1,5 @@
+import { ActivityRequestError } from "../activityRequestError";
+import { pragueMidnight } from "../calendarDates";
 import {showAppToast} from "../../components/AppToast";
 import { auth, db } from "../firebase";
 import {
@@ -18,7 +20,8 @@ import {
 } from "firebase/firestore";
 import type { RunData } from "../../types";
 
-export type NewRunData = Omit<RunData, "id">;
+import type { TrackPoint } from "../activityTrack";
+export type NewRunData = Omit<RunData, "id"> & { recordedTrack?: TrackPoint[] };
 
 export const runsCollection = () => collection(db, "runs");
 
@@ -28,8 +31,8 @@ export function latestRunsQuery(pageSize = 30): Query<DocumentData, DocumentData
 
 export function filteredRunsQuery(startDate?: string, endDate?: string): Query<DocumentData, DocumentData> {
   const constraints: QueryConstraint[] = [orderBy("timestamp", "desc")];
-  if (startDate) constraints.unshift(where("timestamp", ">=", Timestamp.fromDate(new Date(startDate + "T00:00:00"))));
-  if (endDate) constraints.unshift(where("timestamp", "<=", Timestamp.fromDate(new Date(endDate + "T23:59:59.999"))));
+  if (startDate) constraints.unshift(where("timestamp", ">=", Timestamp.fromDate(pragueMidnight(startDate))));
+  if (endDate) constraints.unshift(where("timestamp", "<", Timestamp.fromDate(pragueMidnight(endDate,true))));
   return query(runsCollection(), ...constraints);
 }
 
@@ -60,9 +63,11 @@ export async function createRun(data: NewRunData, submissionId?: string): Promis
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ run: data, submissionId }),
+    ...(submissionId?{signal:AbortSignal.timeout(45000)}:{}),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Záznam se nepodařilo uložit.");
+  if (!response.ok) throw new ActivityRequestError(result.error || "Záznam se nepodařilo uložit.",response.status);
+  if(typeof result.id!=="string"||!result.id)throw new ActivityRequestError("Odpověď o uložení aktivity se nepodařilo ověřit.",502);
   if(result.recalculationPending)showAppToast("Aktivita je uložena. Týmové statistiky a výzvy se ještě přepočítávají.","info");
   return String(result.id || "");
 }
@@ -103,3 +108,4 @@ export async function fetchRunById(id: string): Promise<RunData | null> {
   const snapshot = await getDoc(doc(db, "runs", id));
   return snapshot.exists() && snapshot.data().deleting !== true ? mapRunSnapshot(snapshot) : null;
 }
+

@@ -59,9 +59,9 @@ test('avatar supports two pointers and continuing a one-finger drag after liftin
   const event=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,currentTarget:target});
   let tree=render(),frame=find(tree,n=>n.props?.className==='avatar-crop-frame');assert.equal(find(tree,n=>n.type==='input'),undefined);
   frame.props.onPointerDown(event(1,80,130));frame.props.onPointerDown(event(2,180,130));frame.props.onPointerMove(event(2,230,130));
-  tree=render();const before=find(tree,n=>n.type==='img').props.style;assert.ok(before.width>346.7);
+  tree=render();const before=find(tree,n=>n.type==='img').props.style;assert.ok(parseFloat(before.width)>346.7/260*100);
   frame=find(tree,n=>n.props?.className==='avatar-crop-frame');frame.props.onPointerUp(event(2,230,130));frame.props.onPointerMove(event(1,100,140));
-  const after=find(render(),n=>n.type==='img').props.style;assert.equal(after.width,before.width);assert.notEqual(after.transform,before.transform);
+  const after=find(render(),n=>n.type==='img').props.style;assert.equal(after.width,before.width);assert.notEqual(after.left,before.left);assert.equal(after.transform,before.transform);
 });
 test('scrubbing the route profile sends an interpolated coordinate to the map',()=>{
   const {routeSamples}=load('app/lib/routeProfile.ts'),samples=routeSamples([[18,49],[18.00001,49],[18.01,49]],[300,310,400]);
@@ -91,4 +91,24 @@ test('scrubbing selects daily calculations and week arrows replace the shown wee
   assert.match(slider().props['aria-valuetext'], /, 8 km/);
   find(render(), n => n.props?.['aria-label'] === 'Další týden').props.onClick();
   assert.match(slider().props['aria-valuetext'], /, 3 km/);
+});
+
+test('live route ascent uses cumulative uphill distance, interpolates and excludes gaps between laps',()=>{
+ const {routeSamples,routePointAtDistance}=load('app/lib/routeProfile.ts');
+ const samples=routeSamples([[18,49],[18.01,49],[18.02,49]],[300,340,320],2);
+ assert.equal(samples[0].gainMeters,0);assert.equal(samples[1].gainMeters,40);assert.equal(samples[2].gainMeters,40);assert.equal(samples[3].gainMeters,40);assert.equal(samples.at(-1).gainMeters,80);
+ const point=routePointAtDistance(samples,samples[1].distanceKm/2);
+ assert.ok(Math.abs(point.gainMeters-20)<1e-8);assert.ok(Math.abs(point.elevation-320)<1e-8);
+});
+test('compact profile updates selected coordinates and clears on release',()=>{
+ const {routeSamples}=load('app/lib/routeProfile.ts'),samples=routeSamples([[18,49],[18.01,49]],[300,400]);
+ const h=hooksHarness();let selected;
+ const Profile=load('app/components/RouteElevationProfile.tsx',{react:h.hooks}).default;
+ const render=()=>{h.reset();return Profile({samples,gain:100,min:300,max:400,compact:true,onSelect:s=>selected=s});};
+ const svg=()=>find(render(),n=>n.type==='svg');
+ const target={setPointerCapture(){},getBoundingClientRect:()=>({left:0,width:100})};
+ const event={pointerId:1,clientX:50,currentTarget:target,pointerType:'touch'};
+ assert.equal(svg().props.role,'slider');svg().props.onPointerDown(event);
+ assert.ok(Math.abs(selected.gainMeters-50)<1e-8);assert.equal(selected.elevation,350);
+ svg().props.onPointerUp(event);assert.equal(selected,null);
 });

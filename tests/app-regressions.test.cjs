@@ -12,7 +12,7 @@ const { isValidPushSubscription }=require('../app/lib/validation.ts');
 function loadIsolated(file, dependencies={}, globals={}) {
   const filename=path.resolve(file), testModule={exports:{}};
   const source=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(source,{module:testModule,exports:testModule.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name==='./Metric')return loadIsolated('app/components/Metric.tsx');return require(require.resolve(name,{paths:[path.dirname(filename)]}));},console,Date,Intl,URL,URLSearchParams,TextDecoder,AbortController,Response,Request,setTimeout,clearTimeout,...globals},{filename});
+  vm.runInNewContext(source,{module:testModule,exports:testModule.exports,require:name=>{if(dependencies[name])return dependencies[name];if(name==='./villageWeatherClient')return {fetchVillageWeather:async signal=>{const response=await globals.fetch('/api/weather',{signal});if(!response.ok)throw Error('Weather unavailable');return response.json();}};if(name==='./Metric')return loadIsolated('app/components/Metric.tsx');return require(require.resolve(name,{paths:[path.dirname(filename)]}));},console,Date,Intl,URL,URLSearchParams,TextDecoder,AbortController,Response,Request,setTimeout,clearTimeout,...globals},{filename});
   return testModule.exports;
 }
 test('activity dates accept both Firestore JSON and ISO, reject invalid or missing dates',()=>{
@@ -134,7 +134,7 @@ test('non-admin users can view routes while admin pages retain their guard',asyn
     const effects=[],paths=[];
     const guard=loadIsolated('app/lib/useAdminGuard.ts',{react:{useState:()=>['loading',()=>{}],useEffect:fn=>effects.push(fn)},'firebase/auth':{onAuthStateChanged:(_,fn)=>{queueMicrotask(()=>fn({uid:'u',getIdTokenResult:async()=>({claims:{}})}));return()=>{};}},'next/navigation':{useRouter:()=>({replace:p=>paths.push(p)})},'./firebase':{auth:{currentUser:{uid:'u'}}},'./services/users':{getUserProfile:async()=>({role:'user'})}},{queueMicrotask});
     guard.default(redirect);effects.forEach(fn=>fn());await new Promise(resolve=>setImmediate(resolve));
-    assert.deepEqual(paths,redirect?['/']:[]);
+    assert.deepEqual(paths,redirect?['/app']:[]);
   }
 });
 test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
@@ -143,26 +143,26 @@ test('push subscriptions reject arbitrary/private HTTP destinations',()=>{
   for(const endpoint of ['http://127.0.0.1/private','https://fcm.googleapis.com.evil.example/a','https://example.com/push','https://user:pass@fcm.googleapis.com/a'])assert.equal(isValidPushSubscription({endpoint,keys}),false);
 });
 
-test('GPS: stopping while paused counts each pause once',()=>{
-  let now=1_000_000,hook=0,fix;const slots=[];let draft;
-  class Clock extends Date {static now(){return now;}}
-  const hooks={useState:value=>{const index=hook++;if(!(index in slots))slots[index]=typeof value==='function'?value():value;return [slots[index],next=>slots[index]=typeof next==='function'?next(slots[index]):next];},useRef:value=>{const index=hook++;return slots[index]||(slots[index]={current:value});},useEffect:()=>{hook++;}};
-  const component=loadIsolated('app/components/ActivityRecorder.tsx',{react:hooks,'./InstallPwaPrompt':()=>null},
-    {Date:Clock,navigator:{geolocation:{watchPosition:callback=>{fix=callback;return 1;},clearWatch(){}}}}).default;
-  const render=()=>{hook=0;return component({type:'běh',onFinished:value=>draft=value});};
-  const text=node=>typeof node==='string'?node:typeof node==='number'?String(node):Array.isArray(node)?node.map(text).join(''):typeof node?.type==='function'&&node.type.name==='Metric'?text(node.type(node.props)):node?.props?text(node.props.children):'';
-  const button=(node,label)=>{if(!node)return null;if(Array.isArray(node)){for(const child of node){const value=button(child,label);if(value)return value;}return null;}if(node.type==='button'&&text(node).includes(label))return node;return button(node.props?.children,label);};
-  button(render(),'Spustit').props.onClick();
-  fix({coords:{latitude:49,longitude:18,accuracy:5},timestamp:now});
-  now+=10_000;button(render(),'Pozastavit').props.onClick();
-  now+=5_000;button(render(),'Ukončit').props.onClick();
-  button(render(),'Použít měření').props.onClick();assert.equal(draft.seconds,10);
+test('GPS: cancelling stop preserves measurement and confirmed stop counts each pause once',async()=>{
+  const {createWebGps}=require('./helpers/web-gps.cjs');
+  let confirmed=false,draft;
+  const gps=createWebGps({confirm:()=>confirmed,onFinished:value=>{draft=value;return true;}});
+  try{
+    gps.render();await gps.flush();gps.click('Spustit běh');gps.acquire();
+    gps.advance(10000);gps.click('Pozastavit');gps.render();
+    assert.equal(gps.activeWatches,0,'intentionally paused recording releases the GPS watch');
+    gps.advance(5000);await gps.click('Ukončit');assert.equal(gps.status().status,'Pozastaveno');assert.equal(draft,undefined);
+    // Resume requires fresh fixes; neither wait for a fix nor time spent paused counts.
+    gps.click('Pokračovat');gps.acquire();gps.advance(4000);gps.click('Pozastavit');gps.render();
+    confirmed=true;gps.advance(5000);await gps.click('Ukončit');
+    assert.equal(draft.seconds,14);assert.equal(gps.recovery(),null);
+  }finally{gps.dispose();}
 });
 test('API authentication checks token revocation and rejects accounts during deletion',async()=>{
   let profile={},checked=false;
   const services={
     adminAuth:{verifyIdToken:async(token,revoked)=>{assert.equal(token,'fixture-token');checked=revoked;return {uid:'u'};}},
-    adminDb:{collection:()=>({doc:()=>({get:async()=>({data:()=>profile})})})}
+    adminDb:{collection:()=>({doc:()=>({get:async()=>({exists:true,data:()=>profile})})})}
   };
   const api=loadIsolated('app/lib/apiAuth.ts',{'./firebaseAdmin':{getAdminServices:()=>services}});
   const request=new Request('https://example.test',{headers:{Authorization:'Bearer fixture-token'}});
@@ -174,7 +174,7 @@ test('API authentication checks token revocation and rejects accounts during del
 
 test('shared queries return a stable empty snapshot while authentication is loading',()=>{
   let index=0;const slots=[];
-  const hooks={useMemo:fn=>{const i=index++;return slots[i]??(slots[i]=fn());},useState:initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>slots[i]=value];},useEffect:()=>{index++;}};
+  const hooks={useMemo:fn=>{const i=index++;return slots[i]??(slots[i]=fn());},useState:initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>slots[i]=value];},useEffect:()=>{index++;},useCallback:fn=>fn,useSyncExternalStore:(_subscribe,getSnapshot)=>getSnapshot()};
   const hook=loadIsolated('app/lib/useSharedFirestoreQuery.ts',{react:hooks,'firebase/auth':{},'./firebase':{auth:{currentUser:null}},'firebase/firestore':{}}).useSharedFirestoreQuery;
   const source={};index=0;const first=hook('runs',source);index=0;const second=hook('runs',source);
   assert.equal(first.data,second.data);assert.equal(first.loading,true);
@@ -184,7 +184,7 @@ test('notification navigation is limited to encoded internal detail IDs',()=>{
  const {notificationTarget}=require('../app/lib/notifications/target.ts');
  assert.equal(notificationTarget({teamId:'t'}),'/teams/t');
  assert.equal(notificationTarget({challengeId:'výzva?x=1'}),'/challenges/v%C3%BDzva%3Fx%3D1');
- assert.equal(notificationTarget({runId:'r'}),'/#run-r');
+ assert.equal(notificationTarget({runId:'r'}),'/app#run-r');
  assert.equal(notificationTarget({teamId:'https://evil.example'}),null);
  assert.equal(notificationTarget({}),null);
 });
@@ -234,4 +234,59 @@ test('live custom color preview is temporary and restores the committed theme', 
   theme.clearCustomPreview();
   assert.equal(document.documentElement.dataset.appearance,'custom');
   assert.equal(values['--custom-theme-color'],'#BEF417');
+});
+
+
+test('browser preference uses the hydration fallback, then a browser snapshot and a deliberate local selection',()=>{
+  let selected, browser=false;
+  const localStorage={getItem:()=> 'chůze'};
+  const hooks={
+    useState:()=>[selected,value=>{selected=value;}],
+    useSyncExternalStore:(_subscribe,read,server)=>browser?read():server()
+  };
+  const {useDefaultActivity}=loadIsolated('app/lib/useBrowserPreference.ts',{react:hooks},{localStorage});
+  assert.equal(useDefaultActivity()[0],'běh');
+  browser=true;
+  const [type,choose]=useDefaultActivity();
+  assert.equal(type,'chůze');
+  choose('kliky');
+  assert.equal(useDefaultActivity()[0],'kliky');
+});
+
+test('shared query cache notifies subscribers, deduplicates listeners and isolates an account switch',()=>{
+  let uid='a', sourceListener, errorListener, subscriptions=0, unsubscribes=0, notified=0;
+  let latestSubscribe, latestSnapshot;
+  const hooks={
+    useMemo:fn=>fn(),
+    useState:()=>[uid,()=>{}],
+    useEffect:()=>{},
+    useCallback:fn=>fn,
+    useSyncExternalStore:(subscribe,snapshot)=>{latestSubscribe=subscribe;latestSnapshot=snapshot;return snapshot();}
+  };
+  const auth={currentUser:{uid}};
+  const {useSharedFirestoreQuery}=loadIsolated('app/lib/useSharedFirestoreQuery.ts',{
+    react:hooks,'firebase/auth':{},'./firebase':{auth},
+    'firebase/firestore':{onSnapshot:(_source,_options,success,error)=>{subscriptions++;sourceListener=success;errorListener=error;return()=>{unsubscribes++;};}}
+  });
+  const source={};
+  assert.equal(useSharedFirestoreQuery('runs',source).loading,true);
+  const a=latestSubscribe(()=>notified++);
+  const b=latestSubscribe(()=>notified++);
+  assert.equal(subscriptions,1);
+  const doc={id:'a-only',data:()=>({uid:'a'})};
+  sourceListener({docs:[doc],docChanges:()=>[{doc}],metadata:{fromCache:false,hasPendingWrites:false}});
+  assert.equal(notified,2);
+  assert.equal(latestSnapshot().data[0].id,'a-only');
+  errorListener(Object.assign(new Error('permission denied'),{code:'permission-denied'}));
+  assert.equal(latestSnapshot().data.length,0);
+  assert.equal(notified,4);
+  sourceListener({docs:[doc],docChanges:()=>[{doc}],metadata:{fromCache:false,hasPendingWrites:false}});
+  a(); assert.equal(unsubscribes,0);
+  b(); assert.equal(unsubscribes,1);
+  uid='b';auth.currentUser={uid};
+  const next=useSharedFirestoreQuery('runs',source);
+  assert.equal(next.data.length,0);
+  assert.equal(next.loading,true);
+  uid=null;auth.currentUser=null;
+  assert.equal(useSharedFirestoreQuery('runs',source).data.length,0);
 });

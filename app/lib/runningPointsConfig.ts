@@ -1,13 +1,13 @@
 import { ACTIVITY_TYPES } from "./activity";
 import type { ActivityType } from "../types";
 export const RUN_POINT_FIELDS = [
-  { key: "minimumKm", label: "Bodovaná vzdálenost od (km)", min: 0.1, max: 100, step: 0.1 },
-  { key: "perKm", label: "Základní body za kilometr", min: 1, max: 100, step: 1 },
-  { key: "distanceBonusCapKm", label: "Bonus za délku roste do (km)", min: 0, max: 1000, step: 1 },
-  { key: "distanceDivisor", label: "Dělitel bonusu za délku", min: 1, max: 1000, step: 1 },
-  { key: "inactivityDays", label: "Interval odečtu (dny)", min: 1, max: 365, step: 1 },
-  { key: "inactivityPercent", label: "Odečet za interval (%)", min: 0, max: 100, step: 1 },
-  { key: "levelFactor", label: "Koeficient úrovní", min: 1, max: 10_000, step: 1 },
+  { key: "minimumKm", label: "Minimální vzdálenost (km)", hint: "Nejkratší jednotlivý záznam běhu nebo chůze, za který se přidělí body za vzdálenost.", min: 0.1, max: 100, step: 0.1 },
+  { key: "perKm", label: "Základní body za kilometr", hint: "Základní sazba za běh před bonusem za délku. Chůze získá 75 % bodů za stejnou trasu (zaokrouhleno).", min: 1, max: 100, step: 1 },
+  { key: "distanceBonusCapKm", label: "Limit růstu bonusu (km)", hint: "S délkou trasy roste počet bodů za kilometr až do tohoto limitu. Poté zůstává sazba stejná. Nula bonus vypne.", min: 0, max: 1000, step: 1 },
+  { key: "distanceDivisor", label: "Dělitel bonusu za délku", hint: "Příplatek k základní sazbě se počítá jako délka trasy do limitu dělená tímto číslem. Nižší hodnota bonus zesílí.", min: 1, max: 1000, step: 1 },
+  { key: "inactivityDays", label: "Interval neaktivity (dny)", hint: "Po kolika dnech bez bodované aktivity se odečtou body. Odečet se opakuje za každý další celý interval.", min: 1, max: 365, step: 1 },
+  { key: "inactivityPercent", label: "Odečet za interval (%)", hint: "Procento z aktuálně zbývajících bodů, ne z celkového historického zisku. Nula odečty vypne.", min: 0, max: 100, step: 1 },
+  { key: "levelFactor", label: "Koeficient úrovní", hint: "Vyšší hodnota znamená, že je ke každé další úrovni potřeba více bodů.", min: 1, max: 10_000, step: 1 },
 ] as const;
 
 export const MAX_DAILY_BONUS = 1000;

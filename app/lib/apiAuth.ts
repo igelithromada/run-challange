@@ -3,7 +3,7 @@ import type { DocumentSnapshot, Firestore } from "firebase-admin/firestore";
 import { getAdminServices } from "./firebaseAdmin";
 
 export class ApiAuthError extends Error {
-  constructor(public readonly code: "UNAUTHORIZED" | "FORBIDDEN" | "BLOCKED" | "DELETING") {
+  constructor(public readonly code: "UNAUTHORIZED" | "FORBIDDEN" | "BLOCKED" | "DELETING" | "REGISTRATION_REQUIRED") {
     super(code);
   }
 }
@@ -27,6 +27,14 @@ export async function requireUser(request: Request, options: { allowBlocked?: bo
   if (profile) {
     if (profile.data()?.deleting === true) throw new ApiAuthError("DELETING");
     if (profile.data()?.blocked === true) throw new ApiAuthError("BLOCKED");
+    if (!profile.exists && decoded.admin !== true) {
+      // Registration writes private server-only evidence before returning
+      // success. Allow the brief onboarding window, not a bare Auth account.
+      const evidence = await profile.ref.collection("legal").doc("registration").get();
+      if (evidence.data()?.termsAccepted !== true || evidence.data()?.privacyAcknowledged !== true) {
+        throw new ApiAuthError("REGISTRATION_REQUIRED");
+      }
+    }
   }
   return { decoded, adminDb, profile };
 }
@@ -51,8 +59,8 @@ function isFirebaseAuthError(error: unknown): boolean {
 export function authErrorResponse(error: unknown): { status: number; message: string } | null {
   if (error instanceof ApiAuthError) {
     return {
-      status: error.code === "FORBIDDEN" || error.code === "BLOCKED" || error.code === "DELETING" ? 403 : 401,
-      message: error.code === "DELETING" ? "Účet se právě maže. Zkus dokončit smazání znovu." : error.code === "BLOCKED" ? "Tento účet je zablokovaný." : error.code === "FORBIDDEN" ? "Nemáš oprávnění správce." : "Nejsi přihlášen.",
+      status: error.code === "UNAUTHORIZED" ? 401 : 403,
+      message: error.code === "REGISTRATION_REQUIRED" ? "Účet nemá dokončenou registraci v aplikaci. Obrať se na správce." : error.code === "DELETING" ? "Účet se právě maže. Zkus dokončit smazání znovu." : error.code === "BLOCKED" ? "Tento účet je zablokovaný." : error.code === "FORBIDDEN" ? "Nemáš oprávnění správce." : "Nejsi přihlášen.",
     };
   }
 

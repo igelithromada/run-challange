@@ -1,14 +1,45 @@
 import webpush from "web-push";
 import {chatPushReady} from "./chatPush";
 import {isValidPushSubscription} from "./validation";
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
+import {PRIVACY_CONTACT_EMAIL} from "./privacyContact";
+import {brandedEmail} from "./passwordResetMail";
 import type {Firestore} from "firebase-admin/firestore";
 import {PHOTO_LIMITS,photoKind} from "./photoLimits";
 import {collectServiceUsage} from "./serviceUsageServer";
 import {FIRESTORE_LIMITS,type ServiceUsage} from "./serviceUsage";
 
-export function usageEmailConfigured(){
- return Boolean(process.env.RESEND_API_KEY?.trim()&&process.env.USAGE_ALERT_FROM?.trim()&&process.env.USAGE_ALERT_TO?.trim());
+function usageMailConfig(){
+ // Reuse the production Resend key and verified account-mail sender; no
+ // duplicated credentials or different provider are necessary.
+ const key=process.env.RESEND_API_KEY?.trim()||process.env.PASSWORD_RESET_RESEND_API_KEY?.trim();
+ const from=process.env.USAGE_ALERT_FROM?.trim()||"Dolní Lhota v pohybu <"+PRIVACY_CONTACT_EMAIL+">";
+ const to=process.env.USAGE_ALERT_TO?.trim();
+ if(process.env.NEXT_PUBLIC_FIREBASE_E2E==="1"||!key||!to||to.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return null;
+ return {key,from,to};
+}
+
+export function usageEmailConfigured(){return usageMailConfig()!==null;}
+export function usageEmailRecipient(){return usageMailConfig()?.to??null;}
+
+const usageAdminUrl="https://dolnilhotavpohybu.cz/admin";
+async function sendUsageEmail(subject:string,heading:string,body:string,footer:string,idempotencyKey:string){
+ const config=usageMailConfig();
+ if(!config)throw new Error("E-mailová upozornění nejsou nastavena.");
+ const content=brandedEmail({heading,body,button:"Otevřít administraci",link:usageAdminUrl,footer});
+ const response=await fetch("https://api.resend.com/emails",{
+  method:"POST",headers:{Authorization:"Bearer "+config.key,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},
+  body:JSON.stringify({from:config.from,to:[config.to],subject,reply_to:PRIVACY_CONTACT_EMAIL,...content}),
+  signal:AbortSignal.timeout(8000)
+ });
+ if(!response.ok)throw new Error("Odeslání upozornění na spotřebu selhalo: "+response.status);
+}
+
+export async function sendUsageTestEmail(){
+ await sendUsageEmail("Dolní Lhota v pohybu – test upozornění na limity","Zkušební upozornění",
+  "Toto je zkušební e-mail z administrace. Nejde o skutečné překročení limitu.",
+  "Automatická kontrola Firestore a Cloudinary probíhá jednou denně. Upozornění dostaneš při dosažení 70, 85 nebo 95 % limitu nebo při nedostupnosti metrik.",
+  "usage-test-"+randomUUID());
 }
 export function usageWarnings(data:ServiceUsage){
  const entries=[{name:"Firestore – čtení",used:data.firestore?.reads,limit:FIRESTORE_LIMITS.reads},{name:"Firestore – zápisy",used:data.firestore?.writes,limit:FIRESTORE_LIMITS.writes},{name:"Firestore – mazání",used:data.firestore?.deletes,limit:FIRESTORE_LIMITS.deletes},{name:"Cloudinary – kredity",used:data.cloudinary?.credits,limit:data.cloudinary?.limit}];
@@ -56,9 +87,13 @@ export async function checkUsageAlerts(db:Firestore){
   const key=createHash("sha256").update(day+signature).digest("hex");
   const lines=warnings.map(w=>w.name+": "+w.percent.toFixed(1)+" %");
   if(missing)lines.push("Některé metriky nejsou dostupné. Zkontroluj administraci; nejde o potvrzení nízké spotřeby.");
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":key},body:JSON.stringify({from:process.env.USAGE_ALERT_FROM,to:[process.env.USAGE_ALERT_TO],subject:"Dolní Lhota v pohybu – upozornění na spotřebu",text:lines.join("\n")+"\nhttps://run-challange.vercel.app/admin"}),signal:AbortSignal.timeout(8000)});
-  if(!response.ok)throw new Error("Odeslání upozornění na spotřebu selhalo: "+response.status);
-  sent=true;
+  try{
+   await sendUsageEmail("Dolní Lhota v pohybu – upozornění na spotřebu",
+    warnings.length?"Upozornění na spotřebu":"Nedostupné údaje o spotřebě",
+    lines.join("\n"),"Podrobnosti a aktuální spotřebu najdeš v administraci v sekci Služby.",key);
+   sent=true;
+  }catch{console.warn("Usage alert: email delivery could not be completed");}
+
  }
  await ref.set({checkedAt:data.checkedAt,configured,missing,warnings,...(sent?{sentDay:day,sentSignature:signature,lastSentAt:data.checkedAt}:{})},{merge:true});
  return {configured,sent,pushSent,pushFailed,warnings:warnings.length,missing};
@@ -103,3 +138,4 @@ export async function checkPhotoSizeAlerts(db:Firestore){
  await ref.set({cursorAt:last.data().uploadedAt,cursorId:last.id,checkedAt:new Date().toISOString(),...(sent?{lastPushAt:new Date().toISOString()}:{} )},{merge:true});
  return {checked:snapshot.size,oversized:oversized.length,sent};
 }
+

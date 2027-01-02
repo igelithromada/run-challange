@@ -8,6 +8,7 @@ import type { UserData } from "../types";
 import { DEFAULT_APPEARANCE, THEME_CACHE_KEY, appearanceHour, customPalette, normalizeAppearance, timeAppearanceLabel, timePeriod, weatherPalette, type Appearance } from "./appearance";
 
 import type { WeatherResponse } from "./weather";
+import {fetchVillageWeather} from "./villageWeatherClient";
 
 type CachedAppearance = Appearance & { savedAt: number; uid?: string };
 let currentAppearance = DEFAULT_APPEARANCE;
@@ -139,9 +140,7 @@ export function applyAppearance(appearance: Appearance, refreshWeather = true) {
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
   void (async () => {
     try {
-      const response = await fetch("/api/weather", { cache: "no-cache", signal: controller.signal });
-      if (!response.ok) throw new Error("Počasí není dostupné");
-      const result: WeatherResponse = await response.json();
+      const result = await fetchVillageWeather(controller.signal);
       if (controller.signal.aborted || currentAppearance.theme !== "weather") return;
       if (!applyVillageWeather(result)) throw new Error("Počasí není aktuální");
     } catch {

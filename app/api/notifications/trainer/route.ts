@@ -1,4 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
+import { randomUUID } from "node:crypto";
+import { isValidPushSubscription } from "../../../lib/validation";
 import { activityLabel, activityUnit } from "../../../lib/activity";
 import { NextResponse } from "next/server";
 import webpush from "web-push";
@@ -87,68 +89,97 @@ export async function GET(request: Request) {
 
     const sendForUser = async (userDoc: typeof snapshot.docs[number], data: UserData, targetKey: string, mode: "today" | "tomorrow") => {
       const prefs = data.trainerNotifications;
-      if (!prefs || data.blocked === true) return;
-
+      if (!prefs || data.blocked === true || data.deleting === true) return;
       const enabled = mode === "today" ? prefs.today !== false : prefs.tomorrow !== false;
       const preferredTime = mode === "today" ? (prefs.todayTime || "07:00") : (prefs.tomorrowTime || "18:00");
       if (!enabled || preferredTime !== currentTime) return;
 
-      const texts = ACTIVITY_TYPES
-        .map(type => planFor(data, type, targetKey))
-        .filter((plan): plan is TrainerPlan => plan !== null)
-        .map(plan => plannedText(plan, targetKey))
-        .filter(Boolean);
-      if (!texts.length) return;
-
       const sentKey = `${mode}-${targetKey}-${preferredTime}`;
-      if (prefs.lastSentKeys?.[mode] === sentKey || prefs.lastSentKey === sentKey) return;
-
-      // Cron invocations can overlap. A short lease prevents simultaneous delivery
-      // without blocking retries after a crashed worker.
+      const token=randomUUID();
       const claimed = await adminDb.runTransaction(async tx => {
         const latest = await tx.get(userDoc.ref);
-        const current = latest.data()?.trainerNotifications;
+        const account=latest.data();
+        const current = account?.trainerNotifications;
         const lock = current?.deliveryLeases?.[mode];
-        if (!current?.enabled || current[mode] === false || current.lastSentKeys?.[mode] === sentKey || current.lastSentKey === sentKey || (lock?.key === sentKey && lock.expiresAt?.toMillis?.() > Date.now())) return false;
-        const currentTime = mode === "today" ? current.todayTime || "07:00" : current.tomorrowTime || "18:00";
-        if (currentTime !== preferredTime) return false;
-        tx.set(userDoc.ref, { trainerNotifications: { deliveryLeases: { [mode]: { key: sentKey, expiresAt: Timestamp.fromMillis(Date.now() + 120_000) } } } }, { merge: true });
-        return true;
+        if (!account || account.blocked === true || account.deleting === true ||
+            !current?.enabled || current[mode] === false || current.lastSentKeys?.[mode] === sentKey ||
+            current.lastSentKey === sentKey || (lock?.key === sentKey && lock.expiresAt?.toMillis?.() > Date.now())) return null;
+        const scheduled = mode === "today" ? current.todayTime || "07:00" : current.tomorrowTime || "18:00";
+        if (scheduled !== preferredTime) return null;
+        const texts=ACTIVITY_TYPES.map(type=>planFor(account as UserData,type,targetKey))
+          .filter((plan):plan is TrainerPlan=>plan!==null).map(plan=>plannedText(plan,targetKey)).filter(Boolean);
+        if(!texts.length)return null;
+        tx.set(userDoc.ref, { trainerNotifications: { deliveryLeases: { [mode]: { key: sentKey, token, expiresAt: Timestamp.fromMillis(Date.now() + 120_000) } } } }, { merge: true });
+        return texts;
       });
       if (!claimed) return;
-      const subscriptions = await userDoc.ref.collection("pushSubscriptions").get();
-      let delivered = false;
-      for (const subDoc of subscriptions.docs) {
-        try {
-          await webpush.sendNotification(
-            subDoc.data() as webpush.PushSubscription,
-            JSON.stringify({
-              title: mode === "today" ? "Dnešní plán" : "Zítřejší plán",
-              body: texts.join("  ·  "),
-              tag: `trainer-${mode}-${targetKey}`,
-              url: "/trainer",
-            }), { TTL: 3600, timeout: 5000 }
-          );
-          sent++;
-          delivered = true;
-        } catch (error) {
-          failed++;
-          const code = error instanceof webpush.WebPushError ? error.statusCode : 0;
-          if (code === 404 || code === 410) await subDoc.ref.delete({lastUpdateTime:subDoc.updateTime}).catch(() => undefined);
-        }
-      }
 
-      await userDoc.ref.set({ trainerNotifications: {
-        ...(delivered ? { lastSentKeys: { [mode]: sentKey } } : {}),
-        deliveryLeases: { [mode]: null },
-      } }, { merge: true });
+      let delivered=false,allConfirmed=true;
+      try{
+        const subscriptions=await userDoc.ref.collection("pushSubscriptions").get();
+        for(const subDoc of subscriptions.docs){
+          const sub=subDoc.data();
+          if(sub.trainerSentKeys?.[mode]===sentKey){delivered=true;continue;}
+          if(!isValidPushSubscription(sub)){allConfirmed=false;failed++;continue;}
+          // The current account, lease and subscription can change while a
+          // push provider is responding. Do not send to a removed device.
+          const [account,device]=await Promise.all([userDoc.ref.get(),subDoc.ref.get()]);
+          const latest=account.data(), current=latest?.trainerNotifications;
+          const subscription=device.data();
+          if(!latest||latest.blocked||latest.deleting||!current?.enabled||current[mode]===false||
+             current.deliveryLeases?.[mode]?.token!==token){allConfirmed=false;break;}
+          if(!subscription || subscription.endpoint!==sub.endpoint || subscription.keys?.auth!==sub.keys.auth || subscription.keys?.p256dh!==sub.keys.p256dh){allConfirmed=false;continue;}
+          if(subscription.trainerSentKeys?.[mode]===sentKey){delivered=true;continue;}
+          try{
+            await webpush.sendNotification(
+              {endpoint:sub.endpoint,keys:sub.keys},
+              JSON.stringify({title:mode==="today"?"Dnešní plán":"Zítřejší plán",body:claimed.join("  ·  "),tag:`trainer-${mode}-${targetKey}`,url:"/trainer"}),
+              {TTL:3600,timeout:5000,topic:`trainer-${mode}-${targetKey}`});
+            sent++;delivered=true;
+            // Keep a receipt per device so a partial failure retries only the
+            // pending devices, not those that already accepted the message.
+            await adminDb.runTransaction(async tx=>{
+              const [user,latestDevice]=await Promise.all([tx.get(userDoc.ref),tx.get(subDoc.ref)]);
+              const deviceData=latestDevice.data();
+              if(user.data()?.trainerNotifications?.deliveryLeases?.[mode]?.token===token &&
+                deviceData?.endpoint===sub.endpoint && deviceData?.keys?.auth===sub.keys.auth && deviceData?.keys?.p256dh===sub.keys.p256dh){
+                tx.set(subDoc.ref,{trainerSentKeys:{[mode]:sentKey}},{merge:true});
+              }else allConfirmed=false;
+            });
+          }catch(error){
+            failed++;
+            const code=error instanceof webpush.WebPushError?error.statusCode:0;
+            if(code===404||code===410){
+              try{await subDoc.ref.delete({lastUpdateTime:device.updateTime!});}
+              catch{allConfirmed=false;}
+            }else allConfirmed=false;
+          }
+        }
+      }catch(error){allConfirmed=false;throw error;}
+      finally{
+        // Never recreate a deleted user or clear a newer worker's lease.
+        await adminDb.runTransaction(async tx=>{
+          const latest=await tx.get(userDoc.ref);
+          if(latest.data()?.trainerNotifications?.deliveryLeases?.[mode]?.token!==token)return;
+          tx.set(userDoc.ref,{trainerNotifications:{
+            ...(allConfirmed&&delivered?{lastSentKeys:{[mode]:sentKey}}:{}),
+            deliveryLeases:{[mode]:null}
+          }},{merge:true});
+        });
+      }
     };
 
-    for (const userDoc of snapshot.docs) {
-      usersChecked++;
-      const data = { id: userDoc.id, ...userDoc.data() } as UserData;
-      await sendForUser(userDoc, data, todayKey, "today");
-      await sendForUser(userDoc, data, tomorrowKey, "tomorrow");
+    // Bound parallel work across accounts; one person's failure must not
+    // prevent the remaining residents from receiving their reminders.
+    for(let offset=0;offset<snapshot.docs.length;offset+=6){
+      await Promise.allSettled(snapshot.docs.slice(offset,offset+6).map(async userDoc=>{
+        usersChecked++;
+        const data={id:userDoc.id,...userDoc.data()} as UserData;
+        for(const [key,mode] of [[todayKey,"today"],[tomorrowKey,"tomorrow"]] as const){
+          try{await sendForUser(userDoc,data,key,mode);}
+          catch(error){failed++;console.warn("Připomínka čeká na opakování.",error);}
+        }
+      }));
     }
 
     return NextResponse.json({

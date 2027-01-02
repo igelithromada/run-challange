@@ -7,9 +7,10 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
 const app=initializeApp({projectId:'demo-audit-regressions'},'audit'),db=getFirestore(app);
 const originalLoad=Module._load;
 let deliveredPush=0;
+let trainerFailureEndpoint="",trainerDeliveryEndpoints=[];
 let failNotification=false;
 Module._load=function(request){
-  if(request==='web-push')return {setVapidDetails(){},sendNotification:async()=>{deliveredPush++;},WebPushError:class extends Error{}};
+  if(request==='web-push')return {setVapidDetails(){},sendNotification:async subscription=>{if(subscription?.endpoint===trainerFailureEndpoint)throw new Error('Temporary push error');deliveredPush++;trainerDeliveryEndpoints.push(subscription?.endpoint);},WebPushError:class extends Error{}};
   if(request.endsWith('/firebaseAdmin'))return {getAdminServices:()=>({adminDb:db})};
   if(request.endsWith('/apiAuth'))return {
     requireUser:async request=>{if(request.headers.get('x-test-user')==='anonymous')throw new Error('UNAUTHORIZED');return {decoded:{uid:request.headers.get('x-test-user')||'u',admin:request.headers.get('x-test-admin')==='true'},adminDb:db};},
@@ -39,7 +40,7 @@ test('activities: deduplicated create, timestamp edit, same-type totals, type ch
  await db.doc('teams/t/members/u').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
  await db.doc('teams/t/membershipHistory/h').set({userId:'u',active:true,joinedAt:Timestamp.fromDate(new Date('2026-11-15T00:00:00Z'))});
  const run={uid:'u',km:5,minuty:30,type:'běh',timestamp:'2026-11-16T10:00:00Z'};
- const first=await call(create,{run,submissionId:'draft-0000001'});assert.equal(first.status,200,JSON.stringify(first.body));const id=first.body.id;
+ const [first,concurrent]=await Promise.all([call(create,{run,submissionId:'draft-0000001'}),call(create,{run,submissionId:'draft-0000001'})]);assert.equal(first.status,200,JSON.stringify(first.body));const id=first.body.id;assert.equal(concurrent.status,200,JSON.stringify(concurrent.body));assert.equal(concurrent.body.id,id);
  assert.equal((await call(create,{run,submissionId:'draft-0000001'})).body.id,id);
  assert.equal((await db.collection('runs').get()).size,1);
  const stats=async()=>(await db.doc('teams/t').get()).data().stats;
@@ -151,6 +152,26 @@ test('trainer delivery keeps independent sent markers for today and tomorrow', {
   assert.equal(prefs.enabled,true);assert.ok(prefs.lastSentKeys.today);assert.ok(prefs.lastSentKeys.tomorrow);
  }finally{for(const [key,value]of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
+test('trainer retries only the failed device and skips removed accounts',{skip},async()=>{
+ const previous={};for(const key of ['CRON_SECRET','VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT']){previous[key]=process.env[key];process.env[key]='fixture-'+key;}
+ try{
+  await clean();
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',hour:'2-digit',hourCycle:'h23'}).format(new Date())+':00';
+  const profile={trainerNotifications:{enabled:true,today:true,tomorrow:false,todayTime:hour},personalTrainerPlans:{běh:{[today.slice(0,7)]:{type:'běh',dayKm:{[today]:5}}}}};
+  await db.doc('users/partial').set(profile);
+  await db.doc('users/deleting').set({...profile,deleting:true});
+  for(const [uid,id] of [['partial','one'],['partial','two'],['deleting','deleted']])await db.doc('users/'+uid+'/pushSubscriptions/'+id).set({endpoint:'https://fcm.googleapis.com/'+id,keys:{auth:'a',p256dh:'b'}});
+  const scheduler=require('../app/api/notifications/trainer/route.ts');
+  const request=()=>new Request('https://example.test',{headers:{Authorization:'Bearer '+process.env.CRON_SECRET}});
+  trainerDeliveryEndpoints=[];trainerFailureEndpoint='https://fcm.googleapis.com/two';
+  assert.equal((await scheduler.GET(request())).status,200);
+  assert.deepEqual(trainerDeliveryEndpoints,['https://fcm.googleapis.com/one']);
+  trainerFailureEndpoint='';assert.equal((await scheduler.GET(request())).status,200);
+  assert.deepEqual(trainerDeliveryEndpoints,['https://fcm.googleapis.com/one','https://fcm.googleapis.com/two']);
+  assert.equal((await scheduler.GET(request())).status,200);assert.equal(trainerDeliveryEndpoints.length,2);
+ }finally{trainerFailureEndpoint='';for(const [key,value]of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+});
 test('registration rate limits are shared by concurrent requests', {skip},async()=>{
  const {consumeRateLimit}=require('../lib/rateLimit.ts');
  const request=new Request('https://example.test',{headers:{'x-forwarded-for':'192.0.2.10'}});
@@ -172,3 +193,26 @@ test('trainer capability reports missing scheduling honestly without exposing cr
   assert.equal((await call(prefs,{},'GET','anonymous')).status,401);
  }finally{for(const [key,value]of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
+
+test('activity edits respect disabled types and remove the GPS attachment on conversion to strength',{skip},async()=>{
+ await clean();
+ const settings=db.doc('appSettings/runningPoints');
+ const {RUN_POINTS}=require('../app/lib/runningPointsConfig.ts');
+ try{
+  await settings.set({...RUN_POINTS,activeTypes:['běh']});
+  await db.doc('users/u').set({});
+  const time=new Date('2026-11-16T10:00:00Z').toISOString();
+  const ref=db.doc('runs/convert');
+  await ref.set({uid:'u',type:'běh',km:5,minuty:35,timestamp:Timestamp.fromDate(new Date(time)),routePreview:'preview',routeOverview:'overview'});
+  await ref.collection('track').doc('gps').set({points:'[]'});
+  const edits={type:'kliky',repetitions:50,minuty:0,timestamp:time};
+  assert.equal((await call(update,{id:ref.id,updates:edits},'PATCH')).status,409);
+  assert.equal((await ref.get()).data().type,'běh');
+  assert.equal((await ref.collection('track').doc('gps').get()).exists,true);
+  await settings.set({...RUN_POINTS,activeTypes:['běh','kliky']});
+  assert.equal((await call(update,{id:ref.id,updates:edits},'PATCH')).status,200);
+  assert.equal((await ref.get()).data().routePreview,'');
+  assert.equal((await ref.collection('track').doc('gps').get()).exists,false);
+ }finally{await settings.delete();}
+});
+

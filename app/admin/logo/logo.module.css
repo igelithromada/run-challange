@@ -1,0 +1,17 @@
+.grid {display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;}
+.card {min-width:0;margin:0;}
+.card h2 {margin:0 0 .85rem;font-size:1.05rem;line-height:1.35;}
+.lockup {display:flex;align-items:center;justify-content:center;gap:.75rem;min-height:110px;}
+.lockup .mark {width:min(36%,138px);height:auto;aspect-ratio:584 / 446;flex:0 1 auto;}
+.lockup div {min-width:0;display:grid;gap:.2rem;line-height:1.15;}
+.lockup strong {font-size:clamp(1.05rem,4.7vw,1.65rem);color:var(--hierarchy-text);}
+.lockup span {font-weight:650;color:var(--hierarchy-accent);font-size:clamp(.95rem,4vw,1.3rem);}
+.appIcon {display:block;width:min(100%,160px);height:auto;aspect-ratio:1;border-radius:22%;margin:0 auto;}
+.emailBrand {display:flex;flex-direction:column;align-items:center;justify-content:center;background:#194652;color:#fff;border-radius:12px;padding:1rem;gap:.15rem;line-height:1.2;text-align:center;}
+.emailBrand img {display:block;object-fit:contain;max-width:100%;height:auto;margin-bottom:.5rem;}
+.emailBrand strong {font-size:1.1rem;}
+.emailBrand span {color:#8be2ed;font-weight:650;}
+@media (min-width:600px) {
+  .grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .mainCard {grid-column:1/-1;}
+}

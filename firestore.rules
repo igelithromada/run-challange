@@ -4,9 +4,20 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
       return request.auth != null
-        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
-          || (!get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("blocked", false)
-            && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("deleting", false)));
+        && ((exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("blocked", false)
+          && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("deleting", false))
+          || (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && (verifiedRegistration() || request.auth.token.get("admin", false) == true)));
+    }
+
+    // Only the registration server can create this evidence. Existing members
+    // retain access through their existing profile; new Auth-only accounts do not.
+    function verifiedRegistration() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/legal/registration)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/legal/registration).data.get("termsAccepted", false) == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/legal/registration).data.get("privacyAcknowledged", false) == true;
     }
 
     function isAdmin() {
@@ -30,9 +41,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if (request.auth != null && request.auth.uid == userId) || isAdmin();
-      allow create: if signedIn()
+      allow create: if request.auth != null
         && request.auth.uid == userId
-        && !request.resource.data.keys().hasAny(["role", "blocked", "deleting"])
+        && (verifiedRegistration() || request.auth.token.get("admin", false) == true)
+        && request.resource.data.keys().hasOnly([
+          "email", "nickname", "avatarUrl", "avatarPublicId", "theme", "customColor",
+          "gradientEnabled", "hapticsEnabled", "trainerNotifications", "socialNotifications",
+          "defaultActivity", "themeUpdatedAt", "confirmDelete"
+        ])
         && initialAvatarEmpty();
 
       // Users may edit their own profile/preferences, but never elevate themselves
@@ -54,11 +70,11 @@ service cloud.firestore {
               "progressGoalsByType",
               "personalTrainerPlan",
               "personalTrainerPlans",
-              "personalTrainerHistory",
-              "trainerNotifications"
+              "personalTrainerHistory"
             ])));
 
-      allow delete: if isAdmin();
+      // Server account deletion also revokes Auth and removes dependent data.
+      allow delete: if false;
     }
 
     match /publicProfiles/{userId} {
@@ -82,11 +98,9 @@ service cloud.firestore {
       // aktualizuje týmové statistiky a výsledky výzev.
       allow create: if false;
 
-      // Vlastník může upravovat pouze skutečně editovatelná pole aktivity.
-      // Sociální počítadla, autora, vlastníka a tým spravuje aplikace/server.
-      allow update: if isAdmin() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["imageUrl","imageUrls","imagePublicIds","avatarUrl"]);
-
-      allow delete: if isAdmin();
+      // Even moderators must use server endpoints so deletion and edits
+      // invalidate scoring ledgers, team contributions and attached media.
+      allow update, delete: if false;
     }
 
     match /teams/{teamId} {
