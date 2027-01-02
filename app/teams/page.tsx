@@ -51,11 +51,16 @@ export default function TeamsPage() {
   }), [router]);
 
   const uid = user?.uid;
+  const requestScopeKey = JSON.stringify([uid,reload]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
+    setTeamsLoading(true);
+    setTeamsError(null);
+  }
   useEffect(() => {
     if (!uid) return;
     const controller = new AbortController();
-    setTeamsLoading(true);
-    setTeamsError(null);
     void fetchTeamDirectory(controller.signal).then(({ teams, joinedIds }) => {
       if (controller.signal.aborted || auth.currentUser?.uid !== uid) return;
       setDirectoryUid(uid);
@@ -261,3 +266,4 @@ export default function TeamsPage() {
     </>
   );
 }
+

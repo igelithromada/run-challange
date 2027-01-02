@@ -49,8 +49,6 @@ export default function RoutesPage() {
 
   React.useEffect(() => {
     const controller = new AbortController();
-    setRoutesLoading(true);
-    setRoutesError(false);
     void getRecommendedRouteGroups(controller.signal).then(groups => {
       if (!controller.signal.aborted) setAllGroups(groups);
     }).catch(() => {
@@ -61,27 +59,33 @@ export default function RoutesPage() {
     return () => controller.abort();
   }, [reloadRoutes]);
 
+  const refreshRoutes=()=>{setRoutesLoading(true);setRoutesError(false);setReloadRoutes(value=>value+1);};
+
   const closeRouteDetail = () => {
     setSelectedRoute(null);
   };
 
-  const loadAdminRoutes = async () => {
+  const loadAdminRoutes = React.useCallback(async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
     try {
-      const currentUser = auth.currentUser;
-      if (!currentUser) return;
       const token = await currentUser.getIdToken();
       const response = await fetch("/api/admin/routes", { headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json().catch(() => ({}));
       if(!response.ok)throw new Error(result.error||"Správu tras se nepodařilo načíst.");
-      setAdminRoutes(Array.isArray(result.routes) ? result.routes : []);
+      if(auth.currentUser?.uid===currentUser.uid)setAdminRoutes(Array.isArray(result.routes) ? result.routes : []);
     } catch (e) {
-      showAppToast(e instanceof Error ? e.message : "Trasy se nepodařilo načíst.", "error");
+      if(auth.currentUser?.uid===currentUser.uid)showAppToast(e instanceof Error ? e.message : "Trasy se nepodařilo načíst.", "error");
     }
-  };
+  }, []);
 
   React.useEffect(() => {
-    if (adminAccess === "allowed") void loadAdminRoutes();
-  }, [adminAccess]);
+    if(adminAccess!=="allowed")return;
+    let active=true;
+    // Schedule this I/O after the commit and skip a discarded mount.
+    queueMicrotask(()=>{if(active)void loadAdminRoutes();});
+    return()=>{active=false;};
+  }, [adminAccess,loadAdminRoutes]);
 
   const resetRouteForm = () => {
     setEditingRouteId(null); setShowRouteForm(false); setRouteFile(null); setRouteName("");
@@ -148,7 +152,7 @@ export default function RoutesPage() {
       if (!response.ok) throw new Error(result.error || "Trasu se nepodařilo uložit.");
       resetRouteForm();
       await loadAdminRoutes();
-      setReloadRoutes(value => value + 1);
+      refreshRoutes();
       showAppToast(wasEditing ? "Trasa byla upravena." : "Trasa byla přidána.", "success");
     } catch (e) {
       showAppToast(e instanceof Error ? e.message : "Trasu se nepodařilo uložit.", "error");
@@ -184,7 +188,7 @@ export default function RoutesPage() {
         setAdminRoutes(prev => prev.map(item => item.id === id ? { ...item, disabled: action === "deactivate" } : item));
       }
 
-      setReloadRoutes(value => value + 1);
+      refreshRoutes();
       showAppToast(
         action === "delete" ? "Trasa byla trvale smazána." :
         action === "deactivate" ? "Trasa byla deaktivována." : "Trasa byla znovu aktivována.",
@@ -302,7 +306,7 @@ export default function RoutesPage() {
         {routesLoading ? <LoadingSkeleton count={2} label="Načítám doporučené trasy…"/> : null}
         {routesError && <div className="tile routes-loading" role="alert">
           <p>Trasy se nepodařilo načíst.</p>
-          <button type="button" className="tile-button" onClick={() => setReloadRoutes(value => value + 1)}>Zkusit znovu</button>
+          <button type="button" className="tile-button" onClick={() => refreshRoutes()}>Zkusit znovu</button>
         </div>}
         {!routesLoading && !routesError && !visibleRoutes.length ? <div className="tile routes-loading">Zatím nejsou žádné doporučené trasy.</div> : null}
 

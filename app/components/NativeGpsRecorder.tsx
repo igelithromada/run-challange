@@ -19,9 +19,12 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
   setState(s);
   if(!s.busyOther&&s.phase!=="idle"&&!consumed.current&&(s.seconds>0||s.meters>0))saveRecorderDraft(ownerUid,type,{elapsed:s.seconds,distance:s.meters,hasGap:s.gap,running:["waiting","running","paused"].includes(s.phase),savedAt:Date.now()});
  },[ownerUid,type]);
+ const scopeKey=JSON.stringify([ownerUid,type]);
+ const [scope,setScope]=useState(scopeKey);
+ if(scope!==scopeKey){setScope(scopeKey);setState(null);setError("");setBusy(false);}
  useEffect(()=>{
   let active=true;let checking=false;let prepareSupported=false,permissionRequested=false,locationRequested=false;const generation=++epoch.current;consumed.current=false;
-  setState(null);setError("");setBusy(false);busyRef.current=false;
+  busyRef.current=false;
   const refresh=async()=>{
    if(!active||!ownerUid||checking||busyRef.current||document.hidden)return;
    checking=true;
@@ -53,7 +56,8 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
   void refresh();const timer=window.setInterval(()=>void refresh(),1000);
   const resume=()=>{if(document.hidden&&prepareSupported&&ownerUid)void nativeGps("stopPrepare",ownerUid,type).catch(()=>{});else void refresh();};
   window.addEventListener("focus",resume);document.addEventListener("visibilitychange",resume);
-  return()=>{active=false;epoch.current++;clearInterval(timer);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);if(prepareSupported&&ownerUid)void nativeGps("stopPrepare",ownerUid,type).catch(()=>{});};
+  const invalidateRequests=()=>{epoch.current++;};
+  return()=>{active=false;invalidateRequests();clearInterval(timer);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);if(prepareSupported&&ownerUid)void nativeGps("stopPrepare",ownerUid,type).catch(()=>{});};
  },[ownerUid,type,update]);
  const command=async(action:string)=>{
   if(!ownerUid||busyRef.current)return;const generation=epoch.current;
@@ -128,5 +132,6 @@ export default function NativeGpsRecorder({type,ownerUid,onFinished,onActiveChan
   </div>
  </section>;
 }
+
 
 

@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../lib/useBrowserPreference";
 import DateTimeField from "../components/DateTimeField";
 import { requestConfirmation } from "../components/AppConfirmation";
 import Metric from "../components/Metric";
@@ -39,20 +40,13 @@ export default function MyRunsPage() {
 
   useEffect(() => { pageActive.current = true; return () => { pageActive.current = false; }; }, []);
 
-  const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showImageUrls, setShowImageUrls] = useState<string[] | null>(null);
   const [showImageRunId, setShowImageRunId] = useState<string | null>(null);
   const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [selectedType, setSelectedType] = useState<ActivityType>("běh");
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-      if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setSelectedType(cached);
-    } catch {}
-  }, []);
+  const [selectedType, setSelectedType] = useDefaultActivity();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -80,16 +74,9 @@ export default function MyRunsPage() {
   const runs = useMemo(() => runsState.data.filter(run => run.uid === uid && !deletedIds.has(run.id)).map(run => ({ ...run, ...(localUpdates[run.id] || {}) })).sort((a,b) => dateOf(b.timestamp).getTime() - dateOf(a.timestamp).getTime()), [runsState.data, localUpdates, deletedIds, uid]);
   const loading = runsState.loading;
   const [visibleCount, setVisibleCount] = useState(30);
-  useEffect(() => { setVisibleCount(30); }, [selectedType, dateFrom, dateTo]);
-  useEffect(() => {
-    // Krátký Firestore výpadek nesmí rušit už načtený seznam aktivit.
-    // Chybu zobrazíme jen tehdy, když se nepodařilo načíst vůbec žádná data.
-    if (runsState.error && !runsState.loading && runsState.data.length === 0) {
-      setError("Chyba při načítání dat.");
-    } else if (!runsState.error) {
-      setError("");
-    }
-  }, [runsState.error, runsState.loading, runsState.data.length ]);
+  // Do not turn a transient Firestore outage into a blank list.
+  const error=runsState.error&&!runsState.loading&&runsState.data.length===0?"Chyba při načítání dat.":"";
+  const changeType=(next:ActivityType)=>{setSelectedType(next);setVisibleCount(30);setEditingId(null);};
 
   useEffect(() => { if (error) showAppToast(error, "error"); }, [error]);
   useEffect(() => { if (actionError) showAppToast(actionError, "error"); }, [actionError]);
@@ -103,7 +90,6 @@ export default function MyRunsPage() {
     return true;
   });
   const strength = isStrengthActivity(selectedType);
-  useEffect(() => { setEditingId(null); }, [selectedType]);
   const metrics = activityMetrics(filteredRuns);
   const summaryUnavailable = invalidDates ? "—" : loading && runs.length === 0 ? "…" : runsState.error && runs.length === 0 ? "—" : null;
   const totalKm = metrics.km;
@@ -214,14 +200,14 @@ export default function MyRunsPage() {
     <Sidebar visible={menuVisible} onClose={() => setMenuVisible(false)} />
     <div className="container myruns-page">
       <div className="control-caption">Typ aktivity</div>
-      <ActivityTypeSelector history={runs} value={selectedType as import("../types").ActivityType} onChange={setSelectedType} />
+      <ActivityTypeSelector history={runs} value={selectedType as import("../types").ActivityType} onChange={changeType} />
 
       <details className="activity-date-range app-period-disclosure" data-filtered={!!(dateFrom||dateTo)}>
         <summary className="app-period-trigger"><SlidersHorizontal size={18} aria-hidden="true"/><div><strong>Období</strong><small>{dateFrom||dateTo ? (dateFrom?dateFrom.split("-").reverse().join(". "):"Začátek")+" – "+(dateTo?dateTo.split("-").reverse().join(". "):"dnes") : "Celé období"}</small></div><ChevronDown size={18} className="app-period-chevron" aria-hidden="true"/></summary>
         <div className="date-filter app-period-fields">
-          <label className="date-field"><span>Od data</span><DateTimeField type="date" label="Od data" value={dateFrom} onChange={setDateFrom} clearable/></label>
-          <label className="date-field"><span>Do data</span><DateTimeField type="date" label="Do data" value={dateTo} onChange={setDateTo} clearable/></label>
-          {(dateFrom || dateTo) && <button className="date-clear" onClick={() => { setDateFrom(""); setDateTo(""); }}>Zrušit filtr</button>}
+          <label className="date-field"><span>Od data</span><DateTimeField type="date" label="Od data" value={dateFrom} onChange={value=>{setDateFrom(value);setVisibleCount(30);}} clearable/></label>
+          <label className="date-field"><span>Do data</span><DateTimeField type="date" label="Do data" value={dateTo} onChange={value=>{setDateTo(value);setVisibleCount(30);}} clearable/></label>
+          {(dateFrom || dateTo) && <button className="date-clear" onClick={() => { setDateFrom(""); setDateTo(""); setVisibleCount(30); }}>Zrušit filtr</button>}
         </div>
       </details>
       {invalidDates && <p className="app-period-error" role="alert"><AlertCircle size={18} aria-hidden="true"/> Začátek nesmí být po konci období.</p>}

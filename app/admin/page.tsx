@@ -2,7 +2,7 @@
 import BackButton from "../components/BackButton";
 import { requestConfirmation } from "../components/AppConfirmation";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, ShieldCheck, ListChecks, Ban, UserCheck, Trash2, KeyRound, Users, ChevronRight, RefreshCw, Gauge, Settings2, LayoutDashboard, Image as ImageIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -49,8 +49,8 @@ export default function AdminPage() {
   }, [error]);
   const adminAccess = useAdminGuard();
 
-  const loadUsers = async (isActive: () => boolean = () => true) => {
-    setLoading(true); setError("");
+  const loadUsers = useCallback(async (isActive: () => boolean = () => true) => {
+    if (!isActive()) return;
     try {
       const profiles = await getAllUserProfiles();
       if (!isActive()) return;
@@ -73,18 +73,19 @@ export default function AdminPage() {
           setSelectedUser(list.find(u=>u.id===requested)||null);
           window.history.replaceState(window.history.state,"",window.location.pathname);
         }
-      } else if (selectedUser) setSelectedUser(list.find(u => u.id === selectedUser.id) || null);
+      } else setSelectedUser(previous => previous ? list.find(u => u.id === previous.id) || null : null);
     } catch {
       if (isActive()) setError("Seznam uživatelů se nepodařilo načíst.");
     } finally {
       if (isActive()) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (adminAccess !== "allowed") return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("section") === "settings") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Consume a one-time browser URL instruction after hydration.
       setSection("settings");
       url.searchParams.delete("section");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
@@ -92,15 +93,20 @@ export default function AdminPage() {
     let active = true;
     void loadUsers(() => active);
     return () => { active = false; };
-  }, [adminAccess]);
+  }, [adminAccess, loadUsers]);
 
-  useEffect(() => {
-    if (adminAccess !== "allowed" || section !== "settings") return;
-    let active = true;
+  const registrationScopeKey = adminAccess + ":" + section;
+  const [registrationScope, setRegistrationScope] = useState(registrationScopeKey);
+  if (registrationScope !== registrationScopeKey) {
+    setRegistrationScope(registrationScopeKey);
     setRegistrationQuestion("");
     setRegistrationAnswer("");
     setRegistrationBusy(true);
     setRegistrationMessage("");
+  }
+  useEffect(() => {
+    if (adminAccess !== "allowed" || section !== "settings") return;
+    let active = true;
     const loadRegistrationQuestion = async () => {
       try {
         const currentUser = auth.currentUser;
@@ -265,7 +271,7 @@ export default function AdminPage() {
           <section className="tile admin-users" aria-busy={loading}>
             <div className="admin-section-heading"><Users size={21}/><div><h2>Uživatelé</h2><span>Správa účtů a oprávnění</span></div></div>
             <RecordMetrics><Metric icon={<Users/>} tone="count" label="Celkem" value={loading&&!users.length?"—":users.length}/><Metric icon={<UserCheck/>} tone="count" label="Aktivní" value={loading&&!users.length?"—":users.filter(u=>!u.blocked).length}/><Metric icon={<Ban/>} tone="count" label="Blokovaní" value={loading&&!users.length?"—":users.filter(u=>u.blocked).length}/></RecordMetrics>
-            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu" group><ChoiceField label="Typ účtu" value={userFilter} onChange={setUserFilter} options={[{value:"all",label:"Všechny"},{value:"active",label:"Aktivní"},{value:"blocked",label:"Blokované"},{value:"admin",label:"Administrátoři"}]}/></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>void loadUsers()}><RefreshCw size={16}/> Obnovit</button></div>
+            <div className="professional-form admin-user-filters"><FormField label="Vyhledat uživatele"><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Jméno nebo e-mail"/></FormField><FormField label="Typ účtu" group><ChoiceField label="Typ účtu" value={userFilter} onChange={setUserFilter} options={[{value:"all",label:"Všechny"},{value:"active",label:"Aktivní"},{value:"blocked",label:"Blokované"},{value:"admin",label:"Administrátoři"}]}/></FormField><button type="button" className="run-secondary-button" disabled={loading} onClick={()=>{setLoading(true);setError("");void loadUsers();}}><RefreshCw size={16}/> Obnovit</button></div>
             {error && !users.length ? <p role="alert" className="admin-inline-warning">{error}</p> : loading && !users.length ? <p className="admin-muted" role="status">Načítám uživatele…</p> : (
               <div className="admin-user-list">
                 {!filteredUsers.length && <p className="admin-muted">Žádný odpovídající účet.</p>}
@@ -326,3 +332,4 @@ export default function AdminPage() {
     </>
   );
 }
+

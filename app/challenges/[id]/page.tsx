@@ -73,14 +73,19 @@ export default function ChallengeDetailPage(){
    if (!current) router.push("/login");
  }), [router]);
 
+  const requestScopeKey = JSON.stringify([id,uid,reload]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
+   setLoading(true);
+   setLoadError(false);
+   setRosterError(false);
+  }
  useEffect(() => {
    if (!id || !uid) return;
    const controller = new AbortController();
    const { signal } = controller;
    const isCurrent = () => !signal.aborted && auth.currentUser?.uid === uid;
-   setLoading(true);
-   setLoadError(false);
-   setRosterError(false);
    void (async () => {
      try {
        const c = await getChallenge(id, signal);
@@ -120,7 +125,9 @@ export default function ChallengeDetailPage(){
    return () => controller.abort();
  }, [id, uid, reload]);
 
- useEffect(() => { setPage(1); setRosterLimit(10); setProfiles({}); setEditing(false); }, [id, uid]);
+ const rosterScopeKey=JSON.stringify([id,uid]);
+ const [rosterScope,setRosterScope]=useState(rosterScopeKey);
+ if(rosterScope!==rosterScopeKey){setRosterScope(rosterScopeKey);setPage(1);setRosterLimit(10);setProfiles({});setEditing(false);setChallenge(null);setParticipants([]);setMembership(null);setTeamIds([]);}
  useEffect(() => {
    let active = true;
    const pageStart = (currentPage - 1) * pageSize;
@@ -218,3 +225,4 @@ export default function ChallengeDetailPage(){
  </section>}
  </main></>;
 }
+

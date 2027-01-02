@@ -147,15 +147,15 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
   }, [showForm, showGpsRecorder, measured]);
 
   useEffect(()=>{
-    setRecoverable(null);
     const form=readFormDraft(ownerUid,type),gps=readRecorderDraft(ownerUid,type);
-    if(gps&&(!form||gps.savedAt>form.savedAt))setRecoverable("gps");else if(form)setRecoverable("form");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the actual device recovery data after hydration.
+    setRecoverable(gps&&(!form||gps.savedAt>form.savedAt)?"gps":form?"form":null);
   },[ownerUid,type]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder)return;
     if(!km&&!durationMinutes&&!durationSeconds&&!description&&!files.length)return;
     const ok=saveFormDraft(ownerUid,type,{km,minutes:durationMinutes,seconds:durationSeconds,date:activityDate,description,measured,gpsGap,track,shareTrack,submissionId:submissionIdRef.current||undefined,savedAt:Date.now()});
-    setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
+    if(ok)setRecoverable("form");setDraftMessage(ok?"Rozepsaný záznam je uložený v tomto telefonu.":"Rozepsaný záznam se nepodařilo zálohovat do telefonu.");
   },[ownerUid,type,showForm,showGpsRecorder,km,durationMinutes,durationSeconds,activityDate,description,files,measured,gpsGap,track,shareTrack]);
   useEffect(()=>{
     if(!persistEnabled.current||!showForm||showGpsRecorder||!ownerUid)return;
@@ -462,6 +462,7 @@ export default function RunForm({ type, openRequest = 0, onOpened,onTypeChange }
                 <div className="run-form-previews">
                   {previews.map((item, index) => (
                     <div key={item.url}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Local object URL; CSS covers the preview without a network request. */}
                       <img src={item.url} alt={`Náhled fotografie ${index + 1}`} />
                       <button type="button" disabled={saving||switching} onClick={() => setFiles(current => current.filter(file => file !== item.file))} aria-label={`Odebrat fotografii ${index + 1}`}>
                         ×

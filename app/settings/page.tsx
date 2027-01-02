@@ -1,4 +1,5 @@
 "use client";
+import {useBrowserPreference,useDefaultActivity} from "../lib/useBrowserPreference";
 import DateTimeField from "../components/DateTimeField";
 
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +22,8 @@ import { getUserProfile, saveUserSettings, invalidateUserProfileCache } from "..
 
 const DEFAULT_ACTIVITY_KEY = "dolni-lhota-default-activity-v1";
 
+function readHapticsPreference(){try{return localStorage.getItem("dolni-lhota-haptics-v1")!=="false";}catch{return true;}}
+
 export default function SettingsPage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
@@ -28,8 +31,8 @@ export default function SettingsPage() {
   const [appearanceReady, setAppearanceReady] = useState(false);
   const [profileError,setProfileError]=useState(false);
   const [profileRetry,setProfileRetry]=useState(0);
-  const [hapticsEnabled, setHapticsEnabledState] = useState(true);
-  const [defaultActivity, setDefaultActivity] = useState<import("../types").ActivityType>("běh");
+  const [hapticsEnabled, setHapticsEnabledState] = useBrowserPreference(readHapticsPreference,true);
+  const [defaultActivity, setDefaultActivity] = useDefaultActivity();
   const [saving, setSaving] = useState(false);
   const [trainerDeliveryReady, setTrainerDeliveryReady] = useState<boolean | null>(null);
   const [trainerNotifications, setTrainerNotifications] = useState({ enabled: false, today: false, tomorrow: false, todayTime: "07:00", tomorrowTime: "18:00" });
@@ -44,14 +47,6 @@ export default function SettingsPage() {
 
   const router = useRouter();
 
-  useEffect(() => {
-    try {
-      const cachedActivity = localStorage.getItem(DEFAULT_ACTIVITY_KEY);
-      if (cachedActivity === "běh" || cachedActivity === "chůze" || cachedActivity === "dřepy" || cachedActivity === "kliky") setDefaultActivity(cachedActivity);
-      const cachedHaptics = localStorage.getItem("dolni-lhota-haptics-v1");
-      if (cachedHaptics !== null) setHapticsEnabledState(cachedHaptics !== "false");
-    } catch {}
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -97,7 +92,7 @@ export default function SettingsPage() {
       }
     });
     return () => { active = false; unsub(); };
-  }, [router,profileRetry]);
+  }, [router,profileRetry,setDefaultActivity,setHapticsEnabledState]);
 
   const flash = (message: string, type: "success" | "error" | "info" = "success") => {
     showAppToast(message, type);
@@ -191,10 +186,12 @@ export default function SettingsPage() {
     return () => { active = false; unsubscribe(); };
   }, []);
 
+  const chatScopeKey=JSON.stringify([userId,chatEnabled]);
+  const [chatScope,setChatScope]=useState(chatScopeKey);
+  if(chatScope!==chatScopeKey){setChatScope(chatScopeKey);setChatPush(null);}
   useEffect(() => {
     if (!userId || !chatEnabled) return;
     let current = true;
-    setChatPush(null);
     getChatPushStatus().then(status => {
       if (current) setChatPush(status);
     }).catch(() => {
@@ -399,3 +396,4 @@ export default function SettingsPage() {
     </>
   );
 }
+

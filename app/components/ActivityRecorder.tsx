@@ -5,7 +5,7 @@ import ActivityMeasurementMetrics from "./ActivityMeasurementMetrics";
 import ActivityGpsStatus,{type GpsStatusTone} from "./ActivityGpsStatus";
 import { requestConfirmation } from "./AppConfirmation";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { MapPin, Pause, Play, Square, Smartphone } from "lucide-react";
 import { readRecorderDraft, saveRecorderDraft, clearRecovery, type MeasurementFinished } from "../lib/activityRecovery";
 import type { ActivityType } from "../types";
@@ -470,14 +470,22 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     };
   },[previewEnabled,ownerUid,type,initialGpsPreview]);
 
+  // The timer and browser subscriptions must remain stable while display state
+  // changes. Effect Events use the latest committed handlers, not stale closures.
+  const persistFromEffect=useEffectEvent(persist);
+  const retryGpsFromEffect=useEffectEvent(retryGps);
+  const markUnavailableFromEffect=useEffectEvent(markGpsUnavailable);
+  const stopGpsFromEffect=useEffectEvent(stopGps);
+  const startGpsFromEffect=useEffectEvent(startGps);
+
   useEffect(()=>{
     if(!running) return;
     const timer=window.setInterval(()=>{
       setElapsed(activeSecondsAt(Date.now()));
-      persist();
+      persistFromEffect();
     },1000);
     return()=>window.clearInterval(timer);
-  },[running]);
+  },[running,ownerUid,type]);
 
   useEffect(()=>{
     if(!running) return;
@@ -497,7 +505,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
           lastGpsSuccessAtRef.current = now;
           gpsWatchdogFailuresRef.current = 0;
           setAccuracy(Math.round(pos.coords.accuracy));
-          if(gpsUnavailableRef.current && pos.coords.accuracy <= GPS_FALLBACK_ACCURACY)retryGps();
+          if(gpsUnavailableRef.current && pos.coords.accuracy <= GPS_FALLBACK_ACCURACY)retryGpsFromEffect();
           else if(!gpsUnavailableRef.current)fixHandlerRef.current?.(pos);
         },
         err=>{
@@ -509,7 +517,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
             : Date.now() - lastGpsSuccessAtRef.current;
 
           if(err.code===1 || err.code===2) {
-            markGpsUnavailable(err.code===1
+            markUnavailableFromEffect(err.code===1
               ? "Přístup k poloze není povolen. Zapni polohu v telefonu a zkus GPS znovu."
               : "GPS není dostupné. Zapni polohu v telefonu a zkus GPS znovu.");
             return;
@@ -519,7 +527,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
           // místo chyby 2. Teprve několik po sobě jdoucích timeoutů označí GPS
           // jako nedostupné, aby krátký výpadek signálu nezastavil měření.
           if(err.code===3 && gpsWatchdogFailuresRef.current >= 3 && lastSuccessAge > 8000) {
-            markGpsUnavailable("GPS není dostupné. Zapni polohu v telefonu a zkus GPS znovu.");
+            markUnavailableFromEffect("GPS není dostupné. Zapni polohu v telefonu a zkus GPS znovu.");
           }
         },
         {enableHighAccuracy:true,maximumAge:0,timeout:2000}
@@ -527,7 +535,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     },2500);
 
     return()=>{active=false;window.clearInterval(watchdog);};
-  },[running]);
+  },[running,ownerUid,type]);
 
   useEffect(()=>{
     const onVisibility=()=>{
@@ -536,7 +544,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
         hiddenAtRef.current ??= Date.now();
         if(runningRef.current){
           setBackgrounded(true);
-          persist();
+          persistFromEffect();
         }
         if(keepScreenOnRef.current) releaseWakeLock(false);
         return;
@@ -549,14 +557,14 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
         const fixAt=filterRef.current.lastGoodAt;
         if(fixAt===null || Date.now()-fixAt>=GPS_BACKGROUND_GAP_MS){
           flagGap();
-          stopGps();
-          if(!startGps()) markGpsUnavailable("GPS se po návratu nepodařilo spustit. Zkus GPS znovu.");
-          persist();
+          stopGpsFromEffect();
+          if(!startGpsFromEffect()) markUnavailableFromEffect("GPS se po návratu nepodařilo spustit. Zkus GPS znovu.");
+          persistFromEffect();
         }
       }
       void acquireWakeLock();
     };
-    const onPageHide=()=>{if(runningRef.current)persist();};
+    const onPageHide=()=>{if(runningRef.current)persistFromEffect();};
     document.addEventListener("visibilitychange",onVisibility);
     window.addEventListener("pageshow",onVisibility);
     window.addEventListener("pagehide",onPageHide);
@@ -576,6 +584,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
   useEffect(()=>{
     const saved=readRecorderDraft(ownerUid,type);
     if(saved){
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the persisted GPS session from device storage after mount.
       if (saved.hasGap || saved.running) flagGap();
       updateTrack(saved.track??[]);lastPersisted.current=null;
       distanceRef.current=saved.distance;setDistance(saved.distance);setElapsed(saved.elapsed);
@@ -586,6 +595,7 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
       }else setGpsError("Dokončené měření bylo obnoveno. Můžeš ho použít pro záznam.");
     }
     return()=>{if(runningRef.current)persist();startedAtRef.current=null;runningRef.current=false;stopGps();releaseWakeLock();};
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Cleanup must persist to the original owner/activity scope, not the next render.
   },[ownerUid,type]);
 
 
@@ -606,11 +616,12 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
     }
   };
 
+  const cancelAcquisitionFromEffect=useEffectEvent(cancelAcquisition);
   useEffect(()=>{
     if(!requestingLocation)return;
-    const timeout=window.setTimeout(()=>cancelAcquisition(true),GPS_ACQUIRE_TIMEOUT);
+    const timeout=window.setTimeout(()=>cancelAcquisitionFromEffect(true),GPS_ACQUIRE_TIMEOUT);
     return()=>window.clearTimeout(timeout);
-  },[requestingLocation]);
+  },[requestingLocation,ownerUid,type]);
 
   const status=requestingLocation
     ? "Zpřesňuji GPS…"
@@ -679,5 +690,6 @@ export function WebActivityRecorder({ type, onFinished, ownerUid,onActiveChange,
 }
 
 export default function ActivityRecorder(props:{type:ActivityType;ownerUid?:string;onFinished?:MeasurementFinished;onActiveChange?:(active:boolean)=>void;initialGpsPreview?:GpsPreviewSession}){return hasNativeGps()?<NativeGpsRecorder {...props}/>:<WebActivityRecorder {...props}/>;}
+
 
 

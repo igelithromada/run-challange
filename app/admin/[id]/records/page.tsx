@@ -1,7 +1,8 @@
 "use client";
+import {useDefaultActivity} from "../../../lib/useBrowserPreference";
 import { requestConfirmation } from "../../../components/AppConfirmation";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { auth } from "../../../lib/firebase";
 import useAdminGuard from "../../../lib/useAdminGuard";
@@ -23,13 +24,7 @@ export default function RecordsPage() {
   const { id } = useParams() as { id:string };
   const router = useRouter();
   const [menuVisible,setMenuVisible] = useState(false);
-  const [selectedType,setSelectedType] = useState<import("../../../types").ActivityType>("běh");
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-      if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setSelectedType(cached);
-    } catch {}
-  }, []);
+  const [selectedType, setSelectedType] = useDefaultActivity();
   const [lightbox,setLightbox] = useState<{urls:string[];index:number}|null>(null);
 
   const runsQuery = useMemo(() => userRunsQuery(id || "__none__"), [id]);
@@ -98,3 +93,4 @@ export default function RecordsPage() {
     {lightbox&&lightbox.urls[lightbox.index]&&<PhotoViewer url={lightbox.urls[lightbox.index]} onClose={()=>setLightbox(null)} canNavigate={lightbox.urls.length>1} onMove={lightbox.urls.length>1?direction=>setLightbox(s=>s&&({...s,index:(s.index+direction+s.urls.length)%s.urls.length})):undefined} footer={<strong>{lightbox.index+1} / {lightbox.urls.length}</strong>}/>}
   </>;
 }
+

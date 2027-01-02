@@ -21,7 +21,6 @@ export default function AndroidDownload(){
  const [revision,setRevision]=useState(0);
  useEffect(()=>{
    let active=true;const ctrl=new AbortController();
-   setLoading(true);setFailed(false);
    void fetch("/api/android/latest",{signal:ctrl.signal}).then(async res=>{
      if(!res.ok)throw new Error("Release unavailable");
      const data=await res.json() as Release;
@@ -41,7 +40,7 @@ export default function AndroidDownload(){
          <a className="run-primary-button" href={release.url}><Download size={19}/> Stáhnout APK</a>
        </>}
        {loading&&!release&&<p role="status">Zjišťuji aktuální verzi…</p>}
-       {failed&&<><p role="status">Informace o nejnovější verzi se nepodařilo načíst.</p><a className="run-secondary-button" href={releasesPage}>Otevřít stránku se stažením</a><button type="button" className="run-secondary-button" onClick={()=>setRevision(i=>i+1)}><RefreshCw size={17}/> Zkusit znovu</button></>}
+       {failed&&<><p role="status">Informace o nejnovější verzi se nepodařilo načíst.</p><a className="run-secondary-button" href={releasesPage}>Otevřít stránku se stažením</a><button type="button" className="run-secondary-button" onClick={()=>{setLoading(true);setFailed(false);setRevision(i=>i+1);}}><RefreshCw size={17}/> Zkusit znovu</button></>}
        <ol className="android-install-steps">
          <li>Stáhni soubor APK a otevři ho.</li>
          <li>Pokud Android požádá o povolení instalace z tohoto zdroje, povol ji pro tuto instalaci. Po dokončení můžeš povolení zase vypnout.</li>
@@ -52,3 +51,4 @@ export default function AndroidDownload(){
    </main>
  </>;
 }
+

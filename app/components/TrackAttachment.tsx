@@ -56,9 +56,9 @@ export default function TrackAttachment({preview,overviewJson,points,runId,allow
  const [open,setOpen]=useState(false),[removed,setRemoved]=useState(false);
  const [near,setNear]=useState(compact);
  const viewer=useAuthUid();
- const trackKey=useMemo(()=>JSON.stringify([viewer,runId,preview,overviewJson]),[viewer,runId,preview,overviewJson]);
- const [loaded,setLoaded]=useState<{key:string;track?:TrackPoint[];error?:string}|null>(null);
  const [retry,setRetry]=useState(0);
+ const trackKey=useMemo(()=>JSON.stringify([viewer,runId,preview,overviewJson,retry]),[viewer,runId,preview,overviewJson,retry]);
+ const [loaded,setLoaded]=useState<{key:string;track?:TrackPoint[];error?:string}|null>(null);
  const current=loaded?.key===trackKey?loaded:null;
  const track=points??current?.track??null;
  const ref=useRef<HTMLDivElement>(null);
@@ -68,6 +68,7 @@ export default function TrackAttachment({preview,overviewJson,points,runId,allow
  useEffect(()=>{
   if(near||removed)return;
   const element=ref.current;if(!element)return;
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Fallback for browsers without IntersectionObserver; it is an external capability check.
   if(typeof IntersectionObserver==="undefined"){setNear(true);return;}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
@@ -81,7 +82,6 @@ export default function TrackAttachment({preview,overviewJson,points,runId,allow
  useEffect(()=>{
   if(!needsTrack||!runId)return;
   const ctrl=new AbortController();
-  setLoaded(null);
   void loadTrack(runId,ctrl.signal).then(result=>{
    if(!ctrl.signal.aborted)setLoaded({key:trackKey,track:result});
   }).catch(error=>{

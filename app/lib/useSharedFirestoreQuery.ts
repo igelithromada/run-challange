@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import { onSnapshot, Query, QueryDocumentSnapshot } from "firebase/firestore";
@@ -82,18 +82,11 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
   const [authUid, setAuthUid] = useState<string | null>(auth.currentUser?.uid || null);
   useEffect(() => onAuthStateChanged(auth, user => setAuthUid(user?.uid || null)), []);
   const cacheKey = `${authUid || "signed-out"}:${queryKey}`;
-  const [local, setLocal] = useState<{ key: string; state: SharedQueryState<T> }>(() => ({
-    key: cacheKey,
-    state: (cache.get(cacheKey)?.state as SharedQueryState<T>) || emptyState<T>(),
-  }));
-
-  const state =
-    local.key === cacheKey
-      ? local.state
-      : (cache.get(cacheKey)?.state as SharedQueryState<T>) || emptyState<T>();
-
-  useEffect(() => {
-    if (!authUid || !enabled) return;
+  const getSnapshot = useCallback(() => authUid && enabled
+    ? (cache.get(cacheKey)?.state as SharedQueryState<T> | undefined) ?? signedOutState
+    : signedOutState, [authUid, enabled, cacheKey, signedOutState]);
+  const subscribe = useCallback((onStoreChange: () => void) => {
+    if (!authUid || !enabled) return () => {};
     let entry = cache.get(cacheKey);
 
     if (!entry) {
@@ -111,13 +104,8 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     current.touched = Date.now();
 
     let active = true;
-    const notify = (next: SharedQueryState<unknown>) => {
-      if (!active) return;
-      setLocal({ key: cacheKey, state: next as SharedQueryState<T> });
-    };
-
+    const notify = () => { if (active) onStoreChange(); };
     current.listeners.add(notify);
-    setLocal({ key: cacheKey, state: current.state as SharedQueryState<T> });
 
     if (!current.unsubscribe) {
       current.unsubscribe = onSnapshot(
@@ -181,6 +169,6 @@ export function useSharedFirestoreQuery<T = Record<string, unknown>>(
     };
   }, [cacheKey, source, authUid, enabled]);
 
-  return authUid && enabled ? state : signedOutState;
+  return useSyncExternalStore(subscribe, getSnapshot, () => signedOutState);
 }
 

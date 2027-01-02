@@ -1,4 +1,5 @@
 "use client";
+import {useBrowserPreference} from "../lib/useBrowserPreference";
 
 import { useEffect, useId, useState } from "react";
 import { HexColorPicker } from "react-colorful";
@@ -25,9 +26,8 @@ const schemes = [
 ] as const;
 
 export default function AppearanceSettings({ appearance, disabled, onSave, onPreview, onPreviewEnd }: Props) {
-  const [effects,setEffects]=useState(true);
-  const [layer,setLayer]=useState<WeatherLayer>("background");
-  useEffect(()=>{setEffects(readWeatherEffects());setLayer(readWeatherLayer());},[]);
+  const [effects,setEffects]=useBrowserPreference(readWeatherEffects,true);
+  const [layer,setLayer]=useBrowserPreference<WeatherLayer>(readWeatherLayer,"background");
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
   const [automaticStatus, setAutomaticStatus] = useState("");
@@ -127,3 +127,4 @@ export default function AppearanceSettings({ appearance, disabled, onSave, onPre
     </section>
   );
 }
+

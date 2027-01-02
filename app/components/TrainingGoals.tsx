@@ -33,12 +33,17 @@ export default function TrainingGoals({
   const weeklyValid=validGoal(weekly), monthlyValid=validGoal(monthly);
   const changed=Number(weekly)!==saved.weekly||Number(monthly)!==saved.monthly;
   const validationMessage=strength?"Zadej kladný celý počet opakování.":"Zadej kladnou vzdálenost.";
-  useEffect(() => {
-    let active = true;
+  const requestScopeKey = JSON.stringify([uid,type]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
     setLoading(true);
     setFailed(false);
     setMessageError(false);
     setMessage("");
+  }
+  useEffect(() => {
+    let active = true;
     getUserProfile(uid)
       .then((profile) => {
         if (!active) return;
@@ -193,3 +198,4 @@ export default function TrainingGoals({
     </section>
   );
 }
+

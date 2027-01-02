@@ -1,3 +1,4 @@
+import Image from "next/image";
 import typeStyles from "./EventType.module.css";
 import type { ActivityType } from "../types";
 import UserAvatar from "./UserAvatar";
@@ -32,7 +33,7 @@ export function ActivityCardHeading({ nickname, avatarUrl, activityType, date, b
     </time>}
   >
     <div className="activity-kind-row"><small className={`activity-kind-label ${typeStyles.sportLabel}`} data-sport={sport}><ActivityTypeIcon type={sport} size={16}/>{activityLabel(sport)}</small>{points}</div>
-    {teamName && <small className="activity-team-line"><span className="activity-team-avatar">{teamAvatarUrl ? <img src={cloudinaryImageUrl(teamAvatarUrl, 48)} alt="" loading="lazy" decoding="async" /> : "T"}</span><b>Tým</b> · {teamName}</small>}
+    {teamName && <small className="activity-team-line"><span className="activity-team-avatar">{teamAvatarUrl ? <Image unoptimized width={48} height={48} src={cloudinaryImageUrl(teamAvatarUrl, 48)} alt="" loading="lazy" decoding="async" /> : "T"}</span><b>Tým</b> · {teamName}</small>}
   </RecordCardHeading>;
 }
 
@@ -74,3 +75,4 @@ export function ActivityCardStats({ activityType, run }: {
     </RecordMetrics>
   </>;
 }
+

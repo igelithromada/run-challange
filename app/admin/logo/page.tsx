@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,12 +33,12 @@ export default function AdminLogoPage() {
           <section className={`tile ${styles.card}`}>
             <h2>Ikona na ploše</h2>
             {/* Same generated image as the install manifest, without a separate mockup. */}
-            <img className={styles.appIcon} src="/lhota-launch-512.png" alt="Ikona aplikace Dolní Lhota v pohybu" width={160} height={160}/>
+            <Image unoptimized className={styles.appIcon} src="/lhota-launch-512.png" alt="Ikona aplikace Dolní Lhota v pohybu" width={160} height={160}/>
           </section>
           <section className={`tile ${styles.card}`}>
             <h2>Logo v e-mailech</h2>
             <div className={styles.emailBrand}>
-              <img src="/lhota-email-logo-mono.png" alt="Logo Dolní Lhota v pohybu" width={110} height={84}/>
+              <Image unoptimized src="/lhota-email-logo-mono.png" alt="Logo Dolní Lhota v pohybu" width={110} height={84}/>
               <strong>Dolní Lhota</strong><span>v pohybu</span>
             </div>
           </section>
@@ -46,3 +47,4 @@ export default function AdminLogoPage() {
     </main>
   </>;
 }
+

@@ -154,6 +154,7 @@ export default function WeatherCard() {
 
   useEffect(() => {
     mounted.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Starting external weather I/O updates its pending status and supports cancellation.
     void loadWeather();
     // Advance the first visible hour even while the page remains open.
     const clock = window.setInterval(() => setNow(Date.now()), 30000);
@@ -185,3 +186,4 @@ export default function WeatherCard() {
 
   return <WeatherCardView weather={weather} now={now} refreshing={refreshing} locating={locating} usingGps={usingGps} followLocation={followLocation} locationName={locationName} locationError={locationError} locationStatus={locationStatus} error={error} refreshStatus={refreshStatus} showModelInfo={showModelInfo} chooseLocation={chooseLocation} loadWeather={loadWeather} setShowModelInfo={setShowModelInfo}/>;
 }
+

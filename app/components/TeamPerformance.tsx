@@ -27,17 +27,17 @@ export default function TeamPerformance({id,uid,members,managerId}: {
   const [type,setType] = useState<ActivityType>("běh");
   const [metric,setMetric] = useState<"km"|"tempo">("km");
   const [data,setData] = useState<{key:string;bySport:Record<ActivityType,Entry[]>}|null>(null);
-  const [error,setError] = useState(false);
+  const [errorKey,setErrorKey]=useState("");
   const [retry,setRetry] = useState(0);
   const from = periodStart(period,new Date());
   const key = JSON.stringify([id,uid,from,retry]);
+  const error=errorKey===key;
   useEffect(()=>{
     if(!uid || auth.currentUser?.uid!==uid) return;
     const controller = new AbortController();
-    setError(false);
     void readCommunity<{bySport:Record<ActivityType,Entry[]>}>("teamResults",id,{signal:controller.signal,filters:{activityType:"all",from,to:""}}).then(result=>{
       if(!controller.signal.aborted && auth.currentUser?.uid===uid) setData({key,bySport:result.bySport});
-    }).catch(()=>{if(!controller.signal.aborted)setError(true);});
+    }).catch(()=>{if(!controller.signal.aborted)setErrorKey(key);});
     return ()=>controller.abort();
   },[id,uid,from,key]);
   const entry = data?.key===key ? data.bySport[type]?.[0] || null : null;
@@ -57,7 +57,7 @@ export default function TeamPerformance({id,uid,members,managerId}: {
     </section>
     <RecordCard className="team-performance">
       {loading && <p role="status">Načítám výkony týmu…</p>}
-      {error && <p role="alert">Výsledky nejsou dostupné. <button type="button" onClick={()=>{setError(false);setRetry(v=>v+1);}}>Zkusit znovu</button></p>}
+      {error && <p role="alert">Výsledky nejsou dostupné. <button type="button" onClick={()=>{setErrorKey("");setRetry(v=>v+1);}}>Zkusit znovu</button></p>}
       {!loading && !error && !entry && <p>Tým nebyl nalezen.</p>}
       {entry && <><ResultMetrics totals={entry} type={type} summary/>{!entry.count && <p>V tomto období tým nemá žádné aktivity.</p>}</>}
     </RecordCard>
@@ -75,3 +75,4 @@ export default function TeamPerformance({id,uid,members,managerId}: {
     </section> : members && <PeopleList id="clenove" title="Členové" people={members} managerId={managerId} empty="Tým nemá žádné členy."/>}
   </>;
 }
+

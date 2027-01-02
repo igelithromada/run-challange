@@ -16,7 +16,7 @@ export default function ActivityOutbox(){
  const [sendingId,setSendingId]=useState<string|null>(null);
  const [online,setOnline]=useState(true);
  const [storageError,setStorageError]=useState("");
- useEffect(()=>onAuthStateChanged(auth,u=>setUid(u?.uid||"")),[]);
+ useEffect(()=>onAuthStateChanged(auth,u=>{setUid(u?.uid||"");setSendingId(null);}),[]);
  useEffect(()=>{
   let active=true,revision=0,knownCount=-1,locking=false;
   const refresh=async()=>{
@@ -81,8 +81,8 @@ export default function ActivityOutbox(){
    else void flushUnlocked();
   };
   const storageChanged=(event:StorageEvent)=>{if(event.key===OUTBOX_STORAGE_KEY)trigger();};
-  setSendingId(null);
-  trigger();
+  // Start the external queue after subscriptions are installed; cleanup cancels stale work.
+  queueMicrotask(trigger);
   window.addEventListener("online",trigger);window.addEventListener("offline",trigger);
   window.addEventListener(OUTBOX_CHANGE,trigger);window.addEventListener("storage",storageChanged);
   window.addEventListener("focus",trigger);document.addEventListener("visibilitychange",trigger);

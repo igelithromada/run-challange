@@ -11,8 +11,11 @@ const OFFER_DELAY_MS=5*60_000;
 export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:string;chatEnabled:boolean}){
  const [offer,setOffer]=useState(false),[busy,setBusy]=useState(false);
  const [channels,setChannels]=useState({chat:false,trainer:false});
+ const offerScopeKey=JSON.stringify([uid,chatEnabled]);
+ const [offerScope,setOfferScope]=useState(offerScopeKey);
+ if(offerScope!==offerScopeKey){setOfferScope(offerScopeKey);setOffer(false);}
  useEffect(()=>{
-  let active=true;setOffer(false);
+  let active=true;
   if(!uid||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="default")return;
   try{if(localStorage.getItem(key(uid)))return;}catch{}
   let elapsed=0;
@@ -74,3 +77,4 @@ export default function NotificationPermissionOffer({uid,chatEnabled}:{uid:strin
   document.body,
  );
 }
+

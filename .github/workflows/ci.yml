@@ -44,7 +44,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Kontrola ESLintu
-        run: npm run lint -- --max-warnings 80
+        run: npm run lint -- --max-warnings 0
 
       - name: Regresní testy týmů a výzev
         if: ${{ !cancelled() }}

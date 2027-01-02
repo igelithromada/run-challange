@@ -43,7 +43,7 @@ export default function RouteElevationProfile({
       paths[paths.length - 1].push(`${x.toFixed(3)},${y.toFixed(2)}`);
     }
     return paths;
-  }, [samples, displaySamples, min, max, distance]);
+  }, [displaySamples, min, max, distance]);
   if (min === null || max === null || distance <= 0) return null;
   const range = Math.max(1, max - min),
     px = (sample: RouteSample) => (sample.distanceKm / distance) * 100,
@@ -157,5 +157,6 @@ export default function RouteElevationProfile({
     </div>
   );
 }
+
 
 

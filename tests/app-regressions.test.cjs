@@ -174,7 +174,7 @@ test('API authentication checks token revocation and rejects accounts during del
 
 test('shared queries return a stable empty snapshot while authentication is loading',()=>{
   let index=0;const slots=[];
-  const hooks={useMemo:fn=>{const i=index++;return slots[i]??(slots[i]=fn());},useState:initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>slots[i]=value];},useEffect:()=>{index++;}};
+  const hooks={useMemo:fn=>{const i=index++;return slots[i]??(slots[i]=fn());},useState:initial=>{const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return [slots[i],value=>slots[i]=value];},useEffect:()=>{index++;},useCallback:fn=>fn,useSyncExternalStore:(_subscribe,getSnapshot)=>getSnapshot()};
   const hook=loadIsolated('app/lib/useSharedFirestoreQuery.ts',{react:hooks,'firebase/auth':{},'./firebase':{auth:{currentUser:null}},'firebase/firestore':{}}).useSharedFirestoreQuery;
   const source={};index=0;const first=hook('runs',source);index=0;const second=hook('runs',source);
   assert.equal(first.data,second.data);assert.equal(first.loading,true);
@@ -234,4 +234,59 @@ test('live custom color preview is temporary and restores the committed theme', 
   theme.clearCustomPreview();
   assert.equal(document.documentElement.dataset.appearance,'custom');
   assert.equal(values['--custom-theme-color'],'#BEF417');
+});
+
+
+test('browser preference uses the hydration fallback, then a browser snapshot and a deliberate local selection',()=>{
+  let selected, browser=false;
+  const localStorage={getItem:()=> 'chůze'};
+  const hooks={
+    useState:()=>[selected,value=>{selected=value;}],
+    useSyncExternalStore:(_subscribe,read,server)=>browser?read():server()
+  };
+  const {useDefaultActivity}=loadIsolated('app/lib/useBrowserPreference.ts',{react:hooks},{localStorage});
+  assert.equal(useDefaultActivity()[0],'běh');
+  browser=true;
+  const [type,choose]=useDefaultActivity();
+  assert.equal(type,'chůze');
+  choose('kliky');
+  assert.equal(useDefaultActivity()[0],'kliky');
+});
+
+test('shared query cache notifies subscribers, deduplicates listeners and isolates an account switch',()=>{
+  let uid='a', sourceListener, errorListener, subscriptions=0, unsubscribes=0, notified=0;
+  let latestSubscribe, latestSnapshot;
+  const hooks={
+    useMemo:fn=>fn(),
+    useState:()=>[uid,()=>{}],
+    useEffect:()=>{},
+    useCallback:fn=>fn,
+    useSyncExternalStore:(subscribe,snapshot)=>{latestSubscribe=subscribe;latestSnapshot=snapshot;return snapshot();}
+  };
+  const auth={currentUser:{uid}};
+  const {useSharedFirestoreQuery}=loadIsolated('app/lib/useSharedFirestoreQuery.ts',{
+    react:hooks,'firebase/auth':{},'./firebase':{auth},
+    'firebase/firestore':{onSnapshot:(_source,_options,success,error)=>{subscriptions++;sourceListener=success;errorListener=error;return()=>{unsubscribes++;};}}
+  });
+  const source={};
+  assert.equal(useSharedFirestoreQuery('runs',source).loading,true);
+  const a=latestSubscribe(()=>notified++);
+  const b=latestSubscribe(()=>notified++);
+  assert.equal(subscriptions,1);
+  const doc={id:'a-only',data:()=>({uid:'a'})};
+  sourceListener({docs:[doc],docChanges:()=>[{doc}],metadata:{fromCache:false,hasPendingWrites:false}});
+  assert.equal(notified,2);
+  assert.equal(latestSnapshot().data[0].id,'a-only');
+  errorListener(Object.assign(new Error('permission denied'),{code:'permission-denied'}));
+  assert.equal(latestSnapshot().data.length,0);
+  assert.equal(notified,4);
+  sourceListener({docs:[doc],docChanges:()=>[{doc}],metadata:{fromCache:false,hasPendingWrites:false}});
+  a(); assert.equal(unsubscribes,0);
+  b(); assert.equal(unsubscribes,1);
+  uid='b';auth.currentUser={uid};
+  const next=useSharedFirestoreQuery('runs',source);
+  assert.equal(next.data.length,0);
+  assert.equal(next.loading,true);
+  uid=null;auth.currentUser=null;
+  assert.equal(useSharedFirestoreQuery('runs',source).data.length,0);
 });

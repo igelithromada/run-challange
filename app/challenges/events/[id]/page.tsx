@@ -1,6 +1,6 @@
 "use client";
 import BackButton from "../../../components/BackButton";
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 import {onAuthStateChanged} from "firebase/auth";
 import {Save,LogOut,Users,UserCheck,Activity,Pencil} from "lucide-react";
@@ -25,29 +25,35 @@ export default function EventDetailPage(){
  const router=useRouter(),params=useParams<{id:string}>(),id=String(params.id||"");
  const [uid,setUid]=useState(""),[menu,setMenu]=useState(false),[item,setItem]=useState<EventItem|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),[busy,setBusy]=useState(false),[editing,setEditing]=useState(false),[draft,setDraft]=useState(emptyEvent),[reload,setReload]=useState(0),[now,setNow]=useState(Date.now),[profiles,setProfiles]=useState<Record<string,PublicProfileData>>({}),[rosterLimit,setRosterLimit]=useState(10);
  useEffect(()=>onAuthStateChanged(auth,u=>{setUid(u?.uid||"");if(!u)router.push("/login");}),[router]);
+ const startsAt=item?.startsAt, endsAt=item?eventEnd(item):undefined;
  useEffect(()=>{
   let timer:ReturnType<typeof setTimeout>|undefined;
   const sync=()=>{if(timer!==undefined)clearTimeout(timer);if(document.hidden)return;const current=Date.now();setNow(current);
-    const nextBoundary=[item?.startsAt,item ? eventEnd(item) : undefined].filter((value):value is number=>typeof value==="number"&&value>current).sort((a,b)=>a-b)[0];
+    const nextBoundary=[startsAt,endsAt].filter((value):value is number=>typeof value==="number"&&value>current).sort((a,b)=>a-b)[0];
     timer=setTimeout(sync,Math.min(60000,nextBoundary?nextBoundary-current:60000));
   };
   sync();document.addEventListener("visibilitychange",sync);
   return()=>{if(timer!==undefined)clearTimeout(timer);document.removeEventListener("visibilitychange",sync);};
- },[item?.startsAt,item?.endsAt]);
- async function request(body?:object,signal?:AbortSignal){
+ },[startsAt,endsAt]);
+ const request=useCallback(async (body?:object,signal?:AbortSignal)=>{
   const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
   const token=await u.getIdToken();
   const response=await fetch("/api/community-events"+(body?"":"?id="+encodeURIComponent(id)),{method:body?"POST":"GET",cache:"no-store",signal,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify({id,...body})}:{})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Operaci se nepodařilo dokončit.");return data;
- }
+ },[uid,id]);
+  const requestScopeKey = JSON.stringify([uid,id,reload]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
+  setLoading(true);setError(false);setItem(null);setEditing(false);
+  }
  useEffect(()=>{
   if(!uid||!id)return;
   const controller=new AbortController();
-  setLoading(true);setError(false);setItem(null);setEditing(false);
   void request(undefined,controller.signal).then(data=>{if(!controller.signal.aborted)setItem(data.item);}).catch(()=>{if(!controller.signal.aborted)setError(true);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
   const timer=setInterval(()=>{if(!document.hidden)void request(undefined,controller.signal).then(data=>{if(!controller.signal.aborted)setItem(data.item);}).catch(()=>{});},60000);
   return()=>{controller.abort();clearInterval(timer);};
- },[uid,id,reload]);
+ },[uid,id,reload,request]);
  const memberIds=Object.keys(item?.members||{});
  const rosterKey=JSON.stringify(memberIds.slice(0,rosterLimit));
  useEffect(()=>{
@@ -82,3 +88,4 @@ export default function EventDetailPage(){
  </>}
  </main></>;
 }
+

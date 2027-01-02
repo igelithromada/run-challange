@@ -13,7 +13,9 @@ export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMov
   const [transform,setTransform]=useState<PhotoTransform>({zoom:1,x:0,y:0}), current=useRef(transform);
   const update=(next:PhotoTransform)=>{current.current=next;setTransform(next);};
   useEffect(()=>{const element=dialog.current;if(!element)return;element.showModal();const unlock=lockOverlayScroll();return()=>{element.close();unlock();};},[]);
-  useEffect(()=>{update({zoom:1,x:0,y:0});pointers.current.clear();swipe.current=null;pinched.current=false;},[url]);
+  const [previousUrl,setPreviousUrl]=useState(url);
+  if(previousUrl!==url){setPreviousUrl(url);setTransform({zoom:1,x:0,y:0});}
+  useEffect(()=>{current.current={zoom:1,x:0,y:0};pointers.current.clear();swipe.current=null;pinched.current=false;},[url]);
   const zoom=(factor:number)=>{const box=pane.current?.getBoundingClientRect();update(clampPhoto({...current.current,zoom:current.current.zoom*factor},box?.width||0,box?.height||0));};
   return <dialog ref={dialog} className="shared-photo-viewer" aria-label={onMove ? "Galerie fotografií" : alt} onCancel={event=>{event.preventDefault();onClose();}} onKeyDown={event=>{
     if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();if(!deleting)onMove?.(event.key==="ArrowLeft"?-1:1);}
@@ -38,8 +40,10 @@ export default function PhotoViewer({url,alt="Fotografie aktivity",onClose,onMov
         swipe.current=null;
       }
     }} onPointerCancel={()=>{pointers.current.clear();swipe.current=null;pinched.current=true;}}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Already resized by Cloudinary; preserve natural aspect ratio during pinch and pan. */}
       <img src={cloudinaryImageUrl(url,1600)} alt={alt} draggable={false} style={{transform:`translate(${transform.x}px,${transform.y}px) scale(${transform.zoom})`}}/>
     </div>
     <footer className="shared-photo-footer">{footer}<small>{onMove ? "Přejetím změníš fotku, dvěma prsty ji přiblížíš." : "Dvěma prsty fotku přiblížíš."}</small></footer>
   </dialog>;
 }
+

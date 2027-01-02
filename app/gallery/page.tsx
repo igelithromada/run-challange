@@ -67,7 +67,8 @@ function GalleryContents({ uid }: { uid: string }) {
   useEffect(() => {
     const version = ++generation.current;
     queueMicrotask(() => { if (generation.current === version) void loadPage({ mode: "dated" }); });
-    return () => { generation.current++; inFlight.current = null; };
+    const invalidateRequests=()=>{generation.current++;};
+    return () => { invalidateRequests(); inFlight.current = null; };
   }, [loadPage]);
 
   useEffect(() => {
@@ -140,3 +141,4 @@ function GalleryContents({ uid }: { uid: string }) {
     />}
   </>;
 }
+

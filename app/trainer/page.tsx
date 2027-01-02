@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../lib/useBrowserPreference";
 import MonthYearHeading from "../components/MonthYearChooser";
 import {selectableMonth} from "../lib/monthSelection";
 import CloseButton from "../components/CloseButton";
@@ -43,13 +44,7 @@ export default function TrainerPage(){
  const [dates,setDates]=useState<string[]>([]);
  const [dayKm,setDayKm]=useState<Record<string,string>>({});
  const [selectedDate,setSelectedDate]=useState("");
- const [type,setType]=useState<ActivityType>("běh");
- useEffect(() => {
-   try {
-     const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-     if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setType(cached);
-   } catch {}
- }, []);
+ const [type, setType] = useDefaultActivity();
  const [profileLoading,setProfileLoading]=useState(true);
  const [profileError,setProfileError]=useState(false);
  const [reloadProfile,setReloadProfile]=useState(0);
@@ -109,19 +104,21 @@ export default function TrainerPage(){
  const loading = profileLoading || runsState.loading;
 
 
- useEffect(()=>{
-   const key=type+"|"+currentMonth;
-   const p=plansByKey[key]||null;
+ const loadedPlanKey=type+"|"+currentMonth;
+ const [previousPlanScope,setPreviousPlanScope]=useState({key:loadedPlanKey,plans:plansByKey});
+ if(previousPlanScope.key!==loadedPlanKey||previousPlanScope.plans!==plansByKey){
+   setPreviousPlanScope({key:loadedPlanKey,plans:plansByKey});
+   const p=plansByKey[loadedPlanKey]||null;
    setPlan(p);
    setDates(Array.isArray(p?.dates)?p!.dates:[]);
    setDayKm(p?Object.fromEntries((p.dates||[]).map(d=>[d,String(p.dayKm?.[d]??"")])):{});
    setSelectedDate(dateKey(month));
    setBulkDates([]);
    setBulkMode(false);
- },[type,currentMonth,plansByKey]);
+ }
 
 
- useEffect(()=>{ if(!selectedDate||!selectedDate.startsWith(currentMonth)) setSelectedDate(dateKey(month)); },[currentMonth,selectedDate,month]);
+ if(!selectedDate||!selectedDate.startsWith(currentMonth)) setSelectedDate(dateKey(month));
 
  const strength = isStrengthActivity(type), unit = activityUnit(type);
  const actualByDate = new Map<string, number>();
@@ -334,3 +331,4 @@ export default function TrainerPage(){
   </OverlayDialog>}
  </>
 }
+

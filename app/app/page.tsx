@@ -85,7 +85,8 @@ export default function Page() {
         try { localStorage.setItem("dolni-lhota-default-activity-v1", remoteActivity); } catch {}
       } catch {}
     });
-    return () => { active = false; viewerGeneration.current++; unsubAuth(); };
+    const invalidateRequests=()=>{viewerGeneration.current++;};
+    return () => { active = false; invalidateRequests(); unsubAuth(); };
   }, [router]);
 
   useEffect(() => {
@@ -234,4 +235,5 @@ export default function Page() {
     </>
   );
 }
+
 

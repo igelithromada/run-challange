@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../lib/useBrowserPreference";
 import ActivityPointSummary from "../components/ActivityPointSummary";
 import { returnMotivation } from "../lib/returnMotivation";
 import PersonalComparison from "../components/PersonalComparison";
@@ -24,7 +25,7 @@ import ProgressChart from "../components/ProgressChart";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import LoadingSkeleton from "../components/LoadingSkeleton";
-import ActivityTypeSelector, { ActivityType, ActivityTypeIcon } from "../components/ActivityTypeSelector";
+import ActivityTypeSelector, { ActivityTypeIcon } from "../components/ActivityTypeSelector";
 import type { RunData } from "../types";
 import { personalHistoryQuery } from "../lib/services/runs";
 
@@ -34,13 +35,7 @@ export default function ProgressPage() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [registeredAt,setRegisteredAt]=useState<string|undefined>();
   const [uid, setUid] = useState("");
-  const [goalType, setGoalType] = useState<ActivityType>("běh");
- useEffect(() => {
-   try {
-     const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-     if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setGoalType(cached);
-   } catch {}
- }, []);
+  const [goalType, setGoalType] = useDefaultActivity();
   useEffect(() => onAuthStateChanged(auth, user => {
     if (!user) { router.push("/login"); return; }
     setUid(user.uid);

@@ -19,6 +19,7 @@ export default function InstallPwaPrompt({compact=false, type="běh"}:{compact?:
   useEffect(()=>{
     const standalone=window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone===true;
     const installWindow=window as InstallWindow;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The installed app and native bridge are browser capabilities unavailable during SSR.
     if(standalone||hasNativeGps()){setInstalled(true);return;}
     setInstalled(false);
     setEvent(installWindow.__lhotaInstallPrompt||null);
@@ -43,3 +44,4 @@ export default function InstallPwaPrompt({compact=false, type="běh"}:{compact?:
     <button type="button" className="run-secondary-button" onClick={install}><Download size={17}/> Přidat na plochu</button>
   </div>;
 }
+

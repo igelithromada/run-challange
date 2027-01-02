@@ -52,6 +52,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
   const [error, setError] = useState("");
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Object URLs must be allocated and revoked in an effect, never during render.
     setUrl(objectUrl);
     const element = dialog.current;
     element?.showModal();
@@ -193,6 +194,7 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
         }}
       >
         {url && (
+          // eslint-disable-next-line @next/next/no-img-element -- Local blob and natural pixels are required for canvas cropping.
           <img
             ref={image}
             src={url}
@@ -241,3 +243,4 @@ export default function AvatarCropper({ file, busy, onCancel, onSave }: Props) {
     </dialog>
   );
 }
+

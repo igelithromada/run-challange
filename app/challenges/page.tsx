@@ -11,7 +11,7 @@ import { isStrengthActivity } from "../lib/activity";
 import {eventPaceForStorage} from "../lib/eventPace";
 import CoverField, { useCoverDraft } from "../components/CoverField";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Flag, Plus, Target, Trophy, Users } from "lucide-react";
@@ -113,11 +113,16 @@ export default function ChallengesPage() {
 
   useEffect(()=>{ const unsub=onAuthStateChanged(auth,u=>{ if(!u){setUser(null);restoredFor.current="";router.push("/login");return;} if(restoredFor.current!==u.uid){restoredFor.current=u.uid;const saved=consumeListReturn("challenges",u.uid);setFilter(saved?.filter==="planned"||saved?.filter==="completed"?saved.filter:"current");const storedMonth=typeof saved?.month==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(saved.month)?new Date(saved.month+"-01T12:00:00"):new Date();setMonth(Number.isFinite(storedMonth.getTime())?storedMonth:new Date());} setUser(u); try{const v=localStorage.getItem("dolni-lhota-default-activity-v1"); if(v==="běh"||v==="chůze"||v==="dřepy"||v==="kliky")setActivityType(v);}catch{} }); return ()=>unsub(); },[router]);
 
+  const memberScopeKey = JSON.stringify([user?.uid,formType,showCreate,teamAttempt]);
+  const [memberScope, setMemberScope] = useState(memberScopeKey);
+  if (memberScope !== memberScopeKey) {
+    setMemberScope(memberScopeKey);
+    setTeamsError(false);
+    setMemberTeams(null);
+  }
   useEffect(() => {
     if (!user || !showCreate || formType !== "team") return;
     const controller = new AbortController();
-    setTeamsError(false);
-    setMemberTeams(null);
     void fetchTeamDirectory(controller.signal).then(({ teams, joinedIds }) => {
       if (controller.signal.aborted) return;
       const mine = teams.filter(team => joinedIds.includes(team.id));
@@ -176,12 +181,15 @@ export default function ChallengesPage() {
       .catch(() => {if (!signal.aborted) setFailedKey(listKey);});
     return () => controller.abort();
   }, [failedKey,list,listKey,listTimes,loadAttempt,monthStart,monthEnd,filter,uid]);
-  const eventRequest=async(body?:object,signal?:AbortSignal)=>{
+  const eventRequest=useCallback(async(body?:object,signal?:AbortSignal)=>{
     const u=auth.currentUser;if(!u||u.uid!==uid)throw new Error("Nejsi přihlášen.");
     const token=await u.getIdToken();
     const response=await fetch("/api/community-events"+(!body&&filter!=="current"?"?month="+encodeURIComponent(key):""),{cache:"no-store",signal,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"Operaci se nepodařilo dokončit.");return result;
-  };
+  },[uid,filter,key]);
+  const eventScopeKey=JSON.stringify([uid,filter,key,eventAttempt]);
+  const [eventScope,setEventScope]=useState(eventScopeKey);
+  if(eventScope!==eventScopeKey){setEventScope(eventScopeKey);setEventsLoading(true);setEvents([]);setEventsError(false);}
   useEffect(()=>{
     if(!uid)return;
     const controller=new AbortController();
@@ -194,13 +202,13 @@ export default function ChallengesPage() {
       catch{if(current())setEventsError(true);}
       finally{inFlight=false;if(current())setEventsLoading(false);}
     };
-    setEventsLoading(true);setEvents([]);setEventsError(false);void refreshEvents();
+    void refreshEvents();
     const tick=setInterval(()=>{if(document.visibilityState==="visible")setNow(Date.now());},60000);
     const refreshTick=setInterval(()=>{if(filter==="current"&&document.visibilityState==="visible")void refreshEvents();},180000);
     const onVisible=()=>{if(document.visibilityState==="visible"){setNow(Date.now());if(filter==="current")void refreshEvents();}};
     document.addEventListener("visibilitychange",onVisible);
     return()=>{controller.abort();clearInterval(tick);clearInterval(refreshTick);document.removeEventListener("visibilitychange",onVisible);};
-  },[uid,filter,key,eventAttempt]);
+  },[uid,filter,key,eventAttempt,eventRequest]);
   const eventAction=async(body:object,closeForm=false)=>{
     if(eventBusy)return;setEventBusy(true);
     try{await eventRequest(body);if(closeForm){setShowCreate(false);setName("");setDescription("");cover.reset();setFilter("current");}setEventAttempt(v=>v+1);showAppToast("Uloženo.","success");}
@@ -263,3 +271,4 @@ export default function ChallengesPage() {
     </main>
   </>;
 }
+

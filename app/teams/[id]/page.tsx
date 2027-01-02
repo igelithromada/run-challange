@@ -10,7 +10,7 @@ import RecordCard from "../../components/RecordCard";
 import TeamCardContent from "../../components/TeamCardContent";
 import CoverField, { useCoverDraft } from "../../components/CoverField";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useParams, useRouter } from "next/navigation";
 import { Pencil, Save, Trash2 } from "lucide-react";
@@ -54,7 +54,7 @@ export default function TeamDetailPage() {
     return result;
   };
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!id) return;
     const data = await getTeam(id);
     if (!data) {
@@ -82,7 +82,7 @@ export default function TeamDetailPage() {
     setDescription(data.description || "");
     setSelectedManager("");
     setLoading(false);
-  };
+  }, [id, router]);
 
   useEffect(() => {
     let active = true;
@@ -108,7 +108,7 @@ export default function TeamDetailPage() {
       active = false;
       unsubscribe();
     };
-  }, [id, router]);
+  }, [load, router]);
 
   const isManager = team?.managerId === user?.uid;
   const isMember = !!user && members.some(member => member.id === user.uid);

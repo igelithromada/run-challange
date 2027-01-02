@@ -50,6 +50,7 @@ export default function LoginPage() {
     try {
       if (sessionStorage.getItem("dolni-lhota-registration-required") === "true") {
         sessionStorage.removeItem("dolni-lhota-registration-required");
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Consume the one-time session storage redirect message after hydration.
         setError("Účet nemá dokončenou registraci v aplikaci. Obrať se na správce.");
       }
       if (sessionStorage.getItem("dolni-lhota-blocked") === "true") {
@@ -59,11 +60,16 @@ export default function LoginPage() {
     } catch {}
   }, []);
 
+  const requestScopeKey = JSON.stringify([view,questionReload]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
+    setQuestion("");
+    setQuestionFailed(false);
+  }
   useEffect(() => {
     if (view !== "question") return;
     let active = true;
-    setQuestion("");
-    setQuestionFailed(false);
     void (async () => {
       try {
         const response = await fetch("/api/registration-code", { cache: "no-store" });

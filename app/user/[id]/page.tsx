@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../../lib/useBrowserPreference";
 import ActivityLevelButton from "../../components/ActivityLevelButton";
 import { useScoringDay } from "../../lib/useScoringDay";
 import { useRunningPointsRules } from "../../lib/useRunningPointsRules";
@@ -14,7 +15,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import Navbar from "../../components/Navbar";
 import Sidebar from "../../components/Sidebar";
 import ActivityCard from "../../components/ActivityCard";
-import ActivityTypeSelector, { ActivityType } from "../../components/ActivityTypeSelector";
+import ActivityTypeSelector from "../../components/ActivityTypeSelector";
 import { getPublicProfile } from "../../lib/services/publicProfiles";
 import { parseActivityDate } from "../../lib/runData";
 import { userRunsQuery } from "../../lib/services/runs";
@@ -31,13 +32,7 @@ export default function UserPage() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
-  const [selectedType, setSelectedType] = useState<ActivityType>("běh");
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem("dolni-lhota-default-activity-v1");
-      if (cached === "běh" || cached === "chůze" || cached === "dřepy" || cached === "kliky") setSelectedType(cached);
-    } catch {}
-  }, []);
+  const [selectedType, setSelectedType] = useDefaultActivity();
   const [authUid, setAuthUid] = useState("");
   useEffect(() => onAuthStateChanged(auth, user => { setAuthUid(user?.uid || ""); if(!user)router.replace("/login"); }), [router]);
   const [userInfo, setUserInfo] = useState({ nickname: "", avatarUrl: "" });
@@ -66,10 +61,15 @@ export default function UserPage() {
   const { rules } = useRunningPointsRules();
   const score = useMemo(() => rules ? activityPoints(runsState.data, scoringDay ? undefined : 0, rules) : undefined, [runsState.data, scoringDay, rules]);
 
-  useEffect(() => {
-    let active = true;
+  const requestScopeKey = JSON.stringify([id,authUid]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
     setUserInfo({nickname:"",avatarUrl:""});
     setVisibleCount(30);
+  }
+  useEffect(() => {
+    let active = true;
     const fetchUser = async () => {
       try {
         const profile = await getPublicProfile(id);

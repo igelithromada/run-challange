@@ -81,10 +81,9 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
 
-  useEffect(() => {
-    setResolvedNickname(nickname || run.nickname || "Uživatel");
-    setResolvedAvatarUrl(avatarUrl || run.avatarUrl || "");
-  }, [nickname, avatarUrl, run.nickname, run.avatarUrl]);
+  const headingKey=JSON.stringify([run.uid,nickname,avatarUrl,run.nickname,run.avatarUrl]);
+  const [headingScope,setHeadingScope]=useState(headingKey);
+  if(headingScope!==headingKey){setHeadingScope(headingKey);setResolvedNickname(nickname||run.nickname||"Uživatel");setResolvedAvatarUrl(avatarUrl||run.avatarUrl||"");}
 
   useEffect(() => {
     const uid = run.uid;
@@ -115,12 +114,15 @@ export default function ActivityCard({ run, nickname, avatarUrl, teamName, teamA
     return () => { cancelled = true; observer.disconnect(); };
   }, [run.uid]);
 
-  useEffect(() => {
-    const user = auth.currentUser;
-    setLiked(!!user?.uid && (run.likedBy || []).includes(user.uid));
-    setLikeCount(Number(run.likeCount) || run.likedBy?.length || 0);
-    setCommentCount(Number(run.commentCount) || 0);
-  }, [run.id, run.likeCount, run.commentCount, run.likedBy]);
+  const socialKey=JSON.stringify([run.id,run.likeCount,run.commentCount,run.likedBy,auth.currentUser?.uid]);
+  const [socialScope,setSocialScope]=useState(socialKey);
+  if(socialScope!==socialKey){
+    setSocialScope(socialKey);
+    const user=auth.currentUser;
+    setLiked(!!user?.uid && (run.likedBy||[]).includes(user.uid));
+    setLikeCount(Number(run.likeCount)||run.likedBy?.length||0);
+    setCommentCount(Number(run.commentCount)||0);
+  }
 
   useEffect(() => {
     return () => {

@@ -53,11 +53,16 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
     };
   }, [picker]);
 
+  const requestScopeKey = JSON.stringify([picker,uid]);
+  const [requestScope, setRequestScope] = useState(requestScopeKey);
+  if (requestScope !== requestScopeKey) {
+    setRequestScope(requestScopeKey);
+    setLoading(true);setError('');setRecords([]);
+  }
   useEffect(()=>{
     const user=auth.currentUser;
     if(!picker||!user||user.uid!==uid)return;
     const controller=new AbortController();
-    setLoading(true);setError('');setRecords([]);
 
     async function load() {
       try {
@@ -167,3 +172,4 @@ export default function ChatComposer({ uid, reply, onCancelReply, onSend }: {
     <small className="chat-hint"><span className="chat-keyboard-hint">Enter odešle</span><span>{text.length}/1000</span></small>
   </>;
 }
+

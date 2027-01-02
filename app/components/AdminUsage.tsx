@@ -115,6 +115,7 @@ export default function AdminUsage({showNotifications=true}:{showNotifications?:
 
   // This component stays mounted when switching between Overview and Services.
   // Refresh the server configuration when entering either section.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Refresh external service usage and push configuration when the admin section changes.
   useEffect(()=>{void fetchUsage();void refreshPush();},[showNotifications]);
   const ratios=data?[...(data.firestore?[[data.firestore.reads,FIRESTORE_LIMITS.reads],[data.firestore.writes,FIRESTORE_LIMITS.writes],[data.firestore.deletes,FIRESTORE_LIMITS.deletes]]:[]),...(data.cloudinary?[[data.cloudinary.credits,data.cloudinary.limit]]:[])]:[];
   const valid=ratios.filter(([used,max])=>typeof used==="number"&&typeof max==="number"&&max>0).map(([used,max])=>Number(used)/Number(max));

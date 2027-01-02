@@ -1,4 +1,5 @@
 "use client";
+import {useDefaultActivity} from "../lib/useBrowserPreference";
 import DateTimeField from "../components/DateTimeField";
 import { localDateKey } from "../lib/calendarDates";
 import { ACTIVITY_TYPES, isStrengthActivity } from "../lib/activity";
@@ -38,7 +39,7 @@ export default function StatisticsPage() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false),
     [uid, setUid] = useState(""),
-    [selectedType, setSelectedType] = useState<ActivityType>("běh"),
+    [selectedType, setSelectedType] = useDefaultActivity(),
     [view, setView] = useState<"já" | "jednotlivci" | "týmy">("jednotlivci"),
     [metric, setMetric] = useState<"km" | "tempo" | "repetitions">("km"),
     [sort, setSort] = useState<"rank" | "alpha">("rank"),
@@ -72,6 +73,7 @@ export default function StatisticsPage() {
       const today = localDateKey(new Date());
       const valid = (value: unknown): value is string => typeof value === "string" && (value === "" || (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) && value <= today && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value));
       if (saved && valid(saved.from) && valid(saved.to) && (!saved.from || !saved.to || saved.from <= saved.to)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore stored date filters after hydration before issuing a Firestore query.
         setStartDate(saved.from);
         setEndDate(saved.to);
       }
@@ -79,10 +81,6 @@ export default function StatisticsPage() {
     setDatesReady(true);
   }, []);
   useEffect(() => {
-    try {
-      const value = localStorage.getItem("dolni-lhota-default-activity-v1");
-      if (value === "běh" || value === "chůze" || value === "dřepy" || value === "kliky") setSelectedType(value);
-    } catch {}
     return onAuthStateChanged(auth, (user) => {
       if (!user) {
         setUid("");
@@ -116,10 +114,7 @@ export default function StatisticsPage() {
     if(view==="týmy" || !datesReady) return;
     let active = true;
     const ids = [...new Set(individualPeople?.map(person=>person.uid) ?? filtered.map(run=>run.uid))];
-    if (!ids.length) {
-      setProfiles({});
-      return;
-    }
+    if (!ids.length) return;
     void getPublicProfiles(ids).then((next) => {
       if (active) setProfiles(next);
     });
@@ -128,10 +123,15 @@ export default function StatisticsPage() {
     };
   }, [filtered,individualPeople,view,datesReady,uid]);
   const teamKey = JSON.stringify([uid,startDate,endDate,attempt]);
+  const teamScopeKey = JSON.stringify([view,teamKey,datesReady,invalidDates]);
+  const [teamScope, setTeamScope] = useState(teamScopeKey);
+  if (teamScope !== teamScopeKey) {
+    setTeamScope(teamScopeKey);
+    setTeamError(false);
+  }
   useEffect(()=>{
     if(view!=="týmy" || !uid || invalidDates || !datesReady) return;
     const controller=new AbortController();
-    setTeamError(false);
     void readCommunity<{bySport:Record<ActivityType,ResultPerson[]>;joinedIds:string[]}>("teamResults",undefined,{signal:controller.signal,filters:{activityType:"all",from:startDate,to:endDate}}).then(data=>{
       if(!controller.signal.aborted) setTeamData({...data,key:teamKey});
     }).catch(()=>{if(!controller.signal.aborted)setTeamError(true);});
@@ -390,3 +390,4 @@ export default function StatisticsPage() {
     </>
   );
 }
+

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { sharedChallenge, quantityChallenge, challengeUnit } from "../lib/challengeMeasurement";
 import typeStyles from "./EventType.module.css";
 import { activityLabel } from "../lib/activity";
@@ -32,7 +33,7 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
   return <RecordCard className={`record-summary-card ${typeStyles.card}`} data-event-type={teams?"team":shared?"goal":"competition"}>
     <RecordCardHeading title={<Heading>{challenge.name}</Heading>}
       avatar={<span className="activity-avatar" aria-hidden="true">
-        {challenge.avatarUrl ? <img src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : teams ? <Flag size={22}/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
+        {challenge.avatarUrl ? <Image unoptimized width={96} height={96} src={cloudinaryImageUrl(challenge.avatarUrl, 96)} alt="" loading="lazy" decoding="async"/> : teams ? <Flag size={22}/> : shared ? <Target size={22}/> : <Trophy size={22}/>}
       </span>}
       meta={<span className="challenge-state-label">{state}</span>}
     >
@@ -58,3 +59,4 @@ export default function ChallengeSummaryCard({ challenge, joined, authorName, de
     </footer>
   </RecordCard>;
 }
+
