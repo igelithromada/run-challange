@@ -21,13 +21,16 @@ test('chat composing row meets the visible display edge, including the keyboard,
    await page.addStyleTag({content:css});
    // Simulate Chrome Android's visual-only keyboard resize without changing
    // the layout viewport, which is exactly the case dvh alone cannot cover.
-   await page.addScriptTag({content:'window.testViewport=Object.assign(new EventTarget(),{width:innerWidth,height:innerHeight,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,"visualViewport",{configurable:true,value:window.testViewport});window.unbind=('+bindVisibleViewport.toString()+')(document.querySelector(".chat-page"),"chat-viewport");'});
+   await page.addScriptTag({content:'window.viewportDescriptor=Object.getOwnPropertyDescriptor(window,"visualViewport");window.testViewport=Object.assign(new EventTarget(),{width:innerWidth,height:innerHeight,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,"visualViewport",{configurable:true,value:window.testViewport});window.unbind=('+bindVisibleViewport.toString()+')(document.querySelector(".chat-page"),"chat-viewport");'});
    const box=sel=>page.locator(sel).boundingBox();
    const assertBottom=async(bottom)=>{
     const text=await box('#chat-text'),send=await box('.chat-compose .run-primary-button'),attach=await box('.chat-attach-record'),hint=await box('.chat-hint');
     for(const r of [text,send,attach]) {
      const end=r.y+r.height;
-     assert.ok(bottom-end>=0&&bottom-end<=9,JSON.stringify({width,height,theme,bottom,end}));
+     if(bottom-end<0||bottom-end>9) {
+      const layout=await page.evaluate(()=>Object.fromEntries(['html','body','.app-content-layer','.chat-page','.chat-messages','.chat-composer-dock','.chat-compose','#chat-text','.chat-compose .run-primary-button','.chat-attach-record'].map(sel=>{const el=document.querySelector(sel),r=el.getBoundingClientRect(),s=getComputedStyle(el);return [sel,{y:r.y,bottom:r.bottom,height:r.height,margin:s.margin,padding:s.padding,align:s.alignItems,flex:s.flex,viewport:[innerHeight,visualViewport.height,scrollY]}]})));
+      assert.fail(JSON.stringify({width,height,theme,bottom,end,layout}));
+     }
     }
     assert.ok(hint.y+hint.height<=text.y+1,'Character count belongs above the composition row');
     assert.ok(text.width>80&&send.width>=44&&attach.width>=44);
@@ -41,7 +44,7 @@ test('chat composing row meets the visible display edge, including the keyboard,
    await page.evaluate(h=>{testViewport.height=h;testViewport.dispatchEvent(new Event('resize'));},height);
    await assertBottom(height);
    // Restore the actual viewport object before testing pinch magnification.
-   await page.evaluate(()=>{window.unbind();delete window.visualViewport;});
+   await page.evaluate(()=>{window.unbind();if(window.viewportDescriptor)Object.defineProperty(window,"visualViewport",window.viewportDescriptor);else delete window.visualViewport;});
    await page.addScriptTag({content:'window.unbind=('+bindVisibleViewport.toString()+')(document.querySelector(".chat-page"),"chat-viewport");'});
    const before=await box('#chat-text');
    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:2});
