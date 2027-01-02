@@ -84,7 +84,7 @@ test('chat keeps a draft and sends its text with the selected record', async () 
      return { ok: true, json: async () => ({ records: [record] }) };
    },
  }).default;
- const panel={open:false,style:{setProperty(){}},toggleAttribute(){},showModal(){this.open=true;},close(){this.open=false;}};
+ const panel={open:false,style:{getPropertyValue(){return "";},setProperty(){}},toggleAttribute(){},showModal(){this.open=true;},close(){this.open=false;}};
  const render = () => h.render(() => {const tree=Composer({
    uid: 'owner', reply: null, onCancelReply() {},
    onSend: async (...args) => { sent.push(args); return true; },

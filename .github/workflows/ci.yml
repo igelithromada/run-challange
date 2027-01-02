@@ -50,6 +50,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm test
 
+      - name: Instalace Chromium pro vizuální testy
+        if: ${{ !cancelled() }}
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Kontrola přiblížení a posouvání v popředí
+        if: ${{ !cancelled() }}
+        run: node --test tests/zoom-viewport.cjs
+
       - name: Nastavení Javy pro Firestore emulátor
         if: ${{ !cancelled() }}
         uses: actions/setup-java@v4
@@ -60,10 +68,6 @@ jobs:
       - name: Test oprávnění a souběžných transakcí ve Firestore
         if: ${{ !cancelled() }}
         run: npm run test:emulator
-
-      - name: Instalace Chromium pro vizuální testy
-        if: ${{ !cancelled() }}
-        run: npx playwright-core install --with-deps chromium
 
       - name: Kontrola mobilního rozložení
         if: ${{ !cancelled() }}
