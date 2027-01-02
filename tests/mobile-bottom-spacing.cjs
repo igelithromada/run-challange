@@ -25,8 +25,10 @@ test('chat composing row meets the visible display edge, including the keyboard,
    const box=sel=>page.locator(sel).boundingBox();
    const assertBottom=async(bottom)=>{
     const text=await box('#chat-text'),send=await box('.chat-compose .run-primary-button'),attach=await box('.chat-attach-record'),hint=await box('.chat-hint');
-    const end=Math.max(text.y+text.height,send.y+send.height,attach.y+attach.height);
-    assert.ok(bottom-end>=0&&bottom-end<=9,JSON.stringify({width,height,theme,bottom,end}));
+    for(const r of [text,send,attach]) {
+     const end=r.y+r.height;
+     assert.ok(bottom-end>=0&&bottom-end<=9,JSON.stringify({width,height,theme,bottom,end}));
+    }
     assert.ok(hint.y+hint.height<=text.y+1,'Character count belongs above the composition row');
     assert.ok(text.width>80&&send.width>=44&&attach.width>=44);
     assert.ok(await page.locator('.chat-messages').evaluate(e=>e.scrollHeight>e.clientHeight),'message area stays scrollable');

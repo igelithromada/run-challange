@@ -69,7 +69,7 @@ html body .container .chat-record > .activity-metrics:last-child::after { conten
   font-weight: 600;
 }
 .chat-selected-activity .chat-record { flex: 1; }
-.chat-compose .chat-attach-record { align-self: center; }
+.chat-compose .chat-attach-record { align-self: flex-end; }
 .chat-record-picker-list {
   min-height: 0;
   overflow-y: auto;
@@ -153,7 +153,7 @@ body .app-content-layer:has(>.chat-page) {min-height:0;padding-bottom:0;}
   flex:0 0 auto;min-width:0;display:flex;flex-direction:column;gap:.25rem;
   padding-top:.35rem;border-top:1px solid var(--hierarchy-line);
 }
-html body .container.chat-page .chat-compose {align-items:center;gap:.45rem;padding-top:0;}
+html body .container.chat-page .chat-compose {align-items:flex-end;gap:.45rem;padding-top:0;}
 .chat-page .chat-selected-reply,.chat-page .chat-selected-activity {min-height:0;overflow-y:auto;}
 .chat-page .chat-messages > * {flex-shrink:0;}
 .chat-page[data-viewport-zoomed] .chat-messages {overscroll-behavior:auto;}
